@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python básico · Creación Digital</title>
+<style>
+:root {
+  --fondo: #F6F7FB; --papel: #FFFFFF; --sutil: #EEF1F6; --tinta: #14182B; --suave: #535A70; --linea: #D3D8E3;
+  --acento: #2F5BD3; --acento-osc: #2247AE; --ok-f: #DCF5E5; --ok-b: #17924A; --ok-t: #0E4D29;
+  --mal-f: #FDE3E3; --mal-b: #D23B3B; --mal-t: #7A1A1A; --aviso-f: #FFF3D6; --aviso-t: #6B4A00;
+  --codigo-f: #10142A; --codigo-t: #E8ECF8; --mono: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --fondo: #0F1220; --papel: #171B2E; --sutil: #1F2440; --tinta: #E8EBF5; --suave: #A3AAC2; --linea: #2E3555;
+  --acento: #7C9CFF; --acento-osc: #A3B9FF; --ok-f: #12331F; --ok-b: #3CC777; --ok-t: #B8F0CC;
+  --mal-f: #3A1818; --mal-b: #F07070; --mal-t: #FFC9C9; --aviso-f: #3A2E10; --aviso-t: #FFE2A0; --codigo-f: #0A0D1A;
+} }
+:root[data-theme="dark"] {
+  --fondo: #0F1220; --papel: #171B2E; --sutil: #1F2440; --tinta: #E8EBF5; --suave: #A3AAC2; --linea: #2E3555;
+  --acento: #7C9CFF; --acento-osc: #A3B9FF; --ok-f: #12331F; --ok-b: #3CC777; --ok-t: #B8F0CC;
+  --mal-f: #3A1818; --mal-b: #F07070; --mal-t: #FFC9C9; --aviso-f: #3A2E10; --aviso-t: #FFE2A0; --codigo-f: #0A0D1A;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.env { max-width: 1200px; margin: 0 auto; padding: 12px 16px 40px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 1.35rem; margin: 0; } h2 { font-size: 1.15rem; margin: 0 0 6px; } h3 { font-size: 1rem; margin: 0 0 4px; }
+.quien { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .92rem; color: var(--suave); }
+.pildora { background: var(--acento); color: var(--papel); font-weight: 700; border-radius: 999px; padding: 2px 12px; }
+nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+nav button, .btn { font: inherit; font-weight: 600; border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 10px; padding: 8px 14px; cursor: pointer; min-height: 42px; }
+nav button[aria-selected="true"] { background: var(--acento); border-color: var(--acento); color: var(--papel); }
+.btn.prim { background: var(--acento); border-color: var(--acento); color: var(--papel); }
+.btn.prim:hover { background: var(--acento-osc); }
+.btn:disabled { opacity: .55; cursor: wait; }
+.btn.peq { min-height: 34px; padding: 4px 10px; font-size: .9rem; }
+.tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; }
+.rejilla { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } }
+.lista-retos { display: flex; flex-direction: column; gap: 6px; }
+.reto-b { text-align: left; display: flex; gap: 10px; align-items: center; width: 100%; font: inherit; border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.reto-b[aria-current="true"] { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento) inset; }
+.reto-b .n { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sutil); font-weight: 700; font-size: .9rem; }
+.reto-b.hecho .n { background: var(--ok-b); color: #fff; }
+.reto-b small { display: block; color: var(--suave); }
+.enunciado p { margin: 4px 0 8px; }
+.ejemplo { background: var(--sutil); border-radius: 8px; padding: 8px 10px; font-family: var(--mono); font-size: .9rem; white-space: pre-wrap; margin: 6px 0 10px; }
+.ejemplo b { color: var(--acento); font-weight: 700; }
+textarea.editor { width: 100%; min-height: 230px; resize: vertical; font: 15px/1.5 var(--mono); background: var(--codigo-f); color: var(--codigo-t); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; tab-size: 4; white-space: pre; overflow-x: auto; }
+textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+.salida { background: var(--codigo-f); color: var(--codigo-t); font: 14px/1.45 var(--mono); border-radius: 10px; padding: 10px 12px; min-height: 60px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 340px; overflow: auto; }
+.salida .ent { color: #7FD6A4; } .salida .err { color: #FF9A9A; }
+.resultado { border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+.resultado.ok { background: var(--ok-f); color: var(--ok-t); border: 1px solid var(--ok-b); }
+.resultado.mal { background: var(--mal-f); color: var(--mal-t); border: 1px solid var(--mal-b); }
+.resultado.aviso { background: var(--aviso-f); color: var(--aviso-t); }
+.resultado pre { font-family: var(--mono); font-size: .88rem; white-space: pre-wrap; margin: 4px 0; }
+.pista { color: var(--suave); font-size: .93rem; }
+.estado-py { font-size: .88rem; color: var(--suave); }
+.chuleta { font-size: .92rem; } .chuleta code, .enunciado code { font-family: var(--mono); background: var(--sutil); padding: 1px 5px; border-radius: 5px; }
+.chuleta pre { font-family: var(--mono); background: var(--sutil); padding: 8px 10px; border-radius: 8px; overflow-x: auto; margin: 4px 0 10px; }
+.medallas { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.medalla { flex: 1 1 140px; text-align: center; border: 1px dashed var(--linea); border-radius: 12px; padding: 10px; color: var(--suave); }
+.medalla.si { border-style: solid; border-color: var(--ok-b); color: var(--tinta); background: var(--ok-f); }
+.medalla .ico { font-size: 1.8rem; }
+.nota-grande { font-size: 3rem; font-weight: 800; color: var(--acento); line-height: 1; }
+.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: .92rem; }
+.campo input { font: inherit; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--tinta); }
+.fondo-modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; padding: 16px; z-index: 10; }
+.fondo-modal.abierto { display: grid; }
+.modal { background: var(--papel); border-radius: 14px; padding: 18px; width: min(420px, 100%); }
+[hidden] { display: none !important; }
+.oculto-sr { position: absolute; left: -9999px; }
+table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.res td { border-bottom: 1px solid var(--linea); padding: 4px 6px; }
+</style>
+</head>
+<body>
+<div class="env">
+  <header>
+    <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button></div>
+  </header>
+  <nav role="tablist">
+    <button role="tab" data-vista="practica" aria-selected="true">Práctica libre</button>
+    <button role="tab" data-vista="s1">Retos · Sesión 1</button>
+    <button role="tab" data-vista="s2">Retos · Sesión 2</button>
+    <button role="tab" data-vista="nota">Mi nota</button>
+  </nav>
+
+  <!-- PRÁCTICA -->
+  <section id="v-practica" class="rejilla">
+    <div class="tarjeta chuleta">
+      <h2>Chuleta</h2>
+      <h3>Salida</h3><pre>print("Hola")
+print("Tengo", 15, "años")</pre>
+      <h3>Entrada</h3><pre>nombre = input("¿Nombre? ")
+edad = int(input("¿Edad? "))
+altura = float(input("¿Altura? "))</pre>
+      <h3>Condicionales</h3><pre>if edad &gt;= 18:
+    print("Mayor")
+elif edad &gt;= 12:
+    print("Adolescente")
+else:
+    print("Peque")</pre>
+      <p>Comparar: <code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;=</code> · Unir: <code>and</code> <code>or</code> <code>not</code> · Resto: <code>n % 2</code></p>
+      <h3>Bucle for</h3><pre>for i in range(1, 6):   # 1,2,3,4,5
+    print(i)
+for letra in "hola":
+    print(letra)</pre>
+      <p class="pista">Lo que va dentro del <code>if</code> o del <code>for</code> lleva 4 espacios delante (la tecla Tab los pone).</p>
+    </div>
+    <div class="tarjeta">
+      <div class="acciones" style="margin-top:0">
+        <label for="ejemplos" class="oculto-sr">Ejemplos</label>
+        <select id="ejemplos" class="btn peq"><option value="">Cargar un ejemplo…</option></select>
+        <span class="pista">Aquí no hay nota: prueba lo que quieras.</span>
+      </div>
+      <textarea class="editor" id="ed-practica" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código de práctica"></textarea>
+      <div class="acciones"><button class="btn prim" id="ejecutar-practica" disabled>▶ Ejecutar</button><button class="btn peq" id="limpiar-practica">Borrar salida</button></div>
+      <pre class="salida" id="sal-practica" aria-live="polite"></pre>
+    </div>
+  </section>
+
+  <!-- RETOS (sesión 1 y 2 comparten la vista) -->
+  <section id="v-retos" class="rejilla" hidden>
+    <div class="tarjeta"><h2 id="retos-titulo"></h2><p class="pista" id="retos-sub"></p><div class="lista-retos" id="lista-retos"></div></div>
+    <div class="tarjeta">
+      <div class="enunciado" id="enunciado"></div>
+      <textarea class="editor" id="ed-reto" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Tu solución"></textarea>
+      <div class="acciones">
+        <button class="btn" id="probar-reto" disabled>▶ Probar yo</button>
+        <button class="btn prim" id="comprobar-reto" disabled>✔ Comprobar (nota)</button>
+        <button class="btn peq" id="ver-pista">💡 Pista</button>
+        <button class="btn peq" id="reiniciar-reto">Volver al inicio</button>
+      </div>
+      <p class="pista" id="pista" hidden></p>
+      <pre class="salida" id="sal-reto" aria-live="polite"></pre>
+      <div id="res-reto" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- NOTA -->
+  <section id="v-nota" hidden>
+    <div class="tarjeta">
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+        <div><div class="nota-grande" id="nota-num">0</div><div class="pista">nota sobre 10</div></div>
+        <div style="flex:1 1 260px"><h2 id="nota-quien"></h2><p class="pista" id="nota-detalle"></p></div>
+      </div>
+      <div class="medallas" id="medallas"></div>
+      <h3>Para entregar</h3>
+      <p class="pista">Haz una captura de este cuadro (o copia el texto) y entrégala en la tarea de Classroom. El código lo comprueba tu profesor.</p>
+      <pre class="ejemplo" id="justificante"></pre>
+      <div class="acciones"><button class="btn" id="copiar">Copiar texto</button></div>
+      <table class="res" id="tabla-res"></table>
+      <details style="margin-top:14px"><summary class="pista">Para el profesor: comprobar un código</summary>
+        <div style="max-width:380px;margin-top:8px">
+          <div class="campo"><label for="v-nombre">Nombre</label><input id="v-nombre"></div>
+          <div class="campo"><label for="v-grupo">Grupo</label><input id="v-grupo"></div>
+          <div class="campo"><label for="v-codigo">Código</label><input id="v-codigo" placeholder="PY12-ABCDE"></div>
+          <button class="btn" id="v-comprobar">Comprobar</button> <span id="v-res"></span>
+        </div>
+      </details>
+    </div>
+  </section>
+</div>
+
+<div class="fondo-modal" id="m-alumno">
+  <div class="modal" role="dialog" aria-labelledby="m-alumno-t">
+    <h2 id="m-alumno-t">¿Quién eres?</h2>
+    <p class="pista">Tus retos se guardan en este navegador. Usa siempre el mismo ordenador o cuenta de Chrome.</p>
+    <div class="campo"><label for="nombre">Nombre y apellidos</label><input id="nombre" maxlength="50" autocomplete="name"></div>
+    <div class="campo"><label for="grupo">Grupo</label><input id="grupo" maxlength="12" placeholder="1.º Bach A"></div>
+    <div class="acciones"><button class="btn prim" id="guardar-alumno">Guardar</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CLAVE = 'python-basico-';
+const SAL = 'vega-de-mar-cd';
+function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(CLAVE + k)); return v == null ? def : v; } catch (e) { return def; } }
+function guardar(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+
+/* ---------- Utilidades para corregir ---------- */
+function sinTildes(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function norm(s) { return sinTildes(s).toLowerCase().replace(/[ \t]+/g, ' ').trim(); }
+function lineas(s) { return String(s).split('\n').map(norm).filter(Boolean); }
+function compacto(s) { return lineas(s).map(l => l.replace(/\s+/g, '').replace(/\*/g, 'x')); }
+function palabras(s) { return norm(s).split(/[^a-z0-9ñ]+/).filter(Boolean); }
+function numeros(s) { return (String(s).match(/-?\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.'))); }
+function ultimo(s) { const n = numeros(s); return n.length ? n[n.length - 1] : NaN; }
+function cerca(a, b) { return Math.abs(a - b) < 0.011; }
+function igualLista(a, b) { return a.length === b.length && a.every((x, i) => cerca(x, b[i])); }
+function subsecuencia(hay, buscadas) { let i = 0; for (const l of hay) { if (l === buscadas[i]) i++; if (i === buscadas.length) return true; } return i === buscadas.length; }
+function unaPalabra(op, buena) { return s => { const p = palabras(s); return p.includes(buena) && op.filter(o => o !== buena).every(o => !p.includes(o)); }; }
+
+/* ---------- Retos ---------- */
+const RETOS = [
+  { id: 'hola', s: 1, t: 'Hola, mundo', e: 'Escribe un programa que muestre en pantalla el mensaje <code>Hola, mundo</code>.',
+    ej: 'Hola, mundo', ini: '# Escribe tu código debajo\n', pista: 'Usa print("…") con el texto entre comillas.',
+    pr: [{ e: [], esp: 'Hola, mundo', ok: s => palabras(s).join(' ').includes('hola mundo') }] },
+  { id: 'saludo', s: 1, t: 'Saludo personal', e: 'Pide el nombre con <code>input</code> y saluda a esa persona.',
+    ej: '¿Cómo te llamas? <b>Ana</b>\nHola, Ana', ini: 'nombre = input("¿Cómo te llamas? ")\n', pista: 'print("Hola,", nombre) escribe las dos cosas separadas por un espacio.', req: ['input'],
+    pr: ['Ana', 'Luis', 'Carmen'].map(n => ({ e: [n], esp: 'Hola, ' + n, ok: s => { const p = palabras(s); return p.includes('hola') && p.includes(norm(n)); } })) },
+  { id: 'doble', s: 1, t: 'El doble', e: 'Pide un número entero y muestra su doble.',
+    ej: 'Dime un número: <b>4</b>\nEl doble es 8', ini: 'n = int(input("Dime un número: "))\n', pista: 'El doble es n * 2. Sin int(…) Python lo trata como texto.', req: ['input'],
+    pr: [[4, 8], [-3, -6], [25, 50]].map(([a, r]) => ({ e: [String(a)], esp: String(r), ok: s => cerca(ultimo(s), r) })) },
+  { id: 'rect', s: 1, t: 'Área del rectángulo', e: 'Pide la base y la altura (pueden tener decimales) y muestra el área.',
+    ej: 'Base: <b>3</b>\nAltura: <b>4</b>\nÁrea: 12.0', ini: 'base = float(input("Base: "))\n', pista: 'Usa float(input(…)) para las dos medidas y multiplica.', req: ['input'],
+    pr: [[3, 4, 12], [2.5, 2, 5], [1.5, 1.5, 2.25]].map(([b, h, r]) => ({ e: [String(b), String(h)], esp: String(r), ok: s => cerca(ultimo(s), r) })) },
+  { id: 'par', s: 1, t: 'Par o impar', e: 'Pide un número entero y escribe <code>par</code> o <code>impar</code>.',
+    ej: 'Número: <b>7</b>\nimpar', ini: 'n = int(input("Número: "))\n', pista: 'Un número es par si n % 2 == 0 (el resto de dividir entre 2 es cero).', req: ['if'],
+    pr: [[7, 'impar'], [10, 'par'], [0, 'par'], [-5, 'impar']].map(([n, r]) => ({ e: [String(n)], esp: r, ok: unaPalabra(['par', 'impar'], r) })) },
+  { id: 'mayor', s: 1, t: 'El mayor de dos', e: 'Pide dos números enteros y muestra el mayor. Si son iguales, escribe <code>iguales</code>.',
+    ej: 'Primero: <b>3</b>\nSegundo: <b>8</b>\nEl mayor es 8', ini: 'a = int(input("Primero: "))\nb = int(input("Segundo: "))\n', pista: 'Necesitas if, elif y else: a > b, b > a y el caso que queda.', req: ['if'],
+    pr: [[3, 8, 8], [9, 2, 9], [-4, -1, -1]].map(([a, b, r]) => ({ e: [String(a), String(b)], esp: String(r), ok: s => cerca(ultimo(s), r) && !palabras(s).includes('iguales') }))
+      .concat([{ e: ['5', '5'], esp: 'iguales', ok: s => palabras(s).includes('iguales') }]) },
+  { id: 'nota', s: 1, t: 'Calificación', e: 'Pide una nota (con decimales) y escribe: <code>Insuficiente</code> (menos de 5), <code>Suficiente</code> (de 5 a menos de 6), <code>Bien</code> (de 6 a menos de 7), <code>Notable</code> (de 7 a menos de 9) o <code>Sobresaliente</code> (9 o más).',
+    ej: 'Nota: <b>6.5</b>\nBien', ini: 'nota = float(input("Nota: "))\n', pista: 'Empieza por la condición más baja: if nota < 5: … elif nota < 6: … y así.', req: ['if', 'elif'],
+    pr: [[3, 'insuficiente'], [5, 'suficiente'], [6.5, 'bien'], [7, 'notable'], [8.9, 'notable'], [9, 'sobresaliente'], [10, 'sobresaliente']]
+      .map(([n, r]) => ({ e: [String(n)], esp: r, ok: unaPalabra(['insuficiente', 'suficiente', 'bien', 'notable', 'sobresaliente'], r) })) },
+  { id: 'cine', s: 1, t: 'Entrada de cine', e: 'Pide la edad. Menores de 4 años: <code>Gratis</code>. Menores de 18 o de 65 en adelante: <code>Reducida</code>. El resto: <code>Normal</code>.',
+    ej: 'Edad: <b>70</b>\nReducida', ini: 'edad = int(input("Edad: "))\n', pista: 'La entrada reducida se puede escribir con or: edad < 18 or edad >= 65.', req: ['if'],
+    pr: [[2, 'gratis'], [4, 'reducida'], [12, 'reducida'], [18, 'normal'], [40, 'normal'], [65, 'reducida'], [80, 'reducida']]
+      .map(([n, r]) => ({ e: [String(n)], esp: r, ok: unaPalabra(['gratis', 'reducida', 'normal'], r) })) },
+
+  { id: 'contar', s: 2, t: 'Cuenta hasta 10', e: 'Con un bucle <code>for</code>, escribe los números del 1 al 10, uno en cada línea.',
+    ej: '1\n2\n3\n…\n10', ini: 'for i in range(   ):\n    ', pista: 'range(1, 11) va del 1 al 10: el último número no se incluye.', req: ['for'],
+    pr: [{ e: [], esp: '1 2 3 4 5 6 7 8 9 10 (uno por línea)', ok: s => igualLista(numeros(s), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) }] },
+  { id: 'tabla', s: 2, t: 'Tabla de multiplicar', e: 'Pide un número y escribe su tabla del 1 al 10 con el formato <code>7 x 1 = 7</code>.',
+    ej: 'Tabla del: <b>7</b>\n7 x 1 = 7\n7 x 2 = 14\n…\n7 x 10 = 70', ini: 'n = int(input("Tabla del: "))\n', pista: 'print(n, "x", i, "=", n * i) dentro de un for i in range(1, 11).', req: ['for'],
+    pr: [7, 3, 12].map(n => { const l = []; for (let i = 1; i <= 10; i++) l.push(n + 'x' + i + '=' + n * i); return { e: [String(n)], esp: n + ' x 1 = ' + n + ' … ' + n + ' x 10 = ' + n * 10, ok: s => subsecuencia(compacto(s), l) }; }) },
+  { id: 'suma', s: 2, t: 'Suma hasta n', e: 'Pide un número n y muestra la suma 1 + 2 + … + n usando un bucle.',
+    ej: 'n: <b>10</b>\nLa suma es 55', ini: 'n = int(input("n: "))\nsuma = 0\n', pista: 'Dentro del for: suma = suma + i. El print, fuera del bucle (sin sangría).', req: ['for'],
+    pr: [[10, 55], [100, 5050], [1, 1], [7, 28]].map(([n, r]) => ({ e: [String(n)], esp: String(r), ok: s => cerca(ultimo(s), r) })) },
+  { id: 'despegue', s: 2, t: 'Cuenta atrás', e: 'Pide un número y cuenta hacia atrás hasta 1. Al final escribe <code>¡Despegue!</code>.',
+    ej: 'Desde: <b>3</b>\n3\n2\n1\n¡Despegue!', ini: 'n = int(input("Desde: "))\n', pista: 'range(n, 0, -1) va de n hasta 1 restando de uno en uno.', req: ['for'],
+    pr: [5, 3, 10].map(n => { const l = []; for (let i = n; i >= 1; i--) l.push(i); return { e: [String(n)], esp: l.join(' ') + ' ¡Despegue!', ok: s => igualLista(numeros(s), l) && palabras(s).includes('despegue') }; }) },
+  { id: 'media', s: 2, t: 'Media de notas', e: 'Pide cuántas notas hay, después pide cada nota (con decimales) y muestra la media.',
+    ej: '¿Cuántas notas? <b>3</b>\nNota: <b>5</b>\nNota: <b>7</b>\nNota: <b>9</b>\nMedia: 7.0', ini: 'cuantas = int(input("¿Cuántas notas? "))\ntotal = 0\n', pista: 'Repite cuantas veces: nota = float(input("Nota: ")) y súmala a total. Al final, total / cuantas.', req: ['for'],
+    pr: [[[5, 7, 9], 7], [[6, 5, 8, 10], 7.25], [[4.5, 6], 5.25]].map(([ns, r]) => ({ e: [String(ns.length)].concat(ns.map(String)), esp: String(r), ok: s => cerca(ultimo(s), r) })) },
+  { id: 'vocales', s: 2, t: 'Cuenta vocales', e: 'Pide un texto y cuenta cuántas vocales tiene (mayúsculas o minúsculas, sin tildes).',
+    ej: 'Texto: <b>Hola Mundo</b>\nVocales: 4', ini: 'texto = input("Texto: ")\ncuenta = 0\n', pista: 'for letra in texto.lower(): y dentro, if letra in "aeiou": suma 1.', req: ['for'],
+    pr: [['murcielago', 5], ['Hola Mundo', 4], ['Python', 1], ['AEIOU aeiou', 10], ['zzz', 0]].map(([t, r]) => ({ e: [t], esp: String(r), ok: s => cerca(ultimo(s), r) })) },
+  { id: 'triangulo', s: 2, t: 'Triángulo de asteriscos', e: 'Pide un número de filas y dibuja un triángulo: la fila 1 tiene un <code>*</code>, la 2 tiene dos…',
+    ej: 'Filas: <b>3</b>\n*\n**\n***', ini: 'filas = int(input("Filas: "))\n', pista: 'En Python, "*" * 3 da "***".', req: ['for'],
+    pr: [3, 5, 1].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push('*'.repeat(i)); return { e: [String(n)], esp: l.join('\n'), ok: s => { const f = String(s).split('\n').map(x => x.replace(/\s+/g, '')).filter(x => x.includes('*')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }) },
+  { id: 'fizz', s: 2, t: 'Reto final: FizzBuzz', e: 'Pide n y escribe los números del 1 al n, uno por línea. Pero si el número es múltiplo de 3 escribe <code>Fizz</code>, si es múltiplo de 5 <code>Buzz</code> y si es de los dos, <code>FizzBuzz</code>.',
+    ej: 'n: <b>6</b>\n1\n2\nFizz\n4\nBuzz\nFizz', ini: 'n = int(input("n: "))\n', pista: 'Pregunta primero por el múltiplo de 15 (de 3 y de 5 a la vez); si no, el orden falla.', req: ['for', 'if'],
+    pr: [15, 7, 30].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 15 === 0 ? 'fizzbuzz' : i % 3 === 0 ? 'fizz' : i % 5 === 0 ? 'buzz' : String(i)); return { e: [String(n)], esp: l.slice(0, 15).join(' ') + (n > 15 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }) },
+];
+const TOTAL = RETOS.length;
+
+const EJEMPLOS = {
+  'Salida con print': 'print("Hola, soy Python")\nprint("2 + 3 =", 2 + 3)\nprint("Línea 1\\nLínea 2")',
+  'Entrada con input': 'nombre = input("¿Cómo te llamas? ")\nedad = int(input("¿Cuántos años tienes? "))\nprint("Hola,", nombre)\nprint("El año que viene tendrás", edad + 1)',
+  'Condicional if/elif/else': 'temp = float(input("Temperatura: "))\nif temp > 30:\n    print("¡Qué calor!")\nelif temp > 15:\n    print("Se está bien")\nelse:\n    print("Abrígate")',
+  'Bucle for con range': 'for i in range(1, 6):\n    print("Vuelta", i)\nprint("Fin")',
+  'Bucle for con texto': 'palabra = input("Palabra: ")\nfor letra in palabra:\n    print(letra.upper())',
+  'Acumulador': 'total = 0\nfor i in range(3):\n    precio = float(input("Precio: "))\n    total = total + precio\nprint("Total:", total)',
+};
+
+/* ---------- Python (Pyodide) ---------- */
+let py = null;
+const PREPARAR = `
+import sys, json, traceback, js
+class _Escritor:
+    def __init__(s, vis, cap): s.vis, s.cap = vis, cap
+    def write(s, t):
+        s.vis.append(('o', t))
+        if s.cap is not None: s.cap.append(t)
+        return len(t)
+    def flush(s): pass
+class _Tarda(BaseException): pass
+_TRAD = {
+  'NameError': 'Usas un nombre que Python no conoce (¿mal escrito, o falta crear la variable o poner comillas?)',
+  'TypeError': 'Mezclas tipos que no encajan (¿texto con número? Usa int(…) o float(…) con lo que lee input)',
+  'ValueError': 'Un dato no tiene el formato esperado (¿escribiste texto o decimales donde iba un número entero?)',
+  'ZeroDivisionError': 'Divides entre cero',
+  'IndentationError': 'La sangría no cuadra: revisa los espacios al principio de las líneas',
+  'TabError': 'Mezclas tabuladores y espacios en la sangría',
+  'SyntaxError': 'Error de escritura (¿falta un paréntesis, unas comillas o los dos puntos «:»?)',
+  'EOFError': 'El programa pide más datos (input) de los que tiene esta prueba',
+  'IndexError': 'Te sales de la lista o del texto',
+}
+def _ejecutar(codigo, entradas, modo, limite=400000):
+    vis, cap = [], []
+    pend = list(entradas)
+    def _input(msg=''):
+        msg = str(msg)
+        vis.append(('o', msg))
+        if modo == 'practica':
+            r = js.pedirEntrada(msg)
+            if r is None: raise KeyboardInterrupt()
+        else:
+            if not pend: raise EOFError()
+            r = pend.pop(0)
+        r = str(r)
+        vis.append(('e', r + '\\n'))
+        return r
+    cuenta = [0]
+    def traza(frame, ev, arg):
+        if frame.f_code.co_filename != '<tu programa>': return None
+        cuenta[0] += 1
+        if cuenta[0] > limite: raise _Tarda()
+        return traza
+    viejo = sys.stdout
+    sys.stdout = _Escritor(vis, cap)
+    err = None
+    g = {'__name__': '__main__', 'input': _input}
+    try:
+        cod = compile(codigo, '<tu programa>', 'exec')
+        sys.settrace(traza)
+        exec(cod, g)
+    except _Tarda:
+        err = 'El programa tarda demasiado (¿un bucle que no termina?)'
+    except KeyboardInterrupt:
+        err = 'Has cancelado la entrada de datos'
+    except SyntaxError as e:
+        n = type(e).__name__
+        err = 'Línea ' + str(e.lineno) + ': ' + _TRAD.get(n, n) + '\\n(' + n + ': ' + str(e.msg) + ')'
+    except BaseException as e:
+        n = type(e).__name__
+        lin = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == '<tu programa>']
+        err = ('Línea ' + str(lin[-1]) + ': ' if lin else '') + _TRAD.get(n, n) + ('\\n(' + n + ': ' + str(e) + ')' if str(e) else '')
+    finally:
+        sys.settrace(None)
+        sys.stdout = viejo
+    return json.dumps({'vis': vis, 'out': ''.join(cap), 'err': err})
+`;
+window.pedirEntrada = msg => window.prompt(msg || 'Escribe un dato y pulsa Aceptar');
+
+async function iniciarPython() {
+  try {
+    py = await loadPyodide();
+    py.runPython(PREPARAR);
+    $('estado-py').textContent = 'Python listo ✓';
+    document.querySelectorAll('#ejecutar-practica, #probar-reto, #comprobar-reto').forEach(b => { b.disabled = false; });
+  } catch (e) {
+    $('estado-py').textContent = 'No se ha podido cargar Python. Revisa la conexión y recarga la página.';
+  }
+}
+function ejecutar(codigo, entradas, modo) {
+  const f = py.globals.get('_ejecutar');
+  const r = JSON.parse(f(codigo, py.toPy(entradas), modo));
+  f.destroy();
+  return r;
+}
+function pintarSalida(caja, r) {
+  caja.textContent = '';
+  r.vis.forEach(([t, txt]) => { const s = document.createElement('span'); if (t === 'e') s.className = 'ent'; s.textContent = txt; caja.appendChild(s); });
+  if (r.err) { const s = document.createElement('span'); s.className = 'err'; s.textContent = (caja.textContent && !caja.textContent.endsWith('\n') ? '\n' : '') + '⚠ ' + r.err; caja.appendChild(s); }
+  if (!caja.textContent) caja.textContent = '(el programa no ha escrito nada)';
+}
+
+/* ---------- Editor: Tab y sangría automática ---------- */
+function prepararEditor(ta) {
+  ta.addEventListener('keydown', ev => {
+    const ini = ta.selectionStart, fin = ta.selectionEnd, v = ta.value;
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      ta.setRangeText('    ', ini, fin, 'end');
+      ta.dispatchEvent(new Event('input'));
+    } else if (ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey) {
+      const lin = v.slice(v.lastIndexOf('\n', ini - 1) + 1, ini);
+      let sang = (lin.match(/^ */) || [''])[0];
+      if (/:\s*$/.test(lin)) sang += '    ';
+      ev.preventDefault();
+      ta.setRangeText('\n' + sang, ini, fin, 'end');
+      ta.dispatchEvent(new Event('input'));
+    } else if (ev.key === 'Enter' && ev.ctrlKey) {
+      ev.preventDefault();
+      (ta.id === 'ed-practica' ? $('ejecutar-practica') : $('probar-reto')).click();
+    }
+  });
+}
+
+/* ---------- Estado del alumno ---------- */
+let alumno = leer('alumno', null);
+let hechos = leer('hechos', {});
+let codigos = leer('codigos', {});
+let actual = leer('actual', 'hola');
+function superados() { return RETOS.filter(r => hechos[r.id]).length; }
+function notaSobre10() { return Math.round(superados() / TOTAL * 100) / 10; }
+const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista']];
+function hash(txt) { let h = 2166136261; for (const c of txt) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36).toUpperCase().padStart(7, '0').slice(-5); }
+function codigoDe(nombre, grupo, n) { return 'PY' + n + '-' + hash(norm(nombre) + '|' + norm(grupo).replace(/[^a-z0-9]/g, '') + '|' + n + '|' + SAL); }
+
+function pintarCabecera() {
+  $('quien-txt').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre';
+  $('nota-cab').textContent = superados() + ' / ' + TOTAL + ' retos';
+}
+function abrirAlumno() {
+  $('nombre').value = alumno ? alumno.nombre : ''; $('grupo').value = alumno ? alumno.grupo : '';
+  $('m-alumno').classList.add('abierto'); $('nombre').focus();
+}
+$('guardar-alumno').addEventListener('click', () => {
+  const n = $('nombre').value.trim().slice(0, 50), g = $('grupo').value.trim().slice(0, 12);
+  if (!n || !g) { (n ? $('grupo') : $('nombre')).focus(); return; }
+  alumno = { nombre: n, grupo: g }; guardar('alumno', alumno);
+  $('m-alumno').classList.remove('abierto'); pintarCabecera(); pintarNota();
+});
+$('cambiar').addEventListener('click', abrirAlumno);
+
+/* ---------- Vistas ---------- */
+let vista = leer('vista', 'practica');
+function mostrar(v) {
+  vista = v; guardar('vista', v);
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
+  $('v-practica').hidden = v !== 'practica';
+  $('v-retos').hidden = v !== 's1' && v !== 's2';
+  $('v-nota').hidden = v !== 'nota';
+  if (v === 's1' || v === 's2') {
+    const s = +v.slice(1);
+    const r = RETOS.find(x => x.id === actual);
+    if (!r || r.s !== s) actual = RETOS.find(x => x.s === s && !hechos[x.id])?.id || RETOS.find(x => x.s === s).id;
+    pintarRetos(s);
+  }
+  if (v === 'nota') pintarNota();
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.vista)));
+
+function pintarRetos(s) {
+  $('retos-titulo').textContent = s === 1 ? 'Sesión 1: entrada, salida y condicionales' : 'Sesión 2: bucles for';
+  const deS = RETOS.filter(r => r.s === s);
+  $('retos-sub').textContent = deS.filter(r => hechos[r.id]).length + ' de ' + deS.length + ' superados';
+  const caja = $('lista-retos'); caja.textContent = '';
+  deS.forEach(r => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'reto-b' + (hechos[r.id] ? ' hecho' : '');
+    if (r.id === actual) b.setAttribute('aria-current', 'true');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = hechos[r.id] ? '✓' : RETOS.indexOf(r) + 1;
+    const t = document.createElement('span'); t.textContent = r.t;
+    const sm = document.createElement('small'); sm.textContent = hechos[r.id] ? 'Superado' : 'Pendiente'; t.appendChild(sm);
+    b.append(n, t); b.addEventListener('click', () => { guardarCodigoActual(); actual = r.id; guardar('actual', actual); pintarRetos(s); });
+    caja.appendChild(b);
+  });
+  pintarReto();
+}
+function retoActual() { return RETOS.find(r => r.id === actual); }
+function pintarReto() {
+  const r = retoActual(), en = $('enunciado'); en.textContent = '';
+  const h = document.createElement('h2'); h.textContent = (RETOS.indexOf(r) + 1) + '. ' + r.t; en.appendChild(h);
+  const p = document.createElement('p'); p.innerHTML = r.e; en.appendChild(p); /* texto fijo del recurso, no del alumno */
+  const ej = document.createElement('div'); ej.className = 'ejemplo'; ej.innerHTML = '<span class="pista">Ejemplo (en color, lo que escribe el usuario):</span>\n' + r.ej; en.appendChild(ej);
+  $('ed-reto').value = codigos[r.id] != null ? codigos[r.id] : r.ini;
+  $('pista').hidden = true; $('pista').textContent = r.pista;
+  $('sal-reto').textContent = ''; $('res-reto').textContent = '';
+  if (hechos[r.id]) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar al siguiente.');
+}
+function guardarCodigoActual() { if ($('v-retos').hidden) return; codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); }
+$('ed-reto').addEventListener('input', () => { codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); });
+$('ver-pista').addEventListener('click', () => { $('pista').hidden = !$('pista').hidden; });
+$('reiniciar-reto').addEventListener('click', () => { const r = retoActual(); $('ed-reto').value = r.ini; codigos[r.id] = r.ini; guardar('codigos', codigos); });
+
+function mensaje(tipo, titulo, detalle) {
+  const d = document.createElement('div'); d.className = 'resultado ' + tipo;
+  const t = document.createElement('strong'); t.textContent = titulo; d.appendChild(t);
+  if (detalle) { const pre = document.createElement('pre'); pre.textContent = detalle; d.appendChild(pre); }
+  $('res-reto').textContent = ''; $('res-reto').appendChild(d);
+}
+
+$('probar-reto').addEventListener('click', () => {
+  $('res-reto').textContent = '';
+  pintarSalida($('sal-reto'), ejecutar($('ed-reto').value, [], 'practica'));
+});
+$('comprobar-reto').addEventListener('click', () => {
+  const r = retoActual(), cod = $('ed-reto').value;
+  const sinCom = cod.replace(/#.*$/gm, '');
+  const falta = (r.req || []).filter(k => !new RegExp('\\b' + k + '\\b').test(sinCom));
+  if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); return; }
+  let pasadas = 0, fallo = null;
+  for (const p of r.pr) {
+    const res = ejecutar(cod, p.e, 'reto');
+    if (!res.err && p.ok(res.out)) { pasadas++; continue; }
+    if (!fallo) fallo = { p, res };
+  }
+  if (!fallo) {
+    pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
+    const antes = superados(), nuevo = !hechos[r.id];
+    hechos[r.id] = new Date().toISOString(); guardar('hechos', hechos);
+    pintarCabecera(); pintarRetos(r.s);
+    $('ed-reto').value = cod;
+    const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
+    mensaje('ok', '🎉 ¡Superado! ' + pasadas + ' de ' + r.pr.length + ' pruebas correctas.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    if (!alumno) abrirAlumno();
+  } else {
+    pintarSalida($('sal-reto'), fallo.res);
+    const datos = fallo.p.e.length ? 'Datos de la prueba: ' + fallo.p.e.join(' · ') + '\n' : '';
+    mensaje('mal', '✗ ' + pasadas + ' de ' + r.pr.length + ' pruebas correctas. Arriba ves la que falla.',
+      datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp));
+  }
+});
+
+/* ---------- Práctica ---------- */
+const sel = $('ejemplos');
+Object.keys(EJEMPLOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+sel.addEventListener('change', () => { if (sel.value) { $('ed-practica').value = EJEMPLOS[sel.value]; guardar('practica', $('ed-practica').value); sel.value = ''; } });
+$('ed-practica').value = leer('practica', EJEMPLOS['Entrada con input']);
+$('ed-practica').addEventListener('input', () => guardar('practica', $('ed-practica').value));
+$('ejecutar-practica').addEventListener('click', () => pintarSalida($('sal-practica'), ejecutar($('ed-practica').value, [], 'practica')));
+$('limpiar-practica').addEventListener('click', () => { $('sal-practica').textContent = ''; });
+
+/* ---------- Nota ---------- */
+function pintarNota() {
+  const n = superados();
+  $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
+  $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
+  const s1 = RETOS.filter(r => r.s === 1 && hechos[r.id]).length, s2 = RETOS.filter(r => r.s === 2 && hechos[r.id]).length;
+  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos.';
+  const med = $('medallas'); med.textContent = '';
+  MEDALLAS.forEach(([lim, ico, nom]) => {
+    const d = document.createElement('div'); d.className = 'medalla' + (n >= lim ? ' si' : '');
+    const i = document.createElement('div'); i.className = 'ico'; i.textContent = n >= lim ? ico : '🔒';
+    const t = document.createElement('div'); t.textContent = nom + ' (' + lim + ' retos)'; d.append(i, t); med.appendChild(d);
+  });
+  $('justificante').textContent = alumno
+    ? 'Python básico · Creación Digital\n' + alumno.nombre + ' · ' + alumno.grupo + '\nRetos: ' + n + '/' + TOTAL + ' · Nota: ' + String(notaSobre10()).replace('.', ',') + '\nCódigo: ' + codigoDe(alumno.nombre, alumno.grupo, n) + '\n' + new Date().toLocaleString('es-ES')
+    : 'Primero escribe tu nombre y grupo en «Mis datos».';
+  const tb = $('tabla-res'); tb.textContent = '';
+  RETOS.forEach((r, i) => { const tr = tb.insertRow(); tr.insertCell().textContent = (i + 1) + '. ' + r.t; tr.insertCell().textContent = hechos[r.id] ? '✓ ' + new Date(hechos[r.id]).toLocaleString('es-ES', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; });
+}
+$('copiar').addEventListener('click', () => { navigator.clipboard?.writeText($('justificante').textContent).then(() => { $('copiar').textContent = 'Copiado ✓'; setTimeout(() => { $('copiar').textContent = 'Copiar texto'; }, 1500); }); });
+$('v-comprobar').addEventListener('click', () => {
+  const c = $('v-codigo').value.trim().toUpperCase(), m = c.match(/^PY(\d+)-/);
+  const ok = m && codigoDe($('v-nombre').value, $('v-grupo').value, +m[1]) === c;
+  $('v-res').textContent = ok ? '✓ Válido: ' + m[1] + ' retos' : '✗ No coincide (revisa nombre y grupo tal como los escribió)';
+});
+
+/* ---------- Tema ---------- */
+function ponerTema(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+ponerTema(leer('tema', null));
+$('tema').addEventListener('click', () => {
+  const osc = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const t = osc ? 'light' : 'dark'; ponerTema(t); guardar('tema', t);
+});
+
+prepararEditor($('ed-practica')); prepararEditor($('ed-reto'));
+pintarCabecera(); mostrar(vista);
+if (!alumno) abrirAlumno();
+iniciarPython();
+</script>
+</body>
+</html>
