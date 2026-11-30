@@ -25,6 +25,7 @@ function aulaEnviarAviso(d) {
   var tipo = TIPOS_AVISO.indexOf(d.tipo) >= 0 ? d.tipo : 'otro';
   var texto = textoSeguro_(d.texto, 2000);
   var rec = d.rec && CATALOGO[d.rec] ? String(d.rec) : '';
+  if (rec && !yo.docente) { try { yo = alumnoEn_(rec, d.grupo); } catch (e) { /* el aviso llega igual, con su primer grupo */ } }
   var pasos = (Array.isArray(d.pasos) ? d.pasos : []).slice(-40).map(function (x) { return textoSeguro_(x, 200); });
   var entorno = textoSeguro_(d.entorno, 300);
   var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 3);
@@ -150,7 +151,7 @@ function avisosJs_() {
     '    enviar.onclick = function () {',
     '      if (!texto.value.trim() && !imgs.length) { estado.textContent = "Escribe qué pasa o añade una captura."; return; }',
     '      enviar.disabled = true; estado.textContent = "Enviando…";',
-    '      var datos = { tipo: tipo.value, texto: texto.value, rec: window.__aulaRec || "", imagenes: imgs, pasos: pasos.slice(),',
+    '      var datos = { tipo: tipo.value, texto: texto.value, rec: window.__aulaRec || "", grupo: window.__aulaGrupo || "", imagenes: imgs, pasos: pasos.slice(),',
     '        entorno: navigator.userAgent.slice(0, 200) + " · " + window.innerWidth + "x" + window.innerHeight };',
     '      window.__aulaRun.withSuccessHandler(function () { estado.textContent = "¡Gracias! Tu profesor ya tiene el aviso."; setTimeout(function () { fondo.remove(); }, 1600); })',
     '        .withFailureHandler(function (e) { enviar.disabled = false; estado.textContent = (e && e.message) || "No se ha podido enviar."; }).aulaEnviarAviso(datos);',

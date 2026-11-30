@@ -30,11 +30,11 @@ function estadoEntrega_(aluId, rec) {
 
 /** El alumno sube capturas de lo que ya hizo: { rec, texto, imagenes: [dataURL…] }. */
 function aulaEnviarEntrega(d) {
-  var yo = exigirAlumno_();
+  exigirAlumno_();
   d = d || {};
   var rec = String(d.rec || '');
   if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este recurso no se suben capturas.');
-  if (!yo.docente && !recursoAbierto_(yo.grupo_id, rec)) throw new Error('Este recurso no está abierto en tu grupo.');
+  var yo = alumnoEn_(rec, d.grupo);
   var texto = textoSeguro_(d.texto, 500);
   var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 5);
   if (!imagenes.length) throw new Error('Añade al menos una captura.');
@@ -169,7 +169,7 @@ function entregasJs_() {
     '        window.__aulaRun.withSuccessHandler(function (r) { E = r; window.__aulaEntrega = r; if (boton) boton.textContent = rotulo();',
     '          estado.textContent = "¡Enviado! Tu profesor revisará tus capturas."; setTimeout(function () { fondo.remove(); }, 1800); })',
     '          .withFailureHandler(function (e) { enviar.disabled = false; estado.textContent = (e && e.message) || "No se ha podido enviar."; })',
-    '          .aulaEnviarEntrega({ rec: window.__aulaRec || "", texto: texto.value, imagenes: imgs });',
+    '          .aulaEnviarEntrega({ rec: window.__aulaRec || "", grupo: window.__aulaGrupo || "", texto: texto.value, imagenes: imgs });',
     '      };',
     '      [texto, lista, adj, archivo, ayuda, estado].forEach(function (x) { caja.appendChild(x); });',
     '    }',

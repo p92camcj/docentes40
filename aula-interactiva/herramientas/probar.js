@@ -300,6 +300,26 @@ function ronda() {
     g.actualizarAlumnadoDiario();
     como('ana@g.educaand.es'); falla(() => g.actualizarAlumnadoDiario(), 'Solo para el docente'); como(DOCENTE);
   });
+  prueba('20. Alumno en dos grupos (TIC y Creación Digital): ve las sesiones de los dos y guarda en el suyo', () => {
+    como(DOCENTE);
+    est.alumnos['888'] = ['ana@g.educaand.es'];
+    g.anadirGrupo('888', '1.º Bachillerato');
+    const ses = g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 5, titulo: 'Python CD', recursos: ['python'] });
+    g.abrirSesion('G888', ses);
+    const filas = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es');
+    igual(filas.map(f => f.grupo_id).sort(), ['G777', 'G888']);
+    const a888 = filas.filter(f => f.grupo_id === 'G888')[0].alu_id;
+    como('ana@g.educaand.es');
+    const d = g.alumnoDatos();
+    const grupos = [...new Set(d.sesiones.map(x => x.grupo_id))].sort();
+    igual([grupos, d.varios], [['G777', 'G888'], true]);
+    g.aulaRecurso('python', 'guardarRetoPython', ['hola', 'print("Hola")'], 'G888');
+    igual(Object.keys(JSON.parse(g.progresoDe_(a888, 'python').datos_json).hechos), ['hola']);
+    if (!/"grupo":"G888"/.test(g.paginaRecurso_('python', false, g.alumnoActual_(), 'G888').getContent())) throw new Error('sin grupo en la página');
+    igual(g.alumnoEn_('python', 'G888').grupo_id, 'G888');
+    falla(() => g.alumnoEn_('noexiste', 'G888'), 'no está abierto');
+    como(DOCENTE);
+  });
   prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

@@ -12,10 +12,26 @@ function esDocente_() {
   return !!c && c === correoDocente_();
 }
 /** La fila de ALUMNADO activa del que entra (si está en varios grupos, la primera). */
-function alumnoActual_() {
+/** Todas las filas del alumno: una por cada grupo suyo (p. ej. TIC y Creación Digital). */
+function alumnosActuales_() {
   var c = correoActivo_();
-  if (!c || c.slice(-(DOMINIO.length + 1)) !== '@' + DOMINIO) return null;
-  return leer_('ALUMNADO').filter(function (a) { return a.correo === c && a.activo !== 'no'; })[0] || null;
+  if (!c || c.slice(-(DOMINIO.length + 1)) !== '@' + DOMINIO) return [];
+  return leer_('ALUMNADO').filter(function (a) { return a.correo === c && a.activo !== 'no'; });
+}
+function alumnoActual_() { return alumnosActuales_()[0] || null; }
+
+/**
+ * El alumno dentro de un recurso: la fila del grupo donde ese recurso está abierto
+ * (la del grupo indicado si también lo tiene abierto). El docente, como en exigirAlumno_().
+ */
+function alumnoEn_(rec, grupoId) {
+  if (esDocente_()) return exigirAlumno_();
+  var filas = alumnosActuales_();
+  if (!filas.length) throw new Error('No estás en ningún grupo del aula. Pregunta a tu profesor.');
+  var abiertas = filas.filter(function (a) { return recursoAbierto_(a.grupo_id, rec); });
+  var a = abiertas.filter(function (x) { return grupoId && x.grupo_id === String(grupoId); })[0] || abiertas[0];
+  if (!a) throw new Error('Este recurso no está abierto en tu grupo.');
+  return { alu_id: a.alu_id, grupo_id: a.grupo_id, nombre: a.nombre, docente: false };
 }
 
 /** Cada función global empieza con uno de estos dos. */

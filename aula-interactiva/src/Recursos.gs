@@ -15,15 +15,17 @@ function progresoDe_(aluId, rec) {
   return leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId && p.rec_id === rec; })[0] || null;
 }
 
-function paginaRecurso_(rec, docente, alumno) {
+function paginaRecurso_(rec, docente, alumno, grupoId) {
   var cfg = CATALOGO[rec];
   if (!cfg) return ContentService.createTextOutput('Ese recurso no existe.');
-  if (!docente && !recursoAbierto_(alumno.grupo_id, rec)) {
-    return ContentService.createTextOutput('Este recurso no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
+  if (!docente) {
+    try { alumno = alumnoEn_(rec, grupoId); } catch (e) {
+      return ContentService.createTextOutput('Este recurso no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
+    }
   }
   var p = progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
-  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}),
+  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente ? '' : alumno.grupo_id,
     entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
@@ -49,10 +51,10 @@ function puenteJs_(datos) {
     '    Object.keys(AULA.local || {}).forEach(function (c) { if (c.indexOf(AULA.prefijo) === 0) set0.call(ls, c, String(AULA.local[c])); });',
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
-    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega;',
+    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || "";',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
-    '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto()); }',
+    '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto(), AULA.grupo || ""); }',
     '  function cambio(k) { if (String(k).indexOf(AULA.prefijo) !== 0) return; sucio = true; if (!espera) espera = setTimeout(subir, 3000); }',
     '  if (ls) {',
     '    Storage.prototype.setItem = function (k, v) { set0.call(this, k, v); if (this === ls) cambio(k); };',
@@ -65,7 +67,7 @@ function puenteJs_(datos) {
     '    if (p === "withFailureHandler") return function (f) { return corredor(ok, f); };',
     '    if (p === "withUserObject") return function () { return corredor(ok, ko); };',
     '    return function () { var r = real; if (ok) r = r.withSuccessHandler(ok); if (ko) r = r.withFailureHandler(ko);',
-    '      r.aulaRecurso(AULA.rec, String(p), Array.prototype.slice.call(arguments)); };',
+    '      r.aulaRecurso(AULA.rec, String(p), Array.prototype.slice.call(arguments), AULA.grupo || ""); };',
     '  } }); }',
     '  try { google.script.run = corredor(null, null); } catch (e) {}',
     '  document.addEventListener("DOMContentLoaded", function () {',
@@ -79,12 +81,12 @@ function puenteJs_(datos) {
 }
 
 /** Llamadas de la página del recurso (las que hacían sus webapps sueltas), con el seudónimo del alumno. */
-function aulaRecurso(rec, metodo, args) {
-  var yo = exigirAlumno_();
+function aulaRecurso(rec, metodo, args, grupoId) {
+  exigirAlumno_();
   rec = idSeguro_(rec);
   var cfg = CATALOGO[rec], accion = METODOS_RECURSO[String(metodo)];
   if (!cfg || !accion) throw new Error('Llamada no válida.');
-  if (!yo.docente && !recursoAbierto_(yo.grupo_id, rec)) throw new Error('Este recurso no está abierto en tu grupo.');
+  var yo = alumnoEn_(rec, grupoId);
   args = Array.isArray(args) ? args.slice(0, 3) : [];
   var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === yo.grupo_id; })[0];
   var grupo = g ? g.nombre : '', correo = yo.docente ? correoDocente_() : correoActivo_();
@@ -128,12 +130,12 @@ function hechosLista_(lista, cfg) {
 }
 
 /** Copia del localStorage del recurso (solo sus claves) para seguir en otro dispositivo. */
-function aulaGuardarLocal(rec, foto) {
-  var yo = exigirAlumno_();
+function aulaGuardarLocal(rec, foto, grupoId) {
+  exigirAlumno_();
   rec = idSeguro_(rec);
   var cfg = CATALOGO[rec];
   if (!cfg) throw new Error('Recurso desconocido.');
-  if (!yo.docente && !recursoAbierto_(yo.grupo_id, rec)) throw new Error('Este recurso no está abierto en tu grupo.');
+  var yo = alumnoEn_(rec, grupoId);
   var limpio = {};
   Object.keys(foto || {}).slice(0, 50).forEach(function (k) {
     if (String(k).indexOf(cfg.prefijo) === 0 && String(k).length <= 80) limpio[k] = String(foto[k] == null ? '' : foto[k]);
