@@ -406,7 +406,8 @@
     <section class="vista" id="v-retos">
       <div class="retos">
         <div class="tarjeta">
-          <div class="alumno-linea"><span id="alumno-texto"></span><button class="btn mini" onclick="abrirAlumno()">Cambiar</button></div>
+          <div class="alumno-linea" id="aviso-cuenta" hidden style="font-weight:400"><span><strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tus retos se guardarán en tu cuenta (y le llegan a tu profesor).</span></div>
+          <div class="alumno-linea"><span id="alumno-texto"></span><span id="nube"></span><button class="btn mini" onclick="abrirAlumno()">Cambiar</button></div>
           <div class="alumno-linea"><span class="pill" id="pill-hechos"></span><button class="pill" id="pill-medalla" onclick="verMiMedalla()"></button></div>
           <div class="escalera" id="escalera"></div>
         </div>
@@ -469,7 +470,7 @@
 <div class="fondo-modal" id="m-alumno">
   <form class="modal" onsubmit="event.preventDefault(); guardarAlumno();">
     <h2>¿Quién eres?</h2>
-    <p class="nota">Sale junto a tus retos para que tu profesor lo vea. Solo se guarda en este navegador.</p>
+    <p class="nota" id="nota-alumno">Sale junto a tus retos para que tu profesor lo vea. Solo se guarda en este navegador.</p>
     <label for="nombre-alumno"><strong>Nombre y primer apellido</strong></label>
     <input type="text" id="nombre-alumno" maxlength="40" autocomplete="name" required>
     <label for="grupo-alumno"><strong>Grupo</strong></label>
@@ -517,6 +518,9 @@ const OPS = [
   { cod: '0111', sim: '…', nombre: 'Fin' }
 ];
 const ALMACEN = 'von-neumann-';
+/* Versión con cuenta educaand (Apps Script): guarda los retos en la hoja del profesor. La de GitHub Pages enlaza a ella. */
+const URL_APP = 'https:\/\/script.google.com/a/macros/g.educaand.es/s/AKfycbzlk-K-Uf4BE972873wH7E9lFHyViNPJS9iKnXRxG6DtwLcAMunOoz-U8wRoMIkCv0P/exec';
+const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
 
 let BD = 4;                      /* bits de dirección: 4 → 16 celdas, 5 → 32 */
 function tam() { return 1 << BD; }
@@ -1352,6 +1356,7 @@ function comprobarReto() {
     const antes = medallaDe(progreso.hechos.length);
     if (!progreso.hechos.includes(reto.n)) progreso.hechos.push(reto.n);
     guardarProgreso();
+    sincronizar();
     const despues = medallaDe(progreso.hechos.length);
     $('res-titulo').textContent = '¡Reto ' + (reto.n + 1) + ' superado!';
     div.className = 'resultado-ok';
@@ -1405,7 +1410,39 @@ function guardarAlumno() {
   try { localStorage.setItem(ALMACEN + 'alumno', JSON.stringify({ nombre, grupo })); } catch (e) { /* sin almacenamiento */ }
   cerrarModal('m-alumno');
   pintarRetos();
+  sincronizar();
   if (trasAlumno) { const f = trasAlumno; trasAlumno = null; f(); }
+}
+
+/* Guardado en la cuenta (solo en la versión de Apps Script). Los retos se suman: nunca se pierden. */
+let nube = '';
+function pintarNube() { $('nube').textContent = nube; }
+function unirHechos(l) { (l || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); }); progreso.hechos.sort((a, b) => a - b); guardarProgreso(); }
+function sincronizar() {
+  const al = leerAlumno();
+  if (!GAS || !al) return;
+  nube = '⏳'; pintarNube();
+  GAS.withSuccessHandler(r => { nube = '☁️✔ guardado'; if (r) unirHechos(r.hechos); pintarRetos(); pintarNube(); })
+    .withFailureHandler(() => { nube = '⚠️ sin guardar'; pintarNube(); setTimeout(sincronizar, 15000); })
+    .aulaGuardar({ nombre: al.nombre, grupo: al.grupo, hechos: progreso.hechos });
+}
+function iniciarCuenta() {
+  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } return; }
+  $('nota-alumno').textContent = 'Se guarda en tu cuenta junto a tus retos para que tu profesor lo vea.';
+  nube = '⏳'; pintarNube();
+  GAS.withSuccessHandler(r => {
+    let cuenta = null;
+    try { cuenta = localStorage.getItem(ALMACEN + 'cuenta'); } catch (e) { /* sin almacenamiento */ }
+    if (cuenta !== r.correo) {
+      /* Otro alumno en este navegador: se empieza limpio */
+      progreso = { hechos: [], intentos: {} }; guardarProgreso();
+      try { localStorage.removeItem(ALMACEN + 'alumno'); localStorage.removeItem('binario-ascii-alumno'); localStorage.setItem(ALMACEN + 'cuenta', r.correo); } catch (e) { /* sin almacenamiento */ }
+    }
+    if (r.nombre) { try { localStorage.setItem(ALMACEN + 'alumno', JSON.stringify({ nombre: r.nombre, grupo: r.grupo })); } catch (e) { /* sin almacenamiento */ } }
+    unirHechos(r.hechos);
+    nube = '☁️✔'; pintarRetos(); pintarNube();
+    if (!leerAlumno()) abrirAlumno(); else sincronizar();
+  }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNube(); }).aulaEstado();
 }
 
 /* ==========================================================================
@@ -1468,6 +1505,7 @@ $('mem-scroll').addEventListener('scroll', () => requestAnimationFrame(pintarBus
 cargarEjemplo(EJEMPLOS[0].id);
 actualizarSelector();
 try { const v = localStorage.getItem(ALMACEN + 'vista'); if (v && $(v)) irAVista(v); } catch (e) { /* sin almacenamiento */ }
+iniciarCuenta();
 </script>
 </body>
 </html>
