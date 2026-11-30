@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terminal Linux — TIC</title>
+<style>
+  :root {
+    --bg-app: #F8FAFC; --bg-surface: #FFFFFF; --bg-subtle: #F1F5F9;
+    --text-main: #0F172A; --text-muted: #475569; --border-color: #CBD5E1;
+    --accent: #0284C7; --accent-dark: #0369A1;
+    --ok-bg: #DCFCE7; --ok-border: #16A34A; --ok-text: #14532D;
+    --err-bg: #FEE2E2; --err-border: #DC2626; --err-text: #7F1D1D;
+    --warn-bg: #FEF3C7; --warn-border: #D97706; --warn-text: #78350F;
+    --term-bg: #0B1120; --term-text: #E2E8F0; --term-user: #4ADE80; --term-ruta: #60A5FA; --term-err: #F87171; --term-info: #FACC15;
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'Ubuntu Mono', 'Consolas', 'Courier New', ui-monospace, monospace;
+    --radius: 0.7rem;
+    --shadow-sm: 0 2px 0.3rem rgba(15, 23, 42, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-app: #0B1120; --bg-surface: #111827; --bg-subtle: #1E293B;
+      --text-main: #F1F5F9; --text-muted: #94A3B8; --border-color: #334155;
+      --accent: #38BDF8; --accent-dark: #7DD3FC;
+      --ok-bg: #052E16; --ok-border: #22C55E; --ok-text: #BBF7D0;
+      --err-bg: #450A0A; --err-border: #EF4444; --err-text: #FECACA;
+      --warn-bg: #422006; --warn-border: #F59E0B; --warn-text: #FDE68A;
+      --term-bg: #020617;
+      --shadow-sm: 0 2px 0.3rem rgba(0, 0, 0, 0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg-app: #0B1120; --bg-surface: #111827; --bg-subtle: #1E293B;
+    --text-main: #F1F5F9; --text-muted: #94A3B8; --border-color: #334155;
+    --accent: #38BDF8; --accent-dark: #7DD3FC;
+    --ok-bg: #052E16; --ok-border: #22C55E; --ok-text: #BBF7D0;
+    --err-bg: #450A0A; --err-border: #EF4444; --err-text: #FECACA;
+    --warn-bg: #422006; --warn-border: #F59E0B; --warn-text: #FDE68A;
+    --term-bg: #020617;
+    --shadow-sm: 0 2px 0.3rem rgba(0, 0, 0, 0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body { background: var(--bg-app); color: var(--text-main); font-family: var(--font-sans); line-height: 1.45; min-height: 100vh; }
+  button { font: inherit; color: var(--text-main); cursor: pointer; }
+  input, textarea { font: inherit; color: var(--text-main); background: var(--bg-surface); }
+  code, .mono { font-family: var(--font-mono); }
+  code { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 0.3rem; padding: 0 0.25rem; font-size: 0.95em; white-space: nowrap; }
+
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--bg-surface); border-bottom: 2px solid var(--border-color); box-shadow: var(--shadow-sm); flex-wrap: wrap; }
+  .top h1 { font-size: 1.15rem; display: flex; align-items: center; gap: 0.4rem; }
+  .pestanas { display: flex; gap: 0.3rem; overflow-x: auto; }
+  .pestana { border: 1px solid var(--border-color); background: var(--bg-subtle); padding: 0.4rem 0.8rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+  .pestana.activa { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (max-width: 900px) { .top { position: static; } .pestanas { order: 3; width: 100%; } .pestana { padding: 0.35rem 0.6rem; font-size: 0.9rem; } }
+  .tema { border: 1px solid var(--border-color); background: var(--bg-subtle); border-radius: 999px; width: 2.3rem; height: 2.3rem; }
+
+  main { max-width: 1250px; margin: 0 auto; padding: 1rem 16px 3rem; }
+  .vista { display: none; }
+  .vista.activa { display: block; }
+  .tarjeta { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow-sm); }
+  .tarjeta + .tarjeta { margin-top: 1rem; }
+  h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+  h3 { font-size: 1.05rem; margin: 0.8rem 0 0.4rem; }
+  p + p { margin-top: 0.5rem; }
+  .nota { color: var(--text-muted); font-size: 0.92rem; }
+
+  .btn { border: 1px solid var(--border-color); background: var(--bg-subtle); padding: 0.5rem 0.9rem; border-radius: 0.5rem; font-weight: 700; }
+  .btn.primario { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .fila { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+  /* Tablas de la chuleta */
+  .tabla-cmd { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  .tabla-cmd td, .tabla-cmd th { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+  .tabla-cmd th { color: var(--text-muted); font-size: 0.85rem; }
+  .tabla-cmd td:first-child { font-family: var(--font-mono); font-weight: 700; color: var(--accent-dark); white-space: nowrap; }
+  .dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 900px) { .dos-col { grid-template-columns: 1fr; } }
+
+  /* Terminal */
+  .term { background: var(--term-bg); color: var(--term-text); font-family: var(--font-mono); font-size: 1rem; border-radius: var(--radius); padding: 0.6rem 0.8rem; height: 62vh; min-height: 18rem; overflow-y: auto; cursor: text; border: 1px solid #1E293B; }
+  .term .barra { display: flex; gap: 0.35rem; margin: -0.2rem 0 0.5rem; }
+  .term .barra i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #475569; display: inline-block; }
+  .term .barra i:first-child { background: #EF4444; } .term .barra i:nth-child(2) { background: #F59E0B; } .term .barra i:nth-child(3) { background: #22C55E; }
+  .term .l { white-space: pre-wrap; word-break: break-word; min-height: 1.3em; }
+  .term .err { color: var(--term-err); }
+  .term .info { color: var(--term-info); }
+  .term .dir { color: var(--term-ruta); font-weight: 700; }
+  .term .exe { color: var(--term-user); font-weight: 700; }
+  .term .u { color: var(--term-user); font-weight: 700; }
+  .term .r { color: var(--term-ruta); font-weight: 700; }
+  .term .entrada { display: flex; align-items: baseline; }
+  .term .entrada input { flex: 1; min-width: 4rem; background: transparent; border: 0; outline: 0; color: var(--term-text); font: inherit; caret-color: var(--term-user); padding: 0; }
+  .teclas { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.4rem; }
+  .teclas button { font-family: var(--font-mono); border: 1px solid var(--border-color); background: var(--bg-subtle); border-radius: 0.4rem; padding: 0.3rem 0.6rem; min-width: 2.4rem; }
+  @media (min-width: 900px) { .teclas { display: none; } }
+
+  /* Retos */
+  .retos { display: grid; grid-template-columns: 23rem 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 900px) { .retos { grid-template-columns: 1fr; } .term { height: 50vh; } }
+  .mapa { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.3rem; margin: 0.3rem 0 0.6rem; }
+  .mapa button { aspect-ratio: 1; border: 1px solid var(--border-color); background: var(--bg-subtle); border-radius: 0.45rem; font-weight: 800; padding: 0; }
+  .mapa button.hecho { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+  .mapa button.actual { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .etq-sesion { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .enunciado p { margin-top: 0.45rem; }
+  .estado { margin-top: 0.7rem; padding: 0.6rem 0.75rem; border-radius: 0.5rem; border: 1px solid transparent; display: none; }
+  .estado.ok { display: block; background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+  .estado.mal { display: block; background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+  .estado.pista { display: block; background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+  .marcador { font-size: 0.95rem; margin-bottom: 0.3rem; }
+  .marcador strong { font-size: 1.3rem; }
+
+  /* Mi nota */
+  .notas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 0.8rem 0; }
+  @media (max-width: 600px) { .notas { grid-template-columns: 1fr; } }
+  .caja-nota { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 0.6rem; padding: 0.7rem; text-align: center; }
+  .caja-nota b { display: block; font-size: 1.9rem; }
+  .codigo-entrega { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; padding: 0.5rem 0.8rem; border: 2px dashed var(--accent); border-radius: 0.5rem; display: inline-block; margin: 0.4rem 0; user-select: all; }
+  .medallas { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .medalla { padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); opacity: 0.45; font-weight: 700; }
+  .medalla.ganada { opacity: 1; border-color: var(--ok-border); }
+  textarea { width: 100%; min-height: 9rem; border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.5rem; font-family: var(--font-mono); }
+  .tabla-cmd.res td:first-child { font-family: var(--font-sans); color: var(--text-main); font-weight: 600; white-space: normal; }
+
+  /* Modales */
+  .fondo-modal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+  .fondo-modal.abierto { display: flex; }
+  .modal { background: var(--bg-surface); border-radius: var(--radius); padding: 1.2rem; width: 100%; max-width: 26rem; display: flex; flex-direction: column; gap: 0.5rem; border: 1px solid var(--border-color); }
+  .modal input { border: 1px solid var(--border-color); border-radius: 0.45rem; padding: 0.5rem; }
+  .modal .acciones { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.4rem; }
+  .medalla-icono { font-size: 4rem; }
+  footer { text-align: center; margin-top: 1.5rem; }
+  footer a { color: var(--text-muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🐧 Terminal Linux <span class="nota" id="quien"></span></h1>
+  <nav class="pestanas" aria-label="Secciones">
+    <button class="pestana" data-vista="aprende">📖 Aprende</button>
+    <button class="pestana" data-vista="practica">⌨️ Practica</button>
+    <button class="pestana" data-vista="retos">🏆 Retos</button>
+    <button class="pestana" data-vista="nota">🎓 Mi nota</button>
+  </nav>
+  <button class="tema" id="btn-tema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
+</header>
+
+<main>
+  <div class="tarjeta" id="aviso-cuenta" hidden style="margin-bottom:1rem;border-color:var(--accent)">
+    <strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tu nota se guardará en tu cuenta (y le llega a tu profesor).
+  </div>
+  <!-- APRENDE -->
+  <section class="vista" id="v-aprende">
+    <div class="tarjeta">
+      <h2>La terminal: hablar con el ordenador escribiendo</h2>
+      <p>La terminal (o <em>shell</em>, en Linux Mint es <strong>bash</strong>) espera órdenes después del <strong>prompt</strong>: <code>alumno@mint:~$</code>. Te dice <em>quién</em> eres (<code>alumno</code>), en qué <em>equipo</em> estás (<code>mint</code>) y en qué <em>carpeta</em> (<code>~</code> es tu carpeta personal, <code>/home/alumno</code>). El <code>$</code> indica que eres un usuario normal; si fueras administrador (root) verías <code>#</code>.</p>
+      <p>Una orden tiene la forma <code>orden -opciones argumentos</code>. Por ejemplo, <code>ls -l Documentos</code>: la orden <code>ls</code> (listar), la opción <code>-l</code> (formato largo) y el argumento <code>Documentos</code> (qué carpeta).</p>
+      <p><strong>Trucos que te ahorran tiempo:</strong> <code>Tab</code> autocompleta nombres (pulsa dos veces si hay varias opciones), <code>↑</code> recupera órdenes anteriores, <code>Ctrl+L</code> o <code>clear</code> limpia la pantalla. En la máquina virtual abre la terminal con <code>Ctrl+Alt+T</code>.</p>
+    </div>
+    <div class="dos-col" style="margin-top:1rem">
+      <div class="tarjeta">
+        <span class="etq-sesion">Sesión 1 · Moverse y manejar archivos</span>
+        <h3>Rutas</h3>
+        <p><strong>Absoluta</strong>: empieza en la raíz <code>/</code>, p. ej. <code>/home/alumno/Documentos</code>. <strong>Relativa</strong>: parte de donde estás, p. ej. <code>Documentos</code>. Atajos: <code>~</code> tu carpeta personal, <code>.</code> la carpeta actual, <code>..</code> la carpeta de arriba.</p>
+        <table class="tabla-cmd" style="margin-top:0.5rem">
+          <tr><th>Orden</th><th>Para qué sirve</th></tr>
+          <tr><td>pwd</td><td>Dice en qué carpeta estás.</td></tr>
+          <tr><td>ls</td><td>Lista lo que hay. <code>ls -l</code> con detalles, <code>ls -a</code> también los ocultos.</td></tr>
+          <tr><td>cd carpeta</td><td>Entra en una carpeta. <code>cd ..</code> sube una; <code>cd</code> solo vuelve a <code>~</code>.</td></tr>
+          <tr><td>mkdir nombre</td><td>Crea una carpeta. <code>mkdir -p a/b/c</code> crea toda la ruta.</td></tr>
+          <tr><td>touch archivo</td><td>Crea un archivo vacío.</td></tr>
+          <tr><td>echo "texto"</td><td>Escribe un texto. Con <code>&gt; archivo</code> lo guarda (¡sobrescribe!).</td></tr>
+          <tr><td>cat archivo</td><td>Muestra el contenido de un archivo.</td></tr>
+          <tr><td>cp origen destino</td><td>Copia. Para carpetas, <code>cp -r</code>.</td></tr>
+          <tr><td>mv origen destino</td><td>Mueve o cambia el nombre.</td></tr>
+          <tr><td>rm archivo</td><td>Borra (¡sin papelera!). Carpetas con <code>rm -r</code>.</td></tr>
+          <tr><td>rmdir carpeta</td><td>Borra una carpeta vacía.</td></tr>
+          <tr><td>clear · history</td><td>Limpia la pantalla · lista las órdenes que has escrito.</td></tr>
+        </table>
+      </div>
+      <div class="tarjeta">
+        <span class="etq-sesion">Sesión 2 · Leer, buscar, combinar y permisos</span>
+        <table class="tabla-cmd" style="margin-top:0.5rem">
+          <tr><th>Orden</th><th>Para qué sirve</th></tr>
+          <tr><td>head -n 3 f</td><td>Las 3 primeras líneas. <code>tail -n 3</code>, las 3 últimas.</td></tr>
+          <tr><td>wc -l f</td><td>Cuenta líneas (<code>-w</code> palabras, <code>-c</code> bytes).</td></tr>
+          <tr><td>grep palabra f</td><td>Muestra las líneas que contienen la palabra. <code>-i</code> sin distinguir mayúsculas.</td></tr>
+          <tr><td>sort f</td><td>Ordena líneas (<code>-r</code> al revés, <code>-n</code> como números).</td></tr>
+          <tr><td>find ruta -name "x"</td><td>Busca archivos por nombre dentro de una ruta.</td></tr>
+          <tr><td>a | b</td><td><strong>Tubería</strong>: lo que sale de <code>a</code> entra en <code>b</code>. Ej.: <code>sort f | head -n 3</code>.</td></tr>
+          <tr><td>&gt; y &gt;&gt;</td><td><code>&gt;</code> guarda la salida en un archivo (borra lo que había); <code>&gt;&gt;</code> la añade al final.</td></tr>
+          <tr><td>chmod</td><td>Cambia permisos: <code>chmod u+x f</code> (ejecutable para ti), <code>chmod o-r f</code> (los demás no leen), <code>chmod 640 f</code>.</td></tr>
+          <tr><td>./script.sh</td><td>Ejecuta un programa de la carpeta actual (necesita permiso <code>x</code>).</td></tr>
+          <tr><td>sudo orden</td><td>Ejecuta como administrador. <code>sudo apt update</code>, <code>sudo apt install tree</code>.</td></tr>
+          <tr><td>man orden</td><td>El manual de la orden (sal con <code>q</code>). También <code>orden --help</code>.</td></tr>
+        </table>
+        <h3>Permisos en <code>ls -l</code></h3>
+        <p class="mono">-rwxr-x---</p>
+        <p>El primer carácter es el tipo (<code>-</code> archivo, <code>d</code> carpeta). Luego tres grupos <code>rwx</code>: <strong>u</strong>suario dueño, <strong>g</strong>rupo y <strong>o</strong>tros. <code>r</code>=4 leer, <code>w</code>=2 escribir, <code>x</code>=1 ejecutar. Por eso <code>rwxr-x---</code> = <code>750</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRACTICA -->
+  <section class="vista" id="v-practica">
+    <div class="tarjeta">
+      <div class="fila" style="justify-content:space-between">
+        <div><h2>Zona de práctica</h2><p class="nota">Prueba lo que quieras: aquí no cuenta nota y no puedes romper nada. Escribe <code>help</code> para ver las órdenes.</p></div>
+        <button class="btn" id="btn-reset-practica">↺ Empezar de cero</button>
+      </div>
+      <div id="term-practica" style="margin-top:0.6rem"></div>
+    </div>
+  </section>
+
+  <!-- RETOS -->
+  <section class="vista" id="v-retos">
+    <div class="retos">
+      <div class="tarjeta">
+        <div class="marcador">Superados: <strong id="n-hechos">0</strong> / <span id="n-total">16</span> · Nota: <strong id="nota-mini">0</strong></div>
+        <span class="etq-sesion">Sesión 1</span>
+        <div class="mapa" id="mapa-1"></div>
+        <span class="etq-sesion">Sesión 2</span>
+        <div class="mapa" id="mapa-2"></div>
+        <hr style="border:0;border-top:1px solid var(--border-color);margin:0.4rem 0 0.6rem">
+        <div class="enunciado">
+          <span class="etq-sesion" id="reto-num"></span>
+          <h2 id="reto-titulo"></h2>
+          <div id="reto-texto"></div>
+        </div>
+        <div class="fila" style="margin-top:0.8rem">
+          <button class="btn primario" id="btn-comprobar">✔ Comprobar</button>
+          <button class="btn" id="btn-pista">💡 Pista</button>
+          <button class="btn" id="btn-reset-reto">↺ Repetir</button>
+        </div>
+        <div class="estado" id="reto-estado" role="status"></div>
+        <div class="fila" style="margin-top:0.6rem">
+          <button class="btn" id="btn-ant">← Anterior</button>
+          <button class="btn" id="btn-sig">Siguiente →</button>
+        </div>
+      </div>
+      <div id="term-reto"></div>
+    </div>
+  </section>
+
+  <!-- MI NOTA -->
+  <section class="vista" id="v-nota">
+    <div class="tarjeta">
+      <h2>Mi nota</h2>
+      <p id="nota-quien"></p>
+      <div class="notas">
+        <div class="caja-nota">Sesión 1<b id="nota-s1">0/8</b></div>
+        <div class="caja-nota">Sesión 2<b id="nota-s2">0/8</b></div>
+        <div class="caja-nota">Nota de los retos<b id="nota-total">0</b></div>
+      </div>
+      <div class="medallas" id="medallas"></div>
+      <h3>Tu código para entregar</h3>
+      <p>Cópialo y entrégalo como te diga tu profesor (por ejemplo, en Classroom). Va ligado a tu nombre: si lo usa otra persona, no vale.</p>
+      <div class="codigo-entrega" id="codigo"></div>
+      <div class="fila"><button class="btn" id="btn-copiar">📋 Copiar código</button><button class="btn" id="btn-cambiar-nombre">✏️ Cambiar nombre</button></div>
+      <p class="nota" style="margin-top:0.6rem">Tu progreso se guarda en este navegador. Si cambias de ordenador, empezarás de cero: termina los retos en el mismo equipo.</p>
+    </div>
+    <div class="tarjeta" id="profe" hidden>
+      <h2>Comprobar códigos (profesor)</h2>
+      <p class="nota">Pega una línea por alumno: <code>Nombre y apellido;CÓDIGO</code> (también vale con tabulador, como al copiar dos columnas de una hoja de cálculo).</p>
+      <textarea id="profe-entrada" placeholder="Ana García;LNX-00FF-AB12"></textarea>
+      <div class="fila" style="margin-top:0.5rem"><button class="btn primario" id="btn-profe">Comprobar</button></div>
+      <table class="tabla-cmd res" style="margin-top:0.6rem"><thead><tr><th>Alumno</th><th>Válido</th><th>S1</th><th>S2</th><th>Nota</th></tr></thead><tbody id="profe-salida"></tbody></table>
+    </div>
+    <footer><a href="#profe" id="enlace-profe">Zona del profesor</a></footer>
+  </section>
+</main>
+
+<div class="fondo-modal" id="m-alumno">
+  <form class="modal" id="form-alumno">
+    <h2>¿Quién eres?</h2>
+    <p class="nota">Tu nombre sale en tu nota y en tu código. Solo se guarda en este navegador.</p>
+    <label for="nombre-alumno"><strong>Nombre y primer apellido</strong></label>
+    <input type="text" id="nombre-alumno" maxlength="40" autocomplete="name" required>
+    <label for="grupo-alumno"><strong>Grupo</strong></label>
+    <input type="text" id="grupo-alumno" maxlength="12" placeholder="Ej. 1.º B" required>
+    <div class="acciones"><button type="submit" class="btn primario">Empezar</button></div>
+  </form>
+</div>
+<div class="fondo-modal" id="m-medalla">
+  <div class="modal" style="text-align:center">
+    <div class="medalla-icono" id="medalla-icono"></div>
+    <h2 id="medalla-titulo"></h2>
+    <p id="medalla-texto"></p>
+    <div class="acciones" style="justify-content:center"><button class="btn primario" id="btn-cerrar-medalla">¡Seguir!</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   SISTEMA DE ARCHIVOS SIMULADO
+   ========================================================================== */
+const HOME = '/home/alumno', USUARIO = 'alumno', EQUIPO = 'mint';
+const ALMACEN = 'linux-terminal-';
+/* Dirección de la versión con cuenta educaand (Apps Script). La de GitHub Pages enlaza a ella. */
+const URL_APP = '';
+const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
+const $ = id => document.getElementById(id);
+function D(h) { return { t: 'd', m: 0o755, h: h || {} }; }
+function F(c, m) { return { t: 'f', m: m === undefined ? 0o644 : m, c: c || '' }; }
+function partes(p) { return p.split('/').filter(Boolean); }
+function absoluta(p, cwd) {
+  if (p === '~') p = HOME; else if (p.startsWith('~/')) p = HOME + p.slice(1);
+  if (!p.startsWith('/')) p = cwd + '/' + p;
+  const o = [];
+  partes(p).forEach(s => { if (s === '.') return; if (s === '..') { o.pop(); return; } o.push(s); });
+  return '/' + o.join('/');
+}
+function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function nodo(fs, p) {
+  let n = fs;
+  for (const s of partes(p)) { if (!n || n.t !== 'd' || !tiene(n.h, s)) return null; n = n.h[s]; }
+  return n;
+}
+function padre(fs, p) { const ps = partes(p); const nombre = ps.pop() || ''; return { d: nodo(fs, '/' + ps.join('/')), nombre }; }
+function base(p) { return partes(p).pop() || '/'; }
+function bonita(p) { return p === HOME ? '~' : p.startsWith(HOME + '/') ? '~' + p.slice(HOME.length) : p; }
+function ordenar(a) { return a.slice().sort((x, y) => x.localeCompare(y, 'es')); }
+function clonar(o) { return JSON.parse(JSON.stringify(o)); }
+function nombreValido(n) { return n && n !== '__proto__' && n !== '.' && n !== '..'; }
+function lineasDe(t) { if (!t) return []; const l = t.split('\n'); if (l[l.length - 1] === '') l.pop(); return l; }
+function unir(l) { return l.length ? l.join('\n') + '\n' : ''; }
+function tamano(n) { return n.t === 'd' ? 4096 : new TextEncoder().encode(n.c).length; }
+function modoTexto(n) {
+  const r = n.t === 'd' ? 'd' : '-'; let s = r;
+  [6, 3, 0].forEach(k => { const b = (n.m >> k) & 7; s += (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-'); });
+  return s;
+}
+function azar(a) { return a[Math.floor(Math.random() * a.length)]; }
+function barajar(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+
+const NOTICIAS_BASE = [
+  'El instituto estrena aula de informática con Linux Mint',
+  'La biblioteca amplía su horario en época de exámenes',
+  'Linux funciona en la mayoría de los superordenadores del mundo',
+  'El equipo de baloncesto gana el torneo provincial',
+  'Un alumno de 1.º crea un juego con Python',
+  'Android está basado en el núcleo Linux',
+  'La cafetería ofrece desayunos saludables',
+  'Linus Torvalds publicó la primera versión de Linux en 1991',
+  'La excursión a Sierra Nevada será en febrero',
+  'Muchos servidores web usan Linux por su estabilidad',
+  'El club de lectura recomienda una novela de ciencia ficción',
+  'Las elecciones al consejo escolar serán en diciembre',
+  'Los coches eléctricos también llevan software basado en Linux',
+  'El huerto escolar ya tiene sus primeros tomates'
+];
+const CIUDADES = ['Sevilla', 'Córdoba', 'Granada', 'Málaga', 'Huelva', 'Jaén', 'Cádiz', 'Almería', 'Lucena', 'Baeza', 'Ronda', 'Écija', 'Osuna', 'Motril', 'Utrera', 'Linares', 'Marbella', 'Antequera'];
+const NOMBRES = ['Lucía', 'Hugo', 'Martina', 'Mateo', 'Sofía', 'Leo', 'Julia', 'Daniel', 'Paula', 'Álex', 'Valeria', 'Pablo', 'Emma', 'Manuel', 'Carla', 'Álvaro', 'Noa', 'Adrián', 'Sara', 'David', 'Irene', 'Mario', 'Olivia', 'Bruno', 'Vega', 'Marco', 'Aitana', 'Iker', 'Elena', 'Thiago', 'Lola', 'Izan', 'Alba', 'Enzo', 'Carmen', 'Gael', 'Nora', 'Rubén', 'Inés', 'Diego', 'Abril', 'Marcos'];
+const APELLIDOS = ['Robot', 'Píxel', 'Bit', 'Byte', 'Kernel', 'Linux', 'Router', 'Cable', 'Disco', 'Teclado'];
+const COMPRA = ['leche', 'pan', 'huevos', 'tomates', 'aceite', 'arroz', 'manzanas', 'queso', 'pasta', 'yogures', 'café', 'galletas'];
+
+function casa() {
+  return D({
+    bin: D({ bash: F('', 0o755), ls: F('', 0o755) }),
+    etc: D({ hostname: F('mint\n'), 'os-release': F('NAME="Linux Mint"\nVERSION="22 (Wilma)"\nID=linuxmint\n') }),
+    home: D({ alumno: D({
+      '.bashrc': F('# Configuración de bash\nalias ll=\'ls -alF\'\n'),
+      Documentos: D({
+        'receta.txt': F('Tortilla de patatas\n- 4 huevos\n- 3 patatas\n- aceite y sal\n'),
+        'lista_compra.txt': F(unir(COMPRA)),
+        'noticias.txt': F(unir(NOTICIAS_BASE)),
+        'ciudades.txt': F(unir(barajar(CIUDADES).slice(0, 10)))
+      }),
+      Descargas: D({ 'foto1.jpg': F('[imagen: playa]\n'), 'foto2.jpg': F('[imagen: montaña]\n'), 'instalador.deb': F('[paquete]\n') }),
+      Escritorio: D({}), Imágenes: D({}), Música: D({}), Vídeos: D({}), Plantillas: D({}), Público: D({})
+    }) }),
+    tmp: D({}),
+    usr: D({ bin: D({}), share: D({}) })
+  });
+}
+function estadoNuevo() { return { fs: casa(), cwd: HOME, prev: HOME, hist: [], paq: [], datos: {} }; }
+
+/* ==========================================================================
+   INTÉRPRETE (bash simplificado)
+   ========================================================================== */
+function tokenizar(linea) {
+  const t = []; let i = 0, cur = null;
+  const fin = () => { if (cur) { t.push(cur); cur = null; } };
+  const nuevo = () => { cur = cur || { v: '', q: false, sq: false }; };
+  while (i < linea.length) {
+    const c = linea[i];
+    if (c === ' ' || c === '\t') { fin(); i++; continue; }
+    if (c === '|') { fin(); if (linea[i + 1] === '|') { t.push({ op: '||' }); i += 2; } else { t.push({ op: '|' }); i++; } continue; }
+    if (c === '&' && linea[i + 1] === '&') { fin(); t.push({ op: '&&' }); i += 2; continue; }
+    if (c === ';' || c === '<') { fin(); t.push({ op: c }); i++; continue; }
+    if (c === '>') { fin(); if (linea[i + 1] === '>') { t.push({ op: '>>' }); i += 2; } else { t.push({ op: '>' }); i++; } continue; }
+    if (c === '"' || c === "'") {
+      const j = linea.indexOf(c, i + 1);
+      if (j < 0) throw new Error('falta cerrar la comilla ' + c);
+      nuevo(); cur.v += linea.slice(i + 1, j); cur.q = true; if (c === "'") cur.sq = true; i = j + 1; continue;
+    }
+    if (c === '\\' && i + 1 < linea.length) { nuevo(); cur.v += linea[i + 1]; cur.q = true; i += 2; continue; }
+    nuevo(); cur.v += c; i++;
+  }
+  fin(); return t;
+}
+function analizar(toks) {
+  const listas = []; let cmds = [], cmd = { args: [], sal: null, ent: null }, sep = null;
+  const cerrar = () => {
+    if (!cmd.args.length) throw new Error('error sintáctico cerca del elemento inesperado');
+    cmds.push(cmd); cmd = { args: [], sal: null, ent: null };
+  };
+  for (let i = 0; i < toks.length; i++) {
+    const k = toks[i];
+    if (k.op === '>' || k.op === '>>' || k.op === '<') {
+      const f = toks[i + 1];
+      if (!f || f.op) throw new Error('error sintáctico cerca del elemento inesperado «' + (f ? f.op : 'newline') + '»');
+      i++; if (k.op === '<') cmd.ent = f; else cmd.sal = { f, anadir: k.op === '>>' }; continue;
+    }
+    if (k.op === '|') { cerrar(); continue; }
+    if (k.op === ';' || k.op === '&&' || k.op === '||') { if (cmd.args.length) cerrar(); if (cmds.length) listas.push({ sep, cmds }); cmds = []; sep = k.op; continue; }
+    cmd.args.push(k);
+  }
+  if (cmd.args.length || cmd.sal || cmd.ent) cerrar();
+  if (cmds.length) listas.push({ sep, cmds });
+  return listas;
+}
+function globRe(pat) { return new RegExp('^' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$'); }
+function glob(v, st) {
+  const k = v.lastIndexOf('/'); const pref = k >= 0 ? v.slice(0, k + 1) : ''; const pat = v.slice(k + 1);
+  if (/[*?]/.test(pref)) return [];
+  const d = nodo(st.fs, absoluta(pref || '.', st.cwd)); if (!d || d.t !== 'd') return [];
+  const re = globRe(pat);
+  return ordenar(Object.keys(d.h).filter(n => re.test(n) && (pat.startsWith('.') || !n.startsWith('.')))).map(n => pref + n);
+}
+function expandir(tk, st) {
+  let v = tk.v;
+  if (!tk.sq) v = v.replace(/\$(HOME|USER|PWD)\b/g, (m, n) => n === 'HOME' ? HOME : n === 'USER' ? USUARIO : st.cwd);
+  if (!tk.q) { if (v === '~') v = HOME; else if (v.startsWith('~/')) v = HOME + v.slice(1); }
+  if (!tk.q && /[*?]/.test(v)) { const r = glob(v, st); if (r.length) return r; }
+  return [v];
+}
+function escribirArchivo(st, ruta, texto, anadir) {
+  const p = absoluta(ruta, st.cwd); const n = nodo(st.fs, p);
+  if (n && n.t === 'd') return ruta + ': Es un directorio';
+  if (n) { if (!(n.m & 0o200)) return ruta + ': Permiso denegado'; n.c = anadir ? n.c + texto : texto; return null; }
+  const { d, nombre } = padre(st.fs, p);
+  if (!d || d.t !== 'd') return ruta + ': No existe el archivo o el directorio';
+  if (!nombreValido(nombre)) return ruta + ': nombre no válido';
+  d.h[nombre] = F(texto); return null;
+}
+/* Ejecuta una línea completa. Devuelve una lista de líneas para pintar: {t, cls} | {piezas} | {limpiar} */
+function ejecutarLinea(st, linea, sinHistorial) {
+  const salida = [];
+  if (!sinHistorial) st.hist.push(linea);
+  let listas;
+  try { listas = analizar(tokenizar(linea)); } catch (e) { return [{ t: 'bash: ' + e.message, cls: 'err' }]; }
+  let codigo = 0;
+  for (const l of listas) {
+    if (l.sep === '&&' && codigo !== 0) continue;
+    if (l.sep === '||' && codigo === 0) continue;
+    let entrada = null;
+    for (let i = 0; i < l.cmds.length; i++) {
+      const c = l.cmds[i]; const ultimo = i === l.cmds.length - 1;
+      let args = []; c.args.forEach(t => { args = args.concat(expandir(t, st)); });
+      if (c.ent) {
+        const r = expandir(c.ent, st)[0]; const n = nodo(st.fs, absoluta(r, st.cwd));
+        if (!n || n.t !== 'f') { salida.push({ t: 'bash: ' + r + ': No existe el archivo o el directorio', cls: 'err' }); codigo = 1; entrada = ''; continue; }
+        entrada = n.c;
+      }
+      let r;
+      try { r = ejecutar(st, args, entrada); } catch (e) { r = { err: 'bash: error interno: ' + e.message + '\n', code: 1 }; }
+      codigo = r.code || 0;
+      if (r.limpiar) salida.length = 0, salida.push({ limpiar: true });
+      if (r.info) lineasDe(r.info).forEach(t => salida.push({ t, cls: 'info' }));
+      if (r.err) lineasDe(r.err).forEach(t => salida.push({ t, cls: 'err' }));
+      if (c.sal) {
+        const e = escribirArchivo(st, expandir(c.sal.f, st)[0], r.out || '', c.sal.anadir);
+        if (e) { salida.push({ t: 'bash: ' + e, cls: 'err' }); codigo = 1; }
+        entrada = '';
+      } else if (ultimo) {
+        if (r.piezas) r.piezas.forEach(p => salida.push({ piezas: p }));
+        else if (r.out) lineasDe(r.out).forEach(t => salida.push({ t }));
+        if (r.extra) r.extra.forEach(x => salida.push(x));
+      } else entrada = r.out || '';
+    }
+  }
+  return salida;
+}
+function opciones(args) {
+  const f = {}, ops = []; let fin = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (fin || a === '-' || a[0] !== '-') { ops.push(a); continue; }
+    if (a === '--') { fin = true; continue; }
+    if (a.startsWith('--')) { f[a.slice(2)] = true; continue; }
+    if (/^-\d+$/.test(a)) { f.n = a.slice(1); continue; }
+    for (let j = 1; j < a.length; j++) {
+      const c = a[j];
+      if (c === 'n' && (a.slice(j + 1) || /^\d+$/.test(args[i + 1] || ''))) { f.n = a.slice(j + 1) || args[++i]; break; }
+      f[c] = true;
+    }
+  }
+  return { f, ops };
+}
+function leerTexto(st, ops, entrada, orden) {
+  if (!ops.length) return { texto: entrada || '', err: '' };
+  let texto = '', err = '';
+  ops.forEach(o => {
+    const n = nodo(st.fs, absoluta(o, st.cwd));
+    if (!n) err += orden + ': ' + o + ': No existe el archivo o el directorio\n';
+    else if (n.t === 'd') err += orden + ': ' + o + ': Es un directorio\n';
+    else if (!(n.m & 0o400)) err += orden + ': ' + o + ': Permiso denegado\n';
+    else texto += n.c;
+  });
+  return { texto, err };
+}
+function crearRuta(fs, p) {
+  let n = fs;
+  for (const s of partes(p)) {
+    if (!tiene(n.h, s)) { if (!nombreValido(s)) return false; n.h[s] = D({}); }
+    n = n.h[s]; if (n.t !== 'd') return false;
+  }
+  return true;
+}
+function copiarONMover(st, args, orden) {
+  const { f, ops } = opciones(args); const recursivo = orden === 'mv' || f.r || f.R;
+  if (ops.length < 2) return { err: orden + ': falta un archivo como argumento\n', code: 1 };
+  const dest = ops[ops.length - 1], dp = absoluta(dest, st.cwd), dn = nodo(st.fs, dp);
+  const fuentes = ops.slice(0, -1);
+  if (fuentes.length > 1 && (!dn || dn.t !== 'd')) return { err: orden + ": el destino '" + dest + "' no es un directorio\n", code: 1 };
+  let err = '';
+  fuentes.forEach(src => {
+    const sp = absoluta(src, st.cwd), sn = nodo(st.fs, sp);
+    if (!sn) { err += orden + (orden === 'cp' ? ": no se puede efectuar 'stat' sobre '" : ": no se puede efectuar 'stat' sobre '") + src + "': No existe el archivo o el directorio\n"; return; }
+    if (sn.t === 'd' && !recursivo) { err += "cp: -r no especificado; se omite el directorio '" + src + "'\n"; return; }
+    const tp = (dn && dn.t === 'd') ? (dp === '/' ? '' : dp) + '/' + base(sp) : dp;
+    if (tp === sp) { err += orden + ": '" + src + "' y '" + dest + "' son el mismo archivo\n"; return; }
+    if ((tp + '/').startsWith(sp + '/')) { err += orden + ": no se puede " + (orden === 'cp' ? 'copiar' : 'mover') + " un directorio, '" + src + "', dentro de sí mismo\n"; return; }
+    const { d, nombre } = padre(st.fs, tp);
+    if (!d || d.t !== 'd') { err += orden + ": no se puede crear el fichero regular '" + dest + "': No existe el archivo o el directorio\n"; return; }
+    if (!nombreValido(nombre)) { err += orden + ': nombre no válido\n'; return; }
+    const existente = tiene(d.h, nombre) ? d.h[nombre] : null;
+    if (existente && existente.t === 'd' && sn.t === 'f') { err += orden + ": no se puede sobrescribir el directorio '" + bonita(tp) + "' con un no-directorio\n"; return; }
+    d.h[nombre] = orden === 'cp' ? clonar(sn) : sn;
+    if (orden === 'mv') {
+      const o = padre(st.fs, sp); delete o.d.h[o.nombre];
+      if ((st.cwd + '/').startsWith(sp + '/')) st.cwd = tp + st.cwd.slice(sp.length);
+    }
+  });
+  return { err, code: err ? 1 : 0 };
+}
+const PAQUETES = { tree: 'muestra carpetas en forma de árbol', cowsay: 'una vaca que habla', sl: 'un tren de vapor', neofetch: 'información del sistema con el logo' };
+
+const ORDENES = {
+  help() {
+    return { out: 'Órdenes disponibles en este simulador:\n  pwd ls cd mkdir rmdir touch cat echo cp mv rm\n  head tail wc grep sort uniq find chmod\n  clear history whoami hostname date uname man sudo apt\n  (y si las instalas con apt: tree cowsay sl neofetch)\nOperadores:  |  >  >>  <  &&  ;\nEscribe «man orden» para saber qué hace cada una.\n' };
+  },
+  pwd(st) { return { out: st.cwd + '\n' }; },
+  whoami() { return { out: USUARIO + '\n' }; },
+  hostname() { return { out: EQUIPO + '\n' }; },
+  date() { return { out: new Date().toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' CET\n' }; },
+  uname(st, a) { return { out: (a.includes('-a') ? 'Linux mint 6.8.0-49-generic #49-Ubuntu SMP x86_64 x86_64 x86_64 GNU/Linux' : 'Linux') + '\n' }; },
+  clear() { return { limpiar: true }; },
+  exit() { return { info: '(En la máquina virtual, exit cierra la terminal. Aquí seguimos.)\n' }; },
+  history(st, a) {
+    if (a[0] === '-c') { st.hist.length = 0; return {}; }
+    return { out: st.hist.map((h, i) => String(i + 1).padStart(5) + '  ' + h).join('\n') + '\n' };
+  },
+  echo(st, a) {
+    let n = false; if (a[0] === '-n') { n = true; a = a.slice(1); }
+    return { out: a.join(' ') + (n ? '' : '\n') };
+  },
+  cd(st, a) {
+    if (a.length > 1) return { err: 'bash: cd: demasiados argumentos\n', code: 1 };
+    let destino = a[0] || HOME;
+    if (destino === '-') { destino = st.prev; }
+    const p = absoluta(destino, st.cwd), n = nodo(st.fs, p);
+    if (!n) return { err: 'bash: cd: ' + a[0] + ': No existe el archivo o el directorio\n', code: 1 };
+    if (n.t !== 'd') return { err: 'bash: cd: ' + a[0] + ': No es un directorio\n', code: 1 };
+    st.prev = st.cwd; st.cwd = p;
+    return a[0] === '-' ? { out: p + '\n' } : {};
+  },
+  ls(st, a) {
+    const { f, ops } = opciones(a); const objetivos = ops.length ? ops : ['.'];
+    let err = '', code = 0; const archivos = [], carpetas = [];
+    objetivos.forEach(o => {
+      const n = nodo(st.fs, absoluta(o, st.cwd));
+      if (!n) { err += "ls: no se puede acceder a '" + o + "': No existe el archivo o el directorio\n"; code = 2; return; }
+      if (n.t === 'f' || f.d) archivos.push([o, n]); else carpetas.push([o, n]);
+    });
+    const bloques = [];
+    if (archivos.length) bloques.push({ titulo: null, items: archivos });
+    carpetas.forEach(([o, n]) => {
+      let nombres = Object.keys(n.h); if (!f.a && !f.A) nombres = nombres.filter(x => !x.startsWith('.'));
+      let items = ordenar(nombres).map(x => [x, n.h[x]]);
+      if (f.a) items = [['.', n], ['..', n]].concat(items);
+      bloques.push({ titulo: objetivos.length > 1 ? o + ':' : null, items });
+    });
+    const piezas = [], plano = [];
+    const clase = n => n.t === 'd' ? 'dir' : (n.m & 0o100 ? 'exe' : '');
+    bloques.forEach((b, k) => {
+      if (k > 0) piezas.push([['', '']]);
+      if (b.titulo) piezas.push([[b.titulo, '']]);
+      if (f.l) {
+        if (b.titulo !== null || carpetas.length) piezas.push([['total ' + b.items.length * 4, '']]);
+        b.items.forEach(([x, n]) => {
+          const txt = modoTexto(n) + ' ' + (n.t === 'd' ? 2 : 1) + ' alumno alumno ' + String(tamano(n)).padStart(5) + ' nov 30 09:00 ';
+          piezas.push([[txt, ''], [x, clase(n)]]);
+          plano.push(txt + x);
+        });
+      } else {
+        if (!b.items.length) return;
+        const fila = [];
+        b.items.forEach(([x, n], i) => { if (i) fila.push(['  ', '']); fila.push([/\s/.test(x) ? "'" + x + "'" : x, clase(n)]); plano.push(x); });
+        piezas.push(fila);
+      }
+    });
+    return { out: unir(plano), piezas, err, code };
+  },
+  ll(st, a) { return ORDENES.ls(st, ['-alF'].concat(a)); },
+  mkdir(st, a) {
+    const { f, ops } = opciones(a); let err = '';
+    if (!ops.length) return { err: 'mkdir: falta un operando\n', code: 1 };
+    ops.forEach(o => {
+      const p = absoluta(o, st.cwd);
+      if (nodo(st.fs, p)) { if (!f.p) err += 'mkdir: no se puede crear el directorio «' + o + '»: El archivo ya existe\n'; return; }
+      if (f.p) { if (!crearRuta(st.fs, p)) err += 'mkdir: no se puede crear el directorio «' + o + '»\n'; return; }
+      const { d, nombre } = padre(st.fs, p);
+      if (!d || d.t !== 'd') { err += 'mkdir: no se puede crear el directorio «' + o + '»: No existe el archivo o el directorio\n'; return; }
+      if (!nombreValido(nombre)) { err += 'mkdir: nombre no válido\n'; return; }
+      d.h[nombre] = D({});
+    });
+    return { err, code: err ? 1 : 0 };
+  },
+  touch(st, a) {
+    const { ops } = opciones(a); let err = '';
+    if (!ops.length) return { err: 'touch: falta un archivo como argumento\n', code: 1 };
+    ops.forEach(o => {
+      const p = absoluta(o, st.cwd); if (nodo(st.fs, p)) return;
+      const { d, nombre } = padre(st.fs, p);
+      if (!d || d.t !== 'd') { err += "touch: no se puede efectuar `touch' sobre '" + o + "': No existe el archivo o el directorio\n"; return; }
+      if (!nombreValido(nombre)) { err += 'touch: nombre no válido\n'; return; }
+      d.h[nombre] = F('');
+    });
+    return { err, code: err ? 1 : 0 };
+  },
+  cat(st, a, entrada) {
+    const { f, ops } = opciones(a); const { texto, err } = leerTexto(st, ops, entrada, 'cat');
+    const out = f.n ? unir(lineasDe(texto).map((l, i) => String(i + 1).padStart(6) + '\t' + l)) : texto;
+    return { out, err, code: err ? 1 : 0 };
+  },
+  less(st, a, e) { return ORDENES.cat(st, a, e); },
+  more(st, a, e) { return ORDENES.cat(st, a, e); },
+  cp(st, a) { return copiarONMover(st, a, 'cp'); },
+  mv(st, a) { return copiarONMover(st, a, 'mv'); },
+  rm(st, a) {
+    const { f, ops } = opciones(a); const r = f.r || f.R; let err = '';
+    if (!ops.length) return { err: 'rm: falta un operando\n', code: 1 };
+    ops.forEach(o => {
+      const p = absoluta(o, st.cwd), n = nodo(st.fs, p);
+      if (!n) { if (!f.f) err += "rm: no se puede borrar '" + o + "': No existe el archivo o el directorio\n"; return; }
+      if (p === '/' || p === '/home' || p === HOME || partes(p).length < 2) { err += "rm: este simulador no te deja borrar '" + o + "' (en un Linux real lo perderías todo)\n"; return; }
+      if (n.t === 'd' && !r) { err += "rm: no se puede borrar '" + o + "': Es un directorio\n"; return; }
+      const { d, nombre } = padre(st.fs, p); delete d.h[nombre];
+      if ((st.cwd + '/').startsWith(p + '/')) st.cwd = absoluta('..', p);
+    });
+    return { err, code: err ? 1 : 0 };
+  },
+  rmdir(st, a) {
+    const { ops } = opciones(a); let err = '';
+    if (!ops.length) return { err: 'rmdir: falta un operando\n', code: 1 };
+    ops.forEach(o => {
+      const p = absoluta(o, st.cwd), n = nodo(st.fs, p);
+      if (!n) { err += "rmdir: no se pudo borrar '" + o + "': No existe el archivo o el directorio\n"; return; }
+      if (n.t !== 'd') { err += "rmdir: no se pudo borrar '" + o + "': No es un directorio\n"; return; }
+      if (Object.keys(n.h).length) { err += "rmdir: no se pudo borrar '" + o + "': El directorio no está vacío\n"; return; }
+      if (partes(p).length < 2) { err += "rmdir: no se pudo borrar '" + o + "'\n"; return; }
+      const { d, nombre } = padre(st.fs, p); delete d.h[nombre];
+      if ((st.cwd + '/').startsWith(p + '/')) st.cwd = absoluta('..', p);
+    });
+    return { err, code: err ? 1 : 0 };
+  },
+  head(st, a, e) { return cabezaCola(st, a, e, 'head'); },
+  tail(st, a, e) { return cabezaCola(st, a, e, 'tail'); },
+  wc(st, a, entrada) {
+    const { f, ops } = opciones(a); const todas = !f.l && !f.w && !f.c && !f.m;
+    const cuenta = t => { const v = []; if (todas || f.l) v.push(lineasDe(t).length); if (todas || f.w) v.push(t.split(/\s+/).filter(Boolean).length); if (todas || f.c || f.m) v.push(new TextEncoder().encode(t).length); return v; };
+    if (!ops.length) return { out: cuenta(entrada || '').join(' ') + '\n' };
+    let out = '', err = ''; const total = [];
+    ops.forEach(o => {
+      const { texto, err: e } = leerTexto(st, [o], '', 'wc');
+      if (e) { err += e; return; }
+      const v = cuenta(texto); v.forEach((x, i) => total[i] = (total[i] || 0) + x);
+      out += v.join(' ') + ' ' + o + '\n';
+    });
+    if (ops.length > 1) out += total.join(' ') + ' total\n';
+    return { out, err, code: err ? 1 : 0 };
+  },
+  grep(st, a, entrada) {
+    const { f, ops } = opciones(a);
+    if (!ops.length) return { err: 'Modo de empleo: grep [OPCIÓN]... PATRONES [ARCHIVO]...\n', code: 2 };
+    const patron = ops[0], archivos = ops.slice(1);
+    let re; try { re = new RegExp(patron, f.i ? 'i' : ''); } catch (e) { re = new RegExp(patron.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), f.i ? 'i' : ''); }
+    let out = '', err = '', total = 0;
+    const fuentes = archivos.length ? archivos : [null];
+    fuentes.forEach(o => {
+      let texto;
+      if (o === null) texto = entrada || '';
+      else { const r = leerTexto(st, [o], '', 'grep'); if (r.err) { err += r.err; return; } texto = r.texto; }
+      let c = 0;
+      lineasDe(texto).forEach((l, i) => {
+        if (re.test(l) !== !!f.v) { c++; if (!f.c) out += (archivos.length > 1 ? o + ':' : '') + (f.n ? (i + 1) + ':' : '') + l + '\n'; }
+      });
+      if (f.c) out += (archivos.length > 1 ? o + ':' : '') + c + '\n';
+      total += c;
+    });
+    return { out, err, code: err ? 2 : (total ? 0 : 1) };
+  },
+  sort(st, a, entrada) {
+    const { f, ops } = opciones(a); const { texto, err } = leerTexto(st, ops, entrada, 'sort');
+    let l = lineasDe(texto);
+    l = f.n ? l.sort((x, y) => (parseFloat(x) || 0) - (parseFloat(y) || 0)) : ordenar(l);
+    if (f.r) l.reverse();
+    if (f.u) l = l.filter((x, i) => i === 0 || x !== l[i - 1]);
+    return { out: unir(l), err, code: err ? 2 : 0 };
+  },
+  uniq(st, a, entrada) {
+    const { f, ops } = opciones(a); const { texto, err } = leerTexto(st, ops.slice(0, 1), entrada, 'uniq');
+    const res = [];
+    lineasDe(texto).forEach(l => { const u = res[res.length - 1]; if (u && u[0] === l) u[1]++; else res.push([l, 1]); });
+    return { out: unir(res.map(([l, n]) => f.c ? String(n).padStart(7) + ' ' + l : l)), err };
+  },
+  find(st, a) {
+    const inicios = []; let patron = null, insensible = false, tipo = null;
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      if (x === '-name' || x === '-iname') { patron = a[++i]; insensible = x === '-iname'; if (patron === undefined) return { err: 'find: falta el argumento de «' + x + '»\n', code: 1 }; }
+      else if (x === '-type') { tipo = a[++i]; if (tipo !== 'f' && tipo !== 'd') return { err: 'find: argumento desconocido para -type: ' + tipo + '\n', code: 1 }; }
+      else if (x[0] === '-') return { err: 'find: predicado desconocido «' + x + '»\n', code: 1 };
+      else inicios.push(x);
+    }
+    if (!inicios.length) inicios.push('.');
+    const re = patron ? new RegExp(globRe(patron).source, insensible ? 'i' : '') : null;
+    let out = '', err = '';
+    const visitar = (n, nombre, mostrado) => {
+      if ((!re || re.test(nombre)) && (!tipo || n.t === tipo)) out += mostrado + '\n';
+      if (n.t === 'd') ordenar(Object.keys(n.h)).forEach(k => visitar(n.h[k], k, (mostrado.endsWith('/') ? mostrado : mostrado + '/') + k));
+    };
+    inicios.forEach(o => {
+      const p = absoluta(o, st.cwd), n = nodo(st.fs, p);
+      if (!n) { err += "find: '" + o + "': No existe el archivo o el directorio\n"; return; }
+      visitar(n, base(p), o);
+    });
+    return { out, err, code: err ? 1 : 0 };
+  },
+  chmod(st, a) {
+    const ops = a.filter(x => x !== '-R'); const modo = ops[0], archivos = ops.slice(1);
+    if (!modo || !archivos.length) return { err: 'chmod: falta un operando\n', code: 1 };
+    let aplicar;
+    if (/^[0-7]{3}$/.test(modo)) { const v = parseInt(modo, 8); aplicar = () => v; }
+    else {
+      const trozos = modo.split(',').map(t => t.match(/^([ugoa]*)([+\-=])([rwx]*)$/));
+      if (trozos.some(t => !t)) return { err: 'chmod: modo inválido: «' + modo + '»\n', code: 1 };
+      aplicar = m => {
+        trozos.forEach(([, quien, op, perm]) => {
+          const qs = (quien || 'a').replace('a', 'ugo'); let bits = 0;
+          for (const q of qs) { const k = q === 'u' ? 6 : q === 'g' ? 3 : 0; for (const p of perm) bits |= (p === 'r' ? 4 : p === 'w' ? 2 : 1) << k; }
+          if (op === '+') m |= bits; else if (op === '-') m &= ~bits;
+          else { let mask = 0; for (const q of qs) mask |= 7 << (q === 'u' ? 6 : q === 'g' ? 3 : 0); m = (m & ~mask) | bits; }
+        });
+        return m;
+      };
+    }
+    let err = '';
+    archivos.forEach(o => {
+      const n = nodo(st.fs, absoluta(o, st.cwd));
+      if (!n) { err += "chmod: no se puede acceder a '" + o + "': No existe el archivo o el directorio\n"; return; }
+      n.m = aplicar(n.m) & 0o777;
+    });
+    return { err, code: err ? 1 : 0 };
+  },
+  man(st, a) {
+    if (!a[0]) return { err: '¿Qué página de manual desea?\n', code: 1 };
+    const t = MANUAL[a[0]];
+    if (!t) return { err: 'No hay ninguna entrada de manual para ' + a[0] + '\n', code: 16 };
+    return { out: a[0].toUpperCase() + '\n  ' + t + '\n', info: '(En la máquina virtual «man ' + a[0] + '» abre el manual completo: muévete con las flechas y sal con q.)\n' };
+  },
+  sudo(st, a, entrada) {
+    if (!a.length) return { err: 'uso: sudo orden\n', code: 1 };
+    const r = ejecutar(st, a, entrada, true);
+    r.info = '[sudo] contraseña para alumno: (en la VM escribe tu contraseña aunque no se vea nada)\n' + (r.info || '');
+    return r;
+  },
+  apt(st, a, e, root) {
+    const sub = a[0], paq = a.filter(x => x[0] !== '-').slice(1);
+    if (!sub) return { out: 'apt 2.7.14 (amd64)\nUso: apt [opciones] orden\nÓrdenes: update, upgrade, install, remove, search, list\n' };
+    if (sub === 'search' || sub === 'list') return { out: Object.keys(PAQUETES).map(p => p + ' - ' + PAQUETES[p]).join('\n') + '\n' };
+    if (!root && ['update', 'upgrade', 'install', 'remove'].includes(sub)) return { err: 'E: No se pudo abrir el fichero de bloqueo «/var/lib/dpkg/lock-frontend» - open (13: Permiso denegado)\nE: No se pudo obtener el bloqueo de la interfaz de dpkg, ¿es usted superusuario?\n', code: 100 };
+    if (sub === 'update') return { out: 'Obj:1 http:\/\/packages.linuxmint.com wilma InRelease\nObj:2 http:\/\/archive.ubuntu.com/ubuntu noble InRelease\nLeyendo lista de paquetes... Hecho\nTodos los paquetes están actualizados.\n' };
+    if (sub === 'upgrade') return { out: 'Leyendo lista de paquetes... Hecho\nCalculando la actualización... Hecho\n0 actualizados, 0 nuevos se instalarán, 0 para eliminar y 0 no actualizados.\n' };
+    if (sub === 'install' || sub === 'remove') {
+      if (!paq.length) return { err: 'E: Indique al menos un paquete\n', code: 100 };
+      let out = 'Leyendo lista de paquetes... Hecho\nCreando árbol de dependencias... Hecho\n', err = '';
+      paq.forEach(p => {
+        if (!PAQUETES[p]) { err += 'E: No se ha podido localizar el paquete ' + p + '\n'; return; }
+        if (sub === 'install') { if (st.paq.includes(p)) out += p + ' ya está en su versión más reciente.\n'; else { st.paq.push(p); out += 'Se instalarán los siguientes paquetes NUEVOS:\n  ' + p + '\nDesempaquetando ' + p + '...\nConfigurando ' + p + '...\n'; } }
+        else { st.paq = st.paq.filter(x => x !== p); out += 'Desinstalando ' + p + '...\n'; }
+      });
+      return { out, err, code: err ? 100 : 0 };
+    }
+    return { err: 'E: La operación ' + sub + ' no es válida\n', code: 100 };
+  },
+  tree(st, a) {
+    const objetivo = a.find(x => x[0] !== '-') || '.'; const p = absoluta(objetivo, st.cwd), n = nodo(st.fs, p);
+    if (!n || n.t !== 'd') return { out: objetivo + ' [error opening dir]\n', code: 2 };
+    let nd = 0, na = 0; const piezas = [[[objetivo, 'dir']]];
+    const rec = (d, pref) => {
+      const ks = ordenar(Object.keys(d.h).filter(k => !k.startsWith('.')));
+      ks.forEach((k, i) => {
+        const ult = i === ks.length - 1, h = d.h[k];
+        piezas.push([[pref + (ult ? '└── ' : '├── '), ''], [k, h.t === 'd' ? 'dir' : '']]);
+        if (h.t === 'd') { nd++; rec(h, pref + (ult ? '    ' : '│   ')); } else na++;
+      });
+    };
+    rec(n, ''); piezas.push([['', '']], [[nd + ' directorios, ' + na + ' archivos', '']]);
+    return { piezas, out: piezas.map(l => l.map(x => x[0]).join('')).join('\n') + '\n' };
+  },
+  cowsay(st, a, entrada) {
+    const t = a.join(' ') || (entrada || '').trim() || 'Muuu';
+    return { out: ' ' + '_'.repeat(t.length + 2) + '\n< ' + t + ' >\n ' + '-'.repeat(t.length + 2) + '\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||\n' };
+  },
+  sl() { return { out: '      ====        ________                ___________\n  _D _|  |_______/        \\__I_I_____===__|_________|\n   |(_)---  |   H\\________/ |   |        =|___ ___|  \n   /     |  |   H  |  |     |   |         ||_| |_||  \n  |      |  |   H  |__--------------------| [___] |  \n  | ________|___H__/__|_____/[][]~\\_______|       |  \n  |/ |   |-----------I_____I [][] []  D   |=======|__\n__/ =| o |=-~~\\  /~~\\  /~~\\  /~~\\ ____Y___________|__\n |/-=|___|=    ||    ||    ||    |_____/~\\___/        \n  \\_/      \\O=====O=====O=====O_/      \\_/            \n', info: '(sl = «steam locomotive»: castigo por escribir mal ls 😄)\n' }; },
+  neofetch() { return { out: '             ...-:::::-...               alumno@mint\n          .-MMMMMMMMMMMMMMM-.            -----------\n      .-MMMM`..-:::::::-..`MMMM-.        SO: Linux Mint 22 x86_64\n    .:MMMM.:MMMMMMMMMMMMMMM:.MMMM:.      Núcleo: 6.8.0-49-generic\n   -MMM-M---MMMMMMMMMMMMMMMMMMM.MMM-     Shell: bash 5.2.21\n  `:MMM:MM`  :MMMM:....::-...-MMMM:`     Escritorio: Cinnamon\n  :MMMMM:MM   :MM:  `  `  `   MMMMM:     Terminal: gnome-terminal\n' }; },
+  nano(st, a) { return { info: 'Aquí no hay editor de texto. En la VM prueba «nano ' + (a[0] || 'archivo') + '» (guardar: Ctrl+O, salir: Ctrl+X).\nEn este simulador escribe en archivos con: echo "texto" > archivo\n' }; }
+};
+ORDENES.vi = ORDENES.vim = ORDENES.gedit = ORDENES.xed = ORDENES.nano;
+const INSTALABLES = ['tree', 'cowsay', 'sl', 'neofetch'];
+const MANUAL = {
+  pwd: 'print working directory: muestra la ruta de la carpeta actual.', ls: 'list: lista el contenido de una carpeta. -l formato largo, -a incluye ocultos.',
+  cd: 'change directory: cambia de carpeta. cd .. sube un nivel; cd sin nada vuelve a ~.', mkdir: 'make directory: crea carpetas. -p crea también las intermedias.',
+  rmdir: 'remove directory: borra carpetas vacías.', touch: 'crea un archivo vacío (o actualiza su fecha si ya existe).', cat: 'concatenate: muestra el contenido de archivos. -n numera las líneas.',
+  echo: 'escribe sus argumentos. Con > los guarda en un archivo y con >> los añade al final.', cp: 'copy: copia archivos. -r copia carpetas completas.', mv: 'move: mueve o renombra archivos y carpetas.',
+  rm: 'remove: borra archivos (no hay papelera). -r carpetas completas, -f sin preguntar ni avisar.', head: 'muestra las primeras líneas (10 por defecto, -n N para elegir).', tail: 'muestra las últimas líneas (10 por defecto, -n N para elegir).',
+  wc: 'word count: cuenta líneas (-l), palabras (-w) y bytes (-c).', grep: 'busca un texto dentro de archivos y muestra las líneas que lo contienen. -i ignora mayúsculas, -n numera, -c cuenta, -v invierte.',
+  sort: 'ordena líneas. -r al revés, -n numéricamente, -u sin repetidas.', uniq: 'quita líneas repetidas seguidas. -c cuenta cuántas había.', find: 'busca archivos: find ruta -name "patrón" [-type f|d]. El * vale por cualquier texto.',
+  chmod: 'change mode: cambia permisos. chmod u+x archivo, chmod o-r archivo, chmod 755 archivo.', history: 'lista las órdenes escritas. -c borra el historial.', clear: 'limpia la pantalla.',
+  sudo: 'superuser do: ejecuta una orden como administrador (pide tu contraseña).', apt: 'gestor de paquetes: sudo apt update, sudo apt install paquete, sudo apt remove paquete.',
+  man: 'manual: muestra la ayuda de una orden.', whoami: 'dice con qué usuario has entrado.', tree: 'dibuja una carpeta en forma de árbol (hay que instalarlo: sudo apt install tree).'
+};
+function cabezaCola(st, a, entrada, orden) {
+  const { f, ops } = opciones(a); const n = parseInt(f.n === undefined ? 10 : f.n, 10);
+  if (isNaN(n)) return { err: orden + ': número de líneas no válido\n', code: 1 };
+  let out = '', err = '';
+  const fuentes = ops.length ? ops : [null];
+  fuentes.forEach((o, i) => {
+    let texto;
+    if (o === null) texto = entrada || '';
+    else { const r = leerTexto(st, [o], '', orden); if (r.err) { err += r.err; return; } texto = r.texto; }
+    const l = lineasDe(texto);
+    if (ops.length > 1) out += (i ? '\n' : '') + '==> ' + o + ' <==\n';
+    out += unir(orden === 'head' ? l.slice(0, n) : (n ? l.slice(-n) : []));
+  });
+  return { out, err, code: err ? 1 : 0 };
+}
+function ejecutarScript(st, ruta, args) {
+  const p = absoluta(ruta, st.cwd), n = nodo(st.fs, p);
+  if (!n) return { err: 'bash: ' + ruta + ': No existe el archivo o el directorio\n', code: 127 };
+  if (n.t === 'd') return { err: 'bash: ' + ruta + ': Es un directorio\n', code: 126 };
+  return correrScript(st, n, p);
+}
+function correrScript(st, n, p) {
+  st.datos.ejecutado = p;
+  const extra = [];
+  lineasDe(n.c).forEach(l => { const t = l.trim(); if (!t || t.startsWith('#')) return; ejecutarLinea(st, t, true).forEach(x => extra.push(x)); });
+  return { extra };
+}
+function ejecutar(st, args, entrada, root) {
+  if (!args.length) return {};
+  const [nombre, ...resto] = args;
+  if (nombre.includes('/')) {
+    const p = absoluta(nombre, st.cwd), n = nodo(st.fs, p);
+    if (n && n.t === 'f' && !(n.m & 0o100)) return { err: 'bash: ' + nombre + ': Permiso denegado\n', code: 126 };
+    return ejecutarScript(st, nombre, resto);
+  }
+  if ((nombre === 'bash' || nombre === 'sh') && resto[0]) {
+    const p = absoluta(resto[0], st.cwd), n = nodo(st.fs, p);
+    if (!n || n.t !== 'f') return { err: nombre + ': ' + resto[0] + ': No existe el archivo o el directorio\n', code: 127 };
+    return correrScript(st, n, p);
+  }
+  if (INSTALABLES.includes(nombre) && !st.paq.includes(nombre)) return { err: 'No se ha encontrado la orden «' + nombre + '», pero se puede instalar con:\nsudo apt install ' + nombre + '\n', code: 127 };
+  const f = tiene(ORDENES, nombre) ? ORDENES[nombre] : null;
+  if (!f) return { err: nombre + ': orden no encontrada\n', code: 127 };
+  if (resto.includes('--help') && MANUAL[nombre]) return { out: nombre + ': ' + MANUAL[nombre] + '\n' };
+  return f(st, resto, entrada, root) || {};
+}
+function completar(st, texto) {
+  const m = texto.match(/(^|[\s|;>&<])([^\s|;>&<]*)$/); const palabra = m ? m[2] : '';
+  const inicio = texto.length - palabra.length;
+  const primera = !texto.slice(0, inicio).replace(/sudo\s+$/, '').trim() || /[|;&]\s*$/.test(texto.slice(0, inicio));
+  let candidatos, pref = '', parcial = palabra;
+  if (primera && !palabra.includes('/')) candidatos = Object.keys(ORDENES).filter(k => k.startsWith(palabra)).map(k => [k, ' ']);
+  else {
+    const k = palabra.lastIndexOf('/'); pref = k >= 0 ? palabra.slice(0, k + 1) : ''; parcial = palabra.slice(k + 1);
+    const d = nodo(st.fs, absoluta(pref || '.', st.cwd)); if (!d || d.t !== 'd') return { texto, opciones: [] };
+    candidatos = ordenar(Object.keys(d.h).filter(n => n.startsWith(parcial) && (parcial.startsWith('.') || !n.startsWith('.')))).map(n => [n, d.h[n].t === 'd' ? '/' : ' ']);
+  }
+  if (!candidatos.length) return { texto, opciones: [] };
+  if (candidatos.length === 1) return { texto: texto.slice(0, inicio) + pref + candidatos[0][0] + candidatos[0][1], opciones: [] };
+  let comun = candidatos[0][0];
+  candidatos.forEach(([c]) => { while (!c.startsWith(comun)) comun = comun.slice(0, -1); });
+  if (primera && !palabra.includes('/')) pref = '';
+  return { texto: texto.slice(0, inicio) + pref + comun, opciones: comun.length > parcial.length ? [] : candidatos.map(c => c[0]) };
+}
+
+/* ==========================================================================
+   TERMINAL EN PANTALLA
+   ========================================================================== */
+function crearTerminal(cont, obtener, alEjecutar) {
+  cont.textContent = '';
+  const term = document.createElement('div'); term.className = 'term';
+  const barra = document.createElement('div'); barra.className = 'barra'; barra.innerHTML = '<i></i><i></i><i></i>';
+  const salida = document.createElement('div');
+  const fila = document.createElement('div'); fila.className = 'l entrada';
+  const prompt = document.createElement('span');
+  const input = document.createElement('input');
+  input.setAttribute('autocapitalize', 'off'); input.setAttribute('autocomplete', 'off'); input.setAttribute('autocorrect', 'off'); input.spellcheck = false;
+  input.setAttribute('aria-label', 'Orden');
+  fila.append(prompt, input); term.append(barra, salida, fila); cont.appendChild(term);
+  const teclas = document.createElement('div'); teclas.className = 'teclas';
+  [['Tab', 'tab'], ['↑', 'arriba'], ['↓', 'abajo'], ['~', '~'], ['/', '/'], ['-', '-'], ['|', '|'], ['>', '>'], ['"', '"'], ['..', '..'], ['*', '*']].forEach(([t, v]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => {
+      if (v === 'tab') tab(); else if (v === 'arriba') navegar(-1); else if (v === 'abajo') navegar(1);
+      else { const s = input.selectionStart ?? input.value.length; input.value = input.value.slice(0, s) + v + input.value.slice(s); input.setSelectionRange(s + v.length, s + v.length); }
+      input.focus();
+    });
+    teclas.appendChild(b);
+  });
+  cont.appendChild(teclas);
+  let pos = null;
+  function pintarPrompt(el) {
+    const st = obtener(); el.textContent = '';
+    const u = document.createElement('span'); u.className = 'u'; u.textContent = USUARIO + '@' + EQUIPO;
+    const r = document.createElement('span'); r.className = 'r'; r.textContent = bonita(st.cwd);
+    el.append(u, ':', r, '$ ');
+  }
+  function linea(o) {
+    const d = document.createElement('div'); d.className = 'l';
+    if (o.piezas) o.piezas.forEach(([t, c]) => { const s = document.createElement('span'); if (c) s.className = c; s.textContent = t; d.appendChild(s); });
+    else { if (o.cls) d.className += ' ' + o.cls; d.textContent = o.t; }
+    salida.appendChild(d);
+  }
+  function abajo() { term.scrollTop = term.scrollHeight; }
+  function tab() {
+    const r = completar(obtener(), input.value.slice(0, input.selectionStart ?? input.value.length));
+    const resto = input.value.slice(input.selectionStart ?? input.value.length);
+    input.value = r.texto + resto; input.setSelectionRange(r.texto.length, r.texto.length);
+    if (r.opciones.length) { eco(); linea({ t: r.opciones.join('  ') }); abajo(); }
+  }
+  function eco(txt) { const d = document.createElement('div'); d.className = 'l'; pintarPrompt(d); d.append(txt === undefined ? input.value : txt); salida.appendChild(d); }
+  function navegar(dir) {
+    const h = obtener().hist; if (!h.length) return;
+    pos = pos === null ? h.length : pos; pos = Math.max(0, Math.min(h.length, pos + dir));
+    input.value = pos === h.length ? '' : h[pos];
+    setTimeout(() => input.setSelectionRange(input.value.length, input.value.length), 0);
+  }
+  function enviar(texto) {
+    const st = obtener(); eco(texto); pos = null;
+    if (texto.trim()) {
+      ejecutarLinea(st, texto).forEach(o => { if (o.limpiar) salida.textContent = ''; else linea(o); });
+      if (st.hist.length > 300) st.hist.splice(0, st.hist.length - 300);
+      alEjecutar && alEjecutar(texto);
+    }
+    pintarPrompt(prompt); abajo();
+  }
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const t = input.value; input.value = ''; enviar(t); }
+    else if (e.key === 'Tab') { e.preventDefault(); tab(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); navegar(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); navegar(1); }
+    else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); salida.textContent = ''; }
+    else if (e.key === 'c' && e.ctrlKey && input.selectionStart === input.selectionEnd) { e.preventDefault(); eco(input.value + '^C'); input.value = ''; abajo(); }
+  });
+  term.addEventListener('click', () => { if (!window.getSelection().toString()) input.focus(); });
+  return {
+    reiniciar(bienvenida) { salida.textContent = ''; (bienvenida || []).forEach(t => linea({ t, cls: 'info' })); pintarPrompt(prompt); abajo(); },
+    enviar, foco() { input.focus({ preventScroll: true }); }
+  };
+}
+
+/* ==========================================================================
+   RETOS
+   ========================================================================== */
+const H = s => HOME + '/' + s;
+const archivo = (st, p) => { const n = nodo(st.fs, p); return n && n.t === 'f' ? n : null; };
+const carpeta = (st, p) => { const n = nodo(st.fs, p); return n && n.t === 'd' ? n : null; };
+const texto = (st, p) => { const n = archivo(st, p); return n ? n.c : null; };
+const limpio = t => lineasDe(t || '').map(l => l.trim()).filter(Boolean);
+const usado = (st, re) => st.hist.some(h => re.test(h));
+const ok = () => ({ ok: true });
+const mal = m => ({ ok: false, msg: m });
+
+const RETOS = [
+  { s: 1, titulo: '¿Dónde estoy?', texto: ['Usa `pwd` para saber en qué carpeta estás y `ls` para ver qué hay.', 'Después entra en la carpeta `Documentos` y lista su contenido.'],
+    pista: 'Escribe pwd, luego ls, luego cd Documentos y por último ls.',
+    comprobar: st => !usado(st, /^\s*pwd\b/) ? mal('Aún no has usado pwd.') : st.cwd !== H('Documentos') ? mal('No estás dentro de Documentos (mira el prompt: debería poner ~/Documentos).') : !usado(st, /^\s*ls\b/) ? mal('Te falta listar con ls.') : ok() },
+  { s: 1, titulo: 'Mi primera carpeta', texto: ['Crea en tu carpeta personal una carpeta `tic` y, dentro de ella, otra llamada `practicas`.', 'Resultado: `~/tic/practicas`.'],
+    pista: 'mkdir tic y después mkdir tic/practicas (o todo de una vez: mkdir -p tic/practicas).',
+    comprobar: st => !carpeta(st, H('tic')) ? mal('No encuentro la carpeta ~/tic. Ojo con las mayúsculas: tic va en minúsculas.') : !carpeta(st, H('tic/practicas')) ? mal('Existe ~/tic, pero no ~/tic/practicas.') : ok() },
+  { s: 1, titulo: 'Escribe un archivo', texto: ['Crea el archivo `~/tic/notas.txt` con el texto `Hola Linux` dentro.', 'Comprueba con `cat` que está bien.'],
+    preparar: st => { crearRuta(st.fs, H('tic/practicas')); },
+    pista: 'echo "Hola Linux" > ~/tic/notas.txt   y luego   cat ~/tic/notas.txt',
+    comprobar: st => { const t = texto(st, H('tic/notas.txt')); return t === null ? mal('No existe ~/tic/notas.txt.') : t.trim() !== 'Hola Linux' ? mal('El archivo existe, pero su contenido es «' + t.trim() + '» y debería ser «Hola Linux».') : ok(); } },
+  { s: 1, titulo: 'Copia de seguridad', texto: ['Copia el archivo `receta.txt` de `Documentos` a la carpeta `~/tic`.', 'El original tiene que seguir en `Documentos`.'],
+    preparar: st => { crearRuta(st.fs, H('tic')); },
+    pista: 'cp ~/Documentos/receta.txt ~/tic/',
+    comprobar: st => !archivo(st, H('Documentos/receta.txt')) ? mal('¡Ha desaparecido el original de Documentos! Eso es mover, no copiar. Pulsa «Repetir».') : texto(st, H('tic/receta.txt')) !== texto(st, H('Documentos/receta.txt')) ? mal('No encuentro una copia igual en ~/tic/receta.txt.') : ok() },
+  { s: 1, titulo: 'Mover y renombrar', texto: ['En `Descargas` hay una foto de la playa, `foto1.jpg`.', 'Muévela a la carpeta `Imágenes` y, a la vez, cámbiale el nombre a `vacaciones.jpg`.'],
+    pista: 'mv ~/Descargas/foto1.jpg ~/Imágenes/vacaciones.jpg  (usa Tab para escribir Imágenes con tilde).',
+    comprobar: st => archivo(st, H('Descargas/foto1.jpg')) ? mal('foto1.jpg sigue en Descargas.') : texto(st, H('Imágenes/vacaciones.jpg')) !== '[imagen: playa]\n' ? mal('No encuentro ~/Imágenes/vacaciones.jpg con la foto de la playa.') : ok() },
+  { s: 1, titulo: 'Limpieza', texto: ['Borra la carpeta `~/Descargas/basura` con todo lo que tiene dentro y el archivo `~/Escritorio/viejo.txt`.', '¡Cuidado! No borres nada más: en Linux no hay papelera.'],
+    preparar: st => { const d = nodo(st.fs, H('Descargas')); d.h.basura = D({ 'a.tmp': F('x'), 'b.tmp': F('x'), 'c.tmp': F('x') }); nodo(st.fs, H('Escritorio')).h['viejo.txt'] = F('viejo\n'); nodo(st.fs, H('Escritorio')).h['importante.txt'] = F('¡No me borres!\n'); },
+    pista: 'rm -r ~/Descargas/basura   y   rm ~/Escritorio/viejo.txt',
+    comprobar: st => nodo(st.fs, H('Descargas/basura')) ? mal('La carpeta basura sigue ahí (para carpetas hace falta rm -r).') : archivo(st, H('Escritorio/viejo.txt')) ? mal('viejo.txt sigue en el Escritorio.') : (!archivo(st, H('Escritorio/importante.txt')) || !archivo(st, H('Descargas/foto2.jpg')) || !archivo(st, H('Descargas/foto1.jpg'))) ? mal('Has borrado algo que no tocaba. Pulsa «Repetir» y hazlo con más cuidado.') : ok() },
+  { s: 1, titulo: 'Sin moverte de sitio', texto: ['Estás en `~/tic/practicas`. Sin usar `cd`, crea el archivo `lista.txt` dentro de la carpeta `Música` de tu carpeta personal.', 'Usa una ruta relativa con `..` (sube dos niveles).'],
+    preparar: st => { crearRuta(st.fs, H('tic/practicas')); st.cwd = H('tic/practicas'); },
+    pista: 'touch ../../Música/lista.txt   (.. es la carpeta de arriba; dos veces te lleva a ~).',
+    comprobar: st => usado(st, /(^|[;&|])\s*cd\b/) ? mal('Has usado cd. Pulsa «Repetir» e inténtalo sin moverte.') : !archivo(st, H('Música/lista.txt')) ? mal('No existe ~/Música/lista.txt.') : !usado(st, /\.\.[/]/) ? mal('Lo has creado, pero sin ruta relativa con «..». Pulsa «Repetir» y prueba con ../../') : ok() },
+  { s: 1, titulo: 'Estructura de una web', texto: ['Crea en `~` esta estructura para un proyecto web:', '`web/` con las carpetas `css`, `js` e `img`, el archivo `web/index.html` y el archivo `web/css/estilo.css` (pueden estar vacíos).'],
+    pista: 'mkdir -p web/css web/js web/img   y   touch web/index.html web/css/estilo.css',
+    comprobar: st => { const f = ['web', 'web/css', 'web/js', 'web/img'].find(c => !carpeta(st, H(c))); if (f) return mal('Falta la carpeta ~/' + f + '.'); const a = ['web/index.html', 'web/css/estilo.css'].find(c => !archivo(st, H(c))); return a ? mal('Falta el archivo ~/' + a + '.') : ok(); } },
+
+  { s: 2, titulo: 'El archivo oculto', texto: ['En `~/secreto` hay un archivo oculto (los ocultos empiezan por punto y `ls` no los enseña).', 'Encuéntralo, lee la palabra clave y guárdala tú solo en `~/respuesta.txt`.'],
+    preparar: st => { const c = azar(['pingüino', 'kernel', 'bash', 'terminal', 'tux', 'debian', 'cinnamon', 'servidor']); st.datos.clave = c; crearRuta(st.fs, H('secreto')); const d = nodo(st.fs, H('secreto')); d.h['pista.txt'] = F('Aquí no está. Mira mejor... 😉\n'); d.h['.' + azar(['clave', 'oculto', 'shh', 'tesoro']) + '.txt'] = F('La palabra clave es: ' + c + '\n'); },
+    pista: 'ls -a ~/secreto   para ver los ocultos, cat para leerlo y   echo palabra > ~/respuesta.txt',
+    comprobar: st => { const t = texto(st, H('respuesta.txt')); return t === null ? mal('No existe ~/respuesta.txt.') : t.trim().toLowerCase() !== st.datos.clave ? mal('Esa no es la palabra clave (en ~/respuesta.txt pone «' + t.trim() + '»). Solo la palabra, sin más texto.') : ok(); } },
+  { s: 2, titulo: 'Principio y final', texto: ['El archivo `~/Documentos/lista_compra.txt` tiene una línea por producto.', 'Guarda las 3 primeras líneas en `~/primeras.txt` y las 2 últimas en `~/ultimas.txt`.'],
+    preparar: st => { const l = barajar(COMPRA); st.datos.l = l; nodo(st.fs, H('Documentos')).h['lista_compra.txt'] = F(unir(l)); },
+    pista: 'head -n 3 ~/Documentos/lista_compra.txt > ~/primeras.txt   y lo mismo con tail -n 2',
+    comprobar: st => { const p = limpio(texto(st, H('primeras.txt'))), u = limpio(texto(st, H('ultimas.txt'))); const l = st.datos.l;
+      return p.join('|') !== l.slice(0, 3).join('|') ? mal('~/primeras.txt no tiene las 3 primeras líneas.') : u.join('|') !== l.slice(-2).join('|') ? mal('~/ultimas.txt no tiene las 2 últimas líneas.') : ok(); } },
+  { s: 2, titulo: 'Cuenta líneas', texto: ['En `~/Documentos/inscritos.txt` hay una lista de participantes (inventados) de un torneo de videojuegos, uno por línea.', '¿Cuántos hay? Escribe solo el número en `~/cuenta.txt`.'],
+    preparar: st => { const n = 23 + Math.floor(Math.random() * 19); st.datos.n = n; const l = []; for (let i = 0; i < n; i++) l.push(azar(NOMBRES) + ' ' + azar(APELLIDOS)); nodo(st.fs, H('Documentos')).h['inscritos.txt'] = F(unir(l)); },
+    pista: 'wc -l ~/Documentos/inscritos.txt te da el número. Luego echo NÚMERO > ~/cuenta.txt (o: wc -l < ~/Documentos/inscritos.txt > ~/cuenta.txt)',
+    comprobar: st => { const t = texto(st, H('cuenta.txt')); if (t === null) return mal('No existe ~/cuenta.txt.'); const v = parseInt(t.trim(), 10); return v !== st.datos.n ? mal('El número de ~/cuenta.txt no es correcto. No cuentes a mano: usa wc -l.') : ok(); } },
+  { s: 2, titulo: 'Busca con grep', texto: ['El archivo `~/Documentos/noticias.txt` tiene titulares.', 'Guarda en `~/linux.txt` solo las líneas que contienen la palabra `Linux`.'],
+    preparar: st => { nodo(st.fs, H('Documentos')).h['noticias.txt'] = F(unir(barajar(NOTICIAS_BASE))); },
+    pista: 'grep Linux ~/Documentos/noticias.txt > ~/linux.txt',
+    comprobar: st => { const t = limpio(texto(st, H('linux.txt'))); const esp = limpio(texto(st, H('Documentos/noticias.txt'))).filter(l => l.includes('Linux'));
+      return !archivo(st, H('linux.txt')) ? mal('No existe ~/linux.txt.') : t.join('|') !== esp.join('|') ? mal('~/linux.txt no tiene exactamente las líneas con «Linux» (en el mismo orden que el original).') : ok(); } },
+  { s: 2, titulo: 'Añadir sin borrar', texto: ['En `~/diario.txt` llevas un diario de clase.', 'Añade al final la línea `Fin del diario` sin perder lo que ya había.'],
+    preparar: st => { const l = ['Lunes: aprendí pwd, ls y cd', 'Martes: creé carpetas con mkdir', 'Miércoles: copié y moví archivos']; st.datos.l = l; nodo(st.fs, HOME).h['diario.txt'] = F(unir(l)); },
+    pista: 'echo "Fin del diario" >> ~/diario.txt   (con dos >> se añade; con uno solo se sobrescribe).',
+    comprobar: st => { const t = limpio(texto(st, H('diario.txt'))); const esp = st.datos.l.concat('Fin del diario');
+      return t.join('|') === esp.join('|') ? ok() : t.length <= 1 ? mal('¡Se ha perdido el contenido del diario! Has usado > en vez de >>. Pulsa «Repetir».') : mal('El diario no termina con la línea «Fin del diario» justo después de lo que había.'); } },
+  { s: 2, titulo: 'Tubería', texto: ['En `~/Documentos/ciudades.txt` hay ciudades desordenadas.', 'Guarda en `~/top3.txt` las 3 primeras en orden alfabético, con una sola orden que use una tubería `|`.'],
+    preparar: st => { const l = barajar(CIUDADES).slice(0, 10); st.datos.l = l; nodo(st.fs, H('Documentos')).h['ciudades.txt'] = F(unir(l)); },
+    pista: 'sort ~/Documentos/ciudades.txt | head -n 3 > ~/top3.txt',
+    comprobar: st => { const t = limpio(texto(st, H('top3.txt'))); return !archivo(st, H('top3.txt')) ? mal('No existe ~/top3.txt.') : t.join('|') !== ordenar(st.datos.l).slice(0, 3).join('|') ? mal('~/top3.txt no tiene las 3 primeras ciudades en orden alfabético.') : !usado(st, /\|/) ? mal('El resultado está bien, pero hazlo con una tubería (|). Pulsa «Repetir».') : ok(); } },
+  { s: 2, titulo: 'Permisos', texto: ['1. Haz que `~/saludo.sh` sea ejecutable para ti y ejecútalo con `./saludo.sh`.', '2. Quita a los «otros» el permiso de lectura de `~/privado.txt` (tú tienes que poder seguir leyéndolo).', 'Usa `ls -l` para ver los permisos antes y después.'],
+    preparar: st => { const d = nodo(st.fs, HOME); d.h['saludo.sh'] = F('#!/bin/bash\necho "¡Hola! Soy un script de bash"\nwhoami\n'); d.h['privado.txt'] = F('Mis contraseñas... (es broma)\n'); st.datos.ejecutado = null; },
+    pista: 'chmod u+x ~/saludo.sh, después cd ~ y ./saludo.sh. Para el otro: chmod o-r ~/privado.txt',
+    comprobar: st => { const s = archivo(st, H('saludo.sh')), p = archivo(st, H('privado.txt'));
+      if (!s || !p) return mal('Falta saludo.sh o privado.txt. Pulsa «Repetir».');
+      if (!(s.m & 0o100)) return mal('saludo.sh todavía no es ejecutable para ti (en ls -l debería verse -rwx...).');
+      if (st.datos.ejecutado !== H('saludo.sh')) return mal('Ya es ejecutable, pero no lo has ejecutado con ./saludo.sh');
+      if (p.m & 0o004) return mal('Los «otros» todavía pueden leer privado.txt (el último grupo de ls -l debería ser ---).');
+      if (!(p.m & 0o400)) return mal('Te has quitado a ti el permiso de lectura de privado.txt. Solo hay que quitárselo a los otros (o).');
+      return ok(); } },
+  { s: 2, titulo: 'Caza del tesoro', texto: ['Dentro de `~/laberinto` hay muchas carpetas y, en una de ellas, el archivo `tesoro.txt`.', 'Encuéntralo con `find` y cópialo a tu carpeta personal (`~/tesoro.txt`).'],
+    preparar: st => { const z = ['norte', 'sur', 'este', 'oeste'], y = ['cueva', 'bosque', 'rio', 'torre'], x = ['caja', 'cofre', 'saco'];
+      const lab = D({}); z.forEach(a => { lab.h[a] = D({}); y.forEach(b => { lab.h[a].h[b] = D({}); x.forEach(c => { lab.h[a].h[b].h[c] = D({ 'nada.txt': F('Aquí no hay nada\n') }); }); }); });
+      const cod = 'TESORO-' + Math.floor(1000 + Math.random() * 9000); const a = azar(z), b = azar(y), c = azar(x);
+      lab.h[a].h[b].h[c].h['tesoro.txt'] = F('¡Enhorabuena! Código: ' + cod + '\n'); st.datos.cod = cod; nodo(st.fs, HOME).h.laberinto = lab; },
+    pista: 'find ~/laberinto -name tesoro.txt  te dice la ruta. Luego cp esa_ruta ~/',
+    comprobar: st => { const t = texto(st, H('tesoro.txt')); return t === null ? mal('No existe ~/tesoro.txt.') : !t.includes(st.datos.cod) ? mal('Ese no es el tesoro de verdad.') : ok(); } }
+];
+const MEDALLAS = [
+  { retos: 4, nombre: 'Bronce', icono: '🥉' }, { retos: 8, nombre: 'Plata', icono: '🥈' },
+  { retos: 12, nombre: 'Oro', icono: '🥇' }, { retos: 16, nombre: 'Pingüino de diamante', icono: '💎🐧' }
+];
+
+/* ==========================================================================
+   PROGRESO, NOTA Y CÓDIGO
+   ========================================================================== */
+function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(ALMACEN + k)); return v === null ? def : v; } catch (e) { return def; } }
+function guardar(k, v) { try { localStorage.setItem(ALMACEN + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+let alumno = leer('alumno', null);
+let progreso = leer('progreso', { hechos: [], estados: {} });
+if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
+let practica = leer('practica', null) || estadoNuevo();
+let retoActual = leer('reto', 0);
+
+function normalizar(n) { return (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, '').replace(/\s+/g, ' ').trim(); }
+function huella(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
+function codigoDe(nombre, mascara) {
+  const hex = mascara.toString(16).toUpperCase().padStart(4, '0');
+  const c = (huella(normalizar(nombre) + '|' + hex + '|tic-linux-2026') % 1679616).toString(36).toUpperCase().padStart(4, '0');
+  return 'LNX-' + hex + '-' + c;
+}
+function leerCodigo(nombre, codigo) {
+  const m = (codigo || '').trim().toUpperCase().match(/^LNX-([0-9A-F]{4})-([0-9A-Z]{4})$/);
+  if (!m) return null; const mascara = parseInt(m[1], 16);
+  return codigoDe(nombre, mascara) === m[0] ? mascara : null;
+}
+function mascara() { return progreso.hechos.reduce((m, n) => m | (1 << n), 0); }
+function contar(m, s) { return RETOS.reduce((k, r, i) => k + ((r.s === s && (m >> i) & 1) ? 1 : 0), 0); }
+function notaDe(m) { const n = RETOS.reduce((k, r, i) => k + ((m >> i) & 1), 0); return Math.round(n / RETOS.length * 100) / 10; }
+function fmt(n) { return String(n).replace('.', ','); }
+
+function estadoReto(n) {
+  let st = progreso.estados[n];
+  if (!st) { st = estadoNuevo(); if (RETOS[n].preparar) RETOS[n].preparar(st); progreso.estados[n] = st; guardar('progreso', progreso); }
+  return st;
+}
+function pintarTextoConCodigo(el, t) {
+  t.split(/(`[^`]+`)/).forEach(tr => { if (tr.startsWith('`') && tr.endsWith('`')) { const c = document.createElement('code'); c.textContent = tr.slice(1, -1); el.appendChild(c); } else el.append(tr); });
+}
+
+/* ==========================================================================
+   INTERFAZ
+   ========================================================================== */
+const termPractica = crearTerminal($('term-practica'), () => practica, () => guardar('practica', practica));
+termPractica.reiniciar(['Bienvenido/a a la terminal de práctica. Escribe help para ver las órdenes.']);
+const termReto = crearTerminal($('term-reto'), () => estadoReto(retoActual), () => guardar('progreso', progreso));
+
+function pintarMapa() {
+  ['mapa-1', 'mapa-2'].forEach(id => $(id).textContent = '');
+  RETOS.forEach((r, i) => {
+    const b = document.createElement('button'); b.textContent = progreso.hechos.includes(i) ? '✔' : String(i + 1);
+    b.title = (i + 1) + '. ' + r.titulo; b.setAttribute('aria-label', 'Reto ' + (i + 1) + ': ' + r.titulo + (progreso.hechos.includes(i) ? ' (superado)' : ''));
+    if (progreso.hechos.includes(i)) b.classList.add('hecho'); if (i === retoActual) b.classList.add('actual');
+    b.addEventListener('click', () => abrirReto(i));
+    $('mapa-' + r.s).appendChild(b);
+  });
+  $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
+  $('nota-mini').textContent = fmt(notaDe(mascara()));
+}
+function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
+function abrirReto(n) {
+  retoActual = n; guardar('reto', n); const r = RETOS[n];
+  $('reto-num').textContent = 'Reto ' + (n + 1) + ' de ' + RETOS.length + ' · Sesión ' + r.s + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
+  $('reto-titulo').textContent = r.titulo;
+  const t = $('reto-texto'); t.textContent = '';
+  r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
+  estado(); $('btn-ant').disabled = n === 0; $('btn-sig').disabled = n === RETOS.length - 1;
+  estadoReto(n);
+  termReto.reiniciar(['Reto ' + (n + 1) + ' · ' + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
+  pintarMapa();
+}
+$('btn-comprobar').addEventListener('click', () => {
+  const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
+  if (!r.ok) { estado('mal', '✘ ' + r.msg); return; }
+  const nuevo = !progreso.hechos.includes(retoActual);
+  if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
+  estado('ok', '✔ ¡Reto superado!' + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
+  $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + ' · ✔ superado';
+  pintarMapa(); pintarNota();
+  if (nuevo) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
+});
+$('btn-pista').addEventListener('click', () => estado('pista', '💡 ' + RETOS[retoActual].pista));
+$('btn-reset-reto').addEventListener('click', () => { delete progreso.estados[retoActual]; guardar('progreso', progreso); abrirReto(retoActual); termReto.foco(); });
+$('btn-ant').addEventListener('click', () => abrirReto(Math.max(0, retoActual - 1)));
+$('btn-sig').addEventListener('click', () => abrirReto(Math.min(RETOS.length - 1, retoActual + 1)));
+$('btn-reset-practica').addEventListener('click', () => { practica = estadoNuevo(); guardar('practica', practica); termPractica.reiniciar(['Terminal nueva: todo como al principio.']); termPractica.foco(); });
+
+function mostrarMedalla(m) {
+  $('medalla-icono').textContent = m.icono; $('medalla-titulo').textContent = '¡Medalla de ' + m.nombre + '!';
+  $('medalla-texto').textContent = 'Has superado ' + m.retos + ' retos. ' + (m.retos < RETOS.length ? 'Sigue así.' : '¡Eres un pingüino de la terminal!');
+  $('m-medalla').classList.add('abierto');
+}
+$('btn-cerrar-medalla').addEventListener('click', () => $('m-medalla').classList.remove('abierto'));
+
+let nube = '';
+function sincronizar() {
+  if (!GAS || !alumno) return;
+  nube = '⏳'; pintarNota();
+  GAS.withSuccessHandler(r => { nube = '☁️✔'; if (r && Array.isArray(r.hechos)) { r.hechos.forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); }); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); pintarMapa(); } pintarNota(); })
+    .withFailureHandler(() => { nube = '⚠️ sin guardar'; pintarNota(); setTimeout(sincronizar, 15000); })
+    .aulaGuardar({ nombre: alumno.nombre, grupo: alumno.grupo, hechos: progreso.hechos });
+}
+function pintarNota() {
+  const m = mascara();
+  $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : '';
+  $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
+  $('nota-s1').textContent = contar(m, 1) + '/8'; $('nota-s2').textContent = contar(m, 2) + '/8';
+  $('nota-total').textContent = fmt(notaDe(m));
+  $('codigo').textContent = alumno ? codigoDe(alumno.nombre, m) : '—';
+  const md = $('medallas'); md.textContent = '';
+  MEDALLAS.forEach(x => { const s = document.createElement('span'); s.className = 'medalla' + (progreso.hechos.length >= x.retos ? ' ganada' : ''); s.textContent = x.icono + ' ' + x.nombre + ' (' + x.retos + ')'; md.appendChild(s); });
+}
+$('btn-copiar').addEventListener('click', () => {
+  const t = $('codigo').textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('btn-copiar').textContent = '✔ Copiado'; setTimeout(() => $('btn-copiar').textContent = '📋 Copiar código', 1500); }).catch(() => { const r = document.createRange(); r.selectNodeContents($('codigo')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+});
+function abrirAlumno() { $('nombre-alumno').value = alumno ? alumno.nombre : ''; $('grupo-alumno').value = alumno ? alumno.grupo : ''; $('m-alumno').classList.add('abierto'); setTimeout(() => $('nombre-alumno').focus(), 50); }
+$('btn-cambiar-nombre').addEventListener('click', abrirAlumno);
+$('form-alumno').addEventListener('submit', e => {
+  e.preventDefault(); const nombre = $('nombre-alumno').value.trim().slice(0, 40), grupo = $('grupo-alumno').value.trim().slice(0, 12);
+  if (!normalizar(nombre) || !grupo) return;
+  alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota(); sincronizar();
+});
+$('enlace-profe').addEventListener('click', e => { e.preventDefault(); $('profe').hidden = !$('profe').hidden; });
+$('btn-profe').addEventListener('click', () => {
+  const tb = $('profe-salida'); tb.textContent = '';
+  $('profe-entrada').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+    const [nombre, codigo] = l.split(/[;\t]/).map(x => (x || '').trim());
+    const m = leerCodigo(nombre, codigo); const tr = document.createElement('tr');
+    [nombre || '—', m === null ? '✘ no' : '✔ sí', m === null ? '' : contar(m, 1) + '/8', m === null ? '' : contar(m, 2) + '/8', m === null ? '' : fmt(notaDe(m))].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+});
+
+function irA(v) {
+  document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + v));
+  document.querySelectorAll('.pestana').forEach(x => x.classList.toggle('activa', x.dataset.vista === v));
+  guardar('vista', v);
+  if (v === 'practica') termPractica.foco(); if (v === 'retos') termReto.foco(); if (v === 'nota') pintarNota();
+}
+document.querySelectorAll('.pestana').forEach(b => b.addEventListener('click', () => irA(b.dataset.vista)));
+$('btn-tema').addEventListener('click', () => {
+  const oscuro = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', oscuro ? 'light' : 'dark'); guardar('tema', oscuro ? 'light' : 'dark');
+});
+(function inicio() {
+  const t = leer('tema', null); if (t) document.documentElement.setAttribute('data-theme', t);
+  if (location.hash === '#profe') $('profe').hidden = false;
+  if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
+  abrirReto(retoActual); pintarNota();
+  irA(location.hash === '#profe' ? 'nota' : leer('vista', 'aprende'));
+  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
+  /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
+  nube = '⏳'; pintarNota();
+  GAS.withSuccessHandler(r => {
+    if (leer('cuenta', null) !== r.correo) {
+      /* Otro alumno en este navegador: se empieza limpio */
+      alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo();
+      guardar('alumno', null); guardar('progreso', progreso); guardar('practica', practica); guardar('cuenta', r.correo);
+      abrirReto(0);
+    }
+    if (r.nombre) { alumno = { nombre: r.nombre, grupo: r.grupo }; guardar('alumno', alumno); }
+    (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });
+    progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso);
+    nube = '☁️✔'; pintarMapa(); pintarNota();
+    if (!alumno) abrirAlumno(); else sincronizar();
+  }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNota(); if (!alumno) abrirAlumno(); }).aulaEstado();
+})();
+</script>
+</body>
+</html>
