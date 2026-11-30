@@ -14,7 +14,7 @@ node desplegar.js                      # copia los recursos, push y despliegue (
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
 
-La primera vez, tras desplegar: abre el proyecto en el editor de Apps Script y ejecuta `instalar()` (da permisos, incluido Classroom, y crea el libro «Aula interactiva (datos)» en la carpeta del proyecto).
+La primera vez, tras desplegar, el docente abre la URL: Google le pide los permisos (Classroom incluido) y la app crea sola el libro «Aula interactiva (datos)» en la carpeta del proyecto. No hay que ejecutar nada en el editor.
 
 ## Seguridad
 

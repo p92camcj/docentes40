@@ -52,7 +52,7 @@ function main() {
     fs.writeFileSync(ESTADO, JSON.stringify(estado, null, 2) + '\n');
   }
   console.log('\nURL única (docente y alumnado): https://script.google.com/a/macros/' + DOMINIO + '/s/' + estado.id + '/exec');
-  console.log('La primera vez: abre el proyecto en el editor y ejecuta instalar() para dar permisos y crear el libro.');
+  console.log('La primera vez: el docente abre la URL, acepta los permisos y la app crea sola su libro de datos.');
 }
 
 main();

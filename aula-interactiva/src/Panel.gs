@@ -18,6 +18,7 @@ function doGet(e) {
     return ContentService.createTextOutput('No estás en ningún grupo del Aula interactiva. Entra con tu cuenta @' + DOMINIO +
       ' o pregunta a tu profesor.');
   }
+  if (docente) inicializar_();
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno);
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
@@ -30,14 +31,25 @@ function urlApp_() {
   try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
 }
 
-/** El propietario la ejecuta una vez desde el editor: da permisos y crea el libro con todas las hojas. */
-function instalar() {
-  exigirDocente_();
+/**
+ * Se ejecuta solo la primera vez que el docente abre la URL (Google le pide entonces los permisos,
+ * Classroom incluido): crea el libro con todas las hojas. Nadie tiene que ejecutar nada en el editor.
+ */
+function inicializar_() {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('INICIADO') === 'sí' && p.getProperty(PROPIEDAD_LIBRO)) return;
   conBloqueo_(function () { asegurarTodas_(); });
   var l = libro_();
   var sobra = l.getSheetByName('Hoja 1') || l.getSheetByName('Sheet1');
   if (sobra && l.getSheets().length > 1) l.deleteSheet(sobra);
-  Logger.log('Libro de datos: ' + l.getUrl());
+  p.setProperty('INICIADO', 'sí');
+}
+
+/** Opcional, desde el editor: muestra el libro y la URL. */
+function instalar() {
+  exigirDocente_();
+  inicializar_();
+  Logger.log('Libro de datos: ' + libro_().getUrl());
   Logger.log('URL de la webapp: ' + urlApp_());
 }
 

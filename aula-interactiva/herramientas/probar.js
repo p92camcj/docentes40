@@ -101,8 +101,8 @@ function ronda() {
     igual(globales.slice().sort(), g.FUNCIONES_GLOBALES.slice().sort());
   });
   prueba('2. Sin rol: texto plano', () => { como('nadie@g.educaand.es'); if (!g.doGet({ parameter: {} }).texto) throw new Error('sin texto'); como(DOCENTE); });
-  prueba('3. instalar crea todas las hojas', () => {
-    g.instalar();
+  prueba('3. Al abrir la URL el docente por primera vez se crean todas las hojas', () => {
+    g.doGet({ parameter: {} });
     const l = Object.values(est.libros)[0];
     igual(l.hojas.map(h => h.nombre).sort(), Object.keys(g.ESQUEMA).sort());
   });
