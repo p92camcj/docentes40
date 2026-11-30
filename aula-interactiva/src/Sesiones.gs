@@ -49,18 +49,23 @@ function sesionesAbiertas_(grupoId) {
 /** Lo que ve el alumno: sus sesiones abiertas y cuánto lleva de cada recurso. */
 function alumnoDatos() {
   var yo = exigirAlumno_();
-  var prog = leer_('PROGRESO').filter(function (p) { return p.alu_id === yo.alu_id; });
-  var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === yo.grupo_id; })[0];
-  return {
-    nombre: yo.nombre, docente: yo.docente, grupo: g ? g.nombre : '',
-    sesiones: sesionesAbiertas_(yo.grupo_id).map(function (s) {
-      return { ses_id: s.ses_id, titulo: s.titulo, recursos: s.recursos.split(',').filter(String).map(function (r) {
-        var p = prog.filter(function (x) { return x.rec_id === r; })[0];
-        return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-          total: CATALOGO[r] ? CATALOGO[r].retos : 0 };
-      }) };
-    })
-  };
+  /* Un alumno puede estar en varios grupos (TIC y Creación Digital): se juntan las sesiones abiertas de todos */
+  var filas = yo.docente ? [yo] : alumnosActuales_();
+  var todo = leer_('PROGRESO'), grupos = leer_('GRUPOS'), sesiones = [];
+  filas.forEach(function (f) {
+    var g = grupos.filter(function (x) { return x.grupo_id === f.grupo_id; })[0];
+    var prog = todo.filter(function (p) { return p.alu_id === f.alu_id; });
+    sesionesAbiertas_(f.grupo_id).forEach(function (s) {
+      sesiones.push({ ses_id: s.ses_id, titulo: s.titulo, grupo_id: f.grupo_id, grupo: g ? g.nombre : '',
+        recursos: s.recursos.split(',').filter(String).map(function (r) {
+          var p = prog.filter(function (x) { return x.rec_id === r; })[0];
+          return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
+            total: CATALOGO[r] ? CATALOGO[r].retos : 0 };
+        }) });
+    });
+  });
+  var nombres = filas.map(function (f) { var g = grupos.filter(function (x) { return x.grupo_id === f.grupo_id; })[0]; return g ? g.nombre : ''; }).filter(String);
+  return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */

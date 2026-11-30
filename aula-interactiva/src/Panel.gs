@@ -21,7 +21,7 @@ function doGet(e) {
       ' o pregunta a tu profesor.');
   }
   if (docente) { inicializar_(); try { asegurarDisparador_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
-  if (p.r) return paginaRecurso_(String(p.r), docente, alumno);
+  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '');
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_();

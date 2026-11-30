@@ -83,7 +83,7 @@ function enSite() {
   try { var a = location.ancestorOrigins || []; for (var i = 0; i < a.length; i++) if (/sites\.google\.com$/.test(a[i])) return true; } catch (e) {}
   return false;
 }
-function urlRecurso(id) { return INICIO.url + '?r=' + encodeURIComponent(id); }
+function urlRecurso(id, grupo) { return INICIO.url + '?r=' + encodeURIComponent(id) + (grupo ? '&g=' + encodeURIComponent(grupo) : ''); }
 
 /* ---------- Vista del alumno ---------- */
 function pintarAlumno(datos) {
@@ -92,12 +92,12 @@ function pintarAlumno(datos) {
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (!datos.sesiones.length) { v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' })); return; }
   datos.sesiones.forEach(function (s) {
-    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo })]);
+    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), datos.varios && s.grupo ? el('p', { clase: 'suave', texto: s.grupo }) : null]);
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : ''),
           r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : null]),
-        el('a', { clase: 'boton principal', href: urlRecurso(r.id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
+        el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
     v.appendChild(t);
