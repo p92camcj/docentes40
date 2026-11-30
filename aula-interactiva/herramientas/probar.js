@@ -11,7 +11,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
-  const est = { disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
+  const est = { capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
   function Hoja(nombre) { this.nombre = nombre; this.d = []; }
   Hoja.prototype = {
     getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
@@ -36,7 +36,8 @@ function entorno() {
   };
   const archivo = (id) => ({ getBlob: () => ({ getDataAsString: () => est.archivos[id] }), moveTo() {} });
   const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
-  const carpeta = { getId: () => 'CARPETA', getFilesByName: () => iter([archivo('indice')]) };
+  const carpeta = { getId: () => 'CARPETA', getFilesByName: () => iter([archivo('indice')]),
+    createFolder: () => carpeta, createFile: b => { est.capturas.push(b); return { getId: () => 'F' + est.capturas.length }; } };
   const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
@@ -55,7 +56,7 @@ function entorno() {
     } },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
-      createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos)) }; return t; },
+      createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos).replace('<?!= avisos ?>', t.avisos)) }; return t; },
       createHtmlOutputFromFile: n => salida('<html><head><title>x</title></head><body>' + n + '</body></html>'),
       createHtmlOutput: h => salida(h)
     },
@@ -63,7 +64,8 @@ function entorno() {
     ScriptApp: { getProjectTriggers: () => est.disparadores.map(h => ({ getHandlerFunction: () => h })),
       newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
       getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
-    Logger: { log() {} }
+    Logger: { log() {} },
+    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: (b, tipo, nombre) => ({ b, tipo, nombre }) }
   };
   vm.createContext(ctx);
   fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }));
@@ -194,7 +196,31 @@ function ronda() {
     if (/\/\/|</.test(j)) throw new Error(j);
     igual(JSON.parse(j), { u: 'https://x/</script>' });
     const p = g.doGet({ parameter: {} }).html;
-    if (/https:\/\//.test(p.split('<script>')[1])) throw new Error('URL con doble barra en la página');
+    p.split('<script>').slice(1).forEach(x => { if (/\/\//.test(x.split('</script>')[0])) throw new Error('doble barra en un script de la página'); });
+    const avisos = g.avisosJs_();
+    if (/\/\/|innerHTML/.test(avisos)) throw new Error('doble barra o innerHTML en avisos');
+    new Function(avisos); new Function(g.puenteJs_({ rec: 'x', prefijo: 'p', url: 'u', local: {} }));
+  });
+  prueba('17. Avisos: el alumno envía texto, captura y pasos; el docente los ve y cambia el estado', () => {
+    const png = 'data:image/png;base64,' + Buffer.from('hola').toString('base64');
+    como('ana@g.educaand.es');
+    const r = g.aulaEnviarAviso({ tipo: 'error', texto: '=1+1 no carga', rec: 'python', imagenes: [png], pasos: ['pulsa button#comprobar'], entorno: 'Chrome' });
+    if (!/^AV-/.test(r.aviso_id)) throw new Error('id');
+    igual(est.capturas.length, 1);
+    falla(() => g.aulaEnviarAviso({ texto: 'x', imagenes: ['data:text/html;base64,AAAA'] }), 'no es una imagen');
+    falla(() => g.aulaEnviarAviso({}), 'Escribe');
+    falla(() => g.avisosLista(), 'Solo para el docente');
+    for (let i = 0; i < 9; i++) g.aulaEnviarAviso({ texto: 'otro ' + i });
+    falla(() => g.aulaEnviarAviso({ texto: 'once' }), 'muchos avisos');
+    como(DOCENTE);
+    const l = g.avisosLista();
+    const a = l.filter(x => x.aviso_id === r.aviso_id)[0];
+    igual([a.texto, a.recurso, a.alumno.indexOf('Nombre ana'), a.pasos, a.capturas.length, a.estado], ["'=1+1 no carga", 'Python básico', 0, ['pulsa button#comprobar'], 1, 'nuevo']);
+    if (!/^https:\/\/drive\.google\.com\/file\/d\/F1\/view$/.test(a.capturas[0])) throw new Error(a.capturas[0]);
+    igual(g.panelDatos().avisos_nuevos, 10);
+    g.cambiarAviso(r.aviso_id, 'resuelto');
+    igual(g.panelDatos().avisos_nuevos, 9);
+    falla(() => g.cambiarAviso(r.aviso_id, 'borrado'), 'Estado');
   });
   prueba('16. Disparador diario: uno solo; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
