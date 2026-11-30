@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --fondo:#f6f7f9; --tarjeta:#fff; --texto:#1f2328; --suave:#5f6670; --linea:#dde1e6; --acento:#1a73e8; --ok:#188038; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#15171a; --tarjeta:#1f2226; --texto:#e8eaed; --suave:#a0a6ad; --linea:#33373c; --acento:#8ab4f8; --ok:#81c995; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding-bottom:72px; }
+  header { padding:14px 16px; background:var(--tarjeta); border-bottom:1px solid var(--linea); position:sticky; top:0; z-index:2; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; color:var(--suave); font-size:13px; }
+  main { max-width:900px; margin:0 auto; padding:12px 16px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--linea); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .tarjeta h3 { margin:0 0 6px; font-size:16px; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .crece { flex:1 1 180px; min-width:0; }
+  .suave { color:var(--suave); font-size:13px; }
+  button, .boton { font:inherit; border:1px solid var(--linea); background:var(--tarjeta); color:var(--texto); border-radius:18px; padding:7px 14px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.principal, .boton.principal { background:var(--acento); border-color:var(--acento); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  select, input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--linea); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+  .insignia { font-size:12px; border-radius:10px; padding:1px 8px; background:var(--acento); color:#fff; }
+  .abierta { color:var(--ok); font-weight:600; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--tarjeta); border-top:1px solid var(--linea); z-index:3; }
+  nav button { flex:1; border:0; border-radius:0; padding:12px 4px; font-size:13px; }
+  nav button.activa { color:var(--acento); font-weight:700; }
+  @media (min-width:900px) { body { padding-bottom:0; padding-left:180px; } nav { top:0; bottom:0; right:auto; width:180px; flex-direction:column; border-top:0; border-right:1px solid var(--linea); padding-top:70px; }
+    nav button { flex:none; text-align:left; padding:12px 18px; } }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border-bottom:1px solid var(--linea); padding:6px; text-align:left; }
+  .tabla { overflow-x:auto; }
+  #aviso { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; background:#323232; color:#fff; padding:8px 14px; border-radius:8px; display:none; z-index:9; max-width:90%; }
+  label.recurso { display:inline-flex; gap:4px; align-items:center; margin-right:10px; }
+</style>
+</head>
+<body>
+<header><h1>Aula interactiva</h1><p id="quien">Cargando…</p></header>
+<main id="vista"></main>
+<nav id="menu" hidden></nav>
+<div id="aviso"></div>
+<script>
+var INICIO = <?!= datos ?>;
+var D = null, PESTANA = 'grupos', GRUPO_SEL = '';
+
+function el(tag, props, hijos) {
+  var e = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (props[k] === null || props[k] === undefined) return;
+    if (k === 'texto') e.textContent = props[k];
+    else if (k === 'clase') e.className = props[k];
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  });
+  (hijos || []).forEach(function (h) { if (h) e.appendChild(typeof h === 'string' ? document.createTextNode(h) : h); });
+  return e;
+}
+function vaciar(e) { while (e.firstChild) e.removeChild(e.firstChild); return e; }
+function aviso(t) { var a = document.getElementById('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.style.display = 'none'; }, 3500); }
+function srv(nombre) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (ok, ko) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { aviso(e && e.message ? e.message : 'Error'); ko(e); });
+    r[nombre].apply(r, args);
+  });
+}
+function urlRecurso(id) { return INICIO.url + '?r=' + encodeURIComponent(id); }
+
+/* ---------- Vista del alumno ---------- */
+function pintarAlumno(datos) {
+  document.getElementById('quien').textContent = datos.nombre + (datos.grupo ? ' · ' + datos.grupo : '');
+  var v = vaciar(document.getElementById('vista'));
+  if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
+  if (!datos.sesiones.length) { v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' })); return; }
+  datos.sesiones.forEach(function (s) {
+    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo })]);
+    s.recursos.forEach(function (r) {
+      t.appendChild(el('div', { clase: 'fila' }, [
+        el('span', { clase: 'crece', texto: r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '') }),
+        el('a', { clase: 'boton principal', href: urlRecurso(r.id), target: '_top', texto: 'Entrar' })
+      ]));
+    });
+    v.appendChild(t);
+  });
+}
+
+/* ---------- Panel del docente ---------- */
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['alumno', 'Ver como alumno']];
+function pintarMenu() {
+  var m = vaciar(document.getElementById('menu')); m.hidden = false;
+  PESTANAS.forEach(function (p) {
+    m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: p[1], onclick: function () { PESTANA = p[0]; pintar(); } }));
+  });
+}
+function recargar() { return srv('panelDatos').then(function (d) { D = d; if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
+function pintar() {
+  pintarMenu();
+  var v = vaciar(document.getElementById('vista'));
+  if (PESTANA === 'grupos') pintarGrupos(v);
+  else if (PESTANA === 'sda') pintarSdA(v);
+  else if (PESTANA === 'abrir') pintarAbrir(v);
+  else if (PESTANA === 'progreso') pintarProgreso(v);
+  else srv('alumnoDatos').then(pintarAlumno);
+}
+function selectorGrupo(alCambiar) {
+  var s = el('select', { onchange: function () { GRUPO_SEL = s.value; alCambiar(); } });
+  D.grupos.forEach(function (g) { var o = el('option', { value: g.grupo_id, texto: g.nombre + (g.es_taller ? ' (Taller)' : '') }); if (g.grupo_id === GRUPO_SEL) o.selected = true; s.appendChild(o); });
+  return s;
+}
+
+function pintarGrupos(v) {
+  if (!D.grupos.length) v.appendChild(el('p', { texto: 'Empieza añadiendo el Taller y tus grupos desde Classroom.' }));
+  D.grupos.forEach(function (g) {
+    var nivel = el('select', { onchange: function () { srv('cambiarGrupo', g.grupo_id, { nivel: nivel.value }).then(recargar); } });
+    ['básico', 'ampliado'].forEach(function (n) { var o = el('option', { value: n, texto: 'Nivel ' + n }); if (n === g.nivel) o.selected = true; nivel.appendChild(o); });
+    var notas = el('input', { type: 'checkbox', onchange: function () { srv('cambiarGrupo', g.grupo_id, { alumnos_ven_notas: notas.checked }).then(recargar); } });
+    notas.checked = g.alumnos_ven_notas;
+    v.appendChild(el('div', { clase: 'tarjeta' }, [
+      el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: g.nombre }), g.es_taller ? el('span', { clase: 'insignia', texto: 'Taller' }) : null]),
+      el('p', { clase: 'suave', texto: g.alumnos + ' alumnos' }),
+      el('div', { clase: 'fila' }, [nivel, el('label', {}, [notas, ' El alumnado ve sus notas']),
+        el('button', { texto: 'Actualizar alumnado', onclick: function (e) { e.target.disabled = true;
+          srv('sincronizarAlumnado', g.grupo_id).then(function (r) { aviso(r.alumnos + ' alumnos (' + r.altas + ' altas, ' + r.bajas + ' bajas)'); recargar(); }); } })])
+    ]));
+  });
+  var caja = el('div', { clase: 'tarjeta' });
+  caja.appendChild(el('button', { clase: 'principal', texto: 'Añadir curso de Classroom', onclick: function (e) {
+    e.target.disabled = true;
+    srv('cursosClassroom').then(function (cursos) {
+      vaciar(caja);
+      var curso = el('input', { type: 'text', value: 'TIC I', 'aria-label': 'Curso (como en el Generador)' });
+      caja.appendChild(el('div', { clase: 'fila' }, [el('span', { clase: 'suave', texto: 'Curso de la materia:' }), curso]));
+      cursos.forEach(function (c) {
+        caja.appendChild(el('div', { clase: 'fila' }, [
+          el('span', { clase: 'crece', texto: c.nombre + (c.seccion ? ' · ' + c.seccion : '') + (c.taller ? ' (Taller)' : '') }),
+          el('button', { texto: c.anadido ? 'Ya añadido' : 'Añadir', disabled: c.anadido ? 'disabled' : null, onclick: function (ev) {
+            ev.target.disabled = true; srv('anadirGrupo', c.id, curso.value).then(function (r) { aviso('Añadido con ' + r.alumnos + ' alumnos'); recargar(); });
+          } })
+        ]));
+      });
+    });
+  } }));
+  v.appendChild(caja);
+}
+
+function pintarSdA(v) {
+  var caja = el('div', { clase: 'tarjeta' });
+  caja.appendChild(el('button', { clase: 'principal', texto: 'Importar del Generador de SdA', onclick: function (e) {
+    e.target.disabled = true;
+    srv('listarSdA').then(function (lista) {
+      vaciar(caja);
+      lista.forEach(function (x) {
+        var botonImportar = function (pos, titulo) {
+          return el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: titulo }),
+            el('button', { texto: 'Importar', onclick: function (ev) { ev.target.disabled = true;
+              srv('importarSdA', x.id, pos).then(function (r) { aviso(r.actividades + ' actividades y ' + r.criterios + ' criterios'); recargar(); }); } })]);
+        };
+        if (x.tipo === 'programacion') {
+          caja.appendChild(el('h3', { texto: x.titulo + ' (' + x.curso + ')' }));
+          x.sdas.forEach(function (s) { caja.appendChild(botonImportar(s.pos, (s.pos + 1) + '. ' + s.titulo)); });
+        } else caja.appendChild(botonImportar(0, x.titulo + ' (' + x.curso + ')'));
+      });
+    });
+  } }));
+  v.appendChild(caja);
+  D.sdas.forEach(function (s) {
+    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), el('p', { clase: 'suave', texto: s.curso })]);
+    D.actividades.filter(function (a) { return a.sda_id === s.sda_id; }).forEach(function (a) {
+      t.appendChild(el('p', {}, [el('b', { texto: a.act + ' · ' + a.titulo }), ' ', el('span', { clase: 'suave', texto: a.criterios || 'sin criterios' })]));
+      for (var n = 1; n <= Number(a.sesiones || 1); n++) t.appendChild(filaSesion(s.sda_id, a, n));
+    });
+    v.appendChild(t);
+  });
+}
+function filaSesion(sdaId, a, n) {
+  var ses = D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === a.act && Number(x.n) === n; })[0];
+  var titulo = el('input', { type: 'text', value: ses ? ses.titulo : a.act + ' · sesión ' + n, 'aria-label': 'Título de la sesión' });
+  var marcas = D.catalogo.map(function (c) {
+    var m = el('input', { type: 'checkbox', value: c.id }); m.checked = !!(ses && ses.recursos.indexOf(c.id) >= 0);
+    return el('label', { clase: 'recurso' }, [m, c.titulo]);
+  });
+  return el('div', { clase: 'fila', style: 'margin:6px 0 10px' }, [titulo, el('span', {}, marcas),
+    el('button', { texto: 'Guardar sesión', onclick: function (e) { e.target.disabled = true;
+      var recursos = marcas.map(function (l) { return l.firstChild; }).filter(function (m) { return m.checked; }).map(function (m) { return m.value; });
+      srv('guardarSesion', { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value, recursos: recursos }).then(function () { aviso('Sesión guardada'); recargar(); }); } })]);
+}
+
+function pintarAbrir(v) {
+  if (!D.grupos.length || !D.sesiones.length) { v.appendChild(el('p', { texto: 'Primero añade grupos y guarda alguna sesión.' })); return; }
+  v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
+  D.sesiones.forEach(function (s) {
+    var ap = D.aperturas.filter(function (a) { return a.grupo_id === GRUPO_SEL && a.ses_id === s.ses_id; })[0];
+    var abierta = ap && ap.estado === 'abierta';
+    v.appendChild(el('div', { clase: 'tarjeta fila' }, [
+      el('span', { clase: 'crece' }, [el('b', { texto: s.titulo }), ' ', el('span', { clase: abierta ? 'abierta' : 'suave', texto: abierta ? 'abierta' : 'cerrada' }),
+        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin recursos' })]),
+      el('button', { clase: abierta ? '' : 'principal', texto: abierta ? 'Cerrar' : 'Abrir', onclick: function (e) { e.target.disabled = true;
+        srv(abierta ? 'cerrarSesion' : 'abrirSesion', GRUPO_SEL, s.ses_id).then(recargar); } })
+    ]));
+  });
+}
+
+function pintarProgreso(v) {
+  if (!D.grupos.length) { v.appendChild(el('p', { texto: 'Aún no hay grupos.' })); return; }
+  var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
+  v.appendChild(caja);
+  srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
+    vaciar(caja);
+    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) { return el('th', { texto: c.titulo }); })));
+    var tabla = el('table', {}, [cab]);
+    filas.forEach(function (f) {
+      tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(D.catalogo.map(function (c) {
+        var r = f.recursos[c.id]; return el('td', { texto: r ? String(r.retos) : '—' });
+      }))));
+    });
+    caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
+  });
+}
+
+if (INICIO.docente) { document.getElementById('quien').textContent = 'Panel del docente'; recargar(); }
+else srv('alumnoDatos').then(pintarAlumno);
+</script>
+</body>
+</html>

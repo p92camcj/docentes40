@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+/**
+ * probar.js — Pruebas en local del Aula interactiva con un Apps Script simulado (en memoria).
+ *   node herramientas/probar.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const SRC = path.join(__dirname, '..', 'src');
+const DOCENTE = 'julio@g.educaand.es';
+
+function entorno() {
+  const est = { activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
+  function Hoja(nombre) { this.nombre = nombre; this.d = []; }
+  Hoja.prototype = {
+    getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
+    getLastRow() { return this.d.length; }, getLastColumn() { return this.d.reduce((m, f) => Math.max(m, f.length), 0); },
+    setFrozenRows() {},
+    getRange(r, c, nr, nc) {
+      const h = this; nr = nr || 1; nc = nc || 1;
+      const rango = {
+        getValues() { const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
+        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
+        setNumberFormat() { return rango; }, setFontWeight() { return rango; }
+      };
+      return rango;
+    }
+  };
+  function Libro(nombre) { this.id = 'L' + est.sig++; this.nombre = nombre; this.hojas = [new Hoja('Hoja 1')]; est.libros[this.id] = this; }
+  Libro.prototype = {
+    getId() { return this.id; }, getUrl() { return 'u:' + this.id; }, getSheets() { return this.hojas; },
+    getSheetByName(n) { return this.hojas.filter(h => h.nombre === n)[0] || null; },
+    insertSheet(n) { const h = new Hoja(n); this.hojas.push(h); return h; },
+    deleteSheet(h) { this.hojas = this.hojas.filter(x => x !== h); }
+  };
+  const archivo = (id) => ({ getBlob: () => ({ getDataAsString: () => est.archivos[id] }), moveTo() {} });
+  const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
+  const carpeta = { getId: () => 'CARPETA', getFilesByName: () => iter([archivo('indice')]) };
+  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
+  const ctx = {
+    console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
+    Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
+    DriveApp: {
+      getFileById: id => archivo(id), getFolderById: () => carpeta,
+      getFoldersByName: () => iter([carpeta])
+    },
+    Classroom: { Courses: {
+      list: () => ({ courses: [{ id: '551655425723', name: 'Taller' }, { id: '777', name: 'TIC I A' }] }),
+      get: id => ({ id, name: id === '777' ? 'TIC I A' : 'Taller' }),
+      Students: { list: id => ({ students: (est.alumnos[id] || []).map(c => ({ profile: { emailAddress: c, name: { fullName: 'Nombre ' + c.split('@')[0] } } })) }) }
+    } },
+    HtmlService: {
+      XFrameOptionsMode: { ALLOWALL: 1 },
+      createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos)) }; return t; },
+      createHtmlOutputFromFile: n => salida('<html><head><title>x</title></head><body>' + n + '</body></html>'),
+      createHtmlOutput: h => salida(h)
+    },
+    ContentService: { createTextOutput: t => ({ texto: t }) },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/a/macros/g.educaand.es/s/X/exec' }) },
+    Logger: { log() {} }
+  };
+  vm.createContext(ctx);
+  fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }));
+  return { ctx, est };
+}
+
+let ok = 0, total = 0;
+function prueba(nombre, fn) {
+  total++;
+  try { fn(); ok++; console.log('✔ ' + nombre); } catch (e) { console.log('✘ ' + nombre + ': ' + (e && e.stack || e)); }
+}
+function igual(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || '') + ' esperaba ' + y + ' y llegó ' + x); }
+function falla(fn, texto) { try { fn(); } catch (e) { if (texto && String(e.message).indexOf(texto) < 0) throw new Error('error distinto: ' + e.message); return; } throw new Error('no falló'); }
+
+function ronda() {
+  const { ctx: g, est } = entorno();
+  const como = c => { est.activo = c; };
+  est.archivos.indice = JSON.stringify([
+    { id: 'sda-otra', fileId: 'f0', autor: 'otra@g.educaand.es', tipo: 'sda', titulo: 'Ajena', compartido: {} },
+    { id: 'sda-prog', fileId: 'f1', autor: DOCENTE, tipo: 'programacion', titulo: 'TIC 1 - ciencias', curso: 'TIC I' }
+  ]);
+  est.archivos.f1 = JSON.stringify({ tipo: 'programacion', materiaKey: 'tic', curso: 'TIC I', sdas: [
+    { titulo: 'SdA 1', actividades: [] },
+    { titulo: 'SdA 2 binario y von Neumann', materiaKey: 'tic', curso: 'TIC I', criterios: ['TICO.1.2.1.'],
+      actividades: [{ abreviatura: 'A1', titulo: 'Binario', sesiones: 2, criterios: ['TICO.1.2.1.'] }] }
+  ] });
+  est.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+
+  prueba('1. Lista blanca: cada global está en la lista y empieza con exigir', () => {
+    const fuente = fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+    const re = /^function\s+([A-Za-z0-9_]+)\s*\([^)]*\)\s*\{\s*([^\n]*)/gm; let m; const globales = [];
+    while ((m = re.exec(fuente))) {
+      if (m[1].slice(-1) === '_') continue;
+      globales.push(m[1]);
+      if (m[1] !== 'doGet' && !/^(var \w+ = )?exigir(Docente|Alumno)_\(\)/.test(m[2])) throw new Error(m[1] + ' no empieza con exigir');
+    }
+    igual(globales.slice().sort(), g.FUNCIONES_GLOBALES.slice().sort());
+  });
+  prueba('2. Sin rol: texto plano', () => { como('nadie@g.educaand.es'); if (!g.doGet({ parameter: {} }).texto) throw new Error('sin texto'); como(DOCENTE); });
+  prueba('3. instalar crea todas las hojas', () => {
+    g.instalar();
+    const l = Object.values(est.libros)[0];
+    igual(l.hojas.map(h => h.nombre).sort(), Object.keys(g.ESQUEMA).sort());
+  });
+  prueba('4. Grupos desde Classroom con seudónimos; volver a leer no duplica y marca bajas', () => {
+    g.anadirGrupo('551655425723', 'TIC I');
+    const r = g.anadirGrupo('777', 'TIC I');
+    igual([r.alumnos, r.altas], [2, 2]);
+    est.alumnos['777'] = ['ana@g.educaand.es'];
+    const r2 = g.sincronizarAlumnado('G777');
+    igual([r2.altas, r2.bajas], [0, 1]);
+    const al = g.leer_('ALUMNADO');
+    if (!al.every(a => /^A-[A-Z0-9]{5}$/.test(a.alu_id))) throw new Error('seudónimo');
+    igual(g.panelDatos().grupos.map(x => [x.nombre, x.es_taller, x.alumnos]), [['Taller', true, 0], ['TIC I A', false, 1]]);
+    est.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    igual(g.sincronizarAlumnado('G777').altas, 0, 'el que vuelve conserva su seudónimo');
+  });
+  prueba('5. Generador: solo lo del docente; importa la SdA 2 de la programación con criterios literales', () => {
+    const l = g.listarSdA();
+    igual(l.map(x => [x.id, x.sdas.length]), [['sda-prog', 2]]);
+    falla(() => g.importarSdA('sda-otra', 0), 'No encuentro');
+    const r = g.importarSdA('sda-prog', 1);
+    igual([r.sda_id, r.actividades, r.criterios], ['sda-prog:1', 1, g.CURRICULO.tic.criterios['TIC I'].length]);
+    g.importarSdA('sda-prog', 1);
+    igual(g.leer_('ACTIVIDADES').length, 1, 'idempotente');
+    if (!/^Describir el funcionamiento/.test(g.leer_('CRITERIOS').filter(c => c.codigo === 'TICO.1.2.1.')[0].texto)) throw new Error('texto literal');
+  });
+  prueba('6. Sesiones: solo recursos del catálogo', () => {
+    const id = g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python', 'malo'] });
+    igual(g.panelDatos().sesiones[0].recursos, ['linux', 'python']);
+    igual(id, 'sda-prog:1-A1-S1');
+    falla(() => g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A9', n: 1 }), 'Actividad');
+  });
+  prueba('7. El alumno solo entra en recursos abiertos en su grupo', () => {
+    como('ana@g.educaand.es');
+    igual(g.alumnoDatos().sesiones.length, 0);
+    if (!g.doGet({ parameter: { r: 'linux' } }).texto) throw new Error('debía estar cerrado');
+    falla(() => g.aulaRecurso('linux', 'aulaEstado', []), 'no está abierto');
+    falla(() => g.panelDatos(), 'Solo para el docente');
+    como(DOCENTE); g.abrirSesion('G777', 'sda-prog:1-A1-S1'); como('ana@g.educaand.es');
+    const p = g.doGet({ parameter: { r: 'linux' } });
+    if (!p.html || p.html.indexOf('aulaRecurso') < 0) throw new Error('sin puente');
+    if (/\/\//.test(p.html.split('<script>')[1].split('</script>')[0])) throw new Error('doble barra en el puente');
+  });
+  prueba('8. Linux / von Neumann: los retos se suman y nunca se pierden', () => {
+    igual(g.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 3, 3, 99, -1] }]).hechos, [0, 3]);
+    igual(g.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [1] }]).hechos, [0, 1, 3]);
+    const e = g.aulaRecurso('linux', 'aulaEstado', []);
+    igual([e.hechos, e.grupo, e.correo], [[0, 1, 3], 'TIC I A', 'ana@g.educaand.es']);
+    falla(() => g.aulaRecurso('linux', 'borrarTodo', []), 'no válida');
+  });
+  prueba('9. Python: reto con código; reto desconocido rechazado', () => {
+    g.aulaRecurso('python', 'guardarRetoPython', ['hola', 'print("hola")']);
+    falla(() => g.aulaRecurso('python', 'guardarRetoPython', ['x', '']), 'desconocido');
+    const e = g.aulaRecurso('python', 'estadoPython', []);
+    igual([Object.keys(e.hechos), e.codigos.hola, e.alumno.grupo], [['hola'], 'print("hola")', 'TIC I A']);
+  });
+  prueba('10. El localStorage del recurso se guarda y vuelve en otro dispositivo (solo sus claves)', () => {
+    g.aulaGuardarLocal('linux', { 'linux-terminal-practica': '{"a":1}', 'otra-cosa': 'x' });
+    const fila = g.progresoDe_(g.alumnoActual_().alu_id, 'linux');
+    igual(JSON.parse(fila.local_json), { 'linux-terminal-practica': '{"a":1}' });
+    igual(fila.retos, '3', 'no pisa los retos');
+    const html = g.doGet({ parameter: { r: 'linux' } }).html;
+    if (html.indexOf('linux-terminal-practica') < 0) throw new Error('no se restaura');
+    falla(() => g.aulaGuardarLocal('linux', { 'linux-terminal-x': 'y'.repeat(50000) }), 'demasiado');
+  });
+  prueba('11. Otro grupo no ve ni guarda; el docente prueba en el Taller', () => {
+    como('luis@g.educaand.es');
+    igual(g.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.retos]), [['linux', 0], ['python', 0]]);
+    como(DOCENTE);
+    igual(g.alumnoDatos().grupo, 'Taller');
+    g.aulaRecurso('vonneumann', 'aulaGuardar', [{ hechos: [2] }]);
+    igual(g.progresoDe_('DOCENTE', 'vonneumann').retos, '1');
+    g.cerrarSesion('G777', 'sda-prog:1-A1-S1');
+    como('ana@g.educaand.es');
+    falla(() => g.aulaGuardarLocal('linux', {}), 'no está abierto');
+    como(DOCENTE);
+  });
+  prueba('12. Dashboard: avance por alumno', () => {
+    const f = g.progresoGrupo('G777');
+    igual(f.map(x => [x.recursos.linux ? x.recursos.linux.retos : 0, x.recursos.python ? x.recursos.python.retos : 0]), [[3, 1], [0, 0]]);
+  });
+  prueba('13. Interfaz: sin innerHTML ni «//» en el script; JSON seguro', () => {
+    const html = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');
+    const script = html.split('<script>')[1].split('</script>')[0];
+    if (/innerHTML|\/\//.test(script)) throw new Error('innerHTML o doble barra');
+    const j = g.jsonEnScript_({ u: 'https://x/</script>' });
+    if (/\/\/|</.test(j)) throw new Error(j);
+    igual(JSON.parse(j), { u: 'https://x/</script>' });
+    const p = g.doGet({ parameter: {} }).html;
+    if (/https:\/\//.test(p.split('<script>')[1])) throw new Error('URL con doble barra en la página');
+  });
+  prueba('14. Entradas: fórmulas neutralizadas e ids raros rechazados', () => {
+    igual(g.textoSeguro_('=HYPERLINK(1)', 50), "'=HYPERLINK(1)");
+    falla(() => g.abrirSesion('G777; x', 'a'), 'Identificador');
+  });
+}
+
+ronda();
+ronda();
+console.log('\n' + ok + '/' + total + ' pruebas correctas');
+process.exit(ok === total ? 0 : 1);

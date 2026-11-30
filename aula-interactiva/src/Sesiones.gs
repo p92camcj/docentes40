@@ -1,0 +1,78 @@
+/**
+ * Sesiones.gs — Sesiones de cada actividad y su apertura por grupo.
+ * Cada grupo va a su ritmo: una sesión se abre y se cierra para un grupo concreto.
+ */
+function guardarSesion(s) {
+  exigirDocente_();
+  s = s || {};
+  var sdaId = idSeguro_(s.sda_id), act = idSeguro_(s.act), n = enteroEn_(s.n, 1, 50);
+  var recursos = (Array.isArray(s.recursos) ? s.recursos : []).map(String).filter(function (r) { return CATALOGO[r]; });
+  var sesId = sdaId + '-' + act + '-S' + n;
+  conBloqueo_(function () {
+    if (!leer_('ACTIVIDADES').some(function (a) { return a.sda_id === sdaId && a.act === act; })) throw new Error('Actividad desconocida.');
+    guardarFila_('SESIONES', ['ses_id'], { ses_id: sesId, sda_id: sdaId, act: act, n: String(n),
+      titulo: textoSeguro_(s.titulo, 120) || act + ' · sesión ' + n, recursos: recursos.join(','),
+      notas_docente: textoSeguro_(s.notas_docente, 1000), creada: ahora_() });
+  });
+  return sesId;
+}
+
+function abrirSesion(grupoId, sesId) {
+  exigirDocente_();
+  return cambiarApertura_(grupoId, sesId, 'abierta');
+}
+function cerrarSesion(grupoId, sesId) {
+  exigirDocente_();
+  return cambiarApertura_(grupoId, sesId, 'cerrada');
+}
+
+function cambiarApertura_(grupoId, sesId, estado) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId); sesId = idSeguro_(sesId);
+  conBloqueo_(function () {
+    if (!leer_('GRUPOS').some(function (g) { return g.grupo_id === grupoId; })) throw new Error('Grupo desconocido.');
+    if (!leer_('SESIONES').some(function (s) { return s.ses_id === sesId; })) throw new Error('Sesión desconocida.');
+    var o = { grupo_id: grupoId, ses_id: sesId, estado: estado };
+    o[estado] = ahora_();
+    guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], o);
+  });
+  return true;
+}
+
+/** Sesiones abiertas en un grupo, con sus recursos. */
+function sesionesAbiertas_(grupoId) {
+  var abiertas = leer_('APERTURAS').filter(function (a) { return a.grupo_id === grupoId && a.estado === 'abierta'; })
+    .map(function (a) { return a.ses_id; });
+  return leer_('SESIONES').filter(function (s) { return abiertas.indexOf(s.ses_id) >= 0; });
+}
+
+/** Lo que ve el alumno: sus sesiones abiertas y cuánto lleva de cada recurso. */
+function alumnoDatos() {
+  var yo = exigirAlumno_();
+  var prog = leer_('PROGRESO').filter(function (p) { return p.alu_id === yo.alu_id; });
+  var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === yo.grupo_id; })[0];
+  return {
+    nombre: yo.nombre, docente: yo.docente, grupo: g ? g.nombre : '',
+    sesiones: sesionesAbiertas_(yo.grupo_id).map(function (s) {
+      return { ses_id: s.ses_id, titulo: s.titulo, recursos: s.recursos.split(',').filter(String).map(function (r) {
+        var p = prog.filter(function (x) { return x.rec_id === r; })[0];
+        return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
+          total: CATALOGO[r] ? CATALOGO[r].retos : 0 };
+      }) };
+    })
+  };
+}
+
+/** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */
+function progresoGrupo(grupoId) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId);
+  var prog = leer_('PROGRESO');
+  return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
+    var fila = { nombre: a.nombre, recursos: {} };
+    prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
+      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, actualizado: p.actualizado };
+    });
+    return fila;
+  }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+}
