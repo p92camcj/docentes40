@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+/**
+ * desplegar.js — Publica el simulador de von Neumann con cuenta educaand.
+ *
+ *   cd von-neumann-tic && node desplegar.js
+ *
+ * 1. Copia ../recursos/von-neumann/index.html a src/Simulador.html (una sola página para las dos versiones).
+ * 2. Si no hay .clasp.json, crea el proyecto en la carpeta de Drive del Aula interactiva.
+ * 3. Sube el código y despliega siempre sobre el mismo ID (la URL no cambia). El ID va en despliegue.local.json.
+ */
+'use strict';
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const USUARIO_CLASP = 'educaand';
+const DOMINIO = 'g.educaand.es';
+const CARPETA_DRIVE = '1iXZYHahZd7banR57wTarpnU_kbVPWMMD';
+const RAIZ = __dirname;
+const ESTADO = path.join(RAIZ, 'despliegue.local.json');
+
+function clasp(args) {
+  const cmd = 'clasp --user ' + USUARIO_CLASP + ' ' + args;
+  console.log('> ' + cmd);
+  const salida = execSync(cmd, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  process.stdout.write(salida);
+  return salida;
+}
+
+function main() {
+  fs.copyFileSync(path.join(RAIZ, '..', 'recursos', 'von-neumann', 'index.html'), path.join(RAIZ, 'src', 'Simulador.html'));
+  if (!fs.existsSync(path.join(RAIZ, '.clasp.json'))) {
+    const manifiesto = fs.readFileSync(path.join(RAIZ, 'src', 'appsscript.json'));
+    clasp('create --type standalone --title "Máquina de von Neumann TIC" --parentId ' + CARPETA_DRIVE + ' --rootDir src');
+    fs.writeFileSync(path.join(RAIZ, 'src', 'appsscript.json'), manifiesto); /* clasp create lo sobrescribe */
+  }
+  const estado = fs.existsSync(ESTADO) ? JSON.parse(fs.readFileSync(ESTADO, 'utf8')) : {};
+  clasp('push --force');
+  const salida = clasp('deploy ' + (estado.id ? '-i ' + estado.id + ' ' : '') + '-d "Von Neumann ' + new Date().toISOString() + '"');
+  if (!estado.id) {
+    const m = salida.match(/(AKfy[\w-]+)/);
+    if (!m) throw new Error('No se pudo leer el ID del despliegue');
+    estado.id = m[1];
+    fs.writeFileSync(ESTADO, JSON.stringify(estado, null, 2) + '\n');
+  }
+  console.log('\nURL para el alumnado: https://script.google.com/a/macros/' + DOMINIO + '/s/' + estado.id + '/exec');
+}
+
+main();
