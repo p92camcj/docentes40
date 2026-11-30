@@ -8,7 +8,8 @@ var FUNCIONES_GLOBALES = [
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario',
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
   /* alumnado (y docente en el Taller) */
-  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal'
+  'avisosLista', 'cambiarAviso',
+  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso'
 ];
 
 function doGet(e) {
@@ -22,6 +23,7 @@ function doGet(e) {
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno);
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
+  t.avisos = avisosJs_();
   return t.evaluate().setTitle(NOMBRE_APP)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -64,6 +66,7 @@ function panelDatos() {
   exigirDocente_();
   var alumnado = leer_('ALUMNADO');
   return {
+    avisos_nuevos: leer_('AVISOS').filter(function (a) { return (a.estado || 'nuevo') === 'nuevo'; }).length,
     ultima_sincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SINCRONIZACION') || '',
     grupos: leer_('GRUPOS').map(function (g) {
       return { grupo_id: g.grupo_id, nombre: g.nombre, es_taller: g.es_taller === 'sí', nivel: g.nivel || 'básico',

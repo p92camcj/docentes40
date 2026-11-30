@@ -47,6 +47,7 @@
 <div id="cargando" role="status" aria-live="polite">Trabajando… puede tardar unos segundos</div>
 <script>
 var INICIO = <?!= datos ?>;
+window.__aulaRun = google.script.run; window.__aulaPosAviso = 'right:12px;bottom:70px';
 var D = null, PESTANA = 'grupos', GRUPO_SEL = '';
 
 function el(tag, props, hijos) {
@@ -100,11 +101,12 @@ function pintarAlumno(datos) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
-    m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: p[1], onclick: function () { PESTANA = p[0]; pintar(); } }));
+    var texto = p[0] === 'avisos' && D.avisos_nuevos ? p[1] + ' (' + D.avisos_nuevos + ')' : p[1];
+    m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: texto, onclick: function () { PESTANA = p[0]; pintar(); } }));
   });
 }
 function recargar() { return srv('panelDatos').then(function (d) { D = d; if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
@@ -115,6 +117,7 @@ function pintar() {
   else if (PESTANA === 'sda') pintarSdA(v);
   else if (PESTANA === 'abrir') pintarAbrir(v);
   else if (PESTANA === 'progreso') pintarProgreso(v);
+  else if (PESTANA === 'avisos') pintarAvisos(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -235,8 +238,36 @@ function pintarProgreso(v) {
   });
 }
 
+function pintarAvisos(v) {
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('avisosLista').then(function (lista) {
+    vaciar(caja);
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay avisos del alumnado.' })); return; }
+    lista.forEach(function (a) {
+      var estado = el('select', { 'aria-label': 'Estado del aviso', onchange: function () { srv('cambiarAviso', a.aviso_id, estado.value).then(recargar); } });
+      ['nuevo', 'visto', 'resuelto'].forEach(function (x) { var o = el('option', { value: x, texto: x }); if (x === a.estado) o.selected = true; estado.appendChild(o); });
+      var t = el('div', { clase: 'tarjeta' }, [
+        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (a.tipo === 'error' ? 'Error' : a.tipo === 'sugerencia' ? 'Sugerencia' : 'Aviso') + ' · ' + a.recurso }), estado]),
+        el('p', { clase: 'suave', texto: a.alumno + (a.grupo ? ' · ' + a.grupo : '') + ' · ' + new Date(a.fecha).toLocaleString('es-ES') }),
+        a.texto ? el('p', { texto: a.texto }) : null
+      ]);
+      if (a.capturas.length) t.appendChild(el('div', { clase: 'fila' }, a.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); })));
+      if (a.pasos.length) {
+        var d = el('details', {}, [el('summary', { texto: 'Últimos pasos (' + a.pasos.length + ')' }), el('pre', { style: 'white-space:pre-wrap;font-size:12px', texto: a.pasos.join('\n') })]);
+        t.appendChild(d);
+      }
+      if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
+      caja.appendChild(t);
+    });
+  });
+}
+
 if (INICIO.docente) { document.getElementById('quien').textContent = 'Panel del docente'; recargar(); }
 else srv('alumnoDatos').then(pintarAlumno);
+</script>
+<script>
+<?!= avisos ?>
 </script>
 </body>
 </html>
