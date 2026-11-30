@@ -74,6 +74,11 @@ function srv(nombre) {
     r[nombre].apply(r, args);
   });
 }
+/* Dentro del Google Site, los recursos se abren en otra pestaña (a pantalla completa); fuera, en la misma. */
+function enSite() {
+  try { var a = location.ancestorOrigins || []; for (var i = 0; i < a.length; i++) if (/sites\.google\.com$/.test(a[i])) return true; } catch (e) {}
+  return false;
+}
 function urlRecurso(id) { return INICIO.url + '?r=' + encodeURIComponent(id); }
 
 /* ---------- Vista del alumno ---------- */
@@ -87,7 +92,7 @@ function pintarAlumno(datos) {
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece', texto: r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '') }),
-        el('a', { clase: 'boton principal', href: urlRecurso(r.id), target: '_top', texto: 'Entrar' })
+        el('a', { clase: 'boton principal', href: urlRecurso(r.id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
     v.appendChild(t);
