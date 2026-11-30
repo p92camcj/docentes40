@@ -8,8 +8,8 @@ var FUNCIONES_GLOBALES = [
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario',
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
   /* alumnado (y docente en el Taller) */
-  'avisosLista', 'cambiarAviso',
-  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso'
+  'avisosLista', 'cambiarAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
+  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega'
 ];
 
 function doGet(e) {
@@ -67,6 +67,7 @@ function panelDatos() {
   var alumnado = leer_('ALUMNADO');
   return {
     avisos_nuevos: leer_('AVISOS').filter(function (a) { return (a.estado || 'nuevo') === 'nuevo'; }).length,
+    entregas_pendientes: leer_('ENTREGAS').filter(function (a) { return (a.estado || 'pendiente') === 'pendiente'; }).length,
     ultima_sincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SINCRONIZACION') || '',
     grupos: leer_('GRUPOS').map(function (g) {
       return { grupo_id: g.grupo_id, nombre: g.nombre, es_taller: g.es_taller === 'sí', nivel: g.nivel || 'básico',
@@ -81,6 +82,6 @@ function panelDatos() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String) };
     }),
     aperturas: leer_('APERTURAS').map(function (a) { return { grupo_id: a.grupo_id, ses_id: a.ses_id, estado: a.estado }; }),
-    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo }; })
+    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos }; })
   };
 }

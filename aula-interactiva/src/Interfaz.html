@@ -92,7 +92,8 @@ function pintarAlumno(datos) {
     var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo })]);
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
-        el('span', { clase: 'crece', texto: r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '') }),
+        el('span', { clase: 'crece' }, [r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : ''),
+          r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
@@ -101,11 +102,12 @@ function pintarAlumno(datos) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
-    var texto = p[0] === 'avisos' && D.avisos_nuevos ? p[1] + ' (' + D.avisos_nuevos + ')' : p[1];
+    var n = p[0] === 'avisos' ? D.avisos_nuevos : p[0] === 'capturas' ? D.entregas_pendientes : 0;
+    var texto = n ? p[1] + ' (' + n + ')' : p[1];
     m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: texto, onclick: function () { PESTANA = p[0]; pintar(); } }));
   });
 }
@@ -118,6 +120,7 @@ function pintar() {
   else if (PESTANA === 'abrir') pintarAbrir(v);
   else if (PESTANA === 'progreso') pintarProgreso(v);
   else if (PESTANA === 'avisos') pintarAvisos(v);
+  else if (PESTANA === 'capturas') pintarCapturas(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -231,7 +234,9 @@ function pintarProgreso(v) {
     var tabla = el('table', {}, [cab]);
     filas.forEach(function (f) {
       tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(D.catalogo.map(function (c) {
-        var r = f.recursos[c.id]; return el('td', { texto: r ? String(r.retos) : '—' });
+        var r = f.recursos[c.id];
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : ''].filter(String).join(' · ') : '';
+        return el('td', { texto: t || '—' });
       }))));
     });
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
@@ -258,6 +263,44 @@ function pintarAvisos(v) {
         t.appendChild(d);
       }
       if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
+      caja.appendChild(t);
+    });
+  });
+}
+
+function pintarCapturas(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes. Pon hasta dónde llegó y márcalo como completado: la nota pasa a Progreso.' }));
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('entregasLista').then(function (lista) {
+    vaciar(caja);
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
+    lista.forEach(function (x) {
+      var hecho = x.estado === 'completado';
+      var t = el('div', { clase: 'tarjeta' }, [
+        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' })]),
+        el('p', { clase: 'suave', texto: (x.grupo ? x.grupo + ' · ' : '') + new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
+        x.texto ? el('p', { texto: x.texto }) : null,
+        el('div', { clase: 'fila' }, x.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); }))
+      ]);
+      var campo;
+      if (x.total) {
+        campo = el('select', { 'aria-label': 'Retos conseguidos' });
+        for (var i = 0; i <= x.total; i++) {
+          var o = el('option', { value: String(i), texto: 'Llegó al reto ' + i + ' de ' + x.total + ' (nota ' + String(Math.round(i / x.total * 100) / 10).replace('.', ',') + ')' });
+          if (String(i) === String(x.retos !== '' && x.retos != null ? x.retos : x.retos_app)) o.selected = true;
+          campo.appendChild(o);
+        }
+      } else {
+        campo = el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de 0 a 10', placeholder: 'Nota (0-10)', style: 'width:8em' });
+        if (x.nota) campo.value = String(x.nota).replace(',', '.');
+      }
+      var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
+        srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function () { aviso('Guardado.'); recargar(); });
+      } });
+      var fila = el('div', { clase: 'fila' }, [campo, ok]);
+      if (hecho) fila.appendChild(el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () { srv('reabrirEntrega', x.alu_id, x.rec_id).then(recargar); } }));
+      t.appendChild(fila);
       caja.appendChild(t);
     });
   });
