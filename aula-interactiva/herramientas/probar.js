@@ -11,7 +11,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
-  const est = { activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
+  const est = { disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
   function Hoja(nombre) { this.nombre = nombre; this.d = []; }
   Hoja.prototype = {
     getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
@@ -60,7 +60,9 @@ function entorno() {
       createHtmlOutput: h => salida(h)
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
-    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
+    ScriptApp: { getProjectTriggers: () => est.disparadores.map(h => ({ getHandlerFunction: () => h })),
+      newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
+      getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
     Logger: { log() {} }
   };
   vm.createContext(ctx);
@@ -193,6 +195,17 @@ function ronda() {
     igual(JSON.parse(j), { u: 'https://x/</script>' });
     const p = g.doGet({ parameter: {} }).html;
     if (/https:\/\//.test(p.split('<script>')[1])) throw new Error('URL con doble barra en la página');
+  });
+  prueba('16. Disparador diario: uno solo; actualiza todos los grupos y marca bajas', () => {
+    g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
+    igual(est.disparadores, ['actualizarAlumnadoDiario']);
+    est.alumnos['777'] = ['ana@g.educaand.es'];
+    const r = g.actualizarAlumnadoDiario();
+    igual(r.map(x => [x.grupo, x.bajas]), [['Taller', 0], ['TIC I A', 1]]);
+    if (!g.panelDatos().ultima_sincronizacion) throw new Error('sin fecha');
+    est.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    g.actualizarAlumnadoDiario();
+    como('ana@g.educaand.es'); falla(() => g.actualizarAlumnadoDiario(), 'Solo para el docente'); como(DOCENTE);
   });
   prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

@@ -125,6 +125,8 @@ function selectorGrupo(alCambiar) {
 
 function pintarGrupos(v) {
   if (!D.grupos.length) v.appendChild(el('p', { texto: 'Empieza añadiendo el Taller y tus grupos desde Classroom.' }));
+  else v.appendChild(el('p', { clase: 'suave', texto: 'El alumnado se actualiza solo cada mañana a las 7:00' +
+    (D.ultima_sincronizacion ? ' (última vez: ' + new Date(D.ultima_sincronizacion).toLocaleString('es-ES') + ').' : '.') }));
   D.grupos.forEach(function (g) {
     var nivel = el('select', { onchange: function () { srv('cambiarGrupo', g.grupo_id, { nivel: nivel.value }).then(recargar); } });
     ['básico', 'ampliado'].forEach(function (n) { var o = el('option', { value: n, texto: 'Nivel ' + n }); if (n === g.nivel) o.selected = true; nivel.appendChild(o); });

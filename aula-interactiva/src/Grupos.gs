@@ -88,3 +88,26 @@ function cambiarGrupo(grupoId, cambios) {
   });
   return true;
 }
+
+/**
+ * Cada mañana (disparador diario a las 7:00) vuelve a leer el alumnado de todos los grupos:
+ * altas nuevas con seudónimo y bajas marcadas como inactivas, sin que el docente tenga que pulsar nada.
+ */
+function actualizarAlumnadoDiario() {
+  exigirDocente_();
+  var res = leer_('GRUPOS').map(function (g) {
+    try { var r = sincronizarAlumnado(g.grupo_id); r.grupo = g.nombre; return r; }
+    catch (e) { return { grupo: g.nombre, error: String(e && e.message || e) }; }
+  });
+  PropertiesService.getScriptProperties().setProperty('ULTIMA_SINCRONIZACION', ahora_());
+  return res;
+}
+
+/** Crea el disparador diario si no existe (se llama al abrir el docente la URL; idempotente). */
+function asegurarDisparador_() {
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('DISPARADOR_DIARIO') === 'sí') return;
+  var hay = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'actualizarAlumnadoDiario'; });
+  if (!hay) ScriptApp.newTrigger('actualizarAlumnadoDiario').timeBased().everyDays(1).atHour(7).create();
+  p.setProperty('DISPARADOR_DIARIO', 'sí');
+}
