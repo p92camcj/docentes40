@@ -1,0 +1,24 @@
+# Aula interactiva
+
+Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El diseño completo está en el documento «Aula interactiva: diseño de la webapp».
+
+- **Docente** (la cuenta que despliega): grupos y Taller desde Classroom, importar SdA del Generador, sesiones con sus recursos, abrir y cerrar sesiones por grupo, y avance del alumnado.
+- **Alumnado**: entra con su cuenta educaand y ve solo las sesiones abiertas en su grupo. Quien no está en ningún grupo recibe un texto plano.
+- **Recursos** (terminal Linux, von Neumann, binario-ASCII y Python básico): son las mismas páginas que las webapps sueltas, servidas con `?r=<recurso>`. Un «puente» guarda su progreso en el servidor (para seguir en otro dispositivo) y redirige sus llamadas al libro común, con el seudónimo del alumno.
+
+## Comandos
+
+```bash
+node herramientas/probar.js            # pruebas en local (28/28: dos rondas de 14)
+node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
+node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
+```
+
+La primera vez, tras desplegar, el docente abre la URL: Google le pide los permisos (Classroom incluido) y la app crea sola el libro «Aula interactiva (datos)» en la carpeta del proyecto. No hay que ejecutar nada en el editor.
+
+## Seguridad
+
+- Lista blanca `FUNCIONES_GLOBALES` (`Panel.gs`); cada global empieza con `exigirDocente_()` o `exigirAlumno_()` (lo comprueba la prueba 1). La lógica interna acaba en `_`.
+- Datos del alumnado (correo y nombre) solo en ALUMNADO; el resto de hojas usa el seudónimo `A-XXXXX`.
+- En la interfaz, siempre `textContent`; nunca `innerHTML` ni «//» dentro de `<script>`.
+- Escrituras dentro de `LockService` con `SpreadsheetApp.flush()`; todas idempotentes.
