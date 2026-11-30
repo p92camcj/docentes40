@@ -370,7 +370,10 @@ async function iniciarPython() {
     $('estado-py').dataset.py = 'No se ha podido cargar Python. Revisa la conexión y recarga la página.'; pintarEstado();
   }
 }
+/* Comillas «tipográficas» que ponen el móvil o el Mac (“ ” ‘ ’) → comillas de Python */
+function comillasRectas(c) { return String(c).replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019\u201A]/g, "'"); }
 function ejecutar(codigo, entradas, modo) {
+  codigo = comillasRectas(codigo);
   const f = py.globals.get('_ejecutar');
   const r = JSON.parse(f(codigo, py.toPy(entradas), modo));
   f.destroy();
@@ -383,25 +386,82 @@ function pintarSalida(caja, r) {
   if (!caja.textContent) caja.textContent = '(el programa no ha escrito nada)';
 }
 
-/* ---------- Editor: Tab y sangría automática ---------- */
+/* ---------- Editor: cierre automático, autocompletar con Tab y sangría ---------- */
+const PARES = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+const CIERRES = ')]}"\'';
+const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len', 'round', 'abs', 'max', 'min', 'sum',
+  'list', 'append', 'lower', 'upper', 'split', 'strip', 'replace', 'format', 'sorted', 'type', 'for', 'while', 'if',
+  'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'break', 'continue', 'import', 'from'];
+const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len', 'round', 'abs', 'max', 'min',
+  'sum', 'list', 'append', 'lower', 'upper', 'split', 'strip', 'replace', 'format', 'sorted', 'type'];
 function prepararEditor(ta) {
+  ta.setAttribute('autocorrect', 'off');
+  const pista = document.createElement('div');
+  pista.className = 'pista-editor';
+  pista.setAttribute('aria-live', 'polite');
+  pista.style.cssText = 'font-size:12px;opacity:.75;min-height:16px;margin:2px 0';
+  ta.insertAdjacentElement('afterend', pista);
+  const cambiar = (txt, ini, fin, cursor) => {
+    ta.setRangeText(txt, ini, fin, 'end');
+    if (cursor !== undefined) ta.selectionStart = ta.selectionEnd = cursor;
+    ta.dispatchEvent(new Event('input'));
+  };
+  /* Caracteres (sirve también en el móvil, donde keydown no trae la tecla) */
+  ta.addEventListener('beforeinput', ev => {
+    if (ev.inputType !== 'insertText' || !ev.data || ev.data.length !== 1) return;
+    const c = ev.data, ini = ta.selectionStart, fin = ta.selectionEnd, v = ta.value;
+    const sig = v.charAt(fin), ant = v.charAt(ini - 1);
+    pista.textContent = '';
+    /* Saltar el cierre que ya está escrito */
+    if (CIERRES.includes(c) && ini === fin && sig === c) { ev.preventDefault(); ta.selectionStart = ta.selectionEnd = ini + 1; return; }
+    if (!PARES[c]) return;
+    /* Con texto seleccionado: lo envuelve */
+    if (ini !== fin) { ev.preventDefault(); cambiar(c + v.slice(ini, fin) + PARES[c], ini, fin, fin + 1); return; }
+    if (c === '"' || c === "'") {
+      const palabra = (v.slice(0, ini).match(/[A-Za-z_0-9]+$/) || [''])[0];
+      if (palabra && !/^(f|r|b|rf|fr|rb|br)$/i.test(palabra)) return; /* it's, etc. */
+      if (/[A-Za-z_0-9]/.test(sig)) return;
+    } else if (sig && !/[\s)\]}:,]/.test(sig)) return;
+    ev.preventDefault();
+    cambiar(c + PARES[c], ini, fin, ini + 1);
+  });
   ta.addEventListener('keydown', ev => {
     const ini = ta.selectionStart, fin = ta.selectionEnd, v = ta.value;
-    if (ev.key === 'Tab') {
+    if (ev.key === 'Tab' && !ev.shiftKey) {
       ev.preventDefault();
-      ta.setRangeText('    ', ini, fin, 'end');
-      ta.dispatchEvent(new Event('input'));
+      const pref = ini === fin ? (v.slice(0, ini).match(/[A-Za-z_][A-Za-z_0-9]*$/) || [''])[0] : '';
+      if (pref) {
+        const propias = v.match(/[A-Za-z_][A-Za-z_0-9]*/g) || [];
+        const todas = Array.from(new Set(PALABRAS.concat(propias))).filter(w => w.startsWith(pref) && w !== pref).sort();
+        if (todas.length === 1) {
+          const w = todas[0], parentesis = CON_PARENTESIS.includes(w) && v.charAt(ini) !== '(';
+          cambiar(w.slice(pref.length) + (parentesis ? '()' : ''), ini, ini, ini + w.length - pref.length + (parentesis ? 1 : 0));
+          pista.textContent = '';
+          return;
+        }
+        if (todas.length > 1) {
+          let comun = todas[0];
+          todas.forEach(w => { while (!w.startsWith(comun)) comun = comun.slice(0, -1); });
+          if (comun.length > pref.length) cambiar(comun.slice(pref.length), ini, ini);
+          pista.textContent = 'Tab: ' + todas.slice(0, 8).join(' · ') + (todas.length > 8 ? ' …' : '');
+          return;
+        }
+      }
+      cambiar('    ', ini, fin);
+    } else if (ev.key === 'Backspace' && ini === fin && ini > 0 && PARES[v.charAt(ini - 1)] && PARES[v.charAt(ini - 1)] === v.charAt(ini)) {
+      ev.preventDefault();
+      cambiar('', ini - 1, ini + 1);
     } else if (ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey) {
       const lin = v.slice(v.lastIndexOf('\n', ini - 1) + 1, ini);
       let sang = (lin.match(/^ */) || [''])[0];
       if (/:\s*$/.test(lin)) sang += '    ';
       ev.preventDefault();
-      ta.setRangeText('\n' + sang, ini, fin, 'end');
-      ta.dispatchEvent(new Event('input'));
+      cambiar('\n' + sang, ini, fin);
+      pista.textContent = '';
     } else if (ev.key === 'Enter' && ev.ctrlKey) {
       ev.preventDefault();
       (ta.id === 'ed-practica' ? $('ejecutar-practica') : $('probar-reto')).click();
-    }
+    } else if (ev.key === 'Escape') pista.textContent = '';
   });
 }
 
