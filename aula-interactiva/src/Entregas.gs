@@ -1,0 +1,187 @@
+/**
+ * Entregas.gs — «Ya lo hice antes»: en los recursos que el alumnado hizo fuera del aula (von Neumann y
+ * binario), el alumno sube sus capturas y el docente pone la nota según hasta dónde llegó y lo da por completado.
+ *
+ * - Una fila por alumno y recurso en ENTREGAS (se van sumando capturas, hasta MAX_CAPTURAS_ENTREGA).
+ * - Las capturas son archivos privados en «Capturas del alumnado», en la carpeta del proyecto.
+ * - Al completar: PROGRESO guarda la nota (y, si el recurso tiene retos, los da por superados hasta ese número).
+ */
+var RECURSOS_CON_CAPTURAS = ['vonneumann', 'binario'];
+var MAX_CAPTURAS_ENTREGA = 10;
+
+function carpetaEntregas_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('ID_CARPETA_ENTREGAS');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { id = null; } }
+  var f = DriveApp.getFolderById(CARPETA_DRIVE).createFolder('Capturas del alumnado');
+  p.setProperty('ID_CARPETA_ENTREGAS', f.getId());
+  return f;
+}
+
+function entregaDe_(aluId, rec) {
+  return leer_('ENTREGAS').filter(function (x) { return x.alu_id === aluId && x.rec_id === rec; })[0] || null;
+}
+
+/** Lo que el puente del recurso necesita saber: si admite capturas y cuántas lleva el alumno. */
+function estadoEntrega_(aluId, rec) {
+  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) return null;
+  var e = entregaDe_(aluId, rec);
+  return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA };
+}
+
+/** El alumno sube capturas de lo que ya hizo: { rec, texto, imagenes: [dataURL…] }. */
+function aulaEnviarEntrega(d) {
+  var yo = exigirAlumno_();
+  d = d || {};
+  var rec = String(d.rec || '');
+  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este recurso no se suben capturas.');
+  if (!yo.docente && !recursoAbierto_(yo.grupo_id, rec)) throw new Error('Este recurso no está abierto en tu grupo.');
+  var texto = textoSeguro_(d.texto, 500);
+  var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 5);
+  if (!imagenes.length) throw new Error('Añade al menos una captura.');
+  var previa = entregaDe_(yo.alu_id, rec);
+  var ya = previa ? previa.capturas.split(',').filter(String) : [];
+  if (previa && previa.estado === 'completado') throw new Error('Tu profesor ya lo ha dado por completado.');
+  if (ya.length + imagenes.length > MAX_CAPTURAS_ENTREGA) throw new Error('Como mucho ' + MAX_CAPTURAS_ENTREGA + ' capturas por recurso (llevas ' + ya.length + ').');
+  var base = 'EN-' + yo.alu_id + '-' + rec + '-' + new Date().getTime().toString(36).toUpperCase();
+  var nuevos = imagenes.map(function (u, i) {
+    var m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+\/=]+)$/.exec(String(u));
+    if (!m) throw new Error('La captura no es una imagen PNG o JPG.');
+    if (m[2].length > MAX_IMAGEN) throw new Error('La captura es demasiado grande.');
+    var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), 'image/' + m[1], base + '-' + (i + 1) + (m[1] === 'png' ? '.png' : '.jpg'));
+    return carpetaEntregas_().createFile(blob).getId();
+  });
+  return conBloqueo_(function () {
+    var q = entregaDe_(yo.alu_id, rec), lista = (q ? q.capturas.split(',').filter(String) : []).concat(nuevos);
+    var textos = [q && q.texto, texto].filter(String).join(' · ').slice(0, 1500);
+    guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, grupo_id: yo.grupo_id, rec_id: rec, fecha: ahora_(),
+      texto: textos, capturas: lista.join(','), estado: 'pendiente' });
+    return { capturas: lista.length, estado: 'pendiente', max: MAX_CAPTURAS_ENTREGA };
+  });
+}
+
+/** Entregas para el panel del docente, las pendientes primero. */
+function entregasLista() {
+  exigirDocente_();
+  var alumnado = leer_('ALUMNADO'), grupos = leer_('GRUPOS'), prog = leer_('PROGRESO');
+  return leer_('ENTREGAS').map(function (x) {
+    var al = alumnado.filter(function (a) { return a.alu_id === x.alu_id; })[0];
+    var g = grupos.filter(function (a) { return a.grupo_id === x.grupo_id; })[0];
+    var p = prog.filter(function (a) { return a.alu_id === x.alu_id && a.rec_id === x.rec_id; })[0];
+    var cfg = CATALOGO[x.rec_id] || {};
+    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.retos || 0,
+      alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo: g ? g.nombre : '',
+      fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
+      retos_app: p ? Number(p.retos) || 0 : 0,
+      capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
+  }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
+}
+
+/**
+ * El docente califica y da por completado: { alu_id, rec_id, retos (si el recurso tiene), nota (0-10) }.
+ * Con retos, la nota sale de ellos (todos pesan igual) y quedan superados en el recurso.
+ */
+function completarEntrega(d) {
+  exigirDocente_();
+  d = d || {};
+  var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
+  if (!cfg || RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('Recurso no válido.');
+  if (!cfg.retos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
+  var retos = cfg.retos ? enteroEn_(d.retos, 0, cfg.retos) : '';
+  var nota = cfg.retos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;
+  if (!(nota >= 0 && nota <= 10)) throw new Error('La nota tiene que ir de 0 a 10.');
+  var notaTxt = String(nota).replace('.', ',');
+  conBloqueo_(function () {
+    if (!entregaDe_(alu, rec)) throw new Error('Esa entrega no existe.');
+    guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: alu, rec_id: rec, estado: 'completado', nota: notaTxt,
+      retos: String(retos), revisada: ahora_() });
+    var p = progresoDe_(alu, rec), datos = json_(p && p.datos_json, {}), fila = { alu_id: alu, rec_id: rec, nota: notaTxt, actualizado: ahora_() };
+    if (cfg.retos && cfg.servidor === 'hechos') {
+      var hasta = []; for (var i = 0; i < retos; i++) hasta.push(i);
+      datos.hechos = hechosLista_((Array.isArray(datos.hechos) ? datos.hechos : []).concat(hasta), cfg);
+      fila.datos_json = JSON.stringify(datos);
+      fila.retos = String(datos.hechos.length);
+      fila.nota = String(Math.round(Math.max(datos.hechos.length / cfg.retos * 10, nota) * 10) / 10).replace('.', ',');
+    } else {
+      fila.retos = '';
+    }
+    guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
+  });
+  return true;
+}
+
+/** Deshace «completado» por si el docente se equivoca (la nota y los retos de PROGRESO se quedan). */
+function reabrirEntrega(aluId, rec) {
+  exigirDocente_();
+  aluId = idSeguro_(aluId); rec = idSeguro_(rec);
+  conBloqueo_(function () {
+    if (!entregaDe_(aluId, rec)) throw new Error('Esa entrega no existe.');
+    guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: rec, estado: 'pendiente' });
+  });
+  return true;
+}
+
+/**
+ * JS del recurso para subir capturas (solo si el puente puso window.__aulaEntrega).
+ * Sin «//» ni innerHTML: textos con textContent.
+ */
+function entregasJs_() {
+  return [
+    '(function () {',
+    '  var E = window.__aulaEntrega; if (!E || window.__aulaEntregas) return; window.__aulaEntregas = true;',
+    '  function el(tag, estilo, texto) { var e = document.createElement(tag); if (estilo) e.setAttribute("style", estilo); if (texto) e.textContent = texto; return e; }',
+    '  var B = "font:inherit;border:1px solid #c7ccd1;border-radius:18px;padding:7px 14px;background:#fff;color:#1f2328;cursor:pointer";',
+    '  function reducir(src, listo) { var im = new Image(); im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height));',
+    '    var c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);',
+    '    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); listo(c.toDataURL("image/jpeg", 0.8)); }; im.onerror = function () { listo(null); }; im.src = src; }',
+    '  function rotulo() { return E.estado === "completado" ? "📷 Completado ✓" : E.capturas ? "📷 Capturas enviadas (" + E.capturas + ")" : "📷 ¿Ya lo hiciste? Sube tus capturas"; }',
+    '  var boton = null;',
+    '  function ventana() {',
+    '    var imgs = [];',
+    '    var fondo = el("div", "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:flex-end;justify-content:center;font:15px system-ui,sans-serif");',
+    '    var caja = el("div", "background:#fff;color:#1f2328;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;box-sizing:border-box");',
+    '    caja.appendChild(el("h2", "margin:0 0 8px;font-size:18px", "Ya lo hice: subir mis capturas"));',
+    '    if (E.estado === "completado") {',
+    '      caja.appendChild(el("p", "margin:0 0 12px", "Tu profesor ya ha revisado tus capturas y lo ha dado por completado."));',
+    '    } else {',
+    '      caja.appendChild(el("p", "margin:0 0 10px;font-size:13px;color:#5f6670", "Si ya hiciste esta actividad antes y guardaste capturas de pantalla, súbelas aquí. Tu profesor las revisa y te pone la nota según hasta dónde llegaste." + (E.capturas ? " Ya has enviado " + E.capturas + "; puedes añadir más." : "")));',
+    '      var texto = el("textarea", "font:inherit;width:100%;box-sizing:border-box;min-height:64px;padding:8px;border:1px solid #c7ccd1;border-radius:8px");',
+    '      texto.maxLength = 500; texto.placeholder = "¿Hasta qué reto llegaste? (opcional)";',
+    '      var lista = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0");',
+    '      var hueco = Math.max(0, Math.min(5, E.max - E.capturas));',
+    '      function pintar() { lista.textContent = ""; imgs.forEach(function (u, i) { var f = el("div", "position:relative");',
+    '        var im = el("img", "height:72px;border:1px solid #c7ccd1;border-radius:6px"); im.src = u; im.alt = "Captura " + (i + 1);',
+    '        var x = el("button", "position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:#d93025;color:#fff;cursor:pointer", "×");',
+    '        x.type = "button"; x.setAttribute("aria-label", "Quitar captura"); x.onclick = function () { imgs.splice(i, 1); pintar(); };',
+    '        f.appendChild(im); f.appendChild(x); lista.appendChild(f); }); }',
+    '      function anadir(src) { if (imgs.length >= hueco) { estado.textContent = "No caben más capturas."; return; } reducir(src, function (u) { if (u) { imgs.push(u); pintar(); } }); }',
+    '      function leerArchivos(fs) { Array.prototype.slice.call(fs || []).forEach(function (f) { if (f.type.indexOf("image/") !== 0) return; var r = new FileReader(); r.onload = function () { anadir(r.result); }; r.readAsDataURL(f); }); }',
+    '      var archivo = el("input", "display:none"); archivo.type = "file"; archivo.accept = "image/*"; archivo.multiple = true;',
+    '      archivo.onchange = function () { leerArchivos(archivo.files); archivo.value = ""; };',
+    '      var adj = el("button", B, "Elegir capturas"); adj.type = "button"; adj.onclick = function () { archivo.click(); };',
+    '      var ayuda = el("p", "margin:4px 0 0;font-size:12px;color:#5f6670", "Hasta " + hueco + " imágenes. También puedes pegarlas aquí con Ctrl+V.");',
+    '      caja.addEventListener("paste", function (ev) { var it = (ev.clipboardData && ev.clipboardData.items) || [], fs = [];',
+    '        for (var i = 0; i < it.length; i++) if (it[i].type.indexOf("image/") === 0) fs.push(it[i].getAsFile()); if (fs.length) { ev.preventDefault(); leerArchivos(fs); } });',
+    '      var estado = el("p", "min-height:18px;margin:8px 0;font-size:13px");',
+    '      var enviar = el("button", B + ";background:#1a73e8;border-color:#1a73e8;color:#fff", "Enviar al profesor"); enviar.type = "button";',
+    '      enviar.onclick = function () {',
+    '        if (!imgs.length) { estado.textContent = "Añade al menos una captura."; return; }',
+    '        enviar.disabled = true; estado.textContent = "Enviando…";',
+    '        window.__aulaRun.withSuccessHandler(function (r) { E = r; window.__aulaEntrega = r; if (boton) boton.textContent = rotulo();',
+    '          estado.textContent = "¡Enviado! Tu profesor revisará tus capturas."; setTimeout(function () { fondo.remove(); }, 1800); })',
+    '          .withFailureHandler(function (e) { enviar.disabled = false; estado.textContent = (e && e.message) || "No se ha podido enviar."; })',
+    '          .aulaEnviarEntrega({ rec: window.__aulaRec || "", texto: texto.value, imagenes: imgs });',
+    '      };',
+    '      [texto, lista, adj, archivo, ayuda, estado].forEach(function (x) { caja.appendChild(x); });',
+    '    }',
+    '    var cerrar = el("button", B, "Cerrar"); cerrar.type = "button"; cerrar.onclick = function () { fondo.remove(); };',
+    '    var pie = el("div", "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"); pie.appendChild(cerrar); if (enviar) pie.appendChild(enviar);',
+    '    caja.appendChild(pie); fondo.appendChild(caja); fondo.onclick = function (ev) { if (ev.target === fondo) fondo.remove(); };',
+    '    document.body.appendChild(fondo);',
+    '  }',
+    '  function poner() { if (document.getElementById("aula-entrega")) return;',
+    '    boton = el("button", "position:fixed;z-index:99999;right:8px;bottom:8px;padding:6px 12px;border-radius:16px;border:0;background:#188038;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;opacity:.92", rotulo());',
+    '    boton.id = "aula-entrega"; boton.type = "button"; boton.onclick = ventana; document.body.appendChild(boton); }',
+    '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poner); else poner();',
+    '})();'
+  ].join('\n');
+}

@@ -23,7 +23,8 @@ function paginaRecurso_(rec, docente, alumno) {
   }
   var p = progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
-  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}) }) + '\n' + avisosJs_() + '</script>';
+  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}),
+    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -48,7 +49,7 @@ function puenteJs_(datos) {
     '    Object.keys(AULA.local || {}).forEach(function (c) { if (c.indexOf(AULA.prefijo) === 0) set0.call(ls, c, String(AULA.local[c])); });',
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
-    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px";',
+    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega;',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
     '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto()); }',

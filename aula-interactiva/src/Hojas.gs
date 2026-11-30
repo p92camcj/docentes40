@@ -13,6 +13,7 @@ var ESQUEMA = {
   PROGRESO: ['alu_id', 'rec_id', 'datos_json', 'local_json', 'retos', 'nota', 'actualizado'],
   INTENTOS: ['intento_id', 'alu_id', 'rec_id', 'fecha', 'respuesta', 'puntos', 'feedback', 'corregido_por', 'revisado_docente'],
   TAREAS_CLASSROOM: ['grupo_id', 'act', 'coursework_id', 'estado'],
+  ENTREGAS: ['alu_id', 'grupo_id', 'rec_id', 'fecha', 'texto', 'capturas', 'estado', 'nota', 'retos', 'revisada'],
   AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado'],
   NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca']
 };

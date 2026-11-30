@@ -200,6 +200,9 @@ function ronda() {
     const avisos = g.avisosJs_();
     if (/\/\/|innerHTML/.test(avisos)) throw new Error('doble barra o innerHTML en avisos');
     new Function(avisos); new Function(g.puenteJs_({ rec: 'x', prefijo: 'p', url: 'u', local: {} }));
+    const ent = g.entregasJs_();
+    if (/\/\/|innerHTML/.test(ent)) throw new Error('doble barra o innerHTML en entregas');
+    new Function(ent);
   });
   prueba('17. Avisos: el alumno envía texto, captura y pasos; el docente los ve y cambia el estado', () => {
     const png = 'data:image/png;base64,' + Buffer.from('hola').toString('base64');
@@ -221,6 +224,41 @@ function ronda() {
     g.cambiarAviso(r.aviso_id, 'resuelto');
     igual(g.panelDatos().avisos_nuevos, 9);
     falla(() => g.cambiarAviso(r.aviso_id, 'borrado'), 'Estado');
+  });
+  prueba('18. Capturas de lo ya hecho: solo von Neumann y binario; el docente pone la nota y lo completa', () => {
+    const png = 'data:image/png;base64,' + Buffer.from('hola').toString('base64');
+    como(DOCENTE);
+    const ses = g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Previas', recursos: ['vonneumann', 'binario'] });
+    como('ana@g.educaand.es');
+    falla(() => g.aulaEnviarEntrega({ rec: 'vonneumann', imagenes: [png] }), 'no está abierto');
+    como(DOCENTE); g.abrirSesion('G777', ses); como('ana@g.educaand.es');
+    falla(() => g.aulaEnviarEntrega({ rec: 'python', imagenes: [png] }), 'no se suben');
+    falla(() => g.aulaEnviarEntrega({ rec: 'vonneumann', imagenes: [] }), 'al menos una');
+    igual(g.aulaEnviarEntrega({ rec: 'vonneumann', texto: 'llegué al 7', imagenes: [png, png] }).capturas, 2);
+    igual(g.aulaEnviarEntrega({ rec: 'vonneumann', imagenes: [png] }).capturas, 3);
+    g.aulaEnviarEntrega({ rec: 'binario', imagenes: [png] });
+    const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
+    if (!/entrega/.test(g.paginaRecurso_('vonneumann', false, g.alumnoActual_()).getContent())) throw new Error('sin botón');
+    falla(() => g.entregasLista(), 'Solo para el docente');
+    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: 7 }), 'Solo para el docente');
+    como(DOCENTE);
+    igual(g.panelDatos().entregas_pendientes, 2);
+    const l = g.entregasLista();
+    igual(l.map(x => [x.rec_id, x.capturas.length, x.estado, x.total]).sort(), [['binario', 1, 'pendiente', 0], ['vonneumann', 3, 'pendiente', 10]]);
+    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: 11 }), 'fuera de rango');
+    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '' }), 'Escribe la nota');
+    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '12' }), '0 a 10');
+    g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: '7' });
+    g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8,5' });
+    const pv = g.progresoDe_(ana, 'vonneumann');
+    igual([pv.retos, pv.nota, JSON.parse(pv.datos_json).hechos], ['7', '7', [0, 1, 2, 3, 4, 5, 6]]);
+    igual(g.progresoDe_(ana, 'binario').nota, '8,5');
+    igual(g.panelDatos().entregas_pendientes, 0);
+    como('ana@g.educaand.es');
+    falla(() => g.aulaEnviarEntrega({ rec: 'binario', imagenes: [png] }), 'completado');
+    igual(g.aulaRecurso('vonneumann', 'aulaEstado', []).hechos, [0, 1, 2, 3, 4, 5, 6]);
+    como(DOCENTE); g.reabrirEntrega(ana, 'binario');
+    igual(g.panelDatos().entregas_pendientes, 1);
   });
   prueba('16. Disparador diario: uno solo; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
