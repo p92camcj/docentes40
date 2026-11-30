@@ -27,8 +27,14 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/**
+ * URL de la webapp, siempre con /a/macros/<dominio>/: así Google entra con la cuenta educaand
+ * aunque en el navegador la cuenta predeterminada sea una de Gmail.
+ */
 function urlApp_() {
-  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+  var u = '';
+  try { u = ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+  return u.replace(/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\//, 'https:' + '/' + '/script.google.com/a/macros/' + DOMINIO + '/');
 }
 
 /**

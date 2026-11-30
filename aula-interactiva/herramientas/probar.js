@@ -60,7 +60,7 @@ function entorno() {
       createHtmlOutput: h => salida(h)
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
-    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/a/macros/g.educaand.es/s/X/exec' }) },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
     Logger: { log() {} }
   };
   vm.createContext(ctx);
@@ -193,6 +193,9 @@ function ronda() {
     igual(JSON.parse(j), { u: 'https://x/</script>' });
     const p = g.doGet({ parameter: {} }).html;
     if (/https:\/\//.test(p.split('<script>')[1])) throw new Error('URL con doble barra en la página');
+  });
+  prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
+    igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
   prueba('14. Entradas: fórmulas neutralizadas e ids raros rechazados', () => {
     igual(g.textoSeguro_('=HYPERLINK(1)', 50), "'=HYPERLINK(1)");
