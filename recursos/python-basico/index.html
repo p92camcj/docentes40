@@ -129,7 +129,8 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
     <div class="tarjeta chuleta">
       <h2>Chuleta</h2>
       <h3>Salida</h3><pre>print("Hola")
-print("Tengo", 15, "años")</pre>
+print("Tengo", 15, "años")
+print(f"Hola, {nombre}")</pre>
       <h3>Entrada</h3><pre>nombre = input("¿Nombre? ")
 edad = int(input("¿Edad? "))
 altura = float(input("¿Altura? "))</pre>
@@ -151,6 +152,7 @@ for letra in "hola":
         <label for="ejemplos" class="oculto-sr">Ejemplos</label>
         <select id="ejemplos" class="btn peq"><option value="">Cargar un ejemplo…</option></select>
         <span class="pista">Aquí no hay nota: prueba lo que quieras.</span>
+        <button class="btn peq" id="volver-teoria" hidden>← Volver a la teoría</button>
       </div>
       <textarea class="editor" id="ed-practica" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código de práctica"></textarea>
       <div class="acciones"><button class="btn prim" id="ejecutar-practica" disabled>▶ Ejecutar</button><button class="btn peq" id="limpiar-practica">Borrar salida</button></div>
@@ -398,11 +400,10 @@ function pintarSalida(caja, r) {
 /* ---------- Editor: cierre automático, autocompletar con Tab y sangría ---------- */
 const PARES = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CIERRES = ')]}"\'';
-const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len', 'round', 'abs', 'max', 'min', 'sum',
-  'list', 'append', 'lower', 'upper', 'split', 'strip', 'replace', 'format', 'sorted', 'type', 'for', 'while', 'if',
-  'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'break', 'continue', 'import', 'from'];
-const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len', 'round', 'abs', 'max', 'min',
-  'sum', 'list', 'append', 'lower', 'upper', 'split', 'strip', 'replace', 'format', 'sorted', 'type'];
+/* Solo lo que se explica en la teoría (si se añade algo aquí, hay que explicarlo allí) */
+const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
+  'for', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False'];
+const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper'];
 function numerarEditor(ta) {
   /* Números de línea a la izquierda y la línea del cursor resaltada (fondo que se mueve con el texto). */
   const marco = document.createElement('div'); marco.className = 'ed-marco';
@@ -662,6 +663,9 @@ const TEORIA = [
   { s: 1, t: '¿Qué es un programa?', p: ['Un <b>programa</b> es una lista de instrucciones que el ordenador sigue <b>en orden, de arriba abajo</b>, una línea cada vez.', 'Casi todos siguen el mismo esquema: <b>entrada</b> (datos que entran) → <b>proceso</b> (cálculos y decisiones) → <b>salida</b> (lo que se muestra).', 'Python es un lenguaje <b>interpretado</b>: lee una línea, la ejecuta y pasa a la siguiente. Si encuentra un error, se para y dice en qué línea.', 'Las líneas que empiezan por <code>#</code> son <b>comentarios</b>: Python no las ejecuta, sirven para explicar.'],
     cod: '# Entrada\nnombre = input("¿Cómo te llamas? ")\n# Proceso\nsaludo = "Hola, " + nombre\n# Salida\nprint(saludo)',
     l: ['Comentario: Python lo ignora', 'ENTRADA: pide un dato al usuario y lo guarda', 'Comentario', 'PROCESO: une dos textos', 'Comentario', 'SALIDA: muestra el resultado en pantalla'] },
+  { s: 1, t: 'El editor: cómo escribir código aquí', p: ['A la izquierda de cada línea va su <b>número</b>; la línea donde está el cursor se ve <b>resaltada</b>. Los errores de Python dicen el número de línea: búscalo ahí.', 'Al abrir <code>(</code>, <code>[</code>, <code>{</code> o comillas, el editor pone solo el <b>cierre</b>. Si escribes tú el cierre, lo salta. Borrar justo detrás de la apertura quita las dos.', '<b>Tab</b> al principio de una línea pone 4 espacios de <b>sangría</b>. A mitad de una palabra la <b>autocompleta</b> (print, input, range…); si hay varias opciones, debajo te dice cuáles.', '<b>Intro</b> mantiene la sangría de la línea anterior (y añade 4 espacios tras <code>:</code>). <b>Ctrl+Intro</b> ejecuta.', 'Comillas: escribe siempre las rectas <code>"</code> o <code>\'</code>. Si pegas código con comillas tipográficas (“ ”), el editor las corrige al ejecutar.'],
+    cod: 'nombre = input("¿Cómo te llamas? ")\nif nombre != "":\n    print("Hola,", nombre)',
+    l: ['Escribe pri + Tab → print(); al abrir ( o " el cierre aparece solo', 'Tras los dos puntos, Intro ya deja la sangría hecha', 'Línea con sangría: está dentro del if'] },
   { s: 1, t: 'Salida: print()', p: ['<code>print(...)</code> muestra en pantalla lo que va entre los paréntesis y salta de línea.', 'El texto va <b>entre comillas</b> (dobles o simples). Sin comillas, Python cree que es el nombre de una variable.', 'Si separas varias cosas con <b>comas</b>, print las escribe seguidas con un espacio en medio.', 'Si dentro hay una operación, primero la calcula y luego muestra el resultado.'],
     cod: 'print("Hola, mundo")\nprint("Tengo", 15, "años")\nprint(2 + 3)\nprint("2 + 3")\nprint()',
     l: ['Escribe el texto tal cual: Hola, mundo', 'Tres cosas separadas por comas → Tengo 15 años', 'Calcula primero: escribe 5', 'Entre comillas es texto: escribe 2 + 3', 'Sin nada: deja una línea en blanco'] },
@@ -677,6 +681,9 @@ const TEORIA = [
   { s: 1, t: 'Convertir tipos: int(), float(), str()', p: ['Para hacer cuentas con lo que escribe el usuario hay que <b>convertirlo a número</b>.', '<code>int(...)</code> convierte a entero; <code>float(...)</code> a decimal; <code>str(...)</code> a texto.', 'Se pueden anidar: <code>int(input("..."))</code> → primero pregunta, luego convierte.', 'Si el usuario escribe algo que no es un número, sale un <b>ValueError</b>.'],
     cod: 'n = int(input("Dime un número: "))\nprint("El doble es", n * 2)\nprecio = float(input("Precio: "))\nprint("Con IVA:", round(precio * 1.21, 2))',
     l: ['input lee texto, int lo convierte a entero y se guarda en n', 'Ya es un número: se puede multiplicar', 'float para admitir decimales (con punto: 9.95)', 'Multiplica por 1.21 (21 % de IVA); round(…, 2) deja 2 decimales (sin él saldría 8.469999…)'] },
+  { s: 1, t: 'Textos con variables: f-strings', p: ['Una <b>f-string</b> es un texto con una <code>f</code> justo antes de las comillas: <code>f"…"</code>.', 'Dentro, lo que va entre <b>llaves</b> <code>{ }</code> se sustituye por su valor: <code>f"Hola, {nombre}"</code>.', 'Entre llaves también puede ir una operación: <code>f"El doble es {n * 2}"</code>.', 'Es otra forma de hacer lo mismo que <code>print("Hola,", nombre)</code>, pero tú controlas los espacios y los signos. Las dos valen en los retos.', '⚠ Sin la <code>f</code> delante, Python escribe las llaves tal cual: <code>{nombre}</code>.'],
+    cod: 'nombre = input("¿Cómo te llamas? ")\nn = int(input("Dime un número: "))\nprint(f"Hola, {nombre}. El doble de {n} es {n * 2}.")\nprint("Sin f: {nombre}")',
+    l: ['Texto en nombre', 'Número entero en n', 'Cada {…} se cambia por su valor: Hola, Ana. El doble de 4 es 8.', 'Sin la f no se sustituye: escribe {nombre} literalmente'] },
   { s: 1, t: 'Operadores aritméticos', p: ['<code>+</code> suma · <code>-</code> resta · <code>*</code> multiplica · <code>/</code> divide (siempre da decimal).', '<code>&#47;&#47;</code> división entera (sin decimales) · <code>%</code> <b>resto</b> de la división · <code>**</code> potencia.', 'El resto <code>%</code> es muy útil: <code>n % 2 == 0</code> → n es par; <code>n % 3 == 0</code> → múltiplo de 3.', 'Se respeta la prioridad de las matemáticas; usa paréntesis si dudas: <code>(a + b) / 2</code>.'],
     cod: 'print(7 / 2)\nprint(7 /\/ 2)\nprint(7 % 2)\nprint(2 ** 3)\nprint((4 + 6) / 2)',
     l: ['División normal → 3.5', 'División entera → 3', 'Resto de 7 entre 2 → 1 (7 es impar)', 'Potencia: 2 al cubo → 8', 'Paréntesis primero: la media de 4 y 6 → 5.0'] },
@@ -735,7 +742,15 @@ TEORIA.forEach((d, i) => { const o = document.createElement('option'); o.value =
 $('d-indice').addEventListener('change', () => { diapo = +$('d-indice').value; pintarDiapo(); });
 $('d-ant').addEventListener('click', () => { if (diapo > 0) { diapo--; pintarDiapo(); } });
 $('d-sig').addEventListener('click', () => { if (diapo < TEORIA.length - 1) { diapo++; pintarDiapo(); } });
-$('d-probar').addEventListener('click', () => { $('ed-practica').value = TEORIA[diapo].cod; guardar('practica', TEORIA[diapo].cod); mostrar('practica'); if (py) $('ejecutar-practica').click(); });
+let scrollTeoria = 0;
+$('d-probar').addEventListener('click', () => {
+  scrollTeoria = window.scrollY;
+  $('ed-practica').value = TEORIA[diapo].cod; guardar('practica', TEORIA[diapo].cod);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  mostrar('practica'); if (py) $('ejecutar-practica').click();
+  const v = $('volver-teoria'); v.hidden = false; v.textContent = '← Volver a la teoría (' + (diapo + 1) + '. ' + TEORIA[diapo].t + ')';
+});
+$('volver-teoria').addEventListener('click', () => { mostrar('teoria'); pintarDiapo(); window.scrollTo(0, scrollTeoria); });
 $('d-pantalla').addEventListener('click', () => { const v = $('v-teoria'); if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); });
 document.addEventListener('keydown', ev => {
   if ($('v-teoria').hidden || /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)) return;
