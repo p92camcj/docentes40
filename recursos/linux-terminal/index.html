@@ -125,6 +125,27 @@
   textarea { width: 100%; min-height: 9rem; border: 1px solid var(--border-color); border-radius: 0.5rem; padding: 0.5rem; font-family: var(--font-mono); }
   .tabla-cmd.res td:first-child { font-family: var(--font-sans); color: var(--text-main); font-weight: 600; white-space: normal; }
 
+  /* Teoría en modo presentación */
+  .barra-diapo { margin-bottom: 0.6rem; }
+  .barra-diapo select { flex: 1; min-width: 10rem; max-width: 30rem; padding: 0.45rem; border: 1px solid var(--border-color); border-radius: 0.5rem; background: var(--bg-surface); color: var(--text-main); font: inherit; }
+  .diapo { font-size: clamp(1rem, 1.35vw, 1.45rem); min-height: 60vh; padding: 1.4rem 1.6rem; }
+  .diapo h2 { font-size: 1.9em; margin: 0.2rem 0 0.8rem; }
+  .diapo p { margin-top: 0.55rem; }
+  .diapo.portada { display: flex; flex-direction: column; justify-content: center; text-align: center; background: linear-gradient(135deg, var(--bg-surface), var(--bg-subtle)); }
+  .diapo.portada h2 { font-size: 2.6em; }
+  .diapo.portada p { font-size: 1.2em; }
+  .diapo-cuerpo.con-ejemplo { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+  @media (max-width: 900px) { .diapo-cuerpo.con-ejemplo { grid-template-columns: 1fr; } .diapo { font-size: 1rem; padding: 1rem; } }
+  table.partes { border-collapse: collapse; width: 100%; margin-top: 0.8rem; }
+  table.partes td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+  table.partes td:first-child { font-family: var(--font-mono); font-weight: 800; color: var(--accent-dark); white-space: nowrap; background: var(--bg-subtle); border-radius: 0.3rem; }
+  .ojo { margin-top: 0.9rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-weight: 600; }
+  .term.ejemplo { height: auto; min-height: 0; max-height: none; font-size: 0.82em; overflow-x: auto; margin-top: 0.3rem; cursor: default; }
+  .term.ejemplo .l { white-space: pre; word-break: normal; }
+  .term.ejemplo .cmd { color: #fff; font-weight: 700; }
+  #v-teoria:fullscreen { background: var(--bg-app); padding: 1.5rem 2rem; overflow: auto; }
+  #v-teoria:fullscreen .diapo { min-height: calc(100vh - 7rem); font-size: clamp(1.1rem, 1.7vw, 2rem); }
+
   /* Modales */
   .fondo-modal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.6); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
   .fondo-modal.abierto { display: flex; }
@@ -140,7 +161,8 @@
 <header class="top">
   <h1>🐧 Terminal Linux <span class="nota" id="quien"></span></h1>
   <nav class="pestanas" aria-label="Secciones">
-    <button class="pestana" data-vista="aprende">📖 Aprende</button>
+    <button class="pestana" data-vista="teoria">📽️ Teoría</button>
+    <button class="pestana" data-vista="aprende">📖 Chuleta</button>
     <button class="pestana" data-vista="practica">⌨️ Practica</button>
     <button class="pestana" data-vista="retos">🏆 Retos</button>
     <button class="pestana" data-vista="nota">🎓 Mi nota</button>
@@ -152,6 +174,19 @@
   <div class="tarjeta" id="aviso-cuenta" hidden style="margin-bottom:1rem;border-color:var(--accent)">
     <strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tu nota se guardará en tu cuenta (y le llega a tu profesor).
   </div>
+  <!-- TEORÍA (presentación) -->
+  <section class="vista" id="v-teoria">
+    <div class="fila barra-diapo">
+      <button class="btn" id="diapo-ant" aria-label="Diapositiva anterior">←</button>
+      <select id="diapo-sel" aria-label="Ir a la diapositiva"></select>
+      <button class="btn" id="diapo-sig" aria-label="Diapositiva siguiente">→</button>
+      <button class="btn" id="diapo-s2">Sesión 2</button>
+      <button class="btn" id="diapo-pantalla" title="Pantalla completa">⛶ Proyectar</button>
+    </div>
+    <article class="tarjeta diapo" id="diapo" aria-live="polite"></article>
+    <p class="nota" style="margin-top:0.5rem">Pasa con las flechas ← → del teclado, la barra espaciadora o deslizando en el móvil.</p>
+  </section>
+
   <!-- APRENDE -->
   <section class="vista" id="v-aprende">
     <div class="tarjeta">
@@ -1076,6 +1111,197 @@ const RETOS = [
     pista: 'find ~/laberinto -name tesoro.txt  te dice la ruta. Luego cp esa_ruta ~/',
     comprobar: st => { const t = texto(st, H('tesoro.txt')); return t === null ? mal('No existe ~/tesoro.txt.') : !t.includes(st.datos.cod) ? mal('Ese no es el tesoro de verdad.') : ok(); } }
 ];
+/* ==========================================================================
+   TEORÍA (modo presentación). Los ejemplos se ejecutan de verdad en el simulador.
+   d: { s: sesión, t: título, p: párrafos, sx: partes de la sintaxis, op: opciones, ej: órdenes de ejemplo, prep: órdenes previas que no se ven, ojo: aviso }
+   ========================================================================== */
+const TEORIA = [
+  { s: 1, portada: true, t: 'Sesión 1 · La terminal de Linux', p: ['Moverse por las carpetas y manejar archivos escribiendo órdenes.', 'Objetivo: al acabar sabrás usar `pwd`, `ls`, `cd`, `mkdir`, `touch`, `echo`, `cat`, `cp`, `mv` y `rm`.'] },
+  { s: 1, t: '¿Qué es la terminal?', p: [
+    'Es un programa en el que **le damos órdenes al ordenador escribiendo** en lugar de hacer clic. El programa que lee y ejecuta lo que escribimos se llama **shell**; en Linux Mint es **bash**.',
+    '¿Por qué usarla? Es **más rápida** para tareas repetitivas, funciona en **servidores sin pantalla** (la mayoría de Internet funciona con Linux) y permite **automatizar** tareas con scripts.',
+    'En la máquina virtual se abre con `Ctrl+Alt+T` o desde el menú: «Terminal».'] },
+  { s: 1, t: 'El prompt: la terminal te espera', p: ['Antes de cada orden aparece el **prompt**. Te da tres datos:'],
+    sx: [['alumno', 'el usuario con el que has entrado'], ['@mint', 'el nombre del equipo'], [':~', 'la carpeta en la que estás (~ es tu carpeta personal)'], ['$', 'eres un usuario normal (el administrador, root, ve #)']],
+    ej: ['whoami', 'hostname'] },
+  { s: 1, t: 'Anatomía de una orden', p: ['Casi todas las órdenes tienen tres partes separadas por **espacios**:'],
+    sx: [['ls', 'ORDEN: el programa que se ejecuta'], ['-l', 'OPCIONES: cambian cómo funciona; empiezan por - y se pueden juntar (-la = -l -a)'], ['Documentos', 'ARGUMENTOS: sobre qué actúa (archivos, carpetas, textos)']],
+    ojo: 'Linux distingue MAYÚSCULAS y minúsculas: Documentos y documentos son nombres distintos.', ej: ['ls -l Documentos'] },
+  { s: 1, t: 'El árbol de carpetas', p: [
+    'En Linux todo cuelga de una única carpeta raíz llamada `/` (no hay C: ni D:).',
+    '`/home` guarda las carpetas personales; la tuya es `/home/alumno`, y su atajo es `~`. `/etc` guarda la configuración del sistema; `/usr`, los programas; `/tmp`, archivos temporales.'],
+    prep: ['sudo apt install tree'], ej: ['tree ~'] },
+  { s: 1, t: 'Rutas absolutas y relativas', p: [
+    'Una **ruta** dice dónde está un archivo o carpeta. Las carpetas se separan con `/`.',
+    '**Absoluta**: empieza en la raíz `/` y sirve desde cualquier sitio. Ej.: `/home/alumno/Documentos/receta.txt`.',
+    '**Relativa**: parte de la carpeta en la que estás. Si estás en `~`, la misma ruta es `Documentos/receta.txt`.'],
+    sx: [['~', 'tu carpeta personal (/home/alumno)'], ['.', 'la carpeta actual'], ['..', 'la carpeta de arriba (la «madre»)'], ['/', 'la raíz (al principio) o el separador (en medio)']],
+    ej: ['cat /home/alumno/Documentos/receta.txt', 'cat Documentos/receta.txt'] },
+  { s: 1, t: 'pwd · ¿dónde estoy?', p: ['**p**rint **w**orking **d**irectory: muestra la ruta absoluta de la carpeta en la que estás. No necesita opciones ni argumentos.', 'Úsala cuando te pierdas.'],
+    ej: ['pwd', 'cd Documentos', 'pwd'] },
+  { s: 1, t: 'ls · ¿qué hay aquí?', p: ['**l**i**s**t: lista el contenido de una carpeta. Sin argumentos, la carpeta actual. En azul se ven las carpetas.'],
+    sx: [['ls', 'la orden'], ['[opciones]', 'cómo se muestra'], ['[carpeta]', 'qué carpeta listar (opcional)']],
+    op: [['-l', 'formato largo: permisos, dueño, tamaño, fecha y nombre'], ['-a', 'all: también los archivos ocultos (empiezan por punto)'], ['-la', 'las dos cosas a la vez'], ['-R', 'recursivo (en la VM): también lo de dentro de las subcarpetas']],
+    ej: ['ls', 'ls Descargas', 'ls -a'] },
+  { s: 1, t: 'Leer ls -l columna a columna', p: ['Cada línea es un archivo o carpeta:'],
+    sx: [['-rw-r--r--', 'tipo (- archivo, d carpeta) y permisos (sesión 2)'], ['1', 'número de enlaces'], ['alumno alumno', 'usuario dueño y grupo dueño'], ['58', 'tamaño en bytes'], ['nov 30 09:00', 'fecha de la última modificación'], ['receta.txt', 'nombre']],
+    ej: ['ls -l Documentos'] },
+  { s: 1, t: 'cd · cambiar de carpeta', p: ['**c**hange **d**irectory: entra en otra carpeta. El prompt cambia para decirte dónde estás.'],
+    op: [['cd carpeta', 'entra en la carpeta (ruta relativa o absoluta)'], ['cd ..', 'sube a la carpeta de arriba'], ['cd ../..', 'sube dos niveles'], ['cd', 'sin nada (o cd ~): vuelve a tu carpeta personal'], ['cd /', 'va a la raíz'], ['cd -', 'vuelve a la carpeta anterior']],
+    ej: ['cd Documentos', 'pwd', 'cd ..', 'pwd', 'cd /etc', 'cd', 'pwd'] },
+  { s: 1, t: 'Trucos que ahorran tiempo', p: ['Los profesionales casi no escriben nombres completos:'],
+    op: [['Tab', 'autocompleta nombres de órdenes, carpetas y archivos (dos veces: muestra opciones)'], ['↑ ↓', 'recuperan órdenes anteriores'], ['history', 'lista todo lo que has escrito'], ['clear o Ctrl+L', 'limpia la pantalla'], ['Ctrl+C', 'cancela la orden que se está ejecutando'], ['Ctrl+Mayús+C / V', 'copiar y pegar en la terminal de la VM']],
+    ej: ['echo hola', 'ls', 'history'] },
+  { s: 1, t: 'mkdir · crear carpetas', p: ['**m**a**k**e **dir**ectory: crea una o varias carpetas.'],
+    sx: [['mkdir', 'la orden'], ['-p', 'opcional: crea también las carpetas intermedias que falten'], ['nombre…', 'una o varias carpetas']],
+    ojo: 'Evita espacios y tildes en los nombres. Si los usas, pon el nombre entre comillas: mkdir "mis fotos".',
+    ej: ['mkdir tic', 'mkdir tic/sesion1 tic/sesion2', 'mkdir -p proyecto/web/css', 'ls tic proyecto/web'] },
+  { s: 1, t: 'touch · crear archivos vacíos', p: ['Crea un archivo vacío. Si ya existe, no lo borra: solo le cambia la fecha.', 'Sirve para preparar archivos que rellenarás después.'],
+    ej: ['touch notas.txt index.html', 'ls -l notas.txt index.html'] },
+  { s: 1, t: 'echo y > · escribir en archivos', p: ['`echo` escribe en pantalla lo que le pongas. Con `>` la salida no va a la pantalla, sino a un archivo.'],
+    sx: [['echo', 'la orden'], ['"Hola Linux"', 'el texto (entre comillas si tiene espacios o símbolos)'], ['>', 'redirección: manda la salida a un archivo'], ['saludo.txt', 'el archivo destino']],
+    ojo: 'Con > el archivo se crea si no existe y SE SOBRESCRIBE si ya existe: lo que había se pierde.',
+    ej: ['echo "Hola Linux"', 'echo "Hola Linux" > saludo.txt', 'cat saludo.txt'] },
+  { s: 1, t: 'cat · ver un archivo', p: ['con**cat**enate: muestra el contenido de uno o varios archivos de texto (uno detrás de otro).'],
+    op: [['cat archivo', 'muestra el archivo'], ['cat a b', 'muestra a y después b'], ['cat -n archivo', 'numera las líneas']],
+    ej: ['cat Documentos/receta.txt', 'cat -n Documentos/receta.txt'] },
+  { s: 1, t: 'cp · copiar', p: ['**c**o**p**y: copia archivos o carpetas. El original no cambia.'],
+    sx: [['cp', 'la orden'], ['-r', 'recursivo: obligatorio para copiar carpetas'], ['origen', 'lo que se copia'], ['destino', 'una carpeta (se copia dentro con el mismo nombre) o un nombre nuevo']],
+    ej: ['cp Documentos/receta.txt Escritorio/', 'cp Documentos/receta.txt receta_copia.txt', 'cp -r Documentos copia_docs', 'ls Escritorio copia_docs'] },
+  { s: 1, t: 'mv · mover y renombrar', p: ['**m**o**v**e: mueve archivos o carpetas. El original desaparece de su sitio.', 'Si el destino es un nombre en la misma carpeta, en realidad **cambia el nombre**. No necesita -r para carpetas.'],
+    ej: ['mv Descargas/foto1.jpg Imágenes/', 'mv Imágenes/foto1.jpg Imágenes/playa.jpg', 'ls Descargas Imágenes'] },
+  { s: 1, t: 'rm y rmdir · borrar', p: ['**r**e**m**ove: borra archivos. `rmdir` borra carpetas **vacías**.'],
+    op: [['rm archivo', 'borra el archivo'], ['rm -r carpeta', 'borra la carpeta y todo lo que tiene dentro'], ['rm -f', 'force: no avisa aunque no exista'], ['rmdir carpeta', 'borra una carpeta solo si está vacía']],
+    ojo: '¡En la terminal NO hay papelera! Lo borrado con rm no se recupera. Nunca escribas rm -rf / ni rm -rf ~.',
+    prep: ['mkdir -p vieja/sub', 'touch vieja/a.txt basura.txt', 'mkdir vacia'], ej: ['rm basura.txt', 'rmdir vacia', 'rmdir vieja', 'rm -r vieja', 'ls'] },
+  { s: 1, t: 'Resumen de la sesión 1', p: ['Moverse: `pwd` `ls` `cd`. Crear: `mkdir` `touch` `echo … >`. Ver: `cat`. Copiar, mover y borrar: `cp` `mv` `rm`.', 'Ahora: practica en la máquina virtual y haz los **retos 1 a 8**.'],
+    ej: ['mkdir -p clase/tic', 'echo "Sesión 1 superada" > clase/tic/fin.txt', 'cat clase/tic/fin.txt'] },
+
+  { s: 2, portada: true, t: 'Sesión 2 · Leer, buscar, combinar y permisos', p: ['Trabajar con el contenido de los archivos, encadenar órdenes y controlar quién puede hacer qué.', 'Objetivo: `head`, `tail`, `wc`, `grep`, `sort`, `find`, `>>`, `|`, `chmod`, `sudo` y `apt`.'] },
+  { s: 2, t: 'Archivos ocultos', p: ['Los archivos y carpetas cuyo nombre **empieza por punto** son ocultos: `ls` no los muestra. Suelen ser configuración (por ejemplo, `.bashrc`).', 'Para verlos: `ls -a`. También se ven `.` (esta carpeta) y `..` (la de arriba).'],
+    ej: ['ls', 'ls -a', 'cat .bashrc'] },
+  { s: 2, t: 'head y tail · principio y final', p: ['`head` muestra las primeras líneas de un archivo y `tail` las últimas. Por defecto, 10.'],
+    op: [['head archivo', 'las 10 primeras líneas'], ['head -n 3 archivo', 'las 3 primeras (también head -3)'], ['tail -n 2 archivo', 'las 2 últimas'], ['tail -f archivo', '(en la VM) sigue mostrando lo que se añade: útil para registros']],
+    ej: ['head -n 3 Documentos/lista_compra.txt', 'tail -n 2 Documentos/lista_compra.txt'] },
+  { s: 2, t: 'wc · contar', p: ['**w**ord **c**ount: cuenta líneas, palabras y bytes. Sin opciones muestra los tres números en ese orden.'],
+    op: [['-l', 'líneas'], ['-w', 'palabras'], ['-c', 'bytes (caracteres; una letra con tilde ocupa 2)']],
+    ej: ['wc Documentos/receta.txt', 'wc -l Documentos/lista_compra.txt'] },
+  { s: 2, t: 'grep · buscar texto', p: ['Muestra solo las **líneas que contienen** un texto. Distingue mayúsculas.'],
+    sx: [['grep', 'la orden'], ['[opciones]', 'ver tabla'], ['Linux', 'el texto que se busca (patrón)'], ['archivo', 'dónde se busca']],
+    op: [['-i', 'sin distinguir mayúsculas y minúsculas'], ['-n', 'muestra el número de línea'], ['-c', 'solo cuenta cuántas líneas coinciden'], ['-v', 'al revés: las líneas que NO lo contienen']],
+    ej: ['grep Linux Documentos/noticias.txt', 'grep -c Linux Documentos/noticias.txt', 'grep -n -i torneo Documentos/noticias.txt'] },
+  { s: 2, t: 'sort y uniq · ordenar', p: ['`sort` ordena las líneas alfabéticamente. `uniq` quita las líneas repetidas **seguidas** (por eso se usa después de sort).'],
+    op: [['sort -r', 'orden inverso (Z→A)'], ['sort -n', 'orden numérico (2 antes que 10)'], ['sort -u', 'ordena y quita repetidas'], ['uniq -c', 'cuenta cuántas veces aparece cada línea']],
+    ej: ['sort Documentos/ciudades.txt', 'sort -r Documentos/ciudades.txt'] },
+  { s: 2, t: 'Redirecciones: >, >> y <', p: ['Cambian a dónde va la salida de una orden o de dónde lee.'],
+    sx: [['orden > archivo', 'guarda la salida en el archivo (lo SOBRESCRIBE)'], ['orden >> archivo', 'AÑADE la salida al final del archivo'], ['orden < archivo', 'la orden lee el archivo como entrada']],
+    ej: ['echo "Lunes: pwd y ls" > diario.txt', 'echo "Martes: grep" >> diario.txt', 'cat diario.txt', 'wc -l < diario.txt'] },
+  { s: 2, t: 'Tuberías |', p: ['La **tubería** `|` conecta dos órdenes: lo que **sale** de la primera **entra** en la segunda. Así se combinan órdenes sencillas para hacer cosas potentes.', 'Se pueden encadenar varias: `orden1 | orden2 | orden3`.'],
+    sx: [['sort ciudades.txt', 'ordena las ciudades…'], ['|', '…y se las pasa a…'], ['head -n 3', '…que se queda con las 3 primeras']],
+    ej: ['sort Documentos/ciudades.txt | head -n 3', 'ls Documentos | wc -l', 'grep Linux Documentos/noticias.txt | wc -l'] },
+  { s: 2, t: 'Comodines * y ?', p: ['Sirven para referirse a varios archivos a la vez. La shell los cambia por los nombres que coinciden.'],
+    op: [['*', 'cualquier texto (también nada): *.txt = todo lo que acaba en .txt'], ['?', 'exactamente un carácter: foto?.jpg = foto1.jpg, foto2.jpg…']],
+    ej: ['ls Documentos/*.txt', 'ls Descargas/foto?.jpg', 'cp Descargas/*.jpg Imágenes/', 'ls Imágenes'] },
+  { s: 2, t: 'find · buscar archivos', p: ['Busca archivos y carpetas por su nombre dentro de una ruta y todas sus subcarpetas.'],
+    sx: [['find', 'la orden'], ['~', 'dónde empieza a buscar'], ['-name "*.jpg"', 'patrón del nombre (entre comillas si lleva comodines)'], ['-type f', 'opcional: solo archivos (f) o solo carpetas (d)']],
+    ej: ['find ~ -name "*.jpg"', 'find ~ -name "receta*"', 'find ~ -type d -name "D*"'] },
+  { s: 2, t: 'Permisos: rwx', p: ['Cada archivo tiene permisos para tres tipos de usuario y tres acciones:'],
+    sx: [['r', 'read: leer (ver el contenido)'], ['w', 'write: escribir (modificar o borrar)'], ['x', 'execute: ejecutar (programas y scripts) o entrar (carpetas)'], ['u · g · o', 'user (el dueño), group (su grupo), others (todos los demás)']],
+    prep: ['echo "echo hola" > saludo.sh'], ej: ['ls -l saludo.sh .bashrc'] },
+  { s: 2, t: 'Leer los permisos', p: ['Los 10 primeros caracteres de `ls -l`:'],
+    sx: [['-', 'tipo: - archivo, d carpeta'], ['rwx', 'usuario dueño: lee, escribe y ejecuta'], ['r-x', 'grupo: lee y ejecuta'], ['r--', 'otros: solo leen']],
+    ojo: 'Un guion (-) significa que ese permiso NO está.', prep: ['echo "echo hola" > saludo.sh', 'chmod 754 saludo.sh', 'mkdir fotos'], ej: ['ls -l'] },
+  { s: 2, t: 'chmod · cambiar permisos (letras)', p: ['**ch**ange **mod**e. Forma simbólica: **quién**, **qué hago** y **qué permiso**.'],
+    sx: [['u g o a', 'quién: usuario, grupo, otros, todos (a)'], ['+ - =', 'añadir, quitar o dejar exactamente esos'], ['r w x', 'qué permiso']],
+    op: [['chmod u+x f', 'el dueño puede ejecutar'], ['chmod o-r f', 'los otros ya no pueden leer'], ['chmod go-w f', 'ni grupo ni otros pueden escribir'], ['chmod a+r f', 'todos pueden leer']],
+    prep: ['echo "privado" > privado.txt'], ej: ['ls -l privado.txt', 'chmod o-r privado.txt', 'ls -l privado.txt'] },
+  { s: 2, t: 'chmod · cambiar permisos (números)', p: ['Cada permiso vale un número y se suman por grupo: **r = 4**, **w = 2**, **x = 1**.', 'Se escriben tres cifras: usuario, grupo y otros.'],
+    op: [['7 = 4+2+1', 'rwx'], ['6 = 4+2', 'rw-'], ['5 = 4+1', 'r-x'], ['4', 'r--'], ['0', '---'], ['755', 'rwxr-xr-x: programas'], ['644', 'rw-r--r--: archivos normales'], ['600', 'rw-------: archivos privados']],
+    prep: ['touch a.txt'], ej: ['chmod 600 a.txt', 'ls -l a.txt', 'chmod 755 a.txt', 'ls -l a.txt'] },
+  { s: 2, t: 'Ejecutar un script: ./', p: ['Un **script** es un archivo de texto con órdenes, una por línea. La primera línea `#!/bin/bash` indica qué programa lo ejecuta.', 'Para ejecutarlo necesita permiso **x**, y se escribe `./nombre` (el `./` significa «el que está en esta carpeta»).'],
+    prep: ['echo "#!/bin/bash" > saludo.sh', 'echo "echo ¡Hola desde un script!" >> saludo.sh', 'echo "whoami" >> saludo.sh'],
+    ej: ['cat saludo.sh', './saludo.sh', 'chmod u+x saludo.sh', './saludo.sh'] },
+  { s: 2, t: 'sudo · actuar como administrador', p: ['Algunas tareas (instalar programas, tocar el sistema) solo las puede hacer el administrador, **root**.', '`sudo orden` ejecuta esa orden como administrador. Pide **tu contraseña**, que **no se ve al escribirla** (ni asteriscos).'],
+    ojo: 'Un gran poder conlleva una gran responsabilidad: con sudo puedes romper el sistema. Úsalo solo cuando sepas qué haces.',
+    ej: ['apt update', 'sudo apt update'] },
+  { s: 2, t: 'apt · instalar programas', p: ['El **gestor de paquetes** descarga e instala programas desde los repositorios oficiales, sin buscar en webs.'],
+    op: [['sudo apt update', 'actualiza la lista de programas disponibles (primero siempre)'], ['sudo apt install nombre', 'instala un programa'], ['sudo apt remove nombre', 'lo desinstala'], ['sudo apt upgrade', 'actualiza todo lo instalado'], ['apt search texto', 'busca programas']],
+    ej: ['cowsay Hola', 'sudo apt install cowsay', 'cowsay Hola'] },
+  { s: 2, t: 'Pedir ayuda: man y --help', p: ['Nadie se sabe todas las opciones de memoria. Cada orden trae su manual.'],
+    op: [['man orden', 'abre el manual completo (flechas para moverse, q para salir, /texto para buscar)'], ['orden --help', 'resumen rápido de las opciones']],
+    ej: ['man grep', 'cp --help'] },
+  { s: 2, t: 'Encadenar órdenes: ; y &&', p: ['Varias órdenes en una línea:'],
+    op: [['a ; b', 'ejecuta a y después b, pase lo que pase'], ['a && b', 'ejecuta b solo si a ha ido bien'], ['a || b', 'ejecuta b solo si a ha fallado']],
+    ej: ['mkdir prueba && cd prueba && pwd', 'cat noexiste.txt && echo "no se ve"', 'cat noexiste.txt || echo "ha fallado"'] },
+  { s: 2, t: 'Resumen de la sesión 2', p: ['Leer: `head` `tail` `wc`. Buscar: `grep` `find`. Combinar: `|` `>` `>>` `sort`. Permisos: `ls -l` `chmod`. Administrar: `sudo` `apt`. Ayuda: `man`.', 'Ahora: practica en la máquina virtual y haz los **retos 9 a 16**. Al acabar, mira tu nota en «Mi nota».'],
+    ej: ['grep -i linux Documentos/noticias.txt | sort | head -n 2'] }
+];
+let diapo = 0;
+function pintarRico(el, t) {
+  t.split(/(`[^`]+`|\*\*[^*]+\*\*)/).forEach(tr => {
+    if (tr.startsWith('`') && tr.endsWith('`') && tr.length > 1) { const c = document.createElement('code'); c.textContent = tr.slice(1, -1); el.appendChild(c); }
+    else if (tr.startsWith('**') && tr.endsWith('**') && tr.length > 3) { const b = document.createElement('strong'); b.textContent = tr.slice(2, -2); el.appendChild(b); }
+    else el.append(tr);
+  });
+}
+function ejemploTerminal(d) {
+  const st = estadoNuevo();
+  (d.prep || []).forEach(c => ejecutarLinea(st, c, true));
+  st.hist.length = 0;
+  const term = document.createElement('div'); term.className = 'term ejemplo';
+  const add = (cls, txt) => { const l = document.createElement('div'); l.className = 'l' + (cls ? ' ' + cls : ''); if (txt !== undefined) l.textContent = txt; term.appendChild(l); return l; };
+  d.ej.forEach(c => {
+    const l = add(''); const u = document.createElement('span'); u.className = 'u'; u.textContent = USUARIO + '@' + EQUIPO;
+    const r = document.createElement('span'); r.className = 'r'; r.textContent = bonita(st.cwd);
+    const o = document.createElement('span'); o.className = 'cmd'; o.textContent = c; l.append(u, ':', r, '$ ', o);
+    ejecutarLinea(st, c).forEach(x => {
+      if (x.limpiar) return;
+      if (x.piezas) { const p = add(''); x.piezas.forEach(([t, k]) => { const s = document.createElement('span'); if (k) s.className = k; s.textContent = t; p.appendChild(s); }); }
+      else add(x.cls, x.t);
+    });
+  });
+  return term;
+}
+function pintarDiapo() {
+  const d = TEORIA[diapo], c = $('diapo'); c.textContent = '';
+  c.className = 'tarjeta diapo' + (d.portada ? ' portada' : '');
+  const et = document.createElement('div'); et.className = 'etq-sesion'; et.textContent = 'Sesión ' + d.s + ' · ' + (diapo + 1) + ' / ' + TEORIA.length; c.appendChild(et);
+  const h = document.createElement('h2'); h.textContent = d.t; c.appendChild(h);
+  const cuerpo = document.createElement('div'); cuerpo.className = 'diapo-cuerpo' + (d.ej ? ' con-ejemplo' : ''); c.appendChild(cuerpo);
+  const izq = document.createElement('div'); cuerpo.appendChild(izq);
+  (d.p || []).forEach(t => { const p = document.createElement('p'); pintarRico(p, t); izq.appendChild(p); });
+  if (d.sx) { const tb = document.createElement('table'); tb.className = 'partes'; d.sx.forEach(([a, b]) => { const tr = document.createElement('tr'); const t1 = document.createElement('td'); t1.textContent = a; const t2 = document.createElement('td'); t2.textContent = b; tr.append(t1, t2); tb.appendChild(tr); }); izq.appendChild(tb); }
+  if (d.op) { const tb = document.createElement('table'); tb.className = 'partes opciones'; d.op.forEach(([a, b]) => { const tr = document.createElement('tr'); const t1 = document.createElement('td'); t1.textContent = a; const t2 = document.createElement('td'); t2.textContent = b; tr.append(t1, t2); tb.appendChild(tr); }); izq.appendChild(tb); }
+  if (d.ojo) { const o = document.createElement('div'); o.className = 'ojo'; o.textContent = '⚠️ ' + d.ojo; izq.appendChild(o); }
+  if (d.ej) { const der = document.createElement('div'); const t = document.createElement('div'); t.className = 'nota'; t.textContent = 'Ejemplo (salida real del simulador):'; der.append(t, ejemploTerminal(d)); cuerpo.appendChild(der); }
+  $('diapo-ant').disabled = diapo === 0; $('diapo-sig').disabled = diapo === TEORIA.length - 1;
+  $('diapo-sel').value = String(diapo);
+  guardar('diapo', diapo);
+}
+function irDiapo(n) { diapo = Math.max(0, Math.min(TEORIA.length - 1, n)); pintarDiapo(); }
+function prepararTeoria() {
+  const sel = $('diapo-sel');
+  TEORIA.forEach((d, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = 'S' + d.s + ' · ' + (i + 1) + '. ' + d.t; sel.appendChild(o); });
+  sel.addEventListener('change', () => irDiapo(Number(sel.value)));
+  $('diapo-ant').addEventListener('click', () => irDiapo(diapo - 1));
+  $('diapo-sig').addEventListener('click', () => irDiapo(diapo + 1));
+  $('diapo-s2').addEventListener('click', () => irDiapo(TEORIA.findIndex(d => d.s === 2)));
+  $('diapo-pantalla').addEventListener('click', () => {
+    const v = $('v-teoria');
+    if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener('keydown', e => {
+    if (!$('v-teoria').classList.contains('activa') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); irDiapo(diapo + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); irDiapo(diapo - 1); }
+  });
+  let x0 = null;
+  $('diapo').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  $('diapo').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60) irDiapo(diapo + (dx < 0 ? 1 : -1)); x0 = null; });
+  diapo = Math.max(0, Math.min(TEORIA.length - 1, Number(leer('diapo', 0)) || 0));
+  pintarDiapo();
+}
+
 const MEDALLAS = [
   { retos: 4, nombre: 'Bronce', icono: '🥉' }, { retos: 8, nombre: 'Plata', icono: '🥈' },
   { retos: 12, nombre: 'Oro', icono: '🥇' }, { retos: 16, nombre: 'Pingüino de diamante', icono: '💎🐧' }
@@ -1227,8 +1453,8 @@ $('btn-tema').addEventListener('click', () => {
   const t = leer('tema', null); if (t) document.documentElement.setAttribute('data-theme', t);
   if (location.hash === '#profe') $('profe').hidden = false;
   if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
-  abrirReto(retoActual); pintarNota();
-  irA(location.hash === '#profe' ? 'nota' : leer('vista', 'aprende'));
+  prepararTeoria(); abrirReto(retoActual); pintarNota();
+  irA(location.hash === '#profe' ? 'nota' : leer('vista', 'teoria'));
   if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
   /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
   nube = '⏳'; pintarNota();
