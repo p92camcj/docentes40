@@ -600,12 +600,12 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    mensaje('ok', (nuevo ? '🎉 ¡Reto superado! ' : '✓ Sigue superado. ') + 'Tu programa pasa ' + (r.pr.length === 1 ? 'la prueba' : 'las ' + r.pr.length + ' pruebas') + ' de este reto. Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
     pintarSalida($('sal-reto'), fallo.res);
     const datos = fallo.p.e.length ? 'Datos de la prueba: ' + fallo.p.e.join(' · ') + '\n' : '';
-    mensaje('mal', '✗ Tu programa pasa ' + pasadas + ' de ' + r.pr.length + ' pruebas de este reto. Arriba ves la que falla.',
+    mensaje('mal', '✗ Aún no: con algunos datos tu programa no hace lo que se pide. Arriba ves con cuáles falla.',
       datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp));
   }
 });
