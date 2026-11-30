@@ -72,6 +72,18 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .fondo-modal.abierto { display: grid; }
 .modal { background: var(--papel); border-radius: 14px; padding: 18px; width: min(420px, 100%); }
 [hidden] { display: none !important; }
+.diapo { font-size: clamp(1rem, 1.6vw, 1.45rem); padding: clamp(14px, 2.5vw, 32px); }
+.diapo h2 { font-size: 1.7em; margin: 2px 0 10px; color: var(--acento); }
+.diapo ul { margin: 0 0 14px; padding-left: 1.2em; } .diapo li { margin: 6px 0; }
+.diapo code { font-family: var(--mono); background: var(--sutil); padding: 1px 6px; border-radius: 6px; }
+.d-sesion { font-size: .75em; color: var(--suave); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+table.d-cod { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; }
+table.d-cod td { padding: 4px 12px; vertical-align: top; }
+table.d-cod td.cl { background: var(--codigo-f); color: var(--codigo-t); font-family: var(--mono); white-space: pre; width: 50%; font-size: .9em; }
+table.d-cod td.ex { background: var(--sutil); color: var(--tinta); font-size: .85em; border-bottom: 1px solid var(--linea); }
+@media (max-width: 700px) { table.d-cod td.cl { white-space: pre-wrap; } }
+#v-teoria:fullscreen { background: var(--fondo); padding: 24px; overflow: auto; }
+#v-teoria:fullscreen .diapo { font-size: clamp(1.2rem, 2vw, 2rem); }
 .oculto-sr { position: absolute; left: -9999px; }
 table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.res td { border-bottom: 1px solid var(--linea); padding: 4px 6px; }
 </style>
@@ -83,11 +95,25 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
     <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button></div>
   </header>
   <nav role="tablist">
+    <button role="tab" data-vista="teoria">📖 Teoría</button>
     <button role="tab" data-vista="practica" aria-selected="true">Práctica libre</button>
     <button role="tab" data-vista="s1">Retos · Sesión 1</button>
     <button role="tab" data-vista="s2">Retos · Sesión 2</button>
     <button role="tab" data-vista="nota">Mi nota</button>
   </nav>
+
+  <!-- TEORÍA (para proyectar) -->
+  <section id="v-teoria" hidden>
+    <div class="acciones d-barra">
+      <button class="btn" id="d-ant" aria-label="Anterior">◀</button>
+      <label for="d-indice" class="oculto-sr">Ir a</label><select id="d-indice" class="btn peq"></select>
+      <button class="btn" id="d-sig" aria-label="Siguiente">▶</button>
+      <button class="btn peq" id="d-probar">▶ Probar este código</button>
+      <button class="btn peq" id="d-pantalla">⛶ Pantalla completa</button>
+    </div>
+    <article class="tarjeta diapo" id="diapo"></article>
+    <p class="pista">Flechas ← → del teclado para pasar. «Probar este código» lo lleva a Práctica libre y lo ejecuta.</p>
+  </section>
 
   <!-- PRÁCTICA -->
   <section id="v-practica" class="rejilla">
@@ -434,6 +460,7 @@ function mostrar(v) {
   vista = v; guardar('vista', v);
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
   $('v-practica').hidden = v !== 'practica';
+  $('v-teoria').hidden = v !== 'teoria';
   $('v-retos').hidden = v !== 's1' && v !== 's2';
   $('v-nota').hidden = v !== 'nota';
   if (v === 's1' || v === 's2') {
@@ -525,6 +552,93 @@ $('ed-practica').value = leer('practica', EJEMPLOS['Entrada con input']);
 $('ed-practica').addEventListener('input', () => guardar('practica', $('ed-practica').value));
 $('ejecutar-practica').addEventListener('click', () => pintarSalida($('sal-practica'), ejecutar($('ed-practica').value, [], 'practica')));
 $('limpiar-practica').addEventListener('click', () => { $('sal-practica').textContent = ''; });
+
+/* ---------- Teoría (modo presentación) ---------- */
+const TEORIA = [
+  { s: 1, t: '¿Qué es un programa?', p: ['Un <b>programa</b> es una lista de instrucciones que el ordenador sigue <b>en orden, de arriba abajo</b>, una línea cada vez.', 'Casi todos siguen el mismo esquema: <b>entrada</b> (datos que entran) → <b>proceso</b> (cálculos y decisiones) → <b>salida</b> (lo que se muestra).', 'Python es un lenguaje <b>interpretado</b>: lee una línea, la ejecuta y pasa a la siguiente. Si encuentra un error, se para y dice en qué línea.', 'Las líneas que empiezan por <code>#</code> son <b>comentarios</b>: Python no las ejecuta, sirven para explicar.'],
+    cod: '# Entrada\nnombre = input("¿Cómo te llamas? ")\n# Proceso\nsaludo = "Hola, " + nombre\n# Salida\nprint(saludo)',
+    l: ['Comentario: Python lo ignora', 'ENTRADA: pide un dato al usuario y lo guarda', 'Comentario', 'PROCESO: une dos textos', 'Comentario', 'SALIDA: muestra el resultado en pantalla'] },
+  { s: 1, t: 'Salida: print()', p: ['<code>print(...)</code> muestra en pantalla lo que va entre los paréntesis y salta de línea.', 'El texto va <b>entre comillas</b> (dobles o simples). Sin comillas, Python cree que es el nombre de una variable.', 'Si separas varias cosas con <b>comas</b>, print las escribe seguidas con un espacio en medio.', 'Si dentro hay una operación, primero la calcula y luego muestra el resultado.'],
+    cod: 'print("Hola, mundo")\nprint("Tengo", 15, "años")\nprint(2 + 3)\nprint("2 + 3")\nprint()',
+    l: ['Escribe el texto tal cual: Hola, mundo', 'Tres cosas separadas por comas → Tengo 15 años', 'Calcula primero: escribe 5', 'Entre comillas es texto: escribe 2 + 3', 'Sin nada: deja una línea en blanco'] },
+  { s: 1, t: 'Variables', p: ['Una <b>variable</b> es una caja con nombre donde guardamos un dato para usarlo después.', 'El signo <code>=</code> <b>no es «igual»</b>: significa «guarda lo de la derecha en la variable de la izquierda» (asignación).', 'Nombres: letras, números y <code>_</code>; sin espacios, sin empezar por número. Mejor sin tildes y que digan qué guardan: <code>edad</code>, <code>nota_final</code>.', 'Python distingue mayúsculas: <code>Edad</code> y <code>edad</code> son dos variables distintas.'],
+    cod: 'edad = 15\nnombre = "Lucía"\nprint(nombre, "tiene", edad, "años")\nedad = edad + 1\nprint("El año que viene:", edad)',
+    l: ['Crea la variable edad y guarda el número 15', 'Crea nombre y guarda el texto "Lucía"', 'Usa las variables (sin comillas) → Lucía tiene 15 años', 'Calcula edad + 1 (16) y lo guarda otra vez en edad', 'Escribe El año que viene: 16'] },
+  { s: 1, t: 'Tipos de datos', p: ['<b>str</b> (texto): va entre comillas. <code>"Hola"</code>, <code>"15"</code>.', '<b>int</b> (entero): números sin decimales. <code>15</code>, <code>-3</code>.', '<b>float</b> (decimal): con <b>punto</b>, no coma. <code>6.5</code>, <code>3.0</code>.', '<b>bool</b> (lógico): <code>True</code> o <code>False</code>. Es lo que da una comparación.', 'El tipo importa: <code>"5" + "5"</code> une textos y da <code>"55"</code>; <code>5 + 5</code> suma y da <code>10</code>.'],
+    cod: 'print(5 + 5)\nprint("5" + "5")\nprint(type(6.5))\nprint(type("6.5"))\nprint(7 > 3)',
+    l: ['Dos int: suma → 10', 'Dos str: los une → 55', 'Dice el tipo: float', 'Entre comillas: str (aunque parezca número)', 'Una comparación da un bool: True'] },
+  { s: 1, t: 'Entrada: input()', p: ['<code>input("mensaje")</code> muestra el mensaje, <b>espera</b> a que el usuario escriba y pulse Intro, y devuelve lo que escribió.', 'Lo normal es guardarlo en una variable: <code>nombre = input(...)</code>.', '⚠ input devuelve <b>siempre texto (str)</b>, aunque el usuario escriba un número.', 'Deja un espacio al final del mensaje para que no salga pegado: <code>"¿Edad? "</code>.'],
+    cod: 'nombre = input("¿Cómo te llamas? ")\nciudad = input("¿Dónde vives? ")\nprint("Hola,", nombre, "de", ciudad)',
+    l: ['Muestra la pregunta, espera y guarda la respuesta en nombre', 'Otra pregunta; la respuesta va a ciudad', 'Usa las dos respuestas en la salida'] },
+  { s: 1, t: 'Convertir tipos: int(), float(), str()', p: ['Para hacer cuentas con lo que escribe el usuario hay que <b>convertirlo a número</b>.', '<code>int(...)</code> convierte a entero; <code>float(...)</code> a decimal; <code>str(...)</code> a texto.', 'Se pueden anidar: <code>int(input("..."))</code> → primero pregunta, luego convierte.', 'Si el usuario escribe algo que no es un número, sale un <b>ValueError</b>.'],
+    cod: 'n = int(input("Dime un número: "))\nprint("El doble es", n * 2)\nprecio = float(input("Precio: "))\nprint("Con IVA:", round(precio * 1.21, 2))',
+    l: ['input lee texto, int lo convierte a entero y se guarda en n', 'Ya es un número: se puede multiplicar', 'float para admitir decimales (con punto: 9.95)', 'Multiplica por 1.21 (21 % de IVA); round(…, 2) deja 2 decimales (sin él saldría 8.469999…)'] },
+  { s: 1, t: 'Operadores aritméticos', p: ['<code>+</code> suma · <code>-</code> resta · <code>*</code> multiplica · <code>/</code> divide (siempre da decimal).', '<code>&#47;&#47;</code> división entera (sin decimales) · <code>%</code> <b>resto</b> de la división · <code>**</code> potencia.', 'El resto <code>%</code> es muy útil: <code>n % 2 == 0</code> → n es par; <code>n % 3 == 0</code> → múltiplo de 3.', 'Se respeta la prioridad de las matemáticas; usa paréntesis si dudas: <code>(a + b) / 2</code>.'],
+    cod: 'print(7 / 2)\nprint(7 /\/ 2)\nprint(7 % 2)\nprint(2 ** 3)\nprint((4 + 6) / 2)',
+    l: ['División normal → 3.5', 'División entera → 3', 'Resto de 7 entre 2 → 1 (7 es impar)', 'Potencia: 2 al cubo → 8', 'Paréntesis primero: la media de 4 y 6 → 5.0'] },
+  { s: 1, t: 'Condicional: if', p: ['<code>if</code> ejecuta un bloque <b>solo si</b> la condición es verdadera (True).', 'Detrás de la condición van <b>dos puntos</b> <code>:</code>.', 'Las líneas del bloque llevan <b>sangría</b>: 4 espacios (tecla Tab). La sangría dice qué está «dentro» del if.', 'Comparaciones: <code>==</code> igual · <code>!=</code> distinto · <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>.', '⚠ <code>=</code> guarda un valor; <code>==</code> compara.'],
+    cod: 'edad = int(input("Edad: "))\nif edad >= 18:\n    print("Eres mayor de edad")\n    print("Puedes votar")\nprint("Fin")',
+    l: ['Lee la edad como número', 'Condición: ¿edad mayor o igual que 18? Termina en :', 'Con sangría: solo se ejecuta si se cumple', 'También dentro del if', 'Sin sangría: fuera del if, se ejecuta siempre'] },
+  { s: 1, t: 'if / elif / else', p: ['<code>else:</code> (si no) se ejecuta cuando la condición del if es falsa. No lleva condición.', '<code>elif</code> (si no, si…) añade más casos.', 'Python mira las condiciones <b>en orden</b> y ejecuta <b>solo la primera</b> que se cumple; las demás las salta.', 'Por eso el orden importa: en la calificación, empieza por la nota más baja (o por la más alta) y sigue en orden.'],
+    cod: 'nota = float(input("Nota: "))\nif nota < 5:\n    print("Insuficiente")\nelif nota < 7:\n    print("Aprobado")\nelif nota < 9:\n    print("Notable")\nelse:\n    print("Sobresaliente")',
+    l: ['Nota con decimales', '¿Menos de 5?', '…entonces Insuficiente (y termina)', 'Si no: ¿menos de 7? (ya sabemos que es 5 o más)', 'Aprobado', 'Si no: ¿menos de 9?', 'Notable', 'Si no se cumplió nada (9 o más)', 'Sobresaliente'] },
+  { s: 1, t: 'Condiciones compuestas: and, or, not', p: ['<code>and</code> (y): se cumple si <b>las dos</b> condiciones son verdaderas.', '<code>or</code> (o): se cumple si <b>al menos una</b> es verdadera.', '<code>not</code> (no): da la vuelta: True ↔ False.', 'Cada lado tiene que ser una condición completa: <code>edad &lt; 18 or edad &gt;= 65</code> (no <code>edad &lt; 18 or &gt;= 65</code>).'],
+    cod: 'edad = int(input("Edad: "))\nif edad < 4:\n    print("Gratis")\nelif edad < 18 or edad >= 65:\n    print("Reducida")\nelse:\n    print("Normal")',
+    l: ['Lee la edad', 'Primer caso: menores de 4', 'Gratis', 'or: basta con ser menor de 18 o tener 65 o más', 'Reducida', 'El resto', 'Normal'] },
+  { s: 1, t: 'Errores frecuentes', p: ['<b>SyntaxError</b>: algo mal escrito. Falta <code>:</code>, un paréntesis o unas comillas.', '<b>IndentationError</b>: la sangría no cuadra (espacios de más o de menos).', '<b>NameError</b>: un nombre que Python no conoce: variable mal escrita o texto sin comillas.', '<b>TypeError</b>: mezclas tipos, por ejemplo <code>"5" + 1</code> (falta int()).', '<b>ValueError</b>: <code>int("hola")</code>: el dato no es un número.', 'Lee el mensaje: dice la <b>línea</b> del error. A veces el fallo está en la línea de antes.'],
+    cod: 'n = input("Número: ")\nprint(n + 1)',
+    l: ['Falta int(): n es texto', 'TypeError: no se puede sumar texto y número. Arreglo: n = int(input(...))'] },
+
+  { s: 2, t: '¿Para qué sirve un bucle?', p: ['Un <b>bucle</b> repite instrucciones sin tener que copiarlas.', 'El bucle <code>for</code> repite un bloque <b>un número de veces</b> o <b>una vez por cada elemento</b> (cada número, cada letra…).', 'Como en el if: la línea del for acaba en <code>:</code> y lo que se repite va con <b>sangría</b>.', 'Cada repetición se llama <b>vuelta</b> o <b>iteración</b>.'],
+    cod: 'for i in range(3):\n    print("Hola")\nprint("Adiós")',
+    l: ['Repite 3 veces el bloque de debajo', 'Con sangría: se repite (Hola, Hola, Hola)', 'Sin sangría: después del bucle, una sola vez'] },
+  { s: 2, t: 'range(): la secuencia de números', p: ['<code>range(5)</code> → 0, 1, 2, 3, 4 (empieza en 0, <b>el final no se incluye</b>).', '<code>range(1, 11)</code> → del 1 al 10.', '<code>range(0, 20, 5)</code> → 0, 5, 10, 15 (el tercer número es el <b>paso</b>).', '<code>range(10, 0, -1)</code> → 10, 9, … 1 (paso negativo: cuenta atrás).', 'Truco: para ir de 1 a n, <code>range(1, n + 1)</code>.'],
+    cod: 'for i in range(1, 6):\n    print(i)\nfor i in range(10, 0, -3):\n    print(i)',
+    l: ['i vale 1, 2, 3, 4 y 5 (el 6 no entra)', 'Escribe el valor de i en cada vuelta', 'Desde 10, restando 3, sin llegar a 0: 10, 7, 4, 1', 'Escribe 10, 7, 4, 1'] },
+  { s: 2, t: 'Anatomía del for', p: ['<code>for</code> <i>variable</i> <code>in</code> <i>secuencia</i><code>:</code>', 'La <b>variable</b> (i, n, letra…) toma un valor nuevo en cada vuelta. Su nombre lo eliges tú.', 'Dentro del bloque puedes usar esa variable para calcular.', 'Cuando se acaba la secuencia, el programa sigue por la primera línea <b>sin sangría</b>.'],
+    cod: 'n = int(input("Tabla del: "))\nfor i in range(1, 11):\n    print(n, "x", i, "=", n * i)\nprint("¡Tabla terminada!")',
+    l: ['Lee el número de la tabla', 'i va del 1 al 10', 'En cada vuelta: 7 x 1 = 7, 7 x 2 = 14…', 'Fuera del bucle: se escribe una vez al final'] },
+  { s: 2, t: 'Acumuladores y contadores', p: ['Un <b>acumulador</b> va sumando valores: se crea <b>antes</b> del bucle con <code>0</code> y se actualiza <b>dentro</b>: <code>suma = suma + i</code>.', 'Un <b>contador</b> cuenta cuántas veces pasa algo: <code>cuenta = cuenta + 1</code>.', 'Abreviatura: <code>suma += i</code> es lo mismo que <code>suma = suma + i</code>.', 'El resultado se escribe <b>después</b> del bucle (sin sangría). Si el print va dentro, saldría en cada vuelta.'],
+    cod: 'n = int(input("n: "))\nsuma = 0\nfor i in range(1, n + 1):\n    suma = suma + i\nprint("La suma es", suma)',
+    l: ['Hasta dónde sumar', 'El acumulador empieza en 0 (antes del bucle)', 'i va de 1 a n', 'En cada vuelta añade i a lo que ya había', 'Al terminar, una sola vez: el total'] },
+  { s: 2, t: 'Seguir un bucle a mano', p: ['Para entender (o arreglar) un bucle, haz una <b>tabla</b> con el valor de cada variable en cada vuelta.', 'Ejemplo con n = 4 en el programa de la suma:', '<code>vuelta 1: i = 1 → suma = 0 + 1 = 1</code><br><code>vuelta 2: i = 2 → suma = 1 + 2 = 3</code><br><code>vuelta 3: i = 3 → suma = 3 + 3 = 6</code><br><code>vuelta 4: i = 4 → suma = 6 + 4 = 10</code>', 'Truco: pon un <code>print</code> dentro del bucle para ver los valores mientras pruebas.'],
+    cod: 'suma = 0\nfor i in range(1, 5):\n    suma = suma + i\n    print("i =", i, "suma =", suma)\nprint("Total:", suma)',
+    l: ['Empieza en 0', 'i = 1, 2, 3, 4', 'Acumula', 'print de prueba: enseña cada vuelta', 'Resultado final: 10'] },
+  { s: 2, t: 'for con texto', p: ['Un texto es una secuencia de letras: <code>for letra in palabra:</code> recorre <b>cada carácter</b> (también los espacios).', '<code>texto.lower()</code> lo pasa a minúsculas; <code>texto.upper()</code>, a mayúsculas.', '<code>letra in "aeiou"</code> es True si la letra es una de esas vocales.', '<code>"*" * 3</code> repite el texto: <code>"***"</code>.'],
+    cod: 'texto = input("Texto: ")\ncuenta = 0\nfor letra in texto.lower():\n    if letra in "aeiou":\n        cuenta = cuenta + 1\nprint("Vocales:", cuenta)',
+    l: ['Lee un texto', 'Contador a 0', 'Recorre las letras ya en minúscula', 'Doble sangría: un if dentro del for. ¿Es vocal?', 'Si lo es, cuenta una más (8 espacios: dentro del if)', 'Al final, el resultado'] },
+  { s: 2, t: 'for + input: pedir varios datos', p: ['Si pones un <code>input</code> dentro del bucle, se pregunta <b>una vez en cada vuelta</b>.', 'Así se piden muchos datos sin escribir muchas líneas: primero cuántos, luego el bucle.', 'Cuando no usas la variable del bucle, muchos programadores la llaman <code>_</code>: <code>for _ in range(n):</code>.'],
+    cod: 'cuantas = int(input("¿Cuántas notas? "))\ntotal = 0\nfor i in range(cuantas):\n    nota = float(input("Nota: "))\n    total = total + nota\nprint("Media:", total / cuantas)',
+    l: ['Cuántos datos vamos a pedir', 'Acumulador', 'Una vuelta por cada nota', 'Pregunta una nota en cada vuelta', 'La suma al total', 'Fuera: media = total entre número de notas'] },
+  { s: 2, t: 'for + if: decidir en cada vuelta', p: ['Dentro de un bucle puede ir un <code>if</code>: en cada vuelta se decide qué hacer con ese valor.', 'Con el resto <code>%</code> sabemos si un número es múltiplo de otro.', 'Recuerda el orden del elif: el caso más concreto primero (múltiplo de 3 <b>y</b> de 5 = múltiplo de 15).'],
+    cod: 'for i in range(1, 16):\n    if i % 15 == 0:\n        print("FizzBuzz")\n    elif i % 3 == 0:\n        print("Fizz")\n    elif i % 5 == 0:\n        print("Buzz")\n    else:\n        print(i)',
+    l: ['Del 1 al 15', '¿Múltiplo de 15? (de 3 y de 5 a la vez)', 'FizzBuzz', '¿Múltiplo de 3?', 'Fizz', '¿Múltiplo de 5?', 'Buzz', 'Ninguno de los anteriores', 'Escribe el número'] },
+];
+let diapo = Math.min(leer('diapo', 0), TEORIA.length - 1);
+function pintarDiapo() {
+  const d = TEORIA[diapo], c = $('diapo'); c.textContent = '';
+  const cab = document.createElement('div'); cab.className = 'd-cab';
+  const et = document.createElement('span'); et.className = 'd-sesion'; et.textContent = 'Sesión ' + d.s + ' · ' + (diapo + 1) + '/' + TEORIA.length;
+  const h = document.createElement('h2'); h.textContent = d.t; cab.append(et, h); c.appendChild(cab);
+  const ul = document.createElement('ul'); d.p.forEach(x => { const li = document.createElement('li'); li.innerHTML = x; ul.appendChild(li); }); c.appendChild(ul); /* texto fijo del recurso */
+  const tb = document.createElement('table'); tb.className = 'd-cod';
+  d.cod.split('\n').forEach((lin, i) => { const tr = tb.insertRow(); const a = tr.insertCell(); a.className = 'cl'; a.textContent = lin || ' '; const b = tr.insertCell(); b.className = 'ex'; b.textContent = d.l[i] || ''; });
+  c.appendChild(tb);
+  $('d-indice').value = String(diapo); guardar('diapo', diapo);
+  $('d-ant').disabled = diapo === 0; $('d-sig').disabled = diapo === TEORIA.length - 1;
+}
+TEORIA.forEach((d, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = 'S' + d.s + ' · ' + (i + 1) + '. ' + d.t; $('d-indice').appendChild(o); });
+$('d-indice').addEventListener('change', () => { diapo = +$('d-indice').value; pintarDiapo(); });
+$('d-ant').addEventListener('click', () => { if (diapo > 0) { diapo--; pintarDiapo(); } });
+$('d-sig').addEventListener('click', () => { if (diapo < TEORIA.length - 1) { diapo++; pintarDiapo(); } });
+$('d-probar').addEventListener('click', () => { $('ed-practica').value = TEORIA[diapo].cod; guardar('practica', TEORIA[diapo].cod); mostrar('practica'); if (py) $('ejecutar-practica').click(); });
+$('d-pantalla').addEventListener('click', () => { const v = $('v-teoria'); if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); });
+document.addEventListener('keydown', ev => {
+  if ($('v-teoria').hidden || /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { ev.preventDefault(); $('d-sig').click(); }
+  if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); $('d-ant').click(); }
+});
+pintarDiapo();
 
 /* ---------- Nota ---------- */
 function pintarNota() {
