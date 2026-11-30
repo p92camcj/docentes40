@@ -49,6 +49,15 @@ nav button[aria-selected="true"] { background: var(--acento); border-color: var(
 .ejemplo b { color: var(--acento); font-weight: 700; }
 textarea.editor { width: 100%; min-height: 230px; resize: vertical; font: 15px/1.5 var(--mono); background: var(--codigo-f); color: var(--codigo-t); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; tab-size: 4; white-space: pre; overflow-x: auto; }
 textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+.ed-marco { display: flex; align-items: stretch; background: var(--codigo-f); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.ed-marco:focus-within { outline: 2px solid var(--acento); outline-offset: 1px; }
+.ed-marco textarea.editor { border: 0; border-radius: 0; padding-left: 8px; flex: 1; min-width: 0; outline: none;
+  background-image: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09)); background-repeat: no-repeat;
+  background-attachment: local; background-size: 0 0; }
+.ed-marco textarea.editor:focus { background-size: 100% 1.5em; }
+.ed-num { font: 15px/1.5 var(--mono); color: rgba(232,236,248,.45); text-align: right; padding: 11px 6px 10px 8px; min-width: 2.2em;
+  white-space: pre; overflow: hidden; user-select: none; border-right: 1px solid rgba(255,255,255,.12); }
+.ed-num b { color: var(--codigo-t); font-weight: 600; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
 .salida { background: var(--codigo-f); color: var(--codigo-t); font: 14px/1.45 var(--mono); border-radius: 10px; padding: 10px 12px; min-height: 60px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 340px; overflow: auto; }
 .salida .ent { color: #7FD6A4; } .salida .err { color: #FF9A9A; }
@@ -394,13 +403,42 @@ const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len
   'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'break', 'continue', 'import', 'from'];
 const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'bool', 'range', 'len', 'round', 'abs', 'max', 'min',
   'sum', 'list', 'append', 'lower', 'upper', 'split', 'strip', 'replace', 'format', 'sorted', 'type'];
+function numerarEditor(ta) {
+  /* Números de línea a la izquierda y la línea del cursor resaltada (fondo que se mueve con el texto). */
+  const marco = document.createElement('div'); marco.className = 'ed-marco';
+  const num = document.createElement('div'); num.className = 'ed-num'; num.setAttribute('aria-hidden', 'true');
+  ta.parentNode.insertBefore(marco, ta); marco.append(num, ta);
+  let total = 0, actual = -1;
+  function lineaCursor() { return ta.value.slice(0, ta.selectionStart).split('\n').length; }
+  function refrescar() {
+    const n = ta.value.split('\n').length, l = lineaCursor();
+    if (n !== total || l !== actual) {
+      total = n; actual = l; num.textContent = '';
+      for (let i = 1; i <= n; i++) {
+        if (i > 1) num.appendChild(document.createTextNode('\n'));
+        if (i === l) { const b = document.createElement('b'); b.textContent = i; num.appendChild(b); }
+        else num.appendChild(document.createTextNode(String(i)));
+      }
+    }
+    const alto = parseFloat(getComputedStyle(ta).lineHeight) || 22.5, arriba = parseFloat(getComputedStyle(ta).paddingTop) || 10;
+    ta.style.backgroundPosition = '0 ' + (arriba + (l - 1) * alto) + 'px';
+    num.scrollTop = ta.scrollTop;
+  }
+  ['input', 'click', 'keyup', 'focus', 'select', 'mouseup'].forEach(ev => ta.addEventListener(ev, refrescar));
+  ta.addEventListener('scroll', () => { num.scrollTop = ta.scrollTop; });
+  document.addEventListener('selectionchange', () => { if (document.activeElement === ta) refrescar(); });
+  const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  Object.defineProperty(ta, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); refrescar(); } });
+  refrescar();
+}
 function prepararEditor(ta) {
   ta.setAttribute('autocorrect', 'off');
+  numerarEditor(ta);
   const pista = document.createElement('div');
   pista.className = 'pista-editor';
   pista.setAttribute('aria-live', 'polite');
   pista.style.cssText = 'font-size:12px;opacity:.75;min-height:16px;margin:2px 0';
-  ta.insertAdjacentElement('afterend', pista);
+  (ta.parentNode.classList.contains('ed-marco') ? ta.parentNode : ta).insertAdjacentElement('afterend', pista);
   const cambiar = (txt, ini, fin, cursor) => {
     ta.setRangeText(txt, ini, fin, 'end');
     if (cursor !== undefined) ta.selectionStart = ta.selectionEnd = cursor;
