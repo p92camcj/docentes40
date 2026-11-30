@@ -256,10 +256,10 @@ const RETOS = [
     ej: 'Primero: <b>3</b>\nSegundo: <b>8</b>\nEl mayor es 8', ini: 'a = int(input("Primero: "))\nb = int(input("Segundo: "))\n', pista: 'Necesitas if, elif y else: a > b, b > a y el caso que queda.', req: ['if'],
     pr: [[3, 8, 8], [9, 2, 9], [-4, -1, -1]].map(([a, b, r]) => ({ e: [String(a), String(b)], esp: String(r), ok: s => cerca(ultimo(s), r) && !palabras(s).includes('iguales') }))
       .concat([{ e: ['5', '5'], esp: 'iguales', ok: s => palabras(s).includes('iguales') }]) },
-  { id: 'nota', s: 1, t: 'Calificación', e: 'Pide una nota (con decimales) y escribe: <code>Insuficiente</code> (menos de 5), <code>Suficiente</code> (de 5 a menos de 6), <code>Bien</code> (de 6 a menos de 7), <code>Notable</code> (de 7 a menos de 9) o <code>Sobresaliente</code> (9 o más).',
-    ej: 'Nota: <b>6.5</b>\nBien', ini: 'nota = float(input("Nota: "))\n', pista: 'Empieza por la condición más baja: if nota < 5: … elif nota < 6: … y así.', req: ['if', 'elif'],
-    pr: [[3, 'insuficiente'], [5, 'suficiente'], [6.5, 'bien'], [7, 'notable'], [8.9, 'notable'], [9, 'sobresaliente'], [10, 'sobresaliente']]
-      .map(([n, r]) => ({ e: [String(n)], esp: r, ok: unaPalabra(['insuficiente', 'suficiente', 'bien', 'notable', 'sobresaliente'], r) })) },
+  { id: 'nota', s: 1, t: 'Calificación', e: 'Pide una nota (con decimales) y escribe: <code>Insuficiente</code> (menos de 5), <code>Suficiente</code> (de 5 a menos de 6), <code>Bien</code> (de 6 a menos de 7), <code>Notable</code> (de 7 a menos de 9) o <code>Sobresaliente</code> (de 9 a 10). La nota máxima es 10: si es mayor que 10, escribe <code>Nota no válida</code>.',
+    ej: 'Nota: <b>6.5</b>\nBien\n\nNota: <b>12</b>\nNota no válida', ini: 'nota = float(input("Nota: "))\n', pista: 'Empieza por la condición más baja: if nota < 5: … elif nota < 6: … y así. Lo de más de 10 puede ir el primero: if nota > 10: …', req: ['if', 'elif'],
+    pr: [[3, 'insuficiente'], [5, 'suficiente'], [6.5, 'bien'], [7, 'notable'], [8.9, 'notable'], [9, 'sobresaliente'], [10, 'sobresaliente'], [10.5, 'valida'], [12, 'valida']]
+      .map(([n, r]) => ({ e: [String(n)], esp: r === 'valida' ? 'Nota no válida' : r, ok: unaPalabra(['insuficiente', 'suficiente', 'bien', 'notable', 'sobresaliente', 'valida'], r) })) },
   { id: 'cine', s: 1, t: 'Entrada de cine', e: 'Pide la edad. Menores de 4 años: <code>Gratis</code>. Menores de 18 o de 65 en adelante: <code>Reducida</code>. El resto: <code>Normal</code>.',
     ej: 'Edad: <b>70</b>\nReducida', ini: 'edad = int(input("Edad: "))\n', pista: 'La entrada reducida se puede escribir con or: edad < 18 or edad >= 65.', req: ['if'],
     pr: [[2, 'gratis'], [4, 'reducida'], [12, 'reducida'], [18, 'normal'], [40, 'normal'], [65, 'reducida'], [80, 'reducida']]
