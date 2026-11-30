@@ -150,7 +150,7 @@ for letra in "hola":
       </div>
       <div class="medallas" id="medallas"></div>
       <h3>Para entregar</h3>
-      <p class="pista">Haz una captura de este cuadro (o copia el texto) y entrégala en la tarea de Classroom. El código lo comprueba tu profesor.</p>
+      <p class="pista" id="nota-instr">Haz una captura de este cuadro (o copia el texto) y entrégala en la tarea de Classroom. El código lo comprueba tu profesor.</p>
       <pre class="ejemplo" id="justificante"></pre>
       <div class="acciones"><button class="btn" id="copiar">Copiar texto</button></div>
       <table class="res" id="tabla-res"></table>
@@ -169,7 +169,7 @@ for letra in "hola":
 <div class="fondo-modal" id="m-alumno">
   <div class="modal" role="dialog" aria-labelledby="m-alumno-t">
     <h2 id="m-alumno-t">¿Quién eres?</h2>
-    <p class="pista">Tus retos se guardan en este navegador. Usa siempre el mismo ordenador o cuenta de Chrome.</p>
+    <p class="pista" id="m-alumno-p">Tus retos se guardan en este navegador. Usa siempre el mismo ordenador o cuenta de Chrome.</p>
     <div class="campo"><label for="nombre">Nombre y apellidos</label><input id="nombre" maxlength="50" autocomplete="name"></div>
     <div class="campo"><label for="grupo">Grupo</label><input id="grupo" maxlength="12" placeholder="1.º Bach A"></div>
     <div class="acciones"><button class="btn prim" id="guardar-alumno">Guardar</button></div>
@@ -338,10 +338,10 @@ async function iniciarPython() {
   try {
     py = await loadPyodide();
     py.runPython(PREPARAR);
-    $('estado-py').textContent = 'Python listo ✓';
+    $('estado-py').dataset.py = 'Python listo ✓'; pintarEstado();
     document.querySelectorAll('#ejecutar-practica, #probar-reto, #comprobar-reto').forEach(b => { b.disabled = false; });
   } catch (e) {
-    $('estado-py').textContent = 'No se ha podido cargar Python. Revisa la conexión y recarga la página.';
+    $('estado-py').dataset.py = 'No se ha podido cargar Python. Revisa la conexión y recarga la página.'; pintarEstado();
   }
 }
 function ejecutar(codigo, entradas, modo) {
@@ -384,6 +384,26 @@ let alumno = leer('alumno', null);
 let hechos = leer('hechos', {});
 let codigos = leer('codigos', {});
 let actual = leer('actual', 'hola');
+/* Servidor (solo dentro de la webapp de Apps Script, con la cuenta educaand) */
+const SRV = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
+let correo = '';
+function llamar(fn, ...args) { return new Promise((ok, mal) => SRV.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args)); }
+function avisoGuardado(ok) { $('estado-py').dataset.srv = ok ? ' · Guardado en tu cuenta ✓' : ' · ⚠ No se ha podido guardar en tu cuenta (sigue en este navegador)'; pintarEstado(); }
+function pintarEstado() { const e = $('estado-py'); e.textContent = (e.dataset.py || 'Cargando Python…') + (e.dataset.srv || ''); }
+function subirReto(id, cod) { if (SRV) llamar('guardarRetoPython', id, cod).then(() => avisoGuardado(true), () => avisoGuardado(false)); }
+async function cargarDelServidor() {
+  try {
+    const e = await llamar('estadoPython');
+    correo = e.correo;
+    if (e.alumno) { alumno = e.alumno; guardar('alumno', alumno); }
+    Object.assign(codigos, e.codigos || {});
+    Object.keys(hechos).filter(id => !e.hechos[id]).forEach(id => subirReto(id, codigos[id] || ''));
+    hechos = Object.assign({}, hechos, e.hechos); guardar('hechos', hechos); guardar('codigos', codigos);
+    avisoGuardado(true);
+  } catch (err) { avisoGuardado(false); }
+  pintarCabecera(); mostrar(vista);
+  if (!alumno) abrirAlumno();
+}
 function superados() { return RETOS.filter(r => hechos[r.id]).length; }
 function notaSobre10() { return Math.round(superados() / TOTAL * 100) / 10; }
 const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista']];
@@ -391,10 +411,11 @@ function hash(txt) { let h = 2166136261; for (const c of txt) { h ^= c.codePoint
 function codigoDe(nombre, grupo, n) { return 'PY' + n + '-' + hash(norm(nombre) + '|' + norm(grupo).replace(/[^a-z0-9]/g, '') + '|' + n + '|' + SAL); }
 
 function pintarCabecera() {
-  $('quien-txt').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre';
+  $('quien-txt').textContent = (alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre') + (correo ? ' · ' + correo : '');
   $('nota-cab').textContent = superados() + ' / ' + TOTAL + ' retos';
 }
 function abrirAlumno() {
+  if (SRV) $('m-alumno-p').textContent = 'Tus retos se guardan en tu cuenta educaand: puedes seguir desde cualquier ordenador.';
   $('nombre').value = alumno ? alumno.nombre : ''; $('grupo').value = alumno ? alumno.grupo : '';
   $('m-alumno').classList.add('abierto'); $('nombre').focus();
 }
@@ -402,6 +423,7 @@ $('guardar-alumno').addEventListener('click', () => {
   const n = $('nombre').value.trim().slice(0, 50), g = $('grupo').value.trim().slice(0, 12);
   if (!n || !g) { (n ? $('grupo') : $('nombre')).focus(); return; }
   alumno = { nombre: n, grupo: g }; guardar('alumno', alumno);
+  if (SRV) llamar('guardarAlumnoPython', n, g).then(() => avisoGuardado(true), () => avisoGuardado(false));
   $('m-alumno').classList.remove('abierto'); pintarCabecera(); pintarNota();
 });
 $('cambiar').addEventListener('click', abrirAlumno);
@@ -481,7 +503,7 @@ $('comprobar-reto').addEventListener('click', () => {
   if (!fallo) {
     pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
     const antes = superados(), nuevo = !hechos[r.id];
-    hechos[r.id] = new Date().toISOString(); guardar('hechos', hechos);
+    hechos[r.id] = new Date().toISOString(); guardar('hechos', hechos); subirReto(r.id, cod);
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
@@ -507,6 +529,7 @@ $('limpiar-practica').addEventListener('click', () => { $('sal-practica').textCo
 /* ---------- Nota ---------- */
 function pintarNota() {
   const n = superados();
+  if (SRV && correo) $('nota-instr').textContent = 'Tus retos se guardan solos en tu cuenta (' + correo + ') y tu profesor ya los ve. Si te lo pide, entrega también este cuadro en Classroom.';
   $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
   const s1 = RETOS.filter(r => r.s === 1 && hechos[r.id]).length, s2 = RETOS.filter(r => r.s === 2 && hechos[r.id]).length;
@@ -540,7 +563,7 @@ $('tema').addEventListener('click', () => {
 
 prepararEditor($('ed-practica')); prepararEditor($('ed-reto'));
 pintarCabecera(); mostrar(vista);
-if (!alumno) abrirAlumno();
+if (SRV) cargarDelServidor(); else if (!alumno) abrirAlumno();
 iniciarPython();
 </script>
 </body>

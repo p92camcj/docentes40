@@ -1,7 +1,9 @@
 # Python básico · Creación Digital — guion de 2 sesiones (1 h cada una)
 
-**Recurso:** https://p92camcj.github.io/docentes40/recursos/python-basico/
+**Recurso (con cuenta educaand, guarda la nota en tu hoja):** la webapp de Apps Script (enlace en `apps-script/LEEME.md` y en el hilo).
+**De reserva, sin registro:** https://p92camcj.github.io/docentes40/recursos/python-basico/
 (Python funciona en el navegador; no hay que instalar nada. Sirve en el PC y en el móvil.)
+Con la webapp, cada alumno entra con su cuenta @g.educaand.es y sus retos se guardan solos en la hoja «Python básico · retos (datos)» de la carpeta del proyecto (una fila por alumno: retos, nota, sesión 1 y 2, y su código de cada reto). Puede seguir desde cualquier ordenador.
 
 **Antes de clase (profesor)**
 - Abre la página una vez en el PC del aula: la primera carga baja Python (unos 10 MB) y tarda unos segundos.
