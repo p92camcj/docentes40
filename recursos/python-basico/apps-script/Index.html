@@ -476,7 +476,13 @@ let correo = '';
 function llamar(fn, ...args) { return new Promise((ok, mal) => SRV.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args)); }
 function avisoGuardado(ok) { $('estado-py').dataset.srv = ok ? ' · Guardado en tu cuenta ✓' : ' · ⚠ No se ha podido guardar en tu cuenta (sigue en este navegador)'; pintarEstado(); }
 function pintarEstado() { const e = $('estado-py'); e.textContent = (e.dataset.py || 'Cargando Python…') + (e.dataset.srv || ''); }
-function subirReto(id, cod) { if (SRV) llamar('guardarRetoPython', id, cod).then(() => avisoGuardado(true), () => avisoGuardado(false)); }
+function subirReto(id, cod, intento = 0) {
+  if (!SRV) return;
+  llamar('guardarRetoPython', id, cod).then(() => avisoGuardado(true), () => {
+    avisoGuardado(false);
+    if (intento < 4) setTimeout(() => subirReto(id, codigos[id] || cod, intento + 1), [5, 15, 40, 90][intento] * 1000);
+  });
+}
 async function cargarDelServidor() {
   try {
     const e = await llamar('estadoPython');
@@ -594,12 +600,12 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    mensaje('ok', '🎉 ¡Superado! ' + pasadas + ' de ' + r.pr.length + ' pruebas correctas.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    mensaje('ok', (nuevo ? '🎉 ¡Reto superado! ' : '✓ Sigue superado. ') + 'Tu programa pasa ' + (r.pr.length === 1 ? 'la prueba' : 'las ' + r.pr.length + ' pruebas') + ' de este reto. Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
     pintarSalida($('sal-reto'), fallo.res);
     const datos = fallo.p.e.length ? 'Datos de la prueba: ' + fallo.p.e.join(' · ') + '\n' : '';
-    mensaje('mal', '✗ ' + pasadas + ' de ' + r.pr.length + ' pruebas correctas. Arriba ves la que falla.',
+    mensaje('mal', '✗ Tu programa pasa ' + pasadas + ' de ' + r.pr.length + ' pruebas de este reto. Arriba ves la que falla.',
       datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp));
   }
 });
