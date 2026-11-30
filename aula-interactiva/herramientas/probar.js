@@ -260,6 +260,35 @@ function ronda() {
     como(DOCENTE); g.reabrirEntrega(ana, 'binario');
     igual(g.panelDatos().entregas_pendientes, 1);
   });
+  prueba('19. Validación: fórmulas con suelo, evaluación por recurso o a mano, nota con la fórmula elegida', () => {
+    como(DOCENTE);
+    const vd = g.validacionesDatos();
+    igual(vd.formulas.map(f => [f.formula_id, f.suelo]), [['estricta', 0], ['suave', 0.5], ['muy-suave', 0.7], ['sin-validacion', 1]]);
+    igual(g.validacionesDatos().formulas.length, 4);
+    falla(() => g.guardarFormula({ nombre: 'Rara', suelo: '1,5' }), 'de 0 a 1');
+    const fx = g.guardarFormula({ nombre: 'Tres cuartos', suelo: '0,25' }).formula_id;
+    falla(() => g.guardarEvaluacion({ nombre: 'X', rec_id: 'python', formula_id: 'nada' }), 'Fórmula desconocida');
+    const ev = g.guardarEvaluacion({ nombre: 'Von Neumann', rec_id: 'vonneumann', formula_id: 'suave' }).eval_id;
+    const evMano = g.guardarEvaluacion({ nombre: 'Diagramas', rec_id: '', formula_id: 'estricta' }).eval_id;
+    const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
+    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'vonneumann', nota: '8' });
+    const fila = g.validacionGrupo(ev, 'G777').filter(a => a.alu_id === ana)[0];
+    igual([fila.practica, fila.practica_auto, fila.formula_id, fila.validacion], [8, true, 'suave', null]);
+    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 0.5, formula_id: 'suave', practica: '10' }).nota, '6');
+    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: '0,5', formula_id: 'estricta' }).nota, '4');
+    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 0.5, formula_id: fx }).nota, '5');
+    falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 2, formula_id: 'suave' }), 'de 0 a 1');
+    falla(() => g.guardarValidacion({ eval_id: evMano, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'práctica');
+    igual(g.guardarValidacion({ eval_id: evMano, alu_id: ana, practica: '7,5', validacion: 0.8, formula_id: 'estricta', comentario: '=mal' }).nota, '6');
+    const m = g.validacionGrupo(evMano, 'G777').filter(a => a.alu_id === ana)[0];
+    igual([m.practica, m.validacion, m.nota, m.comentario], [7.5, 0.8, '6', "'=mal"]);
+    const pr = g.progresoGrupo('G777').filter(f => f.nombre.indexOf('ana') >= 0)[0];
+    igual(pr.validadas.vonneumann.nota, '5');
+    como('ana@g.educaand.es');
+    falla(() => g.validacionesDatos(), 'Solo para el docente');
+    falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'Solo para el docente');
+    como(DOCENTE);
+  });
   prueba('16. Disparador diario: uno solo; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
     igual(est.disparadores, ['actualizarAlumnadoDiario']);

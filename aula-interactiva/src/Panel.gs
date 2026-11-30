@@ -9,6 +9,7 @@ var FUNCIONES_GLOBALES = [
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
+  'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega'
 ];
 
