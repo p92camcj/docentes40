@@ -149,6 +149,9 @@
 </header>
 
 <main>
+  <div class="tarjeta" id="aviso-cuenta" hidden style="margin-bottom:1rem;border-color:var(--accent)">
+    <strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tu nota se guardará en tu cuenta (y le llega a tu profesor).
+  </div>
   <!-- APRENDE -->
   <section class="vista" id="v-aprende">
     <div class="tarjeta">
@@ -297,6 +300,9 @@
    ========================================================================== */
 const HOME = '/home/alumno', USUARIO = 'alumno', EQUIPO = 'mint';
 const ALMACEN = 'linux-terminal-';
+/* Dirección de la versión con cuenta educaand (Apps Script). La de GitHub Pages enlaza a ella. */
+const URL_APP = '';
+const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
 const $ = id => document.getElementById(id);
 function D(h) { return { t: 'd', m: 0o755, h: h || {} }; }
 function F(c, m) { return { t: 'f', m: m === undefined ? 0o644 : m, c: c || '' }; }
@@ -790,7 +796,7 @@ const ORDENES = {
     if (!sub) return { out: 'apt 2.7.14 (amd64)\nUso: apt [opciones] orden\nÓrdenes: update, upgrade, install, remove, search, list\n' };
     if (sub === 'search' || sub === 'list') return { out: Object.keys(PAQUETES).map(p => p + ' - ' + PAQUETES[p]).join('\n') + '\n' };
     if (!root && ['update', 'upgrade', 'install', 'remove'].includes(sub)) return { err: 'E: No se pudo abrir el fichero de bloqueo «/var/lib/dpkg/lock-frontend» - open (13: Permiso denegado)\nE: No se pudo obtener el bloqueo de la interfaz de dpkg, ¿es usted superusuario?\n', code: 100 };
-    if (sub === 'update') return { out: 'Obj:1 http://packages.linuxmint.com wilma InRelease\nObj:2 http://archive.ubuntu.com/ubuntu noble InRelease\nLeyendo lista de paquetes... Hecho\nTodos los paquetes están actualizados.\n' };
+    if (sub === 'update') return { out: 'Obj:1 http:\/\/packages.linuxmint.com wilma InRelease\nObj:2 http:\/\/archive.ubuntu.com/ubuntu noble InRelease\nLeyendo lista de paquetes... Hecho\nTodos los paquetes están actualizados.\n' };
     if (sub === 'upgrade') return { out: 'Leyendo lista de paquetes... Hecho\nCalculando la actualización... Hecho\n0 actualizados, 0 nuevos se instalarán, 0 para eliminar y 0 no actualizados.\n' };
     if (sub === 'install' || sub === 'remove') {
       if (!paq.length) return { err: 'E: Indique al menos un paquete\n', code: 100 };
@@ -1020,7 +1026,7 @@ const RETOS = [
   { s: 1, titulo: 'Sin moverte de sitio', texto: ['Estás en `~/tic/practicas`. Sin usar `cd`, crea el archivo `lista.txt` dentro de la carpeta `Música` de tu carpeta personal.', 'Usa una ruta relativa con `..` (sube dos niveles).'],
     preparar: st => { crearRuta(st.fs, H('tic/practicas')); st.cwd = H('tic/practicas'); },
     pista: 'touch ../../Música/lista.txt   (.. es la carpeta de arriba; dos veces te lleva a ~).',
-    comprobar: st => usado(st, /(^|[;&|])\s*cd\b/) ? mal('Has usado cd. Pulsa «Repetir» e inténtalo sin moverte.') : !archivo(st, H('Música/lista.txt')) ? mal('No existe ~/Música/lista.txt.') : !usado(st, /\.\.\//) ? mal('Lo has creado, pero sin ruta relativa con «..». Pulsa «Repetir» y prueba con ../../') : ok() },
+    comprobar: st => usado(st, /(^|[;&|])\s*cd\b/) ? mal('Has usado cd. Pulsa «Repetir» e inténtalo sin moverte.') : !archivo(st, H('Música/lista.txt')) ? mal('No existe ~/Música/lista.txt.') : !usado(st, /\.\.[/]/) ? mal('Lo has creado, pero sin ruta relativa con «..». Pulsa «Repetir» y prueba con ../../') : ok() },
   { s: 1, titulo: 'Estructura de una web', texto: ['Crea en `~` esta estructura para un proyecto web:', '`web/` con las carpetas `css`, `js` e `img`, el archivo `web/index.html` y el archivo `web/css/estilo.css` (pueden estar vacíos).'],
     pista: 'mkdir -p web/css web/js web/img   y   touch web/index.html web/css/estilo.css',
     comprobar: st => { const f = ['web', 'web/css', 'web/js', 'web/img'].find(c => !carpeta(st, H(c))); if (f) return mal('Falta la carpeta ~/' + f + '.'); const a = ['web/index.html', 'web/css/estilo.css'].find(c => !archivo(st, H(c))); return a ? mal('Falta el archivo ~/' + a + '.') : ok(); } },
@@ -1147,7 +1153,7 @@ $('btn-comprobar').addEventListener('click', () => {
   const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
   if (!r.ok) { estado('mal', '✘ ' + r.msg); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
-  if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); }
+  if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
   estado('ok', '✔ ¡Reto superado!' + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
   $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + ' · ✔ superado';
   pintarMapa(); pintarNota();
@@ -1166,10 +1172,18 @@ function mostrarMedalla(m) {
 }
 $('btn-cerrar-medalla').addEventListener('click', () => $('m-medalla').classList.remove('abierto'));
 
+let nube = '';
+function sincronizar() {
+  if (!GAS || !alumno) return;
+  nube = '⏳'; pintarNota();
+  GAS.withSuccessHandler(r => { nube = '☁️✔'; if (r && Array.isArray(r.hechos)) { r.hechos.forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); }); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); pintarMapa(); } pintarNota(); })
+    .withFailureHandler(() => { nube = '⚠️ sin guardar'; pintarNota(); setTimeout(sincronizar, 15000); })
+    .aulaGuardar({ nombre: alumno.nombre, grupo: alumno.grupo, hechos: progreso.hechos });
+}
 function pintarNota() {
   const m = mascara();
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : '';
-  $('quien').textContent = alumno ? '· ' + alumno.nombre : '';
+  $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
   $('nota-s1').textContent = contar(m, 1) + '/8'; $('nota-s2').textContent = contar(m, 2) + '/8';
   $('nota-total').textContent = fmt(notaDe(m));
   $('codigo').textContent = alumno ? codigoDe(alumno.nombre, m) : '—';
@@ -1185,7 +1199,7 @@ $('btn-cambiar-nombre').addEventListener('click', abrirAlumno);
 $('form-alumno').addEventListener('submit', e => {
   e.preventDefault(); const nombre = $('nombre-alumno').value.trim().slice(0, 40), grupo = $('grupo-alumno').value.trim().slice(0, 12);
   if (!normalizar(nombre) || !grupo) return;
-  alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota();
+  alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota(); sincronizar();
 });
 $('enlace-profe').addEventListener('click', e => { e.preventDefault(); $('profe').hidden = !$('profe').hidden; });
 $('btn-profe').addEventListener('click', () => {
@@ -1215,7 +1229,22 @@ $('btn-tema').addEventListener('click', () => {
   if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
   abrirReto(retoActual); pintarNota();
   irA(location.hash === '#profe' ? 'nota' : leer('vista', 'aprende'));
-  if (!alumno) abrirAlumno();
+  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
+  /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
+  nube = '⏳'; pintarNota();
+  GAS.withSuccessHandler(r => {
+    if (leer('cuenta', null) !== r.correo) {
+      /* Otro alumno en este navegador: se empieza limpio */
+      alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo();
+      guardar('alumno', null); guardar('progreso', progreso); guardar('practica', practica); guardar('cuenta', r.correo);
+      abrirReto(0);
+    }
+    if (r.nombre) { alumno = { nombre: r.nombre, grupo: r.grupo }; guardar('alumno', alumno); }
+    (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });
+    progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso);
+    nube = '☁️✔'; pintarMapa(); pintarNota();
+    if (!alumno) abrirAlumno(); else sincronizar();
+  }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNota(); if (!alumno) abrirAlumno(); }).aulaEstado();
 })();
 </script>
 </body>
