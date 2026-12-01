@@ -26,3 +26,8 @@
 - Hecho por: hilo de Claude del proyecto Orquestador (Dukas), con Remote Control en el PC de Julio
 > `node desplegar.js` desde main (eb937c4), pruebas 46/46, despliegue @22 en la misma URL. Con la próxima sincronización, los avisos de `avisos: [...]` pasan a Resuelto y las respuestas antiguas se firman como el asistente.
 **Pendiente**: respuestas del alumnado a las preguntas de #32, #33, #35, #39, #40 y #43.
+
+## 2026-12-01 20:05 · Aula interactiva Python 1.8.0.13: errores junto al número de línea, f-strings y reto 7
+- Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos de las 19:40
+> Al pasar a otra línea, el editor comprueba el código con `compile` (Pyodide) y marca con ⚠ el número de una línea ya escrita que tenga un error de escritura, con el mensaje debajo (AV-MX4EJPFF-H53J, respuesta del alumno: «como en Python Online»). En las f-strings, lo que va entre llaves se colorea como código (AV-MX4VY6NY-URPL). El reto 7 acepta también volver a pedir la nota con un bucle si es mayor que 10 (la prueba da después un 8; AV-MX4VZV3B-EYDS). Arreglado de paso: `colorear` usa su propia expresión regular (la global se pisaba al colorear dentro de las llaves). Probado en Chromium con Pyodide; aula 46/46.
+**Pendiente**: desplegar.
