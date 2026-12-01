@@ -60,12 +60,15 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0];
           return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: CATALOGO[r] ? CATALOGO[r].retos : 0 };
+            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '' };
         }) });
     });
   });
   var nombres = filas.map(function (f) { var g = grupos.filter(function (x) { return x.grupo_id === f.grupo_id; })[0]; return g ? g.nombre : ''; }).filter(String);
-  return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones };
+  aplicarVersiones_();
+  var avisos = novedadesAvisos_(filas.map(function (f) { return f.alu_id; }));
+  return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones,
+    avisos_novedades: avisos, version_aula: versionDe_('aula') };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */

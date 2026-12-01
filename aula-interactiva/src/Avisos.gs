@@ -6,7 +6,9 @@
  * - Nada de esto se envía a ninguna IA.
  */
 var TIPOS_AVISO = ['error', 'sugerencia', 'otro'];
-var ESTADOS_AVISO = ['nuevo', 'visto', 'resuelto'];
+/** Estados del aviso y su nombre en la interfaz («visto» es el antiguo «En revisión»). */
+var ESTADOS_AVISO = { nuevo: 'Nuevo', revision: 'En revisión', planificado: 'Planificado', resuelto: 'Resuelto', denegado: 'Denegado' };
+var MAX_RESPUESTAS = 40;
 var MAX_AVISOS_DIA = 10;
 var MAX_IMAGEN = 3000000; /* caracteres base64, unos 2,2 MB */
 
@@ -45,35 +47,131 @@ function aulaEnviarAviso(d) {
   });
   conBloqueo_(function () {
     guardarFila_('AVISOS', ['aviso_id'], { aviso_id: id, alu_id: yo.alu_id, grupo_id: yo.grupo_id, rec_id: rec, fecha: ahora_(),
-      tipo: tipo, texto: texto, capturas: archivos.join(','), pasos: JSON.stringify(pasos), entorno: entorno, estado: 'nuevo' });
+      tipo: tipo, texto: texto, capturas: archivos.join(','), pasos: JSON.stringify(pasos), entorno: entorno, estado: 'nuevo',
+      respuestas: '[]', version: '', actualizado: ahora_(), visto_alumno: ahora_(), respuesta_alumno: 'no' });
   });
   return { aviso_id: id };
+}
+
+function estadoAviso_(e) { return e === 'visto' ? 'revision' : ESTADOS_AVISO[e] ? e : 'nuevo'; }
+function pendienteDocente_(a) { return estadoAviso_(a.estado) === 'nuevo' || a.respuesta_alumno === 'sí'; }
+
+/** Lo que el sistema escribe al alumno al cambiar el estado. */
+function mensajeEstado_(a, estado, version) {
+  var idea = a.tipo === 'sugerencia', t = tituloRecurso_(a.rec_id);
+  if (estado === 'revision') return 'Tu profesor lo está revisando.';
+  if (estado === 'planificado') return idea ? 'Buena idea: entrará en una próxima versión de ' + t + '.' : 'Se arreglará en una próxima versión de ' + t + '.';
+  if (estado === 'resuelto') return version ? (idea ? 'Incorporado' : 'Arreglado') + ' en la versión ' + version + ' de ' + t + '. Recarga la página para tenerla.' : 'Resuelto.';
+  if (estado === 'denegado') return idea ? 'Esta idea no se va a incorporar.' : 'No se va a cambiar.';
+  return '';
+}
+
+/** Fila nueva del aviso tras un cambio de estado y/o un mensaje del docente. */
+function cambioAviso_(a, estado, version, texto) {
+  var r = json_(a.respuestas, []), t = ahora_(), antes = estadoAviso_(a.estado);
+  estado = estado || antes;
+  version = estado === 'resuelto' ? (version || a.version || '') : '';
+  if (texto) r.push({ de: 'profe', texto: texto, fecha: t });
+  if (estado !== antes || (estado === 'resuelto' && version !== a.version)) {
+    var m = mensajeEstado_(a, estado, version);
+    if (m) r.push({ de: 'sistema', estado: estado, texto: m, fecha: t });
+  }
+  return { aviso_id: a.aviso_id, estado: estado, version: version, respuestas: JSON.stringify(r.slice(-MAX_RESPUESTAS)),
+    actualizado: t, visto_alumno: '', respuesta_alumno: 'no' };
 }
 
 /** Los últimos avisos para el panel del docente (con el nombre del alumno: son sus datos). */
 function avisosLista() {
   exigirDocente_();
+  aplicarVersiones_();
   var alumnado = leer_('ALUMNADO'), grupos = leer_('GRUPOS');
   return leer_('AVISOS').slice(-150).reverse().map(function (a) {
     var al = alumnado.filter(function (x) { return x.alu_id === a.alu_id; })[0];
     var g = grupos.filter(function (x) { return x.grupo_id === a.grupo_id; })[0];
-    return { aviso_id: a.aviso_id, fecha: a.fecha, tipo: a.tipo, estado: a.estado || 'nuevo', texto: a.texto,
+    var rec = a.rec_id && CATALOGO[a.rec_id] ? a.rec_id : 'aula';
+    return { aviso_id: a.aviso_id, fecha: a.fecha, tipo: a.tipo, estado: estadoAviso_(a.estado), texto: a.texto,
       alumno: a.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : a.alu_id), grupo: g ? g.nombre : '',
-      recurso: a.rec_id && CATALOGO[a.rec_id] ? CATALOGO[a.rec_id].titulo : 'Aula', entorno: a.entorno,
+      rec_id: rec, recurso: tituloRecurso_(a.rec_id), entorno: a.entorno, version: a.version || '',
+      versiones: VERSIONES[rec].historial.map(function (x) { return x.v; }).reverse(),
+      respuestas: json_(a.respuestas, []), respuesta_alumno: a.respuesta_alumno === 'sí',
       pasos: json_(a.pasos, []),
       capturas: a.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   });
 }
 
+/**
+ * El docente cambia el estado y/o responde: { aviso_id, estado, version, texto }.
+ * «Resuelto» lleva la versión del recurso en que queda arreglado (la actual si no se dice);
+ * «Denegado» necesita una explicación para el alumno.
+ */
+function responderAviso(d) {
+  exigirDocente_();
+  d = d || {};
+  var id = idSeguro_(d.aviso_id), texto = textoSeguro_(d.texto, 1000);
+  var estado = d.estado ? String(d.estado) : '';
+  if (estado && !ESTADOS_AVISO[estado]) throw new Error('Estado no válido.');
+  if (!estado && !texto) throw new Error('Escribe la respuesta.');
+  return conBloqueo_(function () {
+    var a = leer_('AVISOS').filter(function (x) { return x.aviso_id === id; })[0];
+    if (!a) throw new Error('Aviso desconocido.');
+    var rec = a.rec_id && CATALOGO[a.rec_id] ? a.rec_id : 'aula', version = '';
+    if (estado === 'resuelto') {
+      version = d.version ? String(d.version) : versionDe_(rec);
+      if (!VERSIONES[rec].historial.some(function (x) { return x.v === version; })) throw new Error('Esa versión no existe.');
+    }
+    if (estado === 'denegado' && estadoAviso_(a.estado) !== 'denegado' && !texto) throw new Error('Explica al alumno por qué no.');
+    guardarFila_('AVISOS', ['aviso_id'], cambioAviso_(a, estado, version, texto));
+    return true;
+  });
+}
+
 function cambiarAviso(avisoId, estado) {
   exigirDocente_();
-  avisoId = idSeguro_(avisoId);
-  if (ESTADOS_AVISO.indexOf(estado) < 0) throw new Error('Estado no válido.');
-  conBloqueo_(function () {
-    if (!leer_('AVISOS').some(function (a) { return a.aviso_id === avisoId; })) throw new Error('Aviso desconocido.');
-    guardarFila_('AVISOS', ['aviso_id'], { aviso_id: avisoId, estado: estado });
+  if (!ESTADOS_AVISO[estado]) throw new Error('Estado no válido.');
+  return responderAviso({ aviso_id: avisoId, estado: estado, texto: estado === 'denegado' ? 'Sin cambios por ahora.' : '' });
+}
+
+/** Avisos del propio alumno, con su estado y la conversación. Marca como vistas las novedades. */
+function aulaMisAvisos() {
+  var yo = exigirAlumno_();
+  aplicarVersiones_();
+  var mios = yo.docente ? ['DOCENTE'] : alumnosActuales_().map(function (f) { return f.alu_id; });
+  var lista = leer_('AVISOS').filter(function (a) { return mios.indexOf(a.alu_id) >= 0; }).slice(-30).reverse();
+  var res = lista.map(function (a) {
+    var rec = a.rec_id && CATALOGO[a.rec_id] ? a.rec_id : 'aula';
+    return { aviso_id: a.aviso_id, fecha: a.fecha, tipo: a.tipo, recurso: tituloRecurso_(a.rec_id), version_actual: versionDe_(rec),
+      texto: a.texto, estado: estadoAviso_(a.estado), version: a.version || '', respuestas: json_(a.respuestas, []),
+      novedad: !!a.actualizado && !a.visto_alumno };
   });
-  return true;
+  var nuevas = lista.filter(function (a, i) { return res[i].novedad; });
+  if (nuevas.length) conBloqueo_(function () {
+    nuevas.forEach(function (a) { guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, visto_alumno: ahora_() }); });
+  });
+  return res;
+}
+
+/** El alumno contesta en su propio aviso (p. ej. «sigue fallando»). */
+function aulaResponderAviso(avisoId, texto) {
+  var yo = exigirAlumno_();
+  var id = idSeguro_(avisoId);
+  texto = textoSeguro_(texto, 1000);
+  if (!texto) throw new Error('Escribe tu respuesta.');
+  var mios = yo.docente ? ['DOCENTE'] : alumnosActuales_().map(function (f) { return f.alu_id; });
+  return conBloqueo_(function () {
+    var a = leer_('AVISOS').filter(function (x) { return x.aviso_id === id && mios.indexOf(x.alu_id) >= 0; })[0];
+    if (!a) throw new Error('Aviso desconocido.');
+    var r = json_(a.respuestas, []);
+    if (r.filter(function (x) { return x.de === 'alumno'; }).length >= 10) throw new Error('Ya has respondido muchas veces. Díselo a tu profesor en clase.');
+    var t = ahora_();
+    r.push({ de: 'alumno', texto: texto, fecha: t });
+    guardarFila_('AVISOS', ['aviso_id'], { aviso_id: id, respuestas: JSON.stringify(r.slice(-MAX_RESPUESTAS)), respuesta_alumno: 'sí', visto_alumno: t });
+    return true;
+  });
+}
+
+/** visto_alumno vacío = hay algo que el alumno no ha visto. Cuántos avisos del alumno tienen respuestas o cambios que aún no ha visto. */
+function novedadesAvisos_(aluIds) {
+  return leer_('AVISOS').filter(function (a) { return aluIds.indexOf(a.alu_id) >= 0 && a.actualizado && !a.visto_alumno; }).length;
 }
 
 /**
@@ -126,6 +224,7 @@ function avisosJs_() {
     '    fondo.id = "aula-aviso";',
     '    var caja = el("div", "background:#fff;color:#1f2328;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;box-sizing:border-box");',
     '    caja.appendChild(el("h2", "margin:0 0 8px;font-size:18px", "Avisar al profesor"));',
+    '    if (window.__aulaVersion) caja.appendChild(el("p", "margin:-4px 0 8px;font:600 12px ui-monospace,Consolas,monospace;color:#5f6670", window.__aulaVersion));',
     '    caja.appendChild(el("p", "margin:0 0 10px;font-size:13px;color:#5f6670", "Cuéntale un error o una idea de mejora. Le llega a tu profesor con lo último que has pulsado en esta página, para que pueda repetir el fallo."));',
     '    var tipo = el("select", "font:inherit;padding:6px;margin-bottom:8px;width:100%");',
     '    [["error", "Algo no funciona"], ["sugerencia", "Una sugerencia de mejora"], ["otro", "Otra cosa"]].forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; tipo.appendChild(op); });',
@@ -153,7 +252,7 @@ function avisosJs_() {
     '      enviar.disabled = true; estado.textContent = "Enviando…";',
     '      var datos = { tipo: tipo.value, texto: texto.value, rec: window.__aulaRec || "", grupo: window.__aulaGrupo || "", imagenes: imgs, pasos: pasos.slice(),',
     '        entorno: navigator.userAgent.slice(0, 200) + " · " + window.innerWidth + "x" + window.innerHeight };',
-    '      window.__aulaRun.withSuccessHandler(function () { estado.textContent = "¡Gracias! Tu profesor ya tiene el aviso."; setTimeout(function () { fondo.remove(); }, 1600); })',
+    '      window.__aulaRun.withSuccessHandler(function () { estado.textContent = "¡Gracias! Tu profesor ya tiene el aviso. Verás su respuesta en el aula, en «Mis avisos»."; setTimeout(function () { fondo.remove(); }, 3500); })',
     '        .withFailureHandler(function (e) { enviar.disabled = false; estado.textContent = (e && e.message) || "No se ha podido enviar."; }).aulaEnviarAviso(datos);',
     '    };',
     '    var pie = el("div", "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"); pie.appendChild(cerrar); pie.appendChild(enviar);',

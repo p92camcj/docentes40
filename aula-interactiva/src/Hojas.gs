@@ -17,7 +17,8 @@ var ESQUEMA = {
   EVALUACIONES: ['eval_id', 'nombre', 'rec_id', 'formula_id', 'creada'],
   VALIDACIONES: ['eval_id', 'alu_id', 'practica', 'validacion', 'formula_id', 'nota', 'fecha', 'comentario'],
   ENTREGAS: ['alu_id', 'grupo_id', 'rec_id', 'fecha', 'texto', 'capturas', 'estado', 'nota', 'retos', 'revisada'],
-  AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado'],
+  AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado',
+    'respuestas', 'version', 'actualizado', 'visto_alumno', 'respuesta_alumno'],
   NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca']
 };
 

@@ -40,6 +40,25 @@
   #cargando::before { content:""; display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border:2px solid #fff; border-right-color:transparent; border-radius:50%; animation:gira .8s linear infinite; }
   @keyframes gira { to { transform:rotate(360deg); } }
   label.recurso { display:inline-flex; gap:4px; align-items:center; margin-right:10px; }
+  .e-nuevo { --c:#1a73e8; } .e-revision { --c:#b06000; } .e-planificado { --c:#8430ce; } .e-resuelto { --c:#188038; } .e-denegado { --c:#c5221f; }
+  @media (prefers-color-scheme: dark) { .e-nuevo { --c:#8ab4f8; } .e-revision { --c:#fdd663; } .e-planificado { --c:#d7aefb; } .e-resuelto { --c:#81c995; } .e-denegado { --c:#f28b82; } }
+  .estados { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  button.estado { border:1.5px solid var(--c); color:var(--c); background:transparent; padding:6px 12px; font-size:13px; font-weight:600; }
+  button.estado.elegido { background:var(--c); color:var(--tarjeta); }
+  button.estado.marcado { box-shadow:0 0 0 3px var(--fondo), 0 0 0 5px var(--c); }
+  .tarjeta.aviso-t { border-left:5px solid var(--c); }
+  .pildora { display:inline-block; border-radius:10px; padding:1px 9px; font-size:12px; font-weight:700; background:var(--c); color:var(--tarjeta); white-space:nowrap; }
+  .version { display:inline-block; font:600 11px ui-monospace,Consolas,monospace; border:1px solid var(--linea); border-radius:8px; padding:1px 6px; color:var(--suave); white-space:nowrap; vertical-align:1px; }
+  .hilo { display:flex; flex-direction:column; gap:6px; margin:10px 0; }
+  .burbuja { max-width:85%; padding:7px 11px; border-radius:12px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .burbuja small { display:block; opacity:.75; font-size:11px; margin-top:2px; }
+  .burbuja.mia { align-self:flex-end; background:var(--acento); color:var(--tarjeta); border-bottom-right-radius:4px; }
+  .burbuja.otra { align-self:flex-start; background:var(--fondo); border:1px solid var(--linea); border-bottom-left-radius:4px; }
+  .burbuja.sist { align-self:center; background:transparent; border:1px dashed var(--c); color:var(--c); font-size:13px; text-align:center; }
+  textarea { font:inherit; width:100%; min-height:64px; padding:8px; border:1px solid var(--linea); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+  .filtros { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .filtros button { white-space:nowrap; font-size:13px; padding:5px 12px; }
+  .filtros button.elegido { background:var(--texto); color:var(--tarjeta); border-color:var(--texto); }
 </style>
 </head>
 <body>
@@ -88,19 +107,64 @@ function urlRecurso(id, grupo) { return INICIO.url + '?r=' + encodeURIComponent(
 /* ---------- Vista del alumno ---------- */
 function pintarAlumno(datos) {
   document.getElementById('quien').textContent = datos.nombre + (datos.grupo ? ' · ' + datos.grupo : '');
+  window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula;
   var v = vaciar(document.getElementById('vista'));
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
-  if (!datos.sesiones.length) { v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' })); return; }
+  if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
   datos.sesiones.forEach(function (s) {
     var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), datos.varios && s.grupo ? el('p', { clase: 'suave', texto: s.grupo }) : null]);
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
-        el('span', { clase: 'crece' }, [r.titulo + (r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : ''),
+        el('span', { clase: 'crece' }, [r.titulo + ' ', r.version ? el('span', { clase: 'version', title: 'Versión del recurso', texto: 'v' + r.version }) : null,
+          r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
           r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
     v.appendChild(t);
+  });
+  var caja = el('div', {});
+  var n = datos.avisos_novedades || 0;
+  var abrir = el('button', { texto: n ? '⚑ Mis avisos · ' + n + (n === 1 ? ' novedad' : ' novedades') : '⚑ Mis avisos', clase: n ? 'principal' : '', onclick: function () {
+    abrir.disabled = true; srv('aulaMisAvisos').then(function (l) { abrir.remove(); pintarMisAvisos(caja, l); }, function () { abrir.disabled = false; });
+  } });
+  v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
+    el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
+  if (n) abrir.click();
+}
+var NOMBRE_ESTADO = { nuevo: 'Nuevo', revision: 'En revisión', planificado: 'Planificado', resuelto: 'Resuelto', denegado: 'Denegado' };
+var ICONO_ESTADO = { nuevo: '🆕', revision: '🔍', planificado: '🗓', resuelto: '✅', denegado: '⛔' };
+var ICONO_TIPO = { error: '🐞 Error', sugerencia: '💡 Sugerencia', otro: '💬 Aviso' };
+function fechaCorta(f) { try { return new Date(f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return f; } }
+function pildora(estado) { return el('span', { clase: 'pildora e-' + estado, texto: ICONO_ESTADO[estado] + ' ' + NOMBRE_ESTADO[estado] }); }
+/* yo: 'alumno' o 'profe' (sus mensajes van a la derecha) */
+function hilo(a, yo) {
+  var h = el('div', { clase: 'hilo' });
+  if (yo === 'alumno' && a.texto) h.appendChild(el('div', { clase: 'burbuja mia' }, [a.texto, el('small', { texto: fechaCorta(a.fecha) })]));
+  a.respuestas.forEach(function (r) {
+    if (r.de === 'sistema') h.appendChild(el('div', { clase: 'burbuja sist e-' + (r.estado || 'nuevo') }, [(ICONO_ESTADO[r.estado] || '') + ' ' + r.texto, el('small', { texto: fechaCorta(r.fecha) })]));
+    else h.appendChild(el('div', { clase: 'burbuja ' + (r.de === yo ? 'mia' : 'otra') }, [r.texto,
+      el('small', { texto: (r.de === 'profe' ? 'Profesor' : 'Alumno') + ' · ' + fechaCorta(r.fecha) })]));
+  });
+  return h;
+}
+function pintarMisAvisos(caja, lista) {
+  vaciar(caja);
+  if (!lista.length) { caja.appendChild(el('p', { texto: 'Todavía no has enviado ningún aviso.' })); return; }
+  lista.forEach(function (a) {
+    var resp = el('textarea', { maxlength: '1000', placeholder: '¿Sigue pasando? ¿Algo más que contar?', 'aria-label': 'Tu respuesta' });
+    var t = el('div', { clase: 'tarjeta aviso-t e-' + a.estado }, [
+      el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (ICONO_TIPO[a.tipo] || ICONO_TIPO.otro) + ' · ' + a.recurso }), a.novedad ? el('span', { clase: 'insignia', texto: 'Nuevo' }) : null, pildora(a.estado)]),
+      a.estado === 'resuelto' && a.version ? el('p', { clase: 'suave' }, ['Arreglado en la versión ', el('span', { clase: 'version', texto: 'v' + a.version }),
+        a.version === a.version_actual ? ' (la que tienes ahora).' : ' (ahora va por la v' + a.version_actual + ').']) : null,
+      hilo(a, 'alumno'),
+      el('details', {}, [el('summary', { clase: 'suave', texto: 'Responder' }), resp,
+        el('button', { clase: 'principal', style: 'margin-top:6px', texto: 'Enviar respuesta', onclick: function (ev) {
+          if (!resp.value.trim()) return; ev.target.disabled = true;
+          srv('aulaResponderAviso', a.aviso_id, resp.value).then(function () { aviso('Enviado.'); return srv('aulaMisAvisos'); }).then(function (l) { pintarMisAvisos(caja, l); }, function () { ev.target.disabled = false; });
+        } })])
+    ]);
+    caja.appendChild(t);
   });
 }
 
@@ -115,7 +179,7 @@ function pintarMenu() {
   });
   var act = m.querySelector('.activa'); if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
 }
-function recargar() { return srv('panelDatos').then(function (d) { D = d; if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
+function recargar() { return srv('panelDatos').then(function (d) { D = d; window.__aulaVersion = 'Aula interactiva · v' + d.versiones[0].version; if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
 function pintar() {
   pintarMenu();
   var v = vaciar(document.getElementById('vista'));
@@ -250,29 +314,77 @@ function pintarProgreso(v) {
   });
 }
 
+var FILTRO_AV = 'pendientes';
 function pintarAvisos(v) {
+  var vers = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Versiones de los recursos' })])]);
+  (D.versiones || []).forEach(function (r) {
+    vers.appendChild(el('div', { style: 'margin-top:10px' }, [el('b', { texto: r.titulo + ' ' }), el('span', { clase: 'version', texto: 'v' + r.version })]));
+    vers.appendChild(el('ul', { class: 'suave', style: 'margin:4px 0 0;padding-left:20px' }, r.historial.map(function (x) {
+      return el('li', {}, [el('span', { clase: 'version', texto: x.v }), ' ' + x.fecha + ' · ' + x.cambios]);
+    })));
+  });
+  v.appendChild(vers);
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('avisosLista').then(function (lista) {
     vaciar(caja);
     if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay avisos del alumnado.' })); return; }
-    lista.forEach(function (a) {
-      var estado = el('select', { 'aria-label': 'Estado del aviso', onchange: function () { srv('cambiarAviso', a.aviso_id, estado.value).then(recargar); } });
-      ['nuevo', 'visto', 'resuelto'].forEach(function (x) { var o = el('option', { value: x, texto: x }); if (x === a.estado) o.selected = true; estado.appendChild(o); });
-      var t = el('div', { clase: 'tarjeta' }, [
-        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (a.tipo === 'error' ? 'Error' : a.tipo === 'sugerencia' ? 'Sugerencia' : 'Aviso') + ' · ' + a.recurso }), estado]),
-        el('p', { clase: 'suave', texto: a.alumno + (a.grupo ? ' · ' + a.grupo : '') + ' · ' + new Date(a.fecha).toLocaleString('es-ES') }),
-        a.texto ? el('p', { texto: a.texto }) : null
-      ]);
-      if (a.capturas.length) t.appendChild(el('div', { clase: 'fila' }, a.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); })));
-      if (a.pasos.length) {
-        var d = el('details', {}, [el('summary', { texto: 'Últimos pasos (' + a.pasos.length + ')' }), el('pre', { style: 'white-space:pre-wrap;font-size:12px', texto: a.pasos.join('\n') })]);
-        t.appendChild(d);
-      }
-      if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
-      caja.appendChild(t);
+    var pend = function (a) { return a.estado === 'nuevo' || a.respuesta_alumno; };
+    var filtros = [['pendientes', 'Por atender', pend], ['todos', 'Todos', function () { return true; }]].concat(Object.keys(NOMBRE_ESTADO).map(function (e) {
+      return [e, ICONO_ESTADO[e] + ' ' + NOMBRE_ESTADO[e], function (a) { return a.estado === e; }];
+    }));
+    if (FILTRO_AV === 'pendientes' && !lista.some(pend)) FILTRO_AV = 'todos';
+    var barra = el('div', { clase: 'filtros' });
+    filtros.forEach(function (f) {
+      var n = lista.filter(f[2]).length;
+      barra.appendChild(el('button', { clase: f[0] === FILTRO_AV ? 'elegido' : '', texto: f[1] + ' ' + n, onclick: function () { FILTRO_AV = f[0]; pintar(); } }));
     });
+    caja.appendChild(barra);
+    var ver = filtros.filter(function (f) { return f[0] === FILTRO_AV; })[0][2];
+    var vistos = lista.filter(ver);
+    if (!vistos.length) caja.appendChild(el('p', { clase: 'suave', texto: 'Ninguno en este estado.' }));
+    vistos.forEach(function (a) { caja.appendChild(tarjetaAviso(a)); });
   });
+}
+function tarjetaAviso(a) {
+  var elegido = a.estado;
+  var t = el('div', { clase: 'tarjeta aviso-t e-' + a.estado });
+  var botones = el('div', { clase: 'estados', role: 'group', 'aria-label': 'Estado del aviso' });
+  var extra = el('div', {});
+  var version = el('select', { 'aria-label': 'Versión en que queda arreglado' });
+  a.versiones.forEach(function (x, i) { var o = el('option', { value: x, texto: 'v' + x + (i === 0 ? ' (la actual)' : '') }); if (x === (a.version || a.versiones[0])) o.selected = true; version.appendChild(o); });
+  var msg = el('textarea', { maxlength: '1000', 'aria-label': 'Mensaje para el alumno' });
+  var guardar = el('button', { clase: 'principal', texto: 'Enviar' });
+  function preparar() {
+    Array.prototype.forEach.call(botones.children, function (b) { b.className = 'estado e-' + b.value + (b.value === a.estado ? ' elegido' : '') + (b.value === elegido && elegido !== a.estado ? ' marcado' : ''); });
+    vaciar(extra);
+    var cambia = elegido !== a.estado;
+    if (elegido === 'resuelto') extra.appendChild(el('p', { clase: 'fila' }, [el('span', { texto: (a.tipo === 'sugerencia' ? 'Incorporado' : 'Arreglado') + ' en la versión' }), version]));
+    msg.placeholder = elegido === 'denegado' && cambia ? 'Explica al alumno por qué no (obligatorio)' : 'Mensaje para el alumno' + (cambia ? ' (opcional)' : '');
+    guardar.textContent = cambia ? 'Marcar «' + NOMBRE_ESTADO[elegido] + '» y avisar al alumno' : 'Enviar respuesta';
+    extra.appendChild(msg); extra.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [guardar]));
+  }
+  Object.keys(NOMBRE_ESTADO).forEach(function (e) {
+    botones.appendChild(el('button', { value: e, texto: ICONO_ESTADO[e] + ' ' + NOMBRE_ESTADO[e], onclick: function () { elegido = elegido === e ? a.estado : e; preparar(); } }));
+  });
+  guardar.addEventListener('click', function () {
+    var cambia = elegido !== a.estado;
+    if (!cambia && !msg.value.trim()) { aviso('Escribe la respuesta o elige un estado.'); return; }
+    guardar.disabled = true;
+    srv('responderAviso', { aviso_id: a.aviso_id, estado: cambia ? elegido : '', version: elegido === 'resuelto' ? version.value : '', texto: msg.value })
+      .then(function () { aviso('Guardado. El alumno lo verá en «Mis avisos».'); recargar(); }, function () { guardar.disabled = false; });
+  });
+  t.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (ICONO_TIPO[a.tipo] || ICONO_TIPO.otro) + ' · ' + a.recurso }),
+    a.respuesta_alumno ? el('span', { clase: 'insignia', texto: 'Ha respondido' }) : null, pildora(a.estado)]));
+  t.appendChild(el('p', { clase: 'suave', texto: a.alumno + (a.grupo ? ' · ' + a.grupo : '') + ' · ' + fechaCorta(a.fecha) + (a.version ? ' · resuelto en v' + a.version : '') }));
+  if (a.texto) t.appendChild(el('p', { texto: a.texto }));
+  if (a.capturas.length) t.appendChild(el('div', { clase: 'fila' }, a.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); })));
+  if (a.pasos.length) t.appendChild(el('details', {}, [el('summary', { texto: 'Últimos pasos (' + a.pasos.length + ')' }), el('pre', { style: 'white-space:pre-wrap;font-size:12px', texto: a.pasos.join('\n') })]));
+  if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
+  if (a.respuestas.length) t.appendChild(hilo(a, 'profe'));
+  t.appendChild(botones); t.appendChild(extra);
+  preparar();
+  return t;
 }
 
 function pintarCapturas(v) {
