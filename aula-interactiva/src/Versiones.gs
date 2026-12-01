@@ -51,7 +51,8 @@ var VERSIONES = {
     { v: '1.4.0.7', fecha: '2026-11-30', cambios: 'Números de línea y línea del cursor resaltada.' },
     { v: '1.5.0.8', fecha: '2026-11-30', cambios: 'La teoría explica las f-strings y «Probar» vuelve a la misma diapositiva.' },
     { v: '1.5.1.9', fecha: '2026-11-30', cambios: 'El reto 7 (Calificación) limita la nota a 10.' },
-    { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.' }
+    { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.' },
+    { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Fondo del editor a elegir y deshacer/rehacer con Ctrl+Z y Ctrl+Y.' }
   ] }
 };
 
