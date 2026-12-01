@@ -1,5 +1,5 @@
 /**
- * Versiones.gs — Versión de cada recurso (y del aula) con su historial de cambios.
+ * Versiones.gs — Versión de cada laboratorio (Lab) y del aula, con su historial de cambios.
  *
  * Formato X.Y.Z.C: mayor (cambio grande), menor (algo nuevo), corrección (arreglo) y compilación
  * (cuenta todas las versiones publicadas de ese recurso; nunca vuelve atrás).
@@ -18,7 +18,8 @@ var VERSIONES = {
     { v: '1.5.0.7', fecha: '2026-11-30', cambios: 'Validación oral con fórmulas a elegir.' },
     { v: '1.5.1.8', fecha: '2026-11-30', cambios: 'Quien está en varios grupos ve las sesiones de todos.' },
     { v: '1.6.0.9', fecha: '2026-12-01', cambios: 'Avisos con respuestas y seguimiento, estados con colores y versión de cada recurso.' },
-    { v: '1.6.1.10', fecha: '2026-12-01', cambios: 'Al enviar un aviso, ventana de «Estamos enviando tu mensaje al profesor».' }
+    { v: '1.6.1.10', fecha: '2026-12-01', cambios: 'Al enviar un aviso, ventana de «Estamos enviando tu mensaje al profesor».' },
+    { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Ventana al alumno cuando se resuelve su aviso, anuncio a todos en las versiones grandes (mayor o cada 5 menores), historial de cambios pulsando la versión y las herramientas pasan a llamarse «Lab».' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -64,6 +65,11 @@ function tituloRecurso_(rec) {
 function versionDe_(rec) {
   var h = (VERSIONES[rec] || VERSIONES.aula).historial;
   return h[h.length - 1].v;
+}
+/** Historial de versiones del aula y de cada laboratorio: lo puede ver cualquiera con acceso. */
+function aulaVersiones() {
+  exigirAlumno_();
+  return versionesLista_();
 }
 function versionesLista_() {
   return Object.keys(VERSIONES).map(function (k) {

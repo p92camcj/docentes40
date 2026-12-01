@@ -23,6 +23,8 @@ La primera vez, tras desplegar, el docente abre la URL: Google le pide los permi
 - En la interfaz, siempre `textContent`; nunca `innerHTML` ni «//» dentro de `<script>`.
 - Escrituras dentro de `LockService` con `SpreadsheetApp.flush()`; todas idempotentes.
 
-## Versiones de los recursos
+## Versiones de los laboratorios
 
-Cada recurso (y el aula) tiene su versión `X.Y.Z.C` en `src/Versiones.gs`: mayor, menor, corrección y compilación (cuenta todas las versiones de ese recurso y nunca vuelve atrás). **Cada cambio que se publique añade una línea al final de su historial.** Si arregla avisos del alumnado, sus ids (`AV-…`) van en `avisos: [...]`: al desplegar, esos avisos pasan solos a «Resuelto» y el alumno recibe «Arreglado en la versión …» en «Mis avisos».
+Cada herramienta del aula se llama **Laboratorio** («Lab») en la interfaz (en el código sigue siendo «recurso»). Cada lab (y el aula) tiene su versión `X.Y.Z.C` en `src/Versiones.gs`: mayor, menor, corrección y compilación (cuenta todas las versiones de ese recurso y nunca vuelve atrás). **Cada cambio que se publique añade una línea al final de su historial.** Si arregla avisos del alumnado, sus ids (`AV-…`) van en `avisos: [...]`: al desplegar, esos avisos pasan solos a «Resuelto» y el alumno recibe «Arreglado en la versión …» en «Mis avisos».
+
+Cualquiera ve el historial pulsando el número de versión. Las versiones mayores (cambia X) y cada 5 menores (Y) se anuncian con una ventana a todo el alumnado que usa ese lab (`Notificaciones.gs`); al alumno cuyo aviso se resuelve le sale otra ventana con cómo se resolvió y un botón para recargar.

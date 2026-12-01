@@ -10,7 +10,8 @@ var FUNCIONES_GLOBALES = [
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
   'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
-  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso'
+  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
+  'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones'
 ];
 
 function doGet(e) {
@@ -24,7 +25,7 @@ function doGet(e) {
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '');
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
-  t.avisos = avisosJs_();
+  t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());
   return t.evaluate().setTitle(NOMBRE_APP)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);

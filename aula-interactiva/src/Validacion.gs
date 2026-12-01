@@ -66,7 +66,7 @@ function guardarEvaluacion(d) {
   var nombre = textoSeguro_(d.nombre, 60);
   if (!nombre) throw new Error('Ponle un nombre a la evaluación.');
   var rec = d.rec_id ? idSeguro_(d.rec_id) : '';
-  if (rec && !CATALOGO[rec]) throw new Error('Recurso desconocido.');
+  if (rec && !CATALOGO[rec]) throw new Error('Laboratorio desconocido.');
   var f = idSeguro_(d.formula_id);
   if (!formulas_().some(function (x) { return x.formula_id === f; })) throw new Error('Fórmula desconocida.');
   var id = d.eval_id ? idSeguro_(d.eval_id) : 'E' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);

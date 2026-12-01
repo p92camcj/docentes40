@@ -17,16 +17,16 @@ function progresoDe_(aluId, rec) {
 
 function paginaRecurso_(rec, docente, alumno, grupoId) {
   var cfg = CATALOGO[rec];
-  if (!cfg) return ContentService.createTextOutput('Ese recurso no existe.');
+  if (!cfg) return ContentService.createTextOutput('Ese laboratorio no existe.');
   if (!docente) {
     try { alumno = alumnoEn_(rec, grupoId); } catch (e) {
-      return ContentService.createTextOutput('Este recurso no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
+      return ContentService.createTextOutput('Este laboratorio no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
     }
   }
   var p = progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
-    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + '</script>';
+    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_()) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -52,6 +52,7 @@ function puenteJs_(datos) {
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
     '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || "";',
+    '  window.__aulaRecargar = function () { var a = document.createElement("a"); a.href = AULA.url + "?r=" + encodeURIComponent(AULA.rec) + (AULA.grupo ? "&g=" + encodeURIComponent(AULA.grupo) : ""); a.target = "_top"; document.body.appendChild(a); a.click(); };',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
     '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto(), AULA.grupo || ""); }',
@@ -134,7 +135,7 @@ function aulaGuardarLocal(rec, foto, grupoId) {
   exigirAlumno_();
   rec = idSeguro_(rec);
   var cfg = CATALOGO[rec];
-  if (!cfg) throw new Error('Recurso desconocido.');
+  if (!cfg) throw new Error('Laboratorio desconocido.');
   var yo = alumnoEn_(rec, grupoId);
   var limpio = {};
   Object.keys(foto || {}).slice(0, 50).forEach(function (k) {

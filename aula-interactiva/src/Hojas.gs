@@ -4,7 +4,7 @@
  */
 var ESQUEMA = {
   GRUPOS: ['grupo_id', 'nombre', 'curso', 'classroom_id', 'es_taller', 'nivel', 'alumnos_ven_notas', 'creado'],
-  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado'],
+  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas'],
   SDA: ['sda_id', 'titulo', 'curso', 'materia_key', 'materia', 'file_id', 'criterios', 'importada'],
   ACTIVIDADES: ['sda_id', 'act', 'titulo', 'tipo', 'sesiones', 'criterios', 'instrumentos'],
   CRITERIOS: ['materia_key', 'curso', 'codigo', 'ce', 'texto'],
