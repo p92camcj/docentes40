@@ -1,0 +1,97 @@
+/**
+ * Versiones.gs — Versión de cada recurso (y del aula) con su historial de cambios.
+ *
+ * Formato X.Y.Z.C: mayor (cambio grande), menor (algo nuevo), corrección (arreglo) y compilación
+ * (cuenta todas las versiones publicadas de ese recurso; nunca vuelve atrás).
+ * Si una versión arregla avisos del alumnado, sus ids van en «avisos»: al publicarla, esos avisos
+ * pasan solos a «Resuelto» y el alumno recibe la respuesta con la versión en que quedó arreglado.
+ * La versión nueva va siempre al final de su lista.
+ */
+var VERSIONES = {
+  aula: { titulo: 'Aula interactiva', historial: [
+    { v: '1.0.0.1', fecha: '2026-11-30', cambios: 'Primera versión: grupos de Classroom, SdA, sesiones abiertas por grupo y los recursos en la misma URL.' },
+    { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Se prepara sola al abrirla, con aviso de «Trabajando…».' },
+    { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'Dentro del Google Site, los recursos se abren en otra pestaña y siempre con la cuenta educaand.' },
+    { v: '1.2.0.4', fecha: '2026-11-30', cambios: 'El alumnado de cada grupo se actualiza solo cada mañana.' },
+    { v: '1.3.0.5', fecha: '2026-11-30', cambios: 'Botón «Avisar al profesor» con captura y últimos pasos.' },
+    { v: '1.4.0.6', fecha: '2026-11-30', cambios: 'Capturas de los retos ya hechos (von Neumann y binario).' },
+    { v: '1.5.0.7', fecha: '2026-11-30', cambios: 'Validación oral con fórmulas a elegir.' },
+    { v: '1.5.1.8', fecha: '2026-11-30', cambios: 'Quien está en varios grupos ve las sesiones de todos.' },
+    { v: '1.6.0.9', fecha: '2026-12-01', cambios: 'Avisos con respuestas y seguimiento, estados con colores y versión de cada recurso.' }
+  ] },
+  linux: { historial: [
+    { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
+    { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda los retos con la cuenta educaand.' },
+    { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
+    { v: '1.2.0.4', fecha: '2026-11-30', cambios: 'Teoría en modo presentación (39 diapositivas).' },
+    { v: '1.3.0.5', fecha: '2026-11-30', cambios: 'La teoría explica todo lo que se usa y «Probar» vuelve a la misma diapositiva.' }
+  ] },
+  vonneumann: { historial: [
+    { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
+    { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
+    { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' }
+  ] },
+  binario: { historial: [
+    { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
+    { v: '1.1.0.2', fecha: '2026-11-12', cambios: 'De decimal a binario con el método de los cajones.' },
+    { v: '1.2.0.3', fecha: '2026-11-12', cambios: 'Retos con 6 niveles por racha, pensados para el móvil.' },
+    { v: '1.2.1.4', fecha: '2026-11-12', cambios: 'Cabe entero en la pizarra y tema oscuro.' },
+    { v: '1.3.0.5', fecha: '2026-11-13', cambios: 'Modo Escalera con medallas y progreso guardado.' },
+    { v: '1.3.1.6', fecha: '2026-11-13', cambios: 'En el móvil los retos caben sin scroll y el siguiente sale solo.' },
+    { v: '1.3.2.7', fecha: '2026-11-16', cambios: 'En el iPhone y dentro del Site se ven los botones de abajo.' }
+  ] },
+  python: { historial: [
+    { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Práctica y 16 retos con nota, Python en el navegador.' },
+    { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda los retos con la cuenta educaand.' },
+    { v: '1.2.0.3', fecha: '2026-11-30', cambios: 'Teoría en modo presentación.' },
+    { v: '1.3.0.4', fecha: '2026-11-30', cambios: 'Cierre automático de paréntesis y comillas, y autocompletar con Tab.' },
+    { v: '1.3.1.5', fecha: '2026-11-30', cambios: 'Mensaje de reto superado más claro y reintentos al guardar.' },
+    { v: '1.3.2.6', fecha: '2026-11-30', cambios: 'El mensaje de reto superado dice el número de reto.' },
+    { v: '1.4.0.7', fecha: '2026-11-30', cambios: 'Números de línea y línea del cursor resaltada.' },
+    { v: '1.5.0.8', fecha: '2026-11-30', cambios: 'La teoría explica las f-strings y «Probar» vuelve a la misma diapositiva.' },
+    { v: '1.5.1.9', fecha: '2026-11-30', cambios: 'El reto 7 (Calificación) limita la nota a 10.' },
+    { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.' }
+  ] }
+};
+
+function tituloRecurso_(rec) {
+  if (VERSIONES[rec] && VERSIONES[rec].titulo) return VERSIONES[rec].titulo;
+  return CATALOGO[rec] ? CATALOGO[rec].titulo : 'Aula interactiva';
+}
+/** Versión actual de un recurso ('' o desconocido = el aula). */
+function versionDe_(rec) {
+  var h = (VERSIONES[rec] || VERSIONES.aula).historial;
+  return h[h.length - 1].v;
+}
+function versionesLista_() {
+  return Object.keys(VERSIONES).map(function (k) {
+    var h = VERSIONES[k].historial;
+    return { id: k, titulo: tituloRecurso_(k), version: h[h.length - 1].v, historial: h.slice().reverse() };
+  });
+}
+
+/**
+ * Las versiones que dicen arreglar avisos los resuelven y responden al alumno (idempotente).
+ * Solo trabaja si el historial ha cambiado desde la última vez.
+ */
+function aplicarVersiones_() {
+  var pares = [];
+  Object.keys(VERSIONES).forEach(function (k) {
+    VERSIONES[k].historial.forEach(function (x) { (x.avisos || []).forEach(function (id) { pares.push([id, k, x.v]); }); });
+  });
+  var huella = pares.map(function (p) { return p.join(':'); }).join(',');
+  var props = PropertiesService.getScriptProperties();
+  if (!pares.length || props.getProperty('VERSIONES_APLICADAS') === huella) return 0;
+  var n = 0;
+  conBloqueo_(function () {
+    var avisos = leer_('AVISOS');
+    pares.forEach(function (p) {
+      var a = avisos.filter(function (x) { return x.aviso_id === p[0]; })[0];
+      if (!a || a.version === p[2]) return;
+      guardarFila_('AVISOS', ['aviso_id'], cambioAviso_(a, 'resuelto', p[2], '', 'sistema'));
+      n++;
+    });
+  });
+  props.setProperty('VERSIONES_APLICADAS', huella);
+  return n;
+}

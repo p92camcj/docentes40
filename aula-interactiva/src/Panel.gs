@@ -8,9 +8,9 @@ var FUNCIONES_GLOBALES = [
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario',
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
   /* alumnado (y docente en el Taller) */
-  'avisosLista', 'cambiarAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
+  'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
   'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
-  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega'
+  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso'
 ];
 
 function doGet(e) {
@@ -65,9 +65,11 @@ function instalar() {
 /** Todo lo que necesita el panel del docente de una vez. */
 function panelDatos() {
   exigirDocente_();
+  aplicarVersiones_();
   var alumnado = leer_('ALUMNADO');
   return {
-    avisos_nuevos: leer_('AVISOS').filter(function (a) { return (a.estado || 'nuevo') === 'nuevo'; }).length,
+    avisos_nuevos: leer_('AVISOS').filter(pendienteDocente_).length,
+    versiones: versionesLista_(),
     entregas_pendientes: leer_('ENTREGAS').filter(function (a) { return (a.estado || 'pendiente') === 'pendiente'; }).length,
     ultima_sincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SINCRONIZACION') || '',
     grupos: leer_('GRUPOS').map(function (g) {
@@ -83,6 +85,6 @@ function panelDatos() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String) };
     }),
     aperturas: leer_('APERTURAS').map(function (a) { return { grupo_id: a.grupo_id, ses_id: a.ses_id, estado: a.estado }; }),
-    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos }; })
+    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, version: versionDe_(k) }; })
   };
 }

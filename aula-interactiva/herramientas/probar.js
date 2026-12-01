@@ -225,6 +225,54 @@ function ronda() {
     igual(g.panelDatos().avisos_nuevos, 9);
     falla(() => g.cambiarAviso(r.aviso_id, 'borrado'), 'Estado');
   });
+  prueba('21. Avisos: respuestas, estados con versión, seguimiento del alumno y versiones que los resuelven solas', () => {
+    como('luis@g.educaand.es');
+    const r = g.aulaEnviarAviso({ tipo: 'error', texto: 'no guarda', rec: 'python' });
+    const s = g.aulaEnviarAviso({ tipo: 'sugerencia', texto: 'modo oscuro', rec: 'linux' });
+    igual(g.alumnoDatos().avisos_novedades, 0);
+    como(DOCENTE);
+    falla(() => g.responderAviso({ aviso_id: r.aviso_id }), 'Escribe');
+    falla(() => g.responderAviso({ aviso_id: r.aviso_id, estado: 'denegado' }), 'por qué');
+    falla(() => g.responderAviso({ aviso_id: r.aviso_id, estado: 'resuelto', version: '9.9.9.9' }), 'no existe');
+    g.responderAviso({ aviso_id: r.aviso_id, estado: 'revision', texto: '¿En qué reto?' });
+    let a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    igual([a.estado, a.respuestas.length, a.respuestas[0].de, a.respuestas[1].texto], ['revision', 2, 'profe', 'Tu profesor lo está revisando.']);
+    igual(a.versiones[0], g.versionDe_('python'));
+    como('luis@g.educaand.es');
+    igual(g.alumnoDatos().avisos_novedades, 1);
+    let mios = g.aulaMisAvisos();
+    igual(mios.length >= 2, true);
+    igual([mios.filter(x => x.aviso_id === r.aviso_id)[0].novedad, mios[0].capturas, mios[0].pasos], [true, undefined, undefined]);
+    igual(g.alumnoDatos().avisos_novedades, 0);
+    g.aulaResponderAviso(r.aviso_id, 'En el reto 3');
+    como('ana@g.educaand.es');
+    falla(() => g.aulaResponderAviso(r.aviso_id, 'hola'), 'desconocido');
+    como(DOCENTE);
+    a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    igual(a.respuesta_alumno, true);
+    const antes = g.panelDatos().avisos_nuevos;
+    g.responderAviso({ aviso_id: r.aviso_id, estado: 'resuelto' });
+    igual(g.panelDatos().avisos_nuevos, antes - 1);
+    a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    const v = g.versionDe_('python');
+    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', v, 'Arreglado en la versión ' + v + ' de Python básico. Recarga la página para tenerla.']);
+    g.responderAviso({ aviso_id: s.aviso_id, estado: 'denegado', texto: 'Ya lo tiene el sistema.' });
+    a = g.avisosLista().filter(x => x.aviso_id === s.aviso_id)[0];
+    igual([a.estado, a.respuestas.map(x => x.de)], ['denegado', ['profe', 'sistema']]);
+    /* Una versión nueva que dice arreglar el aviso lo resuelve sola, una vez */
+    const h = g.VERSIONES.linux.historial;
+    h.push({ v: '9.0.0.99', fecha: '2026-12-01', cambios: 'prueba', avisos: [s.aviso_id] });
+    igual(g.aplicarVersiones_(), 1);
+    igual(g.aplicarVersiones_(), 0);
+    a = g.avisosLista().filter(x => x.aviso_id === s.aviso_id)[0];
+    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', '9.0.0.99', 'Incorporado en la versión 9.0.0.99 de Terminal Linux. Recarga la página para tenerla.']);
+    h.pop(); delete est.props.VERSIONES_APLICADAS;
+    igual(g.panelDatos().versiones.map(x => x.id), ['aula', 'linux', 'vonneumann', 'binario', 'python']);
+    /* El antiguo «visto» se ve como «En revisión» */
+    igual(g.estadoAviso_('visto'), 'revision');
+    g.cambiarAviso(r.aviso_id, 'planificado');
+    falla(() => g.cambiarAviso(r.aviso_id, 'visto'), 'Estado');
+  });
   prueba('18. Capturas de lo ya hecho: solo von Neumann y binario; el docente pone la nota y lo completa', () => {
     const png = 'data:image/png;base64,' + Buffer.from('hola').toString('base64');
     como(DOCENTE);
