@@ -428,6 +428,7 @@ function ronda() {
     igual(gh.issues.length, n0, 'no duplica');
     const i = gh.issues.filter(x => x.title.indexOf(r.aviso_id) === 0)[0];
     if (/luis/i.test(i.title + i.body)) throw new Error('se cuela el nombre o el correo: ' + i.body);
+    igual([g.palabraDeNombre_('del'), g.palabraDeNombre_('Los'), g.palabraDeNombre_('Delia'), g.palabraDeNombre_('Mar')], [false, false, true, true]);
     igual(i.labels.map(l => l.name), ['aviso', 'tipo:error', 'lab:python']);
     let a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
     igual(a.issue, 'https://github.com/p92camcj/docentes40/issues/' + i.number);

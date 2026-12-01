@@ -223,7 +223,7 @@ for letra in "hola":
     <h2 id="m-alumno-t">¿Quién eres?</h2>
     <p class="pista" id="m-alumno-p">Tus retos se guardan en este navegador. Usa siempre el mismo ordenador o cuenta de Chrome.</p>
     <div class="campo"><label for="nombre">Nombre y apellidos</label><input id="nombre" maxlength="50" autocomplete="name"></div>
-    <div class="campo"><label for="grupo">Grupo</label><input id="grupo" maxlength="12" placeholder="1.º Bach A"></div>
+    <div class="campo"><label for="grupo">Grupo</label><input id="grupo" maxlength="30" placeholder="1.º Bach A"></div>
     <div class="acciones"><button class="btn prim" id="guardar-alumno">Guardar</button></div>
   </div>
 </div>
@@ -649,7 +649,7 @@ function abrirAlumno() {
   $('m-alumno').classList.add('abierto'); $('nombre').focus();
 }
 $('guardar-alumno').addEventListener('click', () => {
-  const n = $('nombre').value.trim().slice(0, 50), g = $('grupo').value.trim().slice(0, 12);
+  const n = $('nombre').value.trim().slice(0, 50), g = $('grupo').value.trim().slice(0, 30);
   if (!n || !g) { (n ? $('grupo') : $('nombre')).focus(); return; }
   alumno = { nombre: n, grupo: g }; guardar('alumno', alumno);
   if (SRV) llamar('guardarAlumnoPython', n, g).then(() => avisoGuardado(true), () => avisoGuardado(false));
