@@ -49,15 +49,30 @@ nav button[aria-selected="true"] { background: var(--acento); border-color: var(
 .ejemplo b { color: var(--acento); font-weight: 700; }
 textarea.editor { width: 100%; min-height: 230px; resize: vertical; font: 15px/1.5 var(--mono); background: var(--codigo-f); color: var(--codigo-t); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; tab-size: 4; white-space: pre; overflow-x: auto; }
 textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
-.ed-marco { display: flex; align-items: stretch; background: var(--codigo-f); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.ed-marco { display: flex; align-items: stretch; background: var(--c-fondo); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+/* Estilos de colores del código (desplegable «Colores») */
+:root, [data-estilo="noche"] { --c-fondo: #10142A; --c-texto: #E8ECF8; --c-clave: #C792EA; --c-func: #82AAFF; --c-cad: #C3E88D; --c-num: #F78C6C; --c-com: #7A84A8; --c-op: #89DDFF; --c-lin: rgba(232,236,248,.45); --c-borde: rgba(255,255,255,.12); --c-act: rgba(255,255,255,.09); }
+[data-estilo="monokai"] { --c-fondo: #272822; --c-texto: #F8F8F2; --c-clave: #F92672; --c-func: #66D9EF; --c-cad: #E6DB74; --c-num: #AE81FF; --c-com: #88846F; --c-op: #F92672; --c-lin: rgba(248,248,242,.4); --c-borde: rgba(255,255,255,.12); --c-act: rgba(255,255,255,.08); }
+[data-estilo="purpura"] { --c-fondo: #282A36; --c-texto: #F8F8F2; --c-clave: #FF79C6; --c-func: #8BE9FD; --c-cad: #F1FA8C; --c-num: #BD93F9; --c-com: #6272A4; --c-op: #FF79C6; --c-lin: rgba(248,248,242,.4); --c-borde: rgba(255,255,255,.12); --c-act: rgba(255,255,255,.08); }
+[data-estilo="bosque"] { --c-fondo: #1E2A22; --c-texto: #E3EEDF; --c-clave: #F0A35E; --c-func: #7FD1B9; --c-cad: #B5D86E; --c-num: #E57C7C; --c-com: #7C9283; --c-op: #F0A35E; --c-lin: rgba(227,238,223,.4); --c-borde: rgba(255,255,255,.12); --c-act: rgba(255,255,255,.08); }
+[data-estilo="solarizado"] { --c-fondo: #FDF6E3; --c-texto: #586E75; --c-clave: #859900; --c-func: #268BD2; --c-cad: #2AA198; --c-num: #D33682; --c-com: #93A1A1; --c-op: #CB4B16; --c-lin: rgba(88,110,117,.5); --c-borde: rgba(0,0,0,.1); --c-act: rgba(0,0,0,.06); }
+[data-estilo="papel"] { --c-fondo: #FFFFFF; --c-texto: #24292F; --c-clave: #CF222E; --c-func: #8250DF; --c-cad: #0A3069; --c-num: #0550AE; --c-com: #6E7781; --c-op: #CF222E; --c-lin: rgba(36,41,47,.45); --c-borde: rgba(0,0,0,.12); --c-act: rgba(0,0,0,.05); }
+[data-estilo="contraste"] { --c-fondo: #000000; --c-texto: #FFFFFF; --c-clave: #FFFF00; --c-func: #00FFFF; --c-cad: #00FF00; --c-num: #FF9F1C; --c-com: #B0B0B0; --c-op: #FF66FF; --c-lin: rgba(255,255,255,.7); --c-borde: rgba(255,255,255,.4); --c-act: rgba(255,255,255,.14); }
+[data-estilo="sin"] { --c-fondo: #10142A; --c-texto: #E8ECF8; --c-clave: #E8ECF8; --c-func: #E8ECF8; --c-cad: #E8ECF8; --c-num: #E8ECF8; --c-com: #E8ECF8; --c-op: #E8ECF8; --c-lin: rgba(232,236,248,.45); --c-borde: rgba(255,255,255,.12); --c-act: rgba(255,255,255,.09); }
+.ed-capa { position: relative; flex: 1; min-width: 0; display: flex; }
+.ed-color { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; font: 15px/1.5 var(--mono); tab-size: 4; white-space: pre; color: var(--c-texto); }
+.ed-color > div { padding: 10px 12px 10px 8px; }
+.ed-capa textarea.editor { color: transparent !important; caret-color: var(--c-texto); background-color: transparent !important; position: relative; }
+.ed-capa textarea.editor::selection { background: rgba(130,170,255,.35); color: transparent; }
+.k-clave { color: var(--c-clave); } .k-func { color: var(--c-func); } .k-cad { color: var(--c-cad); } .k-num { color: var(--c-num); } .k-com { color: var(--c-com); font-style: italic; } .k-op { color: var(--c-op); }
 .ed-marco:focus-within { outline: 2px solid var(--acento); outline-offset: 1px; }
 .ed-marco textarea.editor { border: 0; border-radius: 0; padding-left: 8px; flex: 1; min-width: 0; outline: none;
-  background-image: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09)); background-repeat: no-repeat;
+  background-image: linear-gradient(var(--c-act), var(--c-act)); background-repeat: no-repeat;
   background-attachment: local; background-size: 0 0; }
 .ed-marco textarea.editor:focus { background-size: 100% 1.5em; }
-.ed-num { font: 15px/1.5 var(--mono); color: rgba(232,236,248,.45); text-align: right; padding: 11px 6px 10px 8px; min-width: 2.2em;
-  white-space: pre; overflow: hidden; user-select: none; border-right: 1px solid rgba(255,255,255,.12); }
-.ed-num b { color: var(--codigo-t); font-weight: 600; }
+.ed-num { font: 15px/1.5 var(--mono); color: var(--c-lin); text-align: right; padding: 11px 6px 10px 8px; min-width: 2.2em;
+  white-space: pre; overflow: hidden; user-select: none; border-right: 1px solid var(--c-borde); }
+.ed-num b { color: var(--c-texto); font-weight: 600; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
 .salida { background: var(--codigo-f); color: var(--codigo-t); font: 14px/1.45 var(--mono); border-radius: 10px; padding: 10px 12px; min-height: 60px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 340px; overflow: auto; }
 .salida .ent { color: #7FD6A4; } .salida .err { color: #FF9A9A; }
@@ -88,7 +103,7 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .d-sesion { font-size: .75em; color: var(--suave); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 table.d-cod { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; }
 table.d-cod td { padding: 4px 12px; vertical-align: top; }
-table.d-cod td.cl { background: var(--codigo-f); color: var(--codigo-t); font-family: var(--mono); white-space: pre; width: 50%; font-size: .9em; }
+table.d-cod td.cl { background: var(--c-fondo); color: var(--c-texto); font-family: var(--mono); white-space: pre; width: 50%; font-size: .9em; }
 table.d-cod td.ex { background: var(--sutil); color: var(--tinta); font-size: .85em; border-bottom: 1px solid var(--linea); }
 @media (max-width: 700px) { table.d-cod td.cl { white-space: pre-wrap; } }
 #v-teoria:fullscreen { background: var(--fondo); padding: 24px; overflow: auto; }
@@ -101,7 +116,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
 <div class="env">
   <header>
     <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
-    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select></div>
   </header>
   <nav role="tablist">
     <button role="tab" data-vista="teoria">📖 Teoría</button>
@@ -404,11 +419,44 @@ const CIERRES = ')]}"\'';
 const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
   'for', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False'];
 const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper'];
+/* ---------- Colores del código ---------- */
+const ESTILOS = { noche: 'Noche', monokai: 'Monokai', purpura: 'Púrpura', bosque: 'Bosque', solarizado: 'Solarizado (claro)', papel: 'Papel (claro)', contraste: 'Alto contraste', sin: 'Sin colores' };
+const CLAVES_PY = ['if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'import', 'from', 'as', 'break', 'continue', 'pass', 'is'];
+const FUNCS_PY = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'len', 'lower', 'upper', 'abs', 'max', 'min', 'sum'];
+const TOKEN_PY = /(#[^\n]*)|([rRbBfF]{0,2}(?:"[^"\n]*"?|'[^'\n]*'?))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([=+\-*\/%<>!:]+)/g;
+function colorear(codigo) {
+  const f = document.createDocumentFragment(); let i = 0, m;
+  const span = (cl, t) => { const s = document.createElement('span'); s.className = cl; s.textContent = t; f.appendChild(s); };
+  TOKEN_PY.lastIndex = 0;
+  while ((m = TOKEN_PY.exec(codigo))) {
+    if (m.index > i) f.appendChild(document.createTextNode(codigo.slice(i, m.index)));
+    if (m[1]) span('k-com', m[1]);
+    else if (m[2]) span('k-cad', m[2]);
+    else if (m[3]) span('k-num', m[3]);
+    else if (m[4]) { if (CLAVES_PY.includes(m[4])) span('k-clave', m[4]); else if (FUNCS_PY.includes(m[4])) span('k-func', m[4]); else f.appendChild(document.createTextNode(m[4])); }
+    else span('k-op', m[5]);
+    i = TOKEN_PY.lastIndex;
+  }
+  if (i < codigo.length) f.appendChild(document.createTextNode(codigo.slice(i)));
+  return f;
+}
+function ponerEstilo(e) { if (!ESTILOS[e]) e = 'noche'; document.documentElement.dataset.estilo = e; $('estilo-cod').value = e; guardar('estilo', e); }
+Object.keys(ESTILOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = '🎨 ' + ESTILOS[k]; $('estilo-cod').appendChild(o); });
+$('estilo-cod').addEventListener('change', () => ponerEstilo($('estilo-cod').value));
+ponerEstilo(leer('estilo', 'noche'));
 function numerarEditor(ta) {
   /* Números de línea a la izquierda y la línea del cursor resaltada (fondo que se mueve con el texto). */
   const marco = document.createElement('div'); marco.className = 'ed-marco';
   const num = document.createElement('div'); num.className = 'ed-num'; num.setAttribute('aria-hidden', 'true');
-  ta.parentNode.insertBefore(marco, ta); marco.append(num, ta);
+  const capa = document.createElement('div'); capa.className = 'ed-capa';
+  const color = document.createElement('pre'); color.className = 'ed-color'; color.setAttribute('aria-hidden', 'true');
+  const dentro = document.createElement('div'); color.appendChild(dentro);
+  ta.parentNode.insertBefore(marco, ta); capa.append(color, ta); marco.append(num, capa);
+  let ultimo = null;
+  function pintarColor() {
+    if (ta.value !== ultimo) { ultimo = ta.value; dentro.textContent = ''; dentro.appendChild(colorear(ta.value + '\n')); }
+    dentro.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
+  }
   let total = 0, actual = -1;
   function lineaCursor() { return ta.value.slice(0, ta.selectionStart).split('\n').length; }
   function refrescar() {
@@ -424,9 +472,10 @@ function numerarEditor(ta) {
     const alto = parseFloat(getComputedStyle(ta).lineHeight) || 22.5, arriba = parseFloat(getComputedStyle(ta).paddingTop) || 10;
     ta.style.backgroundPosition = '0 ' + (arriba + (l - 1) * alto) + 'px';
     num.scrollTop = ta.scrollTop;
+    pintarColor();
   }
   ['input', 'click', 'keyup', 'focus', 'select', 'mouseup'].forEach(ev => ta.addEventListener(ev, refrescar));
-  ta.addEventListener('scroll', () => { num.scrollTop = ta.scrollTop; });
+  ta.addEventListener('scroll', () => { num.scrollTop = ta.scrollTop; pintarColor(); });
   document.addEventListener('selectionchange', () => { if (document.activeElement === ta) refrescar(); });
   const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
   Object.defineProperty(ta, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); refrescar(); } });
@@ -733,7 +782,7 @@ function pintarDiapo() {
   const h = document.createElement('h2'); h.textContent = d.t; cab.append(et, h); c.appendChild(cab);
   const ul = document.createElement('ul'); d.p.forEach(x => { const li = document.createElement('li'); li.innerHTML = x; ul.appendChild(li); }); c.appendChild(ul); /* texto fijo del recurso */
   const tb = document.createElement('table'); tb.className = 'd-cod';
-  d.cod.split('\n').forEach((lin, i) => { const tr = tb.insertRow(); const a = tr.insertCell(); a.className = 'cl'; a.textContent = lin || ' '; const b = tr.insertCell(); b.className = 'ex'; b.textContent = d.l[i] || ''; });
+  d.cod.split('\n').forEach((lin, i) => { const tr = tb.insertRow(); const a = tr.insertCell(); a.className = 'cl'; a.appendChild(colorear(lin || ' ')); const b = tr.insertCell(); b.className = 'ex'; b.textContent = d.l[i] || ''; });
   c.appendChild(tb);
   $('d-indice').value = String(diapo); guardar('diapo', diapo);
   $('d-ant').disabled = diapo === 0; $('d-sig').disabled = diapo === TEORIA.length - 1;
