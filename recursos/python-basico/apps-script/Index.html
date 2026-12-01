@@ -116,7 +116,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
 <div class="env">
   <header>
     <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
-    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
   </header>
   <nav role="tablist">
     <button role="tab" data-vista="teoria">📖 Teoría</button>
@@ -444,6 +444,50 @@ function ponerEstilo(e) { if (!ESTILOS[e]) e = 'noche'; document.documentElement
 Object.keys(ESTILOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = '🎨 ' + ESTILOS[k]; $('estilo-cod').appendChild(o); });
 $('estilo-cod').addEventListener('change', () => ponerEstilo($('estilo-cod').value));
 ponerEstilo(leer('estilo', 'noche'));
+/* Fondo del editor: «del estilo» o un color fijo que sustituye al del estilo */
+const FONDOS = { '': 'Fondo del estilo', '#000000': 'Negro', '#10142A': 'Azul noche', '#1E1E1E': 'Gris oscuro', '#1F3A3D': 'Verde pizarra',
+  '#3B1F2B': 'Granate', '#2B2540': 'Violeta oscuro', '#FFFFFF': 'Blanco', '#FDF6E3': 'Crema', '#EEF1F5': 'Gris claro', '#E6F0FF': 'Azul claro' };
+function ponerFondo(c) {
+  if (!(c in FONDOS)) c = '';
+  if (c) document.documentElement.style.setProperty('--c-fondo', c); else document.documentElement.style.removeProperty('--c-fondo');
+  $('fondo-cod').value = c; guardar('fondo', c);
+}
+Object.keys(FONDOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = '🖌️ ' + FONDOS[k]; $('fondo-cod').appendChild(o); });
+$('fondo-cod').addEventListener('change', () => ponerFondo($('fondo-cod').value));
+ponerFondo(leer('fondo', ''));
+/* Deshacer / rehacer propio (Ctrl+Z, Ctrl+Y, Ctrl+Mayús+Z): los cambios por código rompen el historial del navegador */
+function historialEditor(ta) {
+  const atras = [], adelante = [];
+  let ultimoT = 0, ultimoTipo = '', aplicando = false;
+  const foto = () => ({ v: ta.value, a: ta.selectionStart, b: ta.selectionEnd });
+  function apuntar(tipo) {
+    if (aplicando) return;
+    const ahora = Date.now();
+    /* Agrupa lo que se escribe seguido (mismo tipo, menos de 1 s); cada salto de línea o pegado es un paso propio */
+    if (tipo && tipo === ultimoTipo && ahora - ultimoT < 1000 && atras.length) { ultimoT = ahora; return; }
+    const f = foto(), prev = atras[atras.length - 1];
+    if (!prev || prev.v !== f.v) { atras.push(f); if (atras.length > 300) atras.shift(); }
+    adelante.length = 0; ultimoT = ahora; ultimoTipo = tipo || '';
+  }
+  function poner(f) {
+    aplicando = true; ta.value = f.v; ta.selectionStart = f.a; ta.selectionEnd = f.b; aplicando = false;
+    ta.dispatchEvent(new Event('input')); ultimoTipo = '';
+  }
+  function deshacer() { if (!atras.length) return; adelante.push(foto()); poner(atras.pop()); }
+  function rehacer() { if (!adelante.length) return; atras.push(foto()); poner(adelante.pop()); }
+  ta.addEventListener('beforeinput', ev => {
+    if (ev.inputType === 'historyUndo') { ev.preventDefault(); deshacer(); return; }
+    if (ev.inputType === 'historyRedo') { ev.preventDefault(); rehacer(); return; }
+    apuntar(ev.inputType === 'insertText' && ev.data !== ' ' ? 'escribir' : /^delete/.test(ev.inputType) ? 'borrar' : '');
+  }, true);
+  ta.addEventListener('keydown', ev => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); ev.stopImmediatePropagation(); deshacer(); }
+    else if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); ev.stopImmediatePropagation(); rehacer(); }
+  }, true);
+  return { apuntar, get aplicando() { return aplicando; } };
+}
 function numerarEditor(ta) {
   /* Números de línea a la izquierda y la línea del cursor resaltada (fondo que se mueve con el texto). */
   const marco = document.createElement('div'); marco.className = 'ed-marco';
@@ -478,7 +522,11 @@ function numerarEditor(ta) {
   ta.addEventListener('scroll', () => { num.scrollTop = ta.scrollTop; pintarColor(); });
   document.addEventListener('selectionchange', () => { if (document.activeElement === ta) refrescar(); });
   const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
-  Object.defineProperty(ta, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); refrescar(); } });
+  const hist = historialEditor(ta); ta._hist = hist;
+  Object.defineProperty(ta, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) {
+    /* Cargar un ejemplo o «Volver al inicio» también se puede deshacer */
+    if (!hist.aplicando && d.get.call(this) !== String(v) && d.get.call(this) !== '') hist.apuntar('');
+    d.set.call(this, v); refrescar(); } });
   refrescar();
 }
 function prepararEditor(ta) {
@@ -490,6 +538,7 @@ function prepararEditor(ta) {
   pista.style.cssText = 'font-size:12px;opacity:.75;min-height:16px;margin:2px 0';
   (ta.parentNode.classList.contains('ed-marco') ? ta.parentNode : ta).insertAdjacentElement('afterend', pista);
   const cambiar = (txt, ini, fin, cursor) => {
+    ta._hist.apuntar('');
     ta.setRangeText(txt, ini, fin, 'end');
     if (cursor !== undefined) ta.selectionStart = ta.selectionEnd = cursor;
     ta.dispatchEvent(new Event('input'));
