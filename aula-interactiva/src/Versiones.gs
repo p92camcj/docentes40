@@ -57,7 +57,8 @@ var VERSIONES = {
     { v: '1.5.1.9', fecha: '2026-11-30', cambios: 'El reto 7 (Calificación) limita la nota a 10.', avisos: ['AV-MX377HJ4-XG4T'] },
     { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.', avisos: ['AV-MX3Q2JTE-BWCH', 'AV-MX4DT4Y7-39M5'] },
     { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Fondo del editor a elegir y deshacer/rehacer con Ctrl+Z y Ctrl+Y.', avisos: ['AV-MX4EMGJ4-48YV', 'AV-MX4F5GDI-P4M5'] },
-    { v: '1.7.1.12', fecha: '2026-12-01', cambios: 'En «¿Quién eres?» el grupo admite nombres largos, como «Creación Digital».', avisos: ['AV-MX4E74MN-JTHC'] }
+    { v: '1.7.1.12', fecha: '2026-12-01', cambios: 'En «¿Quién eres?» el grupo admite nombres largos, como «Creación Digital».', avisos: ['AV-MX4E74MN-JTHC'] },
+    { v: '1.8.0.13', fecha: '2026-12-01', cambios: 'Avisa de los errores de escritura junto al número de línea al pasar a otra línea, colorea lo que va entre llaves en las f-strings y el reto 7 admite volver a pedir la nota si no es válida.', avisos: ['AV-MX4EJPFF-H53J', 'AV-MX4VY6NY-URPL', 'AV-MX4VZV3B-EYDS'] }
   ] }
 };
 
