@@ -21,7 +21,8 @@ var VERSIONES = {
     { v: '1.6.1.10', fecha: '2026-12-01', cambios: 'Al enviar un aviso, ventana de «Estamos enviando tu mensaje al profesor».' },
     { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Ventana al alumno cuando se resuelve su aviso, anuncio a todos en las versiones grandes (mayor o cada 5 menores), historial de cambios pulsando la versión y las herramientas pasan a llamarse «Lab».' },
     { v: '1.8.0.12', fecha: '2026-12-01', cambios: 'Los avisos se siguen también en GitHub (sin nombres) y se actualizan solos cada hora; mensajes al alumno más cercanos, que agradecen el aviso y dicen la versión.' },
-    { v: '1.8.1.13', fecha: '2026-12-01', cambios: 'Los avisos que se copian a GitHub se leen mejor: ya no se tapan palabras corrientes como «del» o «los».' }
+    { v: '1.8.1.13', fecha: '2026-12-01', cambios: 'Los avisos que se copian a GitHub se leen mejor: ya no se tapan palabras corrientes como «del» o «los».' },
+    { v: '1.8.2.14', fecha: '2026-12-01', cambios: 'Las respuestas que escribe el asistente del profesor llegan firmadas como «Asistente IA del profesor (Claude)».' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
