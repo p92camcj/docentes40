@@ -17,7 +17,8 @@ var VERSIONES = {
     { v: '1.4.0.6', fecha: '2026-11-30', cambios: 'Capturas de los retos ya hechos (von Neumann y binario).' },
     { v: '1.5.0.7', fecha: '2026-11-30', cambios: 'Validación oral con fórmulas a elegir.' },
     { v: '1.5.1.8', fecha: '2026-11-30', cambios: 'Quien está en varios grupos ve las sesiones de todos.' },
-    { v: '1.6.0.9', fecha: '2026-12-01', cambios: 'Avisos con respuestas y seguimiento, estados con colores y versión de cada recurso.' }
+    { v: '1.6.0.9', fecha: '2026-12-01', cambios: 'Avisos con respuestas y seguimiento, estados con colores y versión de cada recurso.' },
+    { v: '1.6.1.10', fecha: '2026-12-01', cambios: 'Al enviar un aviso, ventana de «Estamos enviando tu mensaje al profesor».' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
