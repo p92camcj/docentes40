@@ -30,7 +30,7 @@ function alumnoEn_(rec, grupoId) {
   if (!filas.length) throw new Error('No estás en ningún grupo del aula. Pregunta a tu profesor.');
   var abiertas = filas.filter(function (a) { return recursoAbierto_(a.grupo_id, rec); });
   var a = abiertas.filter(function (x) { return grupoId && x.grupo_id === String(grupoId); })[0] || abiertas[0];
-  if (!a) throw new Error('Este recurso no está abierto en tu grupo.');
+  if (!a) throw new Error('Este laboratorio no está abierto en tu grupo.');
   return { alu_id: a.alu_id, grupo_id: a.grupo_id, nombre: a.nombre, docente: false };
 }
 

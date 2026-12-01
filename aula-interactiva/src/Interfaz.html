@@ -49,6 +49,15 @@
   .tarjeta.aviso-t { border-left:5px solid var(--c); }
   .pildora { display:inline-block; border-radius:10px; padding:1px 9px; font-size:12px; font-weight:700; background:var(--c); color:var(--tarjeta); white-space:nowrap; }
   .version { display:inline-block; font:600 11px ui-monospace,Consolas,monospace; border:1px solid var(--linea); border-radius:8px; padding:1px 6px; color:var(--suave); white-space:nowrap; vertical-align:1px; }
+  button.version { cursor:pointer; background:transparent; padding:1px 7px; border-radius:8px; }
+  button.version:hover { border-color:var(--acento); color:var(--acento); }
+  .modal-fondo { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal { background:var(--tarjeta); color:var(--texto); width:100%; max-width:560px; max-height:86vh; overflow:auto; border-radius:14px; padding:16px 18px; }
+  .modal h2 { margin:0 0 4px; font-size:18px; }
+  .historial { list-style:none; margin:6px 0 0; padding:0; }
+  .historial li { display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--linea); font-size:14px; }
+  .historial li:first-child .version { background:var(--acento); color:var(--tarjeta); border-color:var(--acento); }
+  .lab { font-size:11px; font-weight:700; border-radius:8px; padding:1px 6px; background:var(--fondo); border:1px solid var(--linea); color:var(--suave); margin-right:4px; vertical-align:1px; }
   .hilo { display:flex; flex-direction:column; gap:6px; margin:10px 0; }
   .burbuja { max-width:85%; padding:7px 11px; border-radius:12px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
   .burbuja small { display:block; opacity:.75; font-size:11px; margin-top:2px; }
@@ -62,14 +71,16 @@
 </style>
 </head>
 <body>
-<header><h1>Aula interactiva</h1><p id="quien">Cargando…</p></header>
+<header><h1>Aula interactiva <button id="ver-aula" class="version" hidden title="Ver el historial de cambios"></button></h1><p id="quien">Cargando…</p></header>
 <main id="vista"></main>
 <nav id="menu" hidden></nav>
 <div id="aviso"></div>
 <div id="cargando" role="status" aria-live="polite">Trabajando… puede tardar unos segundos</div>
 <script>
 var INICIO = <?!= datos ?>;
-window.__aulaRun = google.script.run; window.__aulaPosAviso = 'right:12px;bottom:70px';
+window.__aulaRun = google.script.run;
+/* Recargar tras una versión nueva: dentro del Site solo se refresca la lista (los recursos se abren en otra pestaña) */
+window.__aulaRecargar = function () { if (enSite()) { srv('alumnoDatos').then(pintarAlumno); return; } var a = document.createElement('a'); a.href = INICIO.url; a.target = '_top'; document.body.appendChild(a); a.click(); }; window.__aulaPosAviso = 'right:12px;bottom:70px';
 var D = null, PESTANA = 'grupos', GRUPO_SEL = '';
 
 function el(tag, props, hijos) {
@@ -107,7 +118,7 @@ function urlRecurso(id, grupo) { return INICIO.url + '?r=' + encodeURIComponent(
 /* ---------- Vista del alumno ---------- */
 function pintarAlumno(datos) {
   document.getElementById('quien').textContent = datos.nombre + (datos.grupo ? ' · ' + datos.grupo : '');
-  window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula;
+  window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula; ponerVersionAula(datos.version_aula);
   var v = vaciar(document.getElementById('vista'));
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
@@ -115,7 +126,7 @@ function pintarAlumno(datos) {
     var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), datos.varios && s.grupo ? el('p', { clase: 'suave', texto: s.grupo }) : null]);
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
-        el('span', { clase: 'crece' }, [r.titulo + ' ', r.version ? el('span', { clase: 'version', title: 'Versión del recurso', texto: 'v' + r.version }) : null,
+        el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
           r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
           r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
@@ -131,6 +142,25 @@ function pintarAlumno(datos) {
   v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
+}
+/* ---------- Versiones (para todos) ---------- */
+var VERSIONES = null;
+function ponerVersionAula(v) { var b = document.getElementById('ver-aula'); b.textContent = 'v' + v; b.hidden = false; b.onclick = function () { verVersiones('aula'); }; }
+function verVersiones(foco) {
+  if (!VERSIONES) { srv('aulaVersiones').then(function (l) { VERSIONES = l; verVersiones(foco); }); return; }
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', onclick: function (e) { if (e.target === fondo) fondo.remove(); } });
+  var caja = el('div', { clase: 'modal' }, [el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Versiones y cambios' }), el('button', { texto: 'Cerrar', onclick: function () { fondo.remove(); } })]),
+    el('p', { clase: 'suave', texto: 'X.Y.Z.C: cambio grande · novedad · arreglo · número de publicación.' })]);
+  var orden = VERSIONES.filter(function (r) { return r.id === foco; }).concat(VERSIONES.filter(function (r) { return r.id !== foco; }));
+  orden.forEach(function (r) {
+    var d = el('details', { style: 'margin-top:10px' }, [el('summary', {}, [el('b', { texto: (r.id === 'aula' ? '' : '🧪 Lab ') + r.titulo + ' ' }), el('span', { clase: 'version', texto: 'v' + r.version })]),
+      el('ul', { clase: 'historial' }, r.historial.map(function (x) {
+        return el('li', {}, [el('span', {}, [el('span', { clase: 'version', texto: x.v })]), el('span', {}, [x.cambios, el('small', { clase: 'suave', style: 'display:block', texto: x.fecha })])]);
+      }))]);
+    if (r.id === foco) d.open = true;
+    caja.appendChild(d);
+  });
+  fondo.appendChild(caja); document.body.appendChild(fondo);
 }
 var NOMBRE_ESTADO = { nuevo: 'Nuevo', revision: 'En revisión', planificado: 'Planificado', resuelto: 'Resuelto', denegado: 'Denegado' };
 var ICONO_ESTADO = { nuevo: '🆕', revision: '🔍', planificado: '🗓', resuelto: '✅', denegado: '⛔' };
@@ -179,7 +209,7 @@ function pintarMenu() {
   });
   var act = m.querySelector('.activa'); if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
 }
-function recargar() { return srv('panelDatos').then(function (d) { D = d; window.__aulaVersion = 'Aula interactiva · v' + d.versiones[0].version; if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
+function recargar() { return srv('panelDatos').then(function (d) { D = d; window.__aulaVersion = 'Aula interactiva · v' + d.versiones[0].version; VERSIONES = d.versiones; ponerVersionAula(d.versiones[0].version); if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
 function pintar() {
   pintarMenu();
   var v = vaciar(document.getElementById('vista'));
@@ -285,7 +315,7 @@ function pintarAbrir(v) {
     var abierta = ap && ap.estado === 'abierta';
     v.appendChild(el('div', { clase: 'tarjeta fila' }, [
       el('span', { clase: 'crece' }, [el('b', { texto: s.titulo }), ' ', el('span', { clase: abierta ? 'abierta' : 'suave', texto: abierta ? 'abierta' : 'cerrada' }),
-        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin recursos' })]),
+        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin laboratorios' })]),
       el('button', { clase: abierta ? '' : 'principal', texto: abierta ? 'Cerrar' : 'Abrir', onclick: function (e) { e.target.disabled = true;
         srv(abierta ? 'cerrarSesion' : 'abrirSesion', GRUPO_SEL, s.ses_id).then(recargar); } })
     ]));
@@ -316,7 +346,7 @@ function pintarProgreso(v) {
 
 var FILTRO_AV = 'pendientes';
 function pintarAvisos(v) {
-  var vers = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Versiones de los recursos' })])]);
+  var vers = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Versiones del aula y los laboratorios' })])]);
   (D.versiones || []).forEach(function (r) {
     vers.appendChild(el('div', { style: 'margin-top:10px' }, [el('b', { texto: r.titulo + ' ' }), el('span', { clase: 'version', texto: 'v' + r.version })]));
     vers.appendChild(el('ul', { class: 'suave', style: 'margin:4px 0 0;padding-left:20px' }, r.historial.map(function (x) {

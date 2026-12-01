@@ -33,7 +33,7 @@ function aulaEnviarEntrega(d) {
   exigirAlumno_();
   d = d || {};
   var rec = String(d.rec || '');
-  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este recurso no se suben capturas.');
+  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este laboratorio no se suben capturas.');
   var yo = alumnoEn_(rec, d.grupo);
   var texto = textoSeguro_(d.texto, 500);
   var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 5);
@@ -41,7 +41,7 @@ function aulaEnviarEntrega(d) {
   var previa = entregaDe_(yo.alu_id, rec);
   var ya = previa ? previa.capturas.split(',').filter(String) : [];
   if (previa && previa.estado === 'completado') throw new Error('Tu profesor ya lo ha dado por completado.');
-  if (ya.length + imagenes.length > MAX_CAPTURAS_ENTREGA) throw new Error('Como mucho ' + MAX_CAPTURAS_ENTREGA + ' capturas por recurso (llevas ' + ya.length + ').');
+  if (ya.length + imagenes.length > MAX_CAPTURAS_ENTREGA) throw new Error('Como mucho ' + MAX_CAPTURAS_ENTREGA + ' capturas por laboratorio (llevas ' + ya.length + ').');
   var base = 'EN-' + yo.alu_id + '-' + rec + '-' + new Date().getTime().toString(36).toUpperCase();
   var nuevos = imagenes.map(function (u, i) {
     var m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+\/=]+)$/.exec(String(u));
@@ -84,7 +84,7 @@ function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
   var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
-  if (!cfg || RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('Recurso no válido.');
+  if (!cfg || RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('Laboratorio no válido.');
   if (!cfg.retos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
   var retos = cfg.retos ? enteroEn_(d.retos, 0, cfg.retos) : '';
   var nota = cfg.retos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;

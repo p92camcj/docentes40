@@ -273,6 +273,40 @@ function ronda() {
     g.cambiarAviso(r.aviso_id, 'planificado');
     falla(() => g.cambiarAviso(r.aviso_id, 'visto'), 'Estado');
   });
+  prueba('22. Notificaciones: aviso resuelto solo a su alumno; versión grande a quien usa el lab; historial para todos', () => {
+    como('luis@g.educaand.es');
+    igual(g.aulaVersiones()[0].id, 'aula');
+    const r = g.aulaEnviarAviso({ tipo: 'error', texto: 'no carga la teoría', rec: 'python' });
+    igual(g.aulaNotificaciones().resueltos.filter(x => x.aviso_id === r.aviso_id).length, 0);
+    como(DOCENTE);
+    igual(g.aulaNotificaciones(), { resueltos: [], novedades: [] });
+    g.responderAviso({ aviso_id: r.aviso_id, estado: 'resuelto', texto: 'Era la conexión del instituto.' });
+    como('ana@g.educaand.es');
+    igual(g.aulaNotificaciones().resueltos.filter(x => x.aviso_id === r.aviso_id).length, 0);
+    como('luis@g.educaand.es');
+    let n = g.aulaNotificaciones();
+    const a = n.resueltos.filter(x => x.aviso_id === r.aviso_id)[0];
+    igual([a.version, a.profe, /^Arreglado en la versión/.test(a.mensaje), !!a.cambios], [g.versionDe_('python'), 'Era la conexión del instituto.', true, true]);
+    igual(n.novedades, []);
+    /* Una versión mayor de Python se anuncia a quien lo tiene abierto en su grupo, una sola vez */
+    const h = g.VERSIONES.python.historial;
+    h.push({ v: '2.0.0.50', fecha: '2026-12-01', cambios: 'Todo nuevo' });
+    n = g.aulaNotificaciones();
+    igual(n.novedades.map(x => [x.clave, x.mayor, x.cambios.slice(-1)[0]]), [['python@2.0.0.50', true, 'Todo nuevo']]);
+    g.aulaNotificacionesVistas({ avisos: n.resueltos.map(x => x.aviso_id), novedades: ['python@2.0.0.50', 'inventada@1'] });
+    n = g.aulaNotificaciones();
+    igual([n.resueltos.filter(x => x.aviso_id === r.aviso_id).length, n.novedades.length], [0, 0]);
+    /* Cinco versiones menores también se anuncian */
+    for (let i = 1; i <= 5; i++) h.push({ v: '2.' + i + '.0.' + (50 + i), fecha: '2026-12-01', cambios: 'menor ' + i });
+    igual(g.hitos_('python').slice(-1)[0].cambios, ['menor 1', 'menor 2', 'menor 3', 'menor 4', 'menor 5']);
+    igual(g.aulaNotificaciones().novedades.map(x => x.clave), ['python@2.5.0.55']);
+    h.splice(-6, 6);
+    /* Los anuncios anteriores a esto no salen */
+    igual(g.hitosBase_().indexOf('python@1.5.0.8') >= 0, true);
+    const js = g.notificacionesJs_(); if (/\/\/|innerHTML/.test(js)) throw new Error('doble barra o innerHTML en notificaciones'); new Function(js);
+    como('luis@g.educaand.es'); const pag = g.doGet({ parameter: {} }).html; if (pag.indexOf('aulaNotificaciones') < 0) throw new Error('sin notificaciones en el aula');
+    pag.split('<script>').slice(1).forEach(x => { if (/\/\//.test(x.split('</script>')[0])) throw new Error('doble barra'); });
+  });
   prueba('18. Capturas de lo ya hecho: solo von Neumann y binario; el docente pone la nota y lo completa', () => {
     const png = 'data:image/png;base64,' + Buffer.from('hola').toString('base64');
     como(DOCENTE);
