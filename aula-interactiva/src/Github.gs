@@ -56,19 +56,24 @@ function asegurarEtiquetas_(cfg) {
   p.setProperty('GH_ETIQUETAS', huella);
 }
 
-/** Tapa los nombres del alumnado (palabras de 3 letras o más) y los correos. */
+/** Tapa los nombres del alumnado (palabras de 3 letras o más, salvo partículas) y los correos. */
 function tapar_(texto, palabras) {
   var t = String(texto || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[correo]');
   if (!palabras.length) return t;
   var re = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + palabras.join('|') + ')(?=$|[^A-Za-zÀ-ÿ])', 'gi');
   return t.replace(re, '$1[nombre]');
 }
+/** Partículas de los nombres («María del Mar»): solas no identifican y taparlas estropea el texto. */
+var PARTICULAS_NOMBRE = ['del', 'las', 'los', 'san', 'santa', 'van', 'von', 'dos', 'das'];
+function palabraDeNombre_(w) {
+  return w.length >= 3 && PARTICULAS_NOMBRE.indexOf(w.toLowerCase()) < 0;
+}
 function palabrasNombres_() {
   var vistas = {};
   leer_('ALUMNADO').forEach(function (a) {
     String(a.nombre || '').split(/[\s,]+/).forEach(function (w) {
       w = w.replace(/[^A-Za-zÀ-ÿ'-]/g, '');
-      if (w.length >= 3) vistas[w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')] = true;
+      if (palabraDeNombre_(w)) vistas[w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')] = true;
     });
   });
   return Object.keys(vistas).sort(function (a, b) { return b.length - a.length; });

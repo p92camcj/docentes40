@@ -20,7 +20,8 @@ var VERSIONES = {
     { v: '1.6.0.9', fecha: '2026-12-01', cambios: 'Avisos con respuestas y seguimiento, estados con colores y versión de cada recurso.' },
     { v: '1.6.1.10', fecha: '2026-12-01', cambios: 'Al enviar un aviso, ventana de «Estamos enviando tu mensaje al profesor».' },
     { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Ventana al alumno cuando se resuelve su aviso, anuncio a todos en las versiones grandes (mayor o cada 5 menores), historial de cambios pulsando la versión y las herramientas pasan a llamarse «Lab».' },
-    { v: '1.8.0.12', fecha: '2026-12-01', cambios: 'Los avisos se siguen también en GitHub (sin nombres) y se actualizan solos cada hora; mensajes al alumno más cercanos, que agradecen el aviso y dicen la versión.' }
+    { v: '1.8.0.12', fecha: '2026-12-01', cambios: 'Los avisos se siguen también en GitHub (sin nombres) y se actualizan solos cada hora; mensajes al alumno más cercanos, que agradecen el aviso y dicen la versión.' },
+    { v: '1.8.1.13', fecha: '2026-12-01', cambios: 'Los avisos que se copian a GitHub se leen mejor: ya no se tapan palabras corrientes como «del» o «los».' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -52,9 +53,10 @@ var VERSIONES = {
     { v: '1.3.2.6', fecha: '2026-11-30', cambios: 'El mensaje de reto superado dice el número de reto.' },
     { v: '1.4.0.7', fecha: '2026-11-30', cambios: 'Números de línea y línea del cursor resaltada.' },
     { v: '1.5.0.8', fecha: '2026-11-30', cambios: 'La teoría explica las f-strings y «Probar» vuelve a la misma diapositiva.' },
-    { v: '1.5.1.9', fecha: '2026-11-30', cambios: 'El reto 7 (Calificación) limita la nota a 10.' },
-    { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.' },
-    { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Fondo del editor a elegir y deshacer/rehacer con Ctrl+Z y Ctrl+Y.' }
+    { v: '1.5.1.9', fecha: '2026-11-30', cambios: 'El reto 7 (Calificación) limita la nota a 10.', avisos: ['AV-MX377HJ4-XG4T'] },
+    { v: '1.6.0.10', fecha: '2026-12-01', cambios: 'Colores de sintaxis con 8 estilos a elegir.', avisos: ['AV-MX3Q2JTE-BWCH', 'AV-MX4DT4Y7-39M5'] },
+    { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Fondo del editor a elegir y deshacer/rehacer con Ctrl+Z y Ctrl+Y.', avisos: ['AV-MX4EMGJ4-48YV', 'AV-MX4F5GDI-P4M5'] },
+    { v: '1.7.1.12', fecha: '2026-12-01', cambios: 'En «¿Quién eres?» el grupo admite nombres largos, como «Creación Digital».', avisos: ['AV-MX4E74MN-JTHC'] }
   ] }
 };
 
