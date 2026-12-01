@@ -409,6 +409,7 @@ function tarjetaAviso(a) {
   t.appendChild(el('p', { clase: 'suave', texto: a.alumno + (a.grupo ? ' · ' + a.grupo : '') + ' · ' + fechaCorta(a.fecha) + (a.version ? ' · resuelto en v' + a.version : '') }));
   if (a.texto) t.appendChild(el('p', { texto: a.texto }));
   if (a.capturas.length) t.appendChild(el('div', { clase: 'fila' }, a.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); })));
+  if (a.issue) t.appendChild(el('p', { clase: 'suave' }, [el('a', { href: a.issue, target: '_blank', rel: 'noopener', texto: 'Issue en GitHub (Dukas)' })]));
   if (a.pasos.length) t.appendChild(el('details', {}, [el('summary', { texto: 'Últimos pasos (' + a.pasos.length + ')' }), el('pre', { style: 'white-space:pre-wrap;font-size:12px', texto: a.pasos.join('\n') })]));
   if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
   if (a.respuestas.length) t.appendChild(hilo(a, 'profe'));

@@ -5,7 +5,7 @@
 var FUNCIONES_GLOBALES = [
   'doGet', 'instalar',
   /* docente */
-  'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario',
+  'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
@@ -21,7 +21,7 @@ function doGet(e) {
     return ContentService.createTextOutput('No estás en ningún grupo del Aula interactiva. Entra con tu cuenta @' + DOMINIO +
       ' o pregunta a tu profesor.');
   }
-  if (docente) { inicializar_(); try { asegurarDisparador_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
+  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '');
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
