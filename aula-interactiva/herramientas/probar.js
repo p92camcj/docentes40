@@ -11,7 +11,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
-  const est = { capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
+  const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
   function Hoja(nombre) { this.nombre = nombre; this.d = []; }
   Hoja.prototype = {
     getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
@@ -62,8 +62,21 @@ function entorno() {
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
     ScriptApp: { getProjectTriggers: () => est.disparadores.map(h => ({ getHandlerFunction: () => h })),
-      newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
+      newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, everyHours: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
       getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
+    UrlFetchApp: { fetch: (url, op) => {
+      const gh = est.gh, m = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+(\/[^?]*)(\?.*)?$/.exec(url), ruta = m[1], met = op.method;
+      const cuerpo = op.payload ? JSON.parse(op.payload) : null; gh.llamadas.push(met + ' ' + ruta);
+      const r = (c, o) => ({ getResponseCode: () => c, getContentText: () => o === undefined ? '' : JSON.stringify(o) });
+      if (ruta === '/labels') return r(gh.etiquetas.indexOf(cuerpo.name) >= 0 ? 422 : 201, gh.etiquetas.push(cuerpo.name) && {});
+      if (ruta === '/issues' && met === 'post') { const i = { number: gh.issues.length + 1, title: cuerpo.title, body: cuerpo.body, labels: cuerpo.labels.map(n => ({ name: n })), state: 'open', state_reason: null, comentarios: [] }; gh.issues.push(i); return r(201, i); }
+      if (ruta === '/issues') return r(200, gh.issues.map(i => Object.assign({}, i, { comments: i.comentarios.length })));
+      const k = /^\/issues\/(\d+)(\/\w+)?$/.exec(ruta), i = gh.issues[k[1] - 1];
+      if (k[2] === '/comments' && met === 'post') { i.comentarios.push({ id: ++gh.idc, body: cuerpo.body }); return r(201, {}); }
+      if (k[2] === '/comments') return r(200, i.comentarios);
+      if (k[2] === '/labels') { cuerpo.labels.forEach(n => { if (!i.labels.some(l => l.name === n)) i.labels.push({ name: n }); }); return r(200, []); }
+      if (cuerpo.labels) i.labels = cuerpo.labels.map(n => ({ name: n })); i.state = cuerpo.state || i.state; i.state_reason = cuerpo.state_reason || null; return r(200, i);
+    } },
     Logger: { log() {} },
     Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: (b, tipo, nombre) => ({ b, tipo, nombre }) }
   };
@@ -236,7 +249,7 @@ function ronda() {
     falla(() => g.responderAviso({ aviso_id: r.aviso_id, estado: 'resuelto', version: '9.9.9.9' }), 'no existe');
     g.responderAviso({ aviso_id: r.aviso_id, estado: 'revision', texto: '¿En qué reto?' });
     let a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
-    igual([a.estado, a.respuestas.length, a.respuestas[0].de, a.respuestas[1].texto], ['revision', 2, 'profe', 'Tu profesor lo está revisando.']);
+    igual([a.estado, a.respuestas.length, a.respuestas[0].de, a.respuestas[1].texto], ['revision', 2, 'profe', '¡Gracias por avisar! Ya lo estamos revisando.']);
     igual(a.versiones[0], g.versionDe_('python'));
     como('luis@g.educaand.es');
     igual(g.alumnoDatos().avisos_novedades, 1);
@@ -255,7 +268,7 @@ function ronda() {
     igual(g.panelDatos().avisos_nuevos, antes - 1);
     a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
     const v = g.versionDe_('python');
-    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', v, 'Arreglado en la versión ' + v + ' de Python básico. Recarga la página para tenerla.']);
+    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', v, '¡Muchas gracias por avisar! Ya está arreglado en la versión ' + v + ' de Python básico. Gracias a aportes como el tuyo, Python básico mejora para toda la clase. Recarga la página para tenerla.']);
     g.responderAviso({ aviso_id: s.aviso_id, estado: 'denegado', texto: 'Ya lo tiene el sistema.' });
     a = g.avisosLista().filter(x => x.aviso_id === s.aviso_id)[0];
     igual([a.estado, a.respuestas.map(x => x.de)], ['denegado', ['profe', 'sistema']]);
@@ -265,7 +278,7 @@ function ronda() {
     igual(g.aplicarVersiones_(), 1);
     igual(g.aplicarVersiones_(), 0);
     a = g.avisosLista().filter(x => x.aviso_id === s.aviso_id)[0];
-    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', '9.0.0.99', 'Incorporado en la versión 9.0.0.99 de Terminal Linux. Recarga la página para tenerla.']);
+    igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', '9.0.0.99', '¡Muchas gracias por tu idea! Ya está incorporada en la versión 9.0.0.99 de Terminal Linux. Gracias a aportes como el tuyo, Terminal Linux mejora para toda la clase. Recarga la página para tenerla.']);
     h.pop(); delete est.props.VERSIONES_APLICADAS;
     igual(g.panelDatos().versiones.map(x => x.id), ['aula', 'linux', 'vonneumann', 'binario', 'python']);
     /* El antiguo «visto» se ve como «En revisión» */
@@ -286,7 +299,7 @@ function ronda() {
     como('luis@g.educaand.es');
     let n = g.aulaNotificaciones();
     const a = n.resueltos.filter(x => x.aviso_id === r.aviso_id)[0];
-    igual([a.version, a.profe, /^Arreglado en la versión/.test(a.mensaje), !!a.cambios], [g.versionDe_('python'), 'Era la conexión del instituto.', true, true]);
+    igual([a.version, a.profe, /Ya está arreglado en la versión/.test(a.mensaje), !!a.cambios], [g.versionDe_('python'), 'Era la conexión del instituto.', true, true]);
     igual(n.novedades, []);
     /* Una versión mayor de Python se anuncia a quien lo tiene abierto en su grupo, una sola vez */
     const h = g.VERSIONES.python.historial;
@@ -371,9 +384,9 @@ function ronda() {
     falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'Solo para el docente');
     como(DOCENTE);
   });
-  prueba('16. Disparador diario: uno solo; actualiza todos los grupos y marca bajas', () => {
+  prueba('16. Disparadores (diario y avisos cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
-    igual(est.disparadores, ['actualizarAlumnadoDiario']);
+    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos']);
     est.alumnos['777'] = ['ana@g.educaand.es'];
     const r = g.actualizarAlumnadoDiario();
     igual(r.map(x => [x.grupo, x.bajas]), [['Taller', 0], ['TIC I A', 1]]);
@@ -401,6 +414,51 @@ function ronda() {
     igual(g.alumnoEn_('python', 'G888').grupo_id, 'G888');
     falla(() => g.alumnoEn_('noexiste', 'G888'), 'no está abierto');
     como(DOCENTE);
+  });
+  prueba('23. GitHub: cada aviso abierto, una issue sin nombres; Dukas cambia el estado y responde; el aula cierra la issue', () => {
+    igual(g.sincronizarAvisos().hecho, false, 'sin token no hace nada');
+    como('luis@g.educaand.es');
+    const r = g.aulaEnviarAviso({ tipo: 'error', texto: 'Nombre luis dice que no va. Escribidme a luis@g.educaand.es', rec: 'python', imagenes: [] });
+    como(DOCENTE);
+    est.props.GITHUB_TOKEN = 'x';
+    const s1 = g.sincronizarAvisos();
+    igual(s1.errores, []);
+    const gh = est.gh, n0 = gh.issues.length;
+    g.sincronizarAvisos();
+    igual(gh.issues.length, n0, 'no duplica');
+    const i = gh.issues.filter(x => x.title.indexOf(r.aviso_id) === 0)[0];
+    if (/luis/i.test(i.title + i.body)) throw new Error('se cuela el nombre o el correo: ' + i.body);
+    igual(i.labels.map(l => l.name), ['aviso', 'tipo:error', 'lab:python']);
+    let a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    igual(a.issue, 'https://github.com/p92camcj/docentes40/issues/' + i.number);
+    /* Dukas lo pasa a «en-revision» y escribe al alumno */
+    i.labels.push({ name: 'en-revision' }); i.comentarios.push({ id: ++gh.idc, body: 'Mirando el log' }, { id: ++gh.idc, body: 'Al alumno: ¿te pasa en el móvil?' });
+    g.sincronizarAvisos();
+    a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    igual([a.estado, a.respuestas.map(x => x.texto)], ['revision', ['¿te pasa en el móvil?', '¡Gracias por avisar! Ya lo estamos revisando.']]);
+    g.sincronizarAvisos();
+    igual(g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0].respuestas.length, 2, 'idempotente');
+    /* El alumno responde → comentario y etiqueta */
+    como('luis@g.educaand.es'); g.aulaResponderAviso(r.aviso_id, 'Sí, en el móvil'); como(DOCENTE);
+    g.sincronizarAvisos();
+    igual([i.comentarios.slice(-1)[0].body.indexOf('Sí, en el móvil') > 0, i.labels.some(l => l.name === 'respuesta-alumno')], [true, true]);
+    /* Una versión publicada lo resuelve → la issue se cierra como completada */
+    const h = g.VERSIONES.python.historial;
+    h.push({ v: '9.1.0.98', fecha: '2026-12-01', cambios: 'prueba', avisos: [r.aviso_id] });
+    g.sincronizarAvisos();
+    igual([i.state, i.state_reason, /9\.1\.0\.98/.test(i.comentarios.slice(-1)[0].body)], ['closed', 'completed', true]);
+    a = g.avisosLista().filter(x => x.aviso_id === r.aviso_id)[0];
+    igual([a.estado, a.version], ['resuelto', '9.1.0.98']);
+    h.pop(); delete est.props.VERSIONES_APLICADAS;
+    /* Denegar desde GitHub, con motivo */
+    como('luis@g.educaand.es'); const d = g.aulaEnviarAviso({ tipo: 'sugerencia', texto: 'quitar los retos', rec: 'linux' }); como(DOCENTE);
+    g.sincronizarAvisos();
+    const j = gh.issues.filter(x => x.title.indexOf(d.aviso_id) === 0)[0];
+    j.comentarios.push({ id: ++gh.idc, body: 'Motivo: los retos son la parte que puntúa.' }); j.state = 'closed'; j.state_reason = 'not_planned';
+    g.sincronizarAvisos();
+    a = g.avisosLista().filter(x => x.aviso_id === d.aviso_id)[0];
+    igual([a.estado, a.respuestas[0].texto, /Gracias por tu aporte/.test(a.respuestas[1].texto)], ['denegado', 'los retos son la parte que puntúa.', true]);
+    delete est.props.GITHUB_TOKEN;
   });
   prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

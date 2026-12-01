@@ -28,3 +28,7 @@ La primera vez, tras desplegar, el docente abre la URL: Google le pide los permi
 Cada herramienta del aula se llama **Laboratorio** («Lab») en la interfaz (en el código sigue siendo «recurso»). Cada lab (y el aula) tiene su versión `X.Y.Z.C` en `src/Versiones.gs`: mayor, menor, corrección y compilación (cuenta todas las versiones de ese recurso y nunca vuelve atrás). **Cada cambio que se publique añade una línea al final de su historial.** Si arregla avisos del alumnado, sus ids (`AV-…`) van en `avisos: [...]`: al desplegar, esos avisos pasan solos a «Resuelto» y el alumno recibe «Arreglado en la versión …» en «Mis avisos».
 
 Cualquiera ve el historial pulsando el número de versión. Las versiones mayores (cambia X) y cada 5 menores (Y) se anuncian con una ventana a todo el alumnado que usa ese lab (`Notificaciones.gs`); al alumno cuyo aviso se resuelve le sale otra ventana con cómo se resolvió y un botón para recargar.
+
+## Avisos en GitHub (Dukas)
+
+`src/Github.gs`: cada hora (disparador `sincronizarAvisos`, se crea solo al abrir el docente la URL) cada aviso abierto se publica como issue en `p92camcj/docentes40` con la etiqueta `aviso`, con el seudónimo, los nombres y correos tapados y sin capturas, y los cambios van y vienen entre la issue y el aula. Necesita la propiedad del script `GITHUB_TOKEN` (token de grano fino solo para este repositorio, permiso Issues: lectura y escritura); sin ella no hace nada. El resultado de la última vuelta queda en la propiedad `GH_AVISOS_ULTIMA`. Convenciones para Dukas en [DUKAS.md](DUKAS.md).

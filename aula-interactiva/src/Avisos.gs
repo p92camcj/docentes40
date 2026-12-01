@@ -59,10 +59,11 @@ function pendienteDocente_(a) { return estadoAviso_(a.estado) === 'nuevo' || a.r
 /** Lo que el sistema escribe al alumno al cambiar el estado. */
 function mensajeEstado_(a, estado, version) {
   var idea = a.tipo === 'sugerencia', t = tituloRecurso_(a.rec_id);
-  if (estado === 'revision') return 'Tu profesor lo está revisando.';
-  if (estado === 'planificado') return idea ? 'Buena idea: entrará en una próxima versión de ' + t + '.' : 'Se arreglará en una próxima versión de ' + t + '.';
-  if (estado === 'resuelto') return version ? (idea ? 'Incorporado' : 'Arreglado') + ' en la versión ' + version + ' de ' + t + '. Recarga la página para tenerla.' : 'Resuelto.';
-  if (estado === 'denegado') return idea ? 'Esta idea no se va a incorporar.' : 'No se va a cambiar.';
+  if (estado === 'revision') return idea ? '¡Gracias por la idea! Ya la estamos estudiando.' : '¡Gracias por avisar! Ya lo estamos revisando.';
+  if (estado === 'planificado') return idea ? '¡Buena idea, gracias! Entrará en una próxima versión de ' + t + '.' : '¡Gracias por avisar! Se arreglará en una próxima versión de ' + t + '.';
+  if (estado === 'resuelto') return version ? (idea ? '¡Muchas gracias por tu idea! Ya está incorporada' : '¡Muchas gracias por avisar! Ya está arreglado') +
+    ' en la versión ' + version + ' de ' + t + '. Gracias a aportes como el tuyo, ' + t + ' mejora para toda la clase. Recarga la página para tenerla.' : '¡Gracias por tu aporte! Ya está resuelto.';
+  if (estado === 'denegado') return 'Gracias por tu aporte. Lo hemos estudiado y esta vez no se va a ' + (idea ? 'incorporar' : 'cambiar') + '; te explicamos el motivo.';
   return '';
 }
 
@@ -92,6 +93,7 @@ function avisosLista() {
     return { aviso_id: a.aviso_id, fecha: a.fecha, tipo: a.tipo, estado: estadoAviso_(a.estado), texto: a.texto,
       alumno: a.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : a.alu_id), grupo: g ? g.nombre : '',
       rec_id: rec, recurso: tituloRecurso_(a.rec_id), entorno: a.entorno, version: a.version || '',
+      issue: parseInt(a.issue, 10) ? 'https:' + '/' + '/github.com/' + (PropertiesService.getScriptProperties().getProperty('GITHUB_REPO') || REPO_AVISOS) + '/issues/' + parseInt(a.issue, 10) : '',
       versiones: VERSIONES[rec].historial.map(function (x) { return x.v; }).reverse(),
       respuestas: json_(a.respuestas, []), respuesta_alumno: a.respuesta_alumno === 'sí',
       pasos: json_(a.pasos, []),
