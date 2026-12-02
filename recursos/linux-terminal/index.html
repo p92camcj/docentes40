@@ -1268,6 +1268,7 @@ function ejemploTerminal(d) {
 }
 function pintarDiapo() {
   const d = TEORIA[diapo], c = $('diapo'); c.textContent = '';
+  $('diapo-s2').textContent = d.s === 2 ? 'Sesión 1' : 'Sesión 2';
   c.className = 'tarjeta diapo' + (d.portada ? ' portada' : '');
   const et = document.createElement('div'); et.className = 'etq-sesion'; et.textContent = 'Sesión ' + d.s + ' · ' + (diapo + 1) + ' / ' + TEORIA.length; c.appendChild(et);
   const h = document.createElement('h2'); h.textContent = d.t; c.appendChild(h);
@@ -1289,7 +1290,8 @@ function prepararTeoria() {
   sel.addEventListener('change', () => irDiapo(Number(sel.value)));
   $('diapo-ant').addEventListener('click', () => irDiapo(diapo - 1));
   $('diapo-sig').addEventListener('click', () => irDiapo(diapo + 1));
-  $('diapo-s2').addEventListener('click', () => irDiapo(TEORIA.findIndex(d => d.s === 2)));
+  /* Salta a la otra sesión: en la sesión 2 el botón lleva de vuelta a la 1 */
+  $('diapo-s2').addEventListener('click', () => { const otra = TEORIA[diapo].s === 2 ? 1 : 2; irDiapo(TEORIA.findIndex(d => d.s === otra)); });
   $('diapo-pantalla').addEventListener('click', () => {
     const v = $('v-teoria');
     if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().catch(() => {});

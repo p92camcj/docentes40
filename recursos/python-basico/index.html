@@ -73,7 +73,7 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .ed-num { font: 15px/1.5 var(--mono); color: var(--c-lin); text-align: right; padding: 11px 6px 10px 8px; min-width: 2.2em;
   white-space: pre; overflow: hidden; user-select: none; border-right: 1px solid var(--c-borde); }
 .ed-num b { color: var(--c-texto); font-weight: 600; }
-.ed-num b.ed-err { color: #FF6B6B; }
+.ed-num b.ed-err { color: #FF6B6B; text-decoration: underline wavy #FF6B6B; cursor: help; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
 .salida { background: var(--codigo-f); color: var(--codigo-t); font: 14px/1.45 var(--mono); border-radius: 10px; padding: 10px 12px; min-height: 60px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 340px; overflow: auto; }
 .salida .ent { color: #7FD6A4; } .salida .err { color: #FF9A9A; }
@@ -533,16 +533,14 @@ function numerarEditor(ta) {
     dentro.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
   }
   let total = 0, actual = -1, err = null, revisado = null;
-  /* Al pasar a otra línea, avisa junto al número si una línea ya escrita tiene un error de escritura */
+  /* Al pasar a otra línea, marca en rojo el número de una línea ya escrita con un error de escritura;
+     el mensaje sale al pasar el ratón por encima (sin mover el editor ni quitarle el foco) */
   function revisar(l) {
     if (revisado === ta.value + '|' + l) return false;
     revisado = ta.value + '|' + l;
     const e = errorSintaxis(ta.value), nuevo = e && e.l && e.l < l ? e : null;
     const cambia = JSON.stringify(nuevo) !== JSON.stringify(err);
     err = nuevo;
-    /* Después del Intro, que limpia la pista */
-    const texto = err ? '⚠ Línea ' + err.l + ': ' + err.m : '';
-    if (ta._pista && (cambia || err)) setTimeout(() => { ta._pista.textContent = texto; }, 0);
     return cambia;
   }
   function lineaCursor() { return ta.value.slice(0, ta.selectionStart).split('\n').length; }
@@ -553,7 +551,7 @@ function numerarEditor(ta) {
       total = n; actual = l; num.textContent = '';
       for (let i = 1; i <= n; i++) {
         if (i > 1) num.appendChild(document.createTextNode('\n'));
-        if (err && i === err.l) { const b = document.createElement('b'); b.className = 'ed-err'; b.textContent = '⚠' + i; b.title = err.m; num.appendChild(b); }
+        if (err && i === err.l) { const b = document.createElement('b'); b.className = 'ed-err'; b.textContent = i; b.title = 'Línea ' + i + ': ' + err.m; num.appendChild(b); }
         else if (i === l) { const b = document.createElement('b'); b.textContent = i; num.appendChild(b); }
         else num.appendChild(document.createTextNode(String(i)));
       }
@@ -564,6 +562,12 @@ function numerarEditor(ta) {
     pintarColor();
   }
   ['input', 'click', 'keyup', 'focus', 'select', 'mouseup'].forEach(ev => ta.addEventListener(ev, refrescar));
+  /* Con el ratón sobre la línea del error, su mensaje */
+  ta.addEventListener('mousemove', ev => {
+    const alto = parseFloat(getComputedStyle(ta).lineHeight) || 22.5, arriba = parseFloat(getComputedStyle(ta).paddingTop) || 10;
+    const linea = Math.floor((ev.offsetY + ta.scrollTop - arriba) / alto) + 1, t = err && linea === err.l ? 'Línea ' + err.l + ': ' + err.m : '';
+    if (ta.title !== t) ta.title = t;
+  });
   ta.addEventListener('scroll', () => { num.scrollTop = ta.scrollTop; pintarColor(); });
   document.addEventListener('selectionchange', () => { if (document.activeElement === ta) refrescar(); });
   const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
