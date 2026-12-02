@@ -31,3 +31,8 @@
 - Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos de las 19:40
 > Al pasar a otra línea, el editor comprueba el código con `compile` (Pyodide) y marca con ⚠ el número de una línea ya escrita que tenga un error de escritura, con el mensaje debajo (AV-MX4EJPFF-H53J, respuesta del alumno: «como en Python Online»). En las f-strings, lo que va entre llaves se colorea como código (AV-MX4VY6NY-URPL). El reto 7 acepta también volver a pedir la nota con un bucle si es mayor que 10 (la prueba da después un 8; AV-MX4VZV3B-EYDS). Arreglado de paso: `colorear` usa su propia expresión regular (la global se pisaba al colorear dentro de las llaves). Probado en Chromium con Pyodide; aula 46/46.
 **Pendiente**: desplegar.
+
+## 2026-12-02 11:55 · Aula interactiva: Python 1.8.1.14 y Linux 1.3.1.6
+- Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos de las 11:40
+> Python 1.8.1.14 (AV-MX5Y91ZW-F5RN): el aviso de errores de la 1.8.0.13 movía el editor (mensaje debajo y número más ancho con ⚠). Ahora solo se pone en rojo y subrayado el número de la línea; el mensaje sale al pasar el ratón por el número o por la línea. Linux 1.3.1.6 (AV-MX5XYUR7-53FA): en la teoría, el botón «Sesión 2» pasa a «Sesión 1» cuando estás en la sesión 2. Probado en Chromium; aula 46/46. Avisos: #52 (modo oscuro del aula), #56 (cajita de sugerencias, ya pedida en #38) y #57 (temas de la terminal) → `planificado`; #53 (límite de edad en el reto 8) en revisión, pendiente de que Julio decida si se añade al enunciado.
+**Pendiente**: desplegar; decisión de Julio sobre #53.
