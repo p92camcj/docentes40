@@ -11,7 +11,8 @@ var FUNCIONES_GLOBALES = [
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
   'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
-  'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones'
+  'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
+  'pistasDatos', 'guardarCostesPistas'
 ];
 
 function doGet(e) {

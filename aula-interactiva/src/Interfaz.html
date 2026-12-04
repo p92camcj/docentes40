@@ -199,7 +199,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas'], ['validar', 'Validar'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas'], ['validar', 'Validar'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -220,6 +220,7 @@ function pintar() {
   else if (PESTANA === 'avisos') pintarAvisos(v);
   else if (PESTANA === 'capturas') pintarCapturas(v);
   else if (PESTANA === 'validar') pintarValidar(v);
+  else if (PESTANA === 'pistas') pintarPistasCoste(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -416,6 +417,57 @@ function tarjetaAviso(a) {
   t.appendChild(botones); t.appendChild(extra);
   preparar();
   return t;
+}
+
+/* ---------- Coste de las pistas ---------- */
+var COSTES_RAPIDOS = [0, 0.1, 0.25, 0.5, 0.75, 1];
+function textoCoste(c) { return c === 0 ? 'no resta' : c === 1 ? 'el reto no cuenta' : 'el reto vale ' + coma(Math.round((1 - c) * 100) / 100); }
+/* Fila de chips: heredado (si hay) y valores; alCambiar(valor | null). */
+function chipsCoste(actual, heredado, etiquetaHeredado, alCambiar) {
+  var f = el('div', { clase: 'fila', style: 'margin:6px 0' });
+  if (heredado !== undefined) f.appendChild(el('button', { clase: 'chip' + (actual === null ? ' elegida' : ''), texto: etiquetaHeredado + ' (' + coma(heredado) + ')', onclick: function () { alCambiar(null); } }));
+  COSTES_RAPIDOS.forEach(function (c) { f.appendChild(el('button', { clase: 'chip' + (actual === c ? ' elegida' : ''), texto: coma(c), title: textoCoste(c), onclick: function () { alCambiar(c); } })); });
+  var otro = el('input', { type: 'text', inputmode: 'decimal', size: '4', placeholder: 'otro', 'aria-label': 'Otro coste', value: typeof actual === 'number' && COSTES_RAPIDOS.indexOf(actual) < 0 ? coma(actual) : '' });
+  otro.addEventListener('change', function () { if (otro.value.trim()) alCambiar(otro.value.trim()); });
+  f.appendChild(otro);
+  return f;
+}
+function pintarPistasCoste(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'En los retos, la pista 1 nunca resta: lleva a la teoría. La pista 2 casi da la solución: si el alumno la abre antes de superar el reto, ese reto pierde el coste que pongas aquí (0 = no resta, 1 = el reto no cuenta). Manda lo más concreto: reto, después laboratorio, después el general. Al cambiarlo se recalculan las notas.' }));
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  function guardarC(d) { srv('guardarCostesPistas', d).then(function (r) { aviso('Guardado' + (r.notas ? ': ' + r.notas + ' notas recalculadas' : '') + '.'); cargar(); }); }
+  function cargar() { srv('pistasDatos').then(function (P) {
+    vaciar(caja);
+    caja.appendChild(el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Para todos los laboratorios' }),
+      el('p', { clase: 'suave', texto: 'Ahora: ' + coma(P.global) + ' (' + textoCoste(P.global) + ').' }),
+      chipsCoste(P.global, undefined, '', function (c) { guardarC({ global: c }); })]));
+    P.labs.forEach(function (l) {
+      var deLab = l.coste === null ? P.global : l.coste;
+      var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '🧪 Lab ' + l.titulo }),
+        el('p', { clase: 'suave', texto: 'Ahora: ' + coma(deLab) + ' (' + textoCoste(deLab) + ')' + (l.coste === null ? ', el general.' : ', propio de este lab.') }),
+        chipsCoste(l.coste, P.global, 'El general', function (c) { var o = {}; o[l.id] = c; guardarC({ labs: o }); })]);
+      var propios = l.retos.filter(function (r) { return r.coste !== null; }).length;
+      var det = el('details', {}, [el('summary', { texto: 'Retos concretos' + (propios ? ' (' + propios + ' con coste propio)' : '') })]);
+      var marcas = [];
+      l.retos.forEach(function (r) {
+        var m = el('input', { type: 'checkbox', 'aria-label': 'Marcar ' + r.titulo }); marcas.push([m, r]);
+        det.appendChild(el('label', { clase: 'fila', style: 'margin:4px 0;cursor:pointer' }, [m,
+          el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }),
+          el('span', { clase: r.coste === null ? 'suave' : 'insignia', texto: r.coste === null ? coma(deLab) : coma(r.coste) })]));
+      });
+      det.appendChild(el('p', { clase: 'suave', style: 'margin:10px 0 0', texto: 'A los retos marcados:' }));
+      det.appendChild(chipsCoste(undefined, deLab, 'Lo del lab', function (c) {
+        var o = {}, n = 0; marcas.forEach(function (x) { if (x[0].checked) { o[l.id + ':' + x[1].clave] = c; n++; } });
+        if (!n) { aviso('Marca antes uno o varios retos.'); return; }
+        guardarC({ retos: o });
+      }));
+      if (propios) det.open = true;
+      t.appendChild(det);
+      caja.appendChild(t);
+    });
+  }); }
+  cargar();
 }
 
 function pintarCapturas(v) {

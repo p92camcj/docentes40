@@ -15,8 +15,8 @@ var CARPETA_GENERADOR = 'Generador de SdA - datos (no borrar)';
 var ID_TALLER = '551655425723';
 var PROPIEDAD_LIBRO = 'ID_LIBRO';
 var MAX_LOCAL = 45000;
-/** Lo que resta en un reto de Python haberlo superado con la pista 2 (vale 0,75 en vez de 1). */
-var PENALIZACION_PISTA = 0.25;
+/** Coste de la pista 2 si el docente no ha puesto otro (el reto vale 0,75 en vez de 1). Se cambia en la pestaña «Pistas». */
+var COSTE_PISTA_INICIAL = 0.25;
 
 /**
  * Recursos que la webapp sabe servir. archivo: HTML copiado por desplegar.js.
@@ -24,16 +24,21 @@ var PENALIZACION_PISTA = 0.25;
  * tipo de servidor: 'hechos' (lista de retos 0…n-1) o 'python' (retos por id + código).
  */
 var CATALOGO = {
-  linux: { titulo: 'Terminal Linux', archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16 },
-  vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10 },
+  linux: { titulo: 'Terminal Linux', archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16,
+    nombres: ['¿Dónde estoy?', 'Mi primera carpeta', 'Escribe un archivo', 'Copia de seguridad', 'Mover y renombrar', 'Limpieza', 'Sin moverte de sitio', 'Estructura de una web',
+      'El archivo oculto', 'Principio y final', 'Cuenta líneas', 'Busca con grep', 'Añadir sin borrar', 'Tubería', 'Permisos', 'Caza del tesoro'] },
+  vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10,
+    nombres: ['Sumar', 'Restar', 'Multiplicar', 'Potencia', 'Tres sumandos', 'Con paréntesis', 'La máscara AND', 'Dos resultados', 'La de la pizarra', 'Suma por diferencia'] },
   binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: '', retos: 0 },
   python: { titulo: 'Python básico', archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
     retos: 16, ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
-      'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'] }
+      'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'],
+    nombres: ['Hola, mundo', 'Saludo personal', 'El doble', 'Área del rectángulo', 'Par o impar', 'El mayor de dos', 'Calificación', 'Entrada de cine',
+      'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz'] }
 };
 
 /** Qué funciones del recurso llama la página y a qué acción del servidor van. */
 var METODOS_RECURSO = {
   aulaEstado: 'estado', aulaGuardar: 'guardar',
-  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pistaPython'
+  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista'
 };

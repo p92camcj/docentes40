@@ -22,7 +22,8 @@ var VERSIONES = {
     { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Ventana al alumno cuando se resuelve su aviso, anuncio a todos en las versiones grandes (mayor o cada 5 menores), historial de cambios pulsando la versión y las herramientas pasan a llamarse «Lab».' },
     { v: '1.8.0.12', fecha: '2026-12-01', cambios: 'Los avisos se siguen también en GitHub (sin nombres) y se actualizan solos cada hora; mensajes al alumno más cercanos, que agradecen el aviso y dicen la versión.' },
     { v: '1.8.1.13', fecha: '2026-12-01', cambios: 'Los avisos que se copian a GitHub se leen mejor: ya no se tapan palabras corrientes como «del» o «los».' },
-    { v: '1.8.2.14', fecha: '2026-12-01', cambios: 'Las respuestas que escribe el asistente del profesor llegan firmadas como «Asistente IA del profesor (Claude)».' }
+    { v: '1.8.2.14', fecha: '2026-12-01', cambios: 'Las respuestas que escribe el asistente del profesor llegan firmadas como «Asistente IA del profesor (Claude)».' },
+    { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pestaña «Pistas» del panel: coste de la pista 2 para todos los laboratorios, para un lab o para retos concretos.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -31,12 +32,14 @@ var VERSIONES = {
     { v: '1.2.0.4', fecha: '2026-11-30', cambios: 'Teoría en modo presentación (39 diapositivas).' },
     { v: '1.3.0.5', fecha: '2026-11-30', cambios: 'La teoría explica todo lo que se usa y «Probar» vuelve a la misma diapositiva.' },
     { v: '1.3.1.6', fecha: '2026-12-02', cambios: 'En la teoría, el botón «Sesión 2» cambia a «Sesión 1» para volver al principio sin retroceder diapositiva a diapositiva.', avisos: ['AV-MX5XYUR7-53FA'] },
-    { v: '1.4.0.7', fecha: '2026-12-04', cambios: 'Colores de la terminal a elegir (Matrix, Ubuntu, Ámbar retro y más) y «Práctica» con tilde.', avisos: ['AV-MX5YCXBJ-N5DB', 'AV-MX792LFH-QNWU', 'AV-MX793TR7-HLZG'] }
+    { v: '1.4.0.7', fecha: '2026-12-04', cambios: 'Colores de la terminal a elegir (Matrix, Ubuntu, Ámbar retro y más) y «Práctica» con tilde.', avisos: ['AV-MX5YCXBJ-N5DB', 'AV-MX792LFH-QNWU', 'AV-MX793TR7-HLZG'] },
+    { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
     { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
-    { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' }
+    { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
+    { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
@@ -63,7 +66,8 @@ var VERSIONES = {
     { v: '1.8.0.13', fecha: '2026-12-01', cambios: 'Avisa de los errores de escritura junto al número de línea al pasar a otra línea, colorea lo que va entre llaves en las f-strings y el reto 7 admite volver a pedir la nota si no es válida.', avisos: ['AV-MX4EJPFF-H53J', 'AV-MX4VY6NY-URPL', 'AV-MX4VZV3B-EYDS'] },
     { v: '1.8.1.14', fecha: '2026-12-02', cambios: 'El aviso de errores ya no mueve el editor: el número de la línea sale en rojo y el mensaje aparece al pasar el ratón por encima.', avisos: ['AV-MX5Y91ZW-F5RN'] },
     { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y te lleva a la teoría que debes repasar; la 2 ayuda más pero el reto vale 0,75.' },
-    { v: '1.9.1.16', fecha: '2026-12-04', cambios: 'El reto 8 (Entrada de cine) pide escribir «Edad no válida» si la edad es negativa o mayor que 120.', avisos: ['AV-MX5T9435-W8GQ'] }
+    { v: '1.9.1.16', fecha: '2026-12-04', cambios: 'El reto 8 (Entrada de cine) pide escribir «Edad no válida» si la edad es negativa o mayor que 120.', avisos: ['AV-MX5T9435-W8GQ'] },
+    { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' }
   ] }
 };
 

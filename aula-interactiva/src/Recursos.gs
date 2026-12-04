@@ -26,7 +26,7 @@ function paginaRecurso_(rec, docente, alumno, grupoId) {
   var p = progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
-    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_()) + '</script>';
+    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_()) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -52,6 +52,7 @@ function puenteJs_(datos) {
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
     '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || "";',
+    '  window.__aulaCostePista = function (id) { var c = AULA.costes || {}; id = String(id); return c.retos && c.retos.hasOwnProperty(id) ? c.retos[id] : (typeof c.lab === "number" ? c.lab : 0.25); };',
     '  window.__aulaRecargar = function () { var a = document.createElement("a"); a.href = AULA.url + "?r=" + encodeURIComponent(AULA.rec) + (AULA.grupo ? "&g=" + encodeURIComponent(AULA.grupo) : ""); a.target = "_top"; document.body.appendChild(a); a.click(); };',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
@@ -93,7 +94,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   var grupo = g ? g.nombre : '', correo = yo.docente ? correoDocente_() : correoActivo_();
   var p = progresoDe_(yo.alu_id, rec), datos = json_(p && p.datos_json, {});
 
-  if (accion === 'estado') return { correo: correo, nombre: yo.nombre, grupo: grupo, hechos: hechosLista_(datos.hechos, cfg) };
+  if (accion === 'estado') return { correo: correo, nombre: yo.nombre, grupo: grupo, hechos: hechosLista_(datos.hechos, cfg), pistas: datos.pistas || {} };
   if (accion === 'estadoPython') {
     return { correo: correo, alumno: { nombre: yo.nombre, grupo: grupo }, hechos: datos.hechos || {}, codigos: datos.codigos || {}, pistas: datos.pistas || {} };
   }
@@ -113,37 +114,20 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       if (!d.hechos[id]) d.hechos[id] = ahora_();
       d.codigos[id] = String(args[1] == null ? '' : args[1]).slice(0, 2500);
       retos = Object.keys(d.hechos).filter(function (k) { return cfg.ids.indexOf(k) >= 0; }).length;
-    } else if (accion === 'pistaPython') {
-      var pid = String(args[0]), n = Number(args[1]);
-      if (cfg.ids.indexOf(pid) < 0 || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
-      d.hechos = d.hechos && typeof d.hechos === 'object' && !Array.isArray(d.hechos) ? d.hechos : {};
+    } else if (accion === 'pista') {
+      var pid = claveReto_(rec, args[0]), n = Number(args[1]);
+      if (!pid || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
       d.pistas = d.pistas && typeof d.pistas === 'object' ? d.pistas : {};
       var ant = d.pistas[pid] || { n: 0, pen: false };
-      /* La pista 2 solo resta si se abre antes de superar el reto; nunca se quita */
-      if (n > ant.n) d.pistas[pid] = { n: n, pen: !!ant.pen || (n === 2 && !d.hechos[pid]), fecha: ahora_() };
-      retos = Object.keys(d.hechos).filter(function (k) { return cfg.ids.indexOf(k) >= 0; }).length;
+      /* La pista 2 solo cuenta si se abre antes de superar el reto; nunca se quita */
+      if (n > ant.n) d.pistas[pid] = { n: n, pen: !!ant.pen || (n === 2 && !superado_(d, cfg, pid)), fecha: ahora_() };
+      retos = retosDe_(d, cfg);
     }
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
-      retos: String(retos), nota: cfg.retos ? String(notaRetos_(d, cfg, retos)).replace('.', ',') : '',
+      retos: String(retos), nota: cfg.retos ? String(notaRetos_(d, rec)).replace('.', ',') : '',
       actualizado: ahora_() });
     return accion === 'guardar' ? { hechos: d.hechos } : true;
   });
-}
-
-/** Nota sobre 10. En Python, cada reto superado con la pista 2 vale 1 - PENALIZACION_PISTA. */
-function notaRetos_(d, cfg, retos) {
-  var puntos = retos;
-  if (cfg.servidor === 'python') {
-    puntos = 0;
-    Object.keys(d.hechos || {}).forEach(function (k) {
-      if (cfg.ids.indexOf(k) >= 0) puntos += d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - PENALIZACION_PISTA : 1;
-    });
-  }
-  return Math.round(puntos / cfg.retos * 100) / 10;
-}
-/** Cuántos retos se han superado con la pista 2 (para el panel del docente). */
-function pistasPenalizadas_(d) {
-  return Object.keys(d.pistas || {}).filter(function (k) { return d.pistas[k].pen && d.hechos && d.hechos[k]; }).length;
 }
 
 /** Retos superados como lista de números 0…n-1, sin repetir y ordenada (nunca se pierden). */
