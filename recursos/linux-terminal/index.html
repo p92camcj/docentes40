@@ -55,6 +55,7 @@
   .pestana.activa { background: var(--accent); color: #fff; border-color: var(--accent); }
   @media (max-width: 900px) { .top { position: static; } .pestanas { order: 3; width: 100%; } .pestana { padding: 0.35rem 0.6rem; font-size: 0.9rem; } }
   .tema { border: 1px solid var(--border-color); background: var(--bg-subtle); border-radius: 999px; width: 2.3rem; height: 2.3rem; }
+  .color-term { border: 1px solid var(--border-color); background: var(--bg-subtle); color: inherit; border-radius: 999px; height: 2.3rem; padding: 0 0.6rem; font: inherit; max-width: 11rem; }
 
   main { max-width: 1250px; margin: 0 auto; padding: 1rem 16px 3rem; }
   .vista { display: none; }
@@ -163,10 +164,11 @@
   <nav class="pestanas" aria-label="Secciones">
     <button class="pestana" data-vista="teoria">📽️ Teoría</button>
     <button class="pestana" data-vista="aprende">📖 Chuleta</button>
-    <button class="pestana" data-vista="practica">⌨️ Practica</button>
+    <button class="pestana" data-vista="practica">⌨️ Práctica</button>
     <button class="pestana" data-vista="retos">🏆 Retos</button>
     <button class="pestana" data-vista="nota">🎓 Mi nota</button>
   </nav>
+  <select class="color-term" id="color-term" title="Colores de la terminal" aria-label="Colores de la terminal"></select>
   <button class="tema" id="btn-tema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
 </header>
 
@@ -1353,6 +1355,28 @@ function pintarTextoConCodigo(el, t) {
 /* ==========================================================================
    INTERFAZ
    ========================================================================== */
+/* Colores de la terminal (fondo, texto, usuario y carpetas), a elegir y guardados en el navegador */
+const COLORES_TERM = {
+  '': ['Colores de siempre'],
+  matrix: ['Matrix', '#000000', '#33FF66', '#00CC44', '#99FFBB'],
+  ubuntu: ['Ubuntu', '#300A24', '#F2F2F2', '#8AE234', '#729FCF'],
+  monokai: ['Monokai', '#272822', '#F8F8F2', '#A6E22E', '#66D9EF'],
+  oceano: ['Océano', '#0B2540', '#E0F2FE', '#5EEAD4', '#7DD3FC'],
+  ambar: ['Ámbar retro', '#1A1200', '#FFB000', '#FFD060', '#FFC840'],
+  violeta: ['Violeta', '#1E1033', '#EDE9FE', '#F0ABFC', '#A5B4FC'],
+  granate: ['Granate', '#3B0A14', '#FDE2E7', '#FCA5A5', '#FDBA74'],
+  papel: ['Papel (claro)', '#FFFFFF', '#1F2937', '#15803D', '#1D4ED8'],
+  crema: ['Crema (claro)', '#FDF6E3', '#586E75', '#859900', '#268BD2']
+};
+function ponerColoresTerm(k) {
+  if (!COLORES_TERM[k]) k = '';
+  const c = COLORES_TERM[k], r = document.documentElement.style;
+  ['--term-bg', '--term-text', '--term-user', '--term-ruta'].forEach((v, i) => { if (k) r.setProperty(v, c[i + 1]); else r.removeProperty(v); });
+  $('color-term').value = k; guardar('colorTerm', k);
+}
+Object.keys(COLORES_TERM).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = '🎨 ' + COLORES_TERM[k][0]; $('color-term').appendChild(o); });
+$('color-term').addEventListener('change', () => ponerColoresTerm($('color-term').value));
+ponerColoresTerm(leer('colorTerm', ''));
 const termPractica = crearTerminal($('term-practica'), () => practica, () => guardar('practica', practica));
 termPractica.reiniciar(['Bienvenido/a a la terminal de práctica. Escribe help para ver las órdenes.']);
 const termReto = crearTerminal($('term-reto'), () => estadoReto(retoActual), () => guardar('progreso', progreso));
