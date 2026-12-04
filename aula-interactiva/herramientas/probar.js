@@ -175,6 +175,21 @@ function ronda() {
     falla(() => g.aulaRecurso('python', 'guardarRetoPython', ['x', '']), 'desconocido');
     const e = g.aulaRecurso('python', 'estadoPython', []);
     igual([Object.keys(e.hechos), e.codigos.hola, e.alumno.grupo], [['hola'], 'print("hola")', 'TIC I A']);
+    /* Pistas: la 1 no resta; la 2 resta 0,25 del reto si se abre antes de superarlo; abrirla después no resta */
+    const nota = () => g.progresoDe_(g.alumnoActual_().alu_id, 'python').nota;
+    igual(nota(), '0,6');
+    g.aulaRecurso('python', 'usarPistaPython', ['hola', 2]);
+    igual(nota(), '0,6', 'tras superarlo no resta');
+    g.aulaRecurso('python', 'usarPistaPython', ['doble', 1]);
+    g.aulaRecurso('python', 'guardarRetoPython', ['doble', 'x']);
+    igual(nota(), '1,3', 'la pista 1 no resta');
+    g.aulaRecurso('python', 'usarPistaPython', ['par', 2]);
+    g.aulaRecurso('python', 'usarPistaPython', ['par', 1]);
+    g.aulaRecurso('python', 'guardarRetoPython', ['par', 'x']);
+    igual(nota(), '1,7', '2,75 de 16');
+    igual(g.aulaRecurso('python', 'estadoPython', []).pistas.par.pen, true);
+    falla(() => g.aulaRecurso('python', 'usarPistaPython', ['par', 3]), 'no válida');
+    igual(g.pistasPenalizadas_(JSON.parse(g.progresoDe_(g.alumnoActual_().alu_id, 'python').datos_json)), 1);
   });
   prueba('10. El localStorage del recurso se guarda y vuelve en otro dispositivo (solo sus claves)', () => {
     g.aulaGuardarLocal('linux', { 'linux-terminal-practica': '{"a":1}', 'otra-cosa': 'x' });
@@ -199,7 +214,8 @@ function ronda() {
   });
   prueba('12. Dashboard: avance por alumno', () => {
     const f = g.progresoGrupo('G777');
-    igual(f.map(x => [x.recursos.linux ? x.recursos.linux.retos : 0, x.recursos.python ? x.recursos.python.retos : 0]), [[3, 1], [0, 0]]);
+    igual(f.map(x => [x.recursos.linux ? x.recursos.linux.retos : 0, x.recursos.python ? x.recursos.python.retos : 0]), [[3, 3], [0, 0]]);
+    igual(f[0].recursos.python.pistas, 1);
   });
   prueba('13. Interfaz: sin innerHTML ni «//» en el script; JSON seguro', () => {
     const html = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');

@@ -83,6 +83,11 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .resultado.aviso { background: var(--aviso-f); color: var(--aviso-t); }
 .resultado pre { font-family: var(--mono); font-size: .88rem; white-space: pre-wrap; margin: 4px 0; }
 .pista { color: var(--suave); font-size: .93rem; }
+.pistas { border: 1px solid var(--linea, #ccc); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: .95rem; }
+.pistas p { margin: 0 0 8px; }
+.pistas .p2 { border-top: 1px dashed var(--linea, #ccc); padding-top: 8px; margin-top: 8px; }
+.pistas .ojo { color: #b06000; font-weight: 600; }
+#volver-reto { margin: 0 0 8px; }
 .estado-py { font-size: .88rem; color: var(--suave); }
 .chuleta { font-size: .92rem; } .chuleta code, .enunciado code { font-family: var(--mono); background: var(--sutil); padding: 1px 5px; border-radius: 5px; }
 .chuleta pre { font-family: var(--mono); background: var(--sutil); padding: 8px 10px; border-radius: 8px; overflow-x: auto; margin: 4px 0 10px; }
@@ -136,6 +141,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
       <button class="btn peq" id="d-probar">▶ Probar este código</button>
       <button class="btn peq" id="d-pantalla">⛶ Pantalla completa</button>
     </div>
+    <button class="btn peq" id="volver-reto" hidden></button>
     <article class="tarjeta diapo" id="diapo"></article>
     <p class="pista">Flechas ← → del teclado para pasar. «Probar este código» lo lleva a Práctica libre y lo ejecuta.</p>
   </section>
@@ -185,10 +191,10 @@ for letra in "hola":
       <div class="acciones">
         <button class="btn" id="probar-reto" disabled>▶ Probar yo</button>
         <button class="btn prim" id="comprobar-reto" disabled>✔ Comprobar (nota)</button>
-        <button class="btn peq" id="ver-pista">💡 Pista</button>
+        <button class="btn peq" id="ver-pista">💡 Pistas</button>
         <button class="btn peq" id="reiniciar-reto">Volver al inicio</button>
       </div>
-      <p class="pista" id="pista" hidden></p>
+      <div class="pistas" id="pista" hidden></div>
       <pre class="salida" id="sal-reto" aria-live="polite"></pre>
       <div id="res-reto" aria-live="polite"></div>
     </div>
@@ -312,6 +318,26 @@ const RETOS = [
     pr: [15, 7, 30].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 15 === 0 ? 'fizzbuzz' : i % 3 === 0 ? 'fizz' : i % 5 === 0 ? 'buzz' : String(i)); return { e: [String(n)], esp: l.slice(0, 15).join(' ') + (n > 15 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }) },
 ];
 const TOTAL = RETOS.length;
+/* Pista 1 (gratis): no da la solución; dice qué diapositivas de la teoría repasar. La pista 2 es r.pista y resta. */
+const PISTAS1 = {
+  hola: ['¿Cómo se muestra un texto en pantalla? Fíjate en qué pasa si el texto no va entre comillas.', ['Salida: print()']],
+  saludo: ['Tienes que guardar lo que escribe el usuario y luego mostrarlo junto a «Hola». Repasa cómo se guarda la respuesta y cómo se escriben varias cosas en un mismo print (o con una f-string).', ['Entrada: input()', 'Salida: print()', 'Textos con variables: f-strings']],
+  doble: ['Lo que escribe el usuario llega como texto. ¿Qué pasa si «multiplicas» un texto? Mira el aviso ⚠ de input y cómo convertirlo en número.', ['Entrada: input()', 'Convertir tipos: int(), float(), str()', 'Operadores aritméticos']],
+  rect: ['Las medidas pueden tener decimales: ¿qué tipo de número es ese y cómo se convierte lo que escribe el usuario?', ['Tipos de datos', 'Convertir tipos: int(), float(), str()']],
+  par: ['¿Qué operador te dice lo que sobra al dividir? Busca el punto sobre el resto y después cómo decidir entre dos caminos.', ['Operadores aritméticos', 'Condicional: if', 'if / elif / else']],
+  mayor: ['Hay tres casos posibles (el primero es mayor, el segundo es mayor o son iguales). Mira cómo se encadenan casos y en qué orden los revisa Python.', ['if / elif / else', 'Condicional: if']],
+  nota: ['Son varios tramos de nota. Repasa por qué el orden de las condiciones importa y qué hace Python cuando ya se ha cumplido una.', ['if / elif / else', 'Condicional: if']],
+  cine: ['Hay un caso con dos condiciones a la vez (menores de 18 o de 65 en adelante). Mira cómo se juntan dos condiciones y el orden de los casos.', ['Condiciones compuestas: and, or, not', 'if / elif / else']],
+  contar: ['Fíjate bien en dónde empieza range y en que el último número no se incluye.', ['range(): la secuencia de números', 'Anatomía del for']],
+  tabla: ['Necesitas una vuelta por cada número del 1 al 10 y, en cada vuelta, escribir una línea con la operación. Mira qué valor tiene la variable del for en cada vuelta.', ['Anatomía del for', 'range(): la secuencia de números', 'Salida: print()']],
+  suma: ['Esto es un acumulador: ¿dónde se crea, dónde se actualiza y dónde se escribe el resultado? Sigue el bucle a mano con un n pequeño.', ['Acumuladores y contadores', 'Seguir un bucle a mano']],
+  despegue: ['range también sabe contar hacia atrás: mira el tercer número de range (el paso). El mensaje final va fuera del bucle.', ['range(): la secuencia de números', 'Anatomía del for']],
+  media: ['Primero preguntas cuántas notas hay y luego pides una en cada vuelta. Mira cómo pedir datos dentro de un bucle y cómo acumularlos.', ['for + input: pedir varios datos', 'Acumuladores y contadores']],
+  vocales: ['Hay que mirar el texto letra a letra y contar las que son vocales. Repasa el for con texto, cómo pasar a minúsculas y cómo se usa un contador.', ['for con texto', 'Acumuladores y contadores']],
+  triangulo: ['En cada vuelta la fila tiene un asterisco más. Mira qué hace un texto multiplicado por un número.', ['for con texto', 'Anatomía del for']],
+  fizz: ['En cada vuelta hay que decidir qué escribir, y el orden de las preguntas importa. Piensa qué número es múltiplo de 3 y de 5 a la vez.', ['for + if: decidir en cada vuelta', 'Operadores aritméticos', 'if / elif / else']]
+};
+const PENALIZACION_PISTA = 0.25;
 
 const EJEMPLOS = {
   'Salida con print': 'print("Hola, soy Python")\nprint("2 + 3 =", 2 + 3)\nprint("Línea 1\\nLínea 2")',
@@ -656,6 +682,14 @@ function prepararEditor(ta) {
 let alumno = leer('alumno', null);
 let hechos = leer('hechos', {});
 let codigos = leer('codigos', {});
+/* Pistas abiertas por reto: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } */
+let pistas = leer('pistas', {});
+function valorReto(id) { return hechos[id] ? (pistas[id] && pistas[id].pen ? 1 - PENALIZACION_PISTA : 1) : 0; }
+function juntarPistas(otras) {
+  Object.keys(otras || {}).forEach(id => { const a = pistas[id] || { n: 0, pen: false }, b = otras[id] || {};
+    pistas[id] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
+  guardar('pistas', pistas);
+}
 let actual = leer('actual', 'hola');
 /* Servidor (solo dentro de la webapp de Apps Script, con la cuenta educaand) */
 const SRV = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
@@ -670,12 +704,15 @@ function subirReto(id, cod, intento = 0) {
     if (intento < 4) setTimeout(() => subirReto(id, codigos[id] || cod, intento + 1), [5, 15, 40, 90][intento] * 1000);
   });
 }
+function subirPista(id, n) { if (SRV) llamar('usarPistaPython', id, n).catch(() => {}); }
 async function cargarDelServidor() {
   try {
     const e = await llamar('estadoPython');
     correo = e.correo;
     if (e.alumno) { alumno = e.alumno; guardar('alumno', alumno); }
     Object.assign(codigos, e.codigos || {});
+    juntarPistas(e.pistas);
+    Object.keys(pistas).filter(id => !e.pistas || !e.pistas[id] || (+e.pistas[id].n || 0) < pistas[id].n).forEach(id => subirPista(id, pistas[id].n));
     Object.keys(hechos).filter(id => !e.hechos[id]).forEach(id => subirReto(id, codigos[id] || ''));
     hechos = Object.assign({}, hechos, e.hechos); guardar('hechos', hechos); guardar('codigos', codigos);
     avisoGuardado(true);
@@ -684,7 +721,7 @@ async function cargarDelServidor() {
   if (!alumno) abrirAlumno();
 }
 function superados() { return RETOS.filter(r => hechos[r.id]).length; }
-function notaSobre10() { return Math.round(superados() / TOTAL * 100) / 10; }
+function notaSobre10() { return Math.round(RETOS.reduce((t, r) => t + valorReto(r.id), 0) / TOTAL * 100) / 10; }
 const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista']];
 function hash(txt) { let h = 2166136261; for (const c of txt) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36).toUpperCase().padStart(7, '0').slice(-5); }
 function codigoDe(nombre, grupo, n) { return 'PY' + n + '-' + hash(norm(nombre) + '|' + norm(grupo).replace(/[^a-z0-9]/g, '') + '|' + n + '|' + SAL); }
@@ -749,13 +786,60 @@ function pintarReto() {
   const p = document.createElement('p'); p.innerHTML = r.e; en.appendChild(p); /* texto fijo del recurso, no del alumno */
   const ej = document.createElement('div'); ej.className = 'ejemplo'; ej.innerHTML = '<span class="pista">Ejemplo (en color, lo que escribe el usuario):</span>\n' + r.ej; en.appendChild(ej);
   $('ed-reto').value = codigos[r.id] != null ? codigos[r.id] : r.ini;
-  $('pista').hidden = true; $('pista').textContent = r.pista;
+  $('pista').hidden = true; $('pista').textContent = '';
   $('sal-reto').textContent = ''; $('res-reto').textContent = '';
   if (hechos[r.id]) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar al siguiente.');
 }
 function guardarCodigoActual() { if ($('v-retos').hidden) return; codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); }
 $('ed-reto').addEventListener('input', () => { codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); });
-$('ver-pista').addEventListener('click', () => { $('pista').hidden = !$('pista').hidden; });
+function usarPista(id, n) {
+  const a = pistas[id] || { n: 0, pen: false };
+  if (a.n >= n) return;
+  pistas[id] = { n, pen: a.pen || (n === 2 && !hechos[id]) }; guardar('pistas', pistas); subirPista(id, n);
+}
+function irATeoria(titulo) {
+  const i = TEORIA.findIndex(d => d.t === titulo); if (i < 0) return;
+  guardarCodigoActual();
+  const r = retoActual(), v = $('volver-reto');
+  v.hidden = false; v.textContent = '← Volver al reto ' + (RETOS.indexOf(r) + 1) + ' (' + r.t + ')'; v.dataset.vista = 's' + r.s;
+  diapo = i; mostrar('teoria'); pintarDiapo(); window.scrollTo(0, 0);
+}
+$('volver-reto').addEventListener('click', () => { const v = $('volver-reto'); v.hidden = true; mostrar(v.dataset.vista || 's1'); });
+function pintarPistas() {
+  const r = retoActual(), c = $('pista'), u = pistas[r.id] || { n: 0, pen: false };
+  c.textContent = '';
+  const p1 = PISTAS1[r.id] || ['Repasa la teoría de esta sesión.', []];
+  const a = document.createElement('p'); const b1 = document.createElement('b'); b1.textContent = '💡 Pista 1 (no resta): '; a.append(b1, p1[0]); c.appendChild(a);
+  if (p1[1].length) {
+    const fila = document.createElement('div'); fila.className = 'acciones';
+    p1[1].forEach(t => { const b = document.createElement('button'); b.className = 'btn peq'; b.textContent = '📖 ' + t; b.addEventListener('click', () => irATeoria(t)); fila.appendChild(b); });
+    c.appendChild(fila);
+  }
+  const d2 = document.createElement('div'); d2.className = 'p2'; c.appendChild(d2);
+  if (u.n >= 2) {
+    const p = document.createElement('p'); const b2 = document.createElement('b'); b2.textContent = '🔑 Pista 2: '; p.append(b2, r.pista); d2.appendChild(p);
+    if (u.pen) { const o = document.createElement('p'); o.className = 'ojo'; o.textContent = 'Has usado la pista 2: este reto vale ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + ' en vez de 1.'; d2.appendChild(o); }
+    return;
+  }
+  const ver = document.createElement('button'); ver.className = 'btn peq'; ver.textContent = '🔑 Ver la pista 2 (ayuda más)';
+  ver.addEventListener('click', () => {
+    d2.textContent = '';
+    const o = document.createElement('p'); o.className = 'ojo';
+    o.textContent = hechos[r.id] ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
+      : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?';
+    const si = document.createElement('button'); si.className = 'btn peq'; si.textContent = 'Sí, ver la pista 2';
+    si.addEventListener('click', () => { usarPista(r.id, 2); pintarPistas(); });
+    const no = document.createElement('button'); no.className = 'btn peq'; no.textContent = 'Mejor sigo intentándolo';
+    no.addEventListener('click', pintarPistas);
+    const fila = document.createElement('div'); fila.className = 'acciones'; fila.append(no, si);
+    d2.append(o, fila);
+  });
+  d2.appendChild(ver);
+}
+$('ver-pista').addEventListener('click', () => {
+  const c = $('pista'); c.hidden = !c.hidden;
+  if (!c.hidden) { usarPista(actual, 1); pintarPistas(); }
+});
 $('reiniciar-reto').addEventListener('click', () => { const r = retoActual(); $('ed-reto').value = r.ini; codigos[r.id] = r.ini; guardar('codigos', codigos); });
 
 function mensaje(tipo, titulo, detalle) {
@@ -787,7 +871,7 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen ? ' (Con la pista 2, este reto vale ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
     pintarSalida($('sal-reto'), fallo.res);
@@ -914,7 +998,7 @@ function pintarNota() {
   $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
   const s1 = RETOS.filter(r => r.s === 1 && hechos[r.id]).length, s2 = RETOS.filter(r => r.s === 2 && hechos[r.id]).length;
-  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos.';
+  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen).length + ' que hiciste con la pista 2 valen un ' + (100 - PENALIZACION_PISTA * 100) + ' %.' : '.');
   const med = $('medallas'); med.textContent = '';
   MEDALLAS.forEach(([lim, ico, nom]) => {
     const d = document.createElement('div'); d.className = 'medalla' + (n >= lim ? ' si' : '');
