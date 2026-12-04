@@ -95,7 +95,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
 
   if (accion === 'estado') return { correo: correo, nombre: yo.nombre, grupo: grupo, hechos: hechosLista_(datos.hechos, cfg) };
   if (accion === 'estadoPython') {
-    return { correo: correo, alumno: { nombre: yo.nombre, grupo: grupo }, hechos: datos.hechos || {}, codigos: datos.codigos || {} };
+    return { correo: correo, alumno: { nombre: yo.nombre, grupo: grupo }, hechos: datos.hechos || {}, codigos: datos.codigos || {}, pistas: datos.pistas || {} };
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
 
@@ -113,12 +113,37 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       if (!d.hechos[id]) d.hechos[id] = ahora_();
       d.codigos[id] = String(args[1] == null ? '' : args[1]).slice(0, 2500);
       retos = Object.keys(d.hechos).filter(function (k) { return cfg.ids.indexOf(k) >= 0; }).length;
+    } else if (accion === 'pistaPython') {
+      var pid = String(args[0]), n = Number(args[1]);
+      if (cfg.ids.indexOf(pid) < 0 || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
+      d.hechos = d.hechos && typeof d.hechos === 'object' && !Array.isArray(d.hechos) ? d.hechos : {};
+      d.pistas = d.pistas && typeof d.pistas === 'object' ? d.pistas : {};
+      var ant = d.pistas[pid] || { n: 0, pen: false };
+      /* La pista 2 solo resta si se abre antes de superar el reto; nunca se quita */
+      if (n > ant.n) d.pistas[pid] = { n: n, pen: !!ant.pen || (n === 2 && !d.hechos[pid]), fecha: ahora_() };
+      retos = Object.keys(d.hechos).filter(function (k) { return cfg.ids.indexOf(k) >= 0; }).length;
     }
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
-      retos: String(retos), nota: cfg.retos ? String(Math.round(retos / cfg.retos * 100) / 10).replace('.', ',') : '',
+      retos: String(retos), nota: cfg.retos ? String(notaRetos_(d, cfg, retos)).replace('.', ',') : '',
       actualizado: ahora_() });
     return accion === 'guardar' ? { hechos: d.hechos } : true;
   });
+}
+
+/** Nota sobre 10. En Python, cada reto superado con la pista 2 vale 1 - PENALIZACION_PISTA. */
+function notaRetos_(d, cfg, retos) {
+  var puntos = retos;
+  if (cfg.servidor === 'python') {
+    puntos = 0;
+    Object.keys(d.hechos || {}).forEach(function (k) {
+      if (cfg.ids.indexOf(k) >= 0) puntos += d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - PENALIZACION_PISTA : 1;
+    });
+  }
+  return Math.round(puntos / cfg.retos * 100) / 10;
+}
+/** Cuántos retos se han superado con la pista 2 (para el panel del docente). */
+function pistasPenalizadas_(d) {
+  return Object.keys(d.pistas || {}).filter(function (k) { return d.pistas[k].pen && d.hechos && d.hechos[k]; }).length;
 }
 
 /** Retos superados como lista de números 0…n-1, sin repetir y ordenada (nunca se pierden). */

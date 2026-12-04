@@ -5,7 +5,9 @@ const CARPETA_ = '1iXZYHahZd7banR57wTarpnU_kbVPWMMD';
 const DOMINIO_ = 'g.educaand.es';
 const RETOS_ = ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
   'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'];
-const CAB_ = ['correo', 'nombre', 'grupo', 'retos', 'nota', 'sesion1', 'sesion2', 'ultima', 'hechos', 'codigos'];
+const CAB_ = ['correo', 'nombre', 'grupo', 'retos', 'nota', 'sesion1', 'sesion2', 'ultima', 'hechos', 'codigos', 'pistas'];
+/* Un reto superado con la pista 2 vale 1 - PENALIZACION_ */
+const PENALIZACION_ = 0.25;
 
 function doGet() {
   if (!correo_()) return ContentService.createTextOutput('Entra con tu cuenta @' + DOMINIO_ + '.');
@@ -35,8 +37,9 @@ function hoja_() {
     h = libro.getSheets()[0].setName('ALUMNADO');
     h.getRange(1, 1, 1, CAB_.length).setValues([CAB_]).setFontWeight('bold');
     h.setFrozenRows(1);
-    h.getRange('A:J').setNumberFormat('@');
+    h.getRange('A:K').setNumberFormat('@');
   }
+  if (h.getRange(1, CAB_.length).getValue() !== 'pistas') h.getRange(1, CAB_.length).setValue('pistas').setFontWeight('bold').offset(0, 0, h.getMaxRows(), 1).setNumberFormat('@');
   return h;
 }
 function fila_(h, correo) {
@@ -47,10 +50,10 @@ function fila_(h, correo) {
   return 0;
 }
 function leerFila_(h, f) {
-  if (!f) return { nombre: '', grupo: '', hechos: {}, codigos: {} };
+  if (!f) return { nombre: '', grupo: '', hechos: {}, codigos: {}, pistas: {} };
   const v = h.getRange(f, 1, 1, CAB_.length).getValues()[0];
   const json = (x) => { try { return JSON.parse(x) || {}; } catch (e) { return {}; } };
-  return { nombre: v[1], grupo: v[2], hechos: json(v[8]), codigos: json(v[9]) };
+  return { nombre: v[1], grupo: v[2], hechos: json(v[8]), codigos: json(v[9]), pistas: json(v[10]) };
 }
 function texto_(x, max) {
   let t = String(x == null ? '' : x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max);
@@ -60,9 +63,10 @@ function texto_(x, max) {
 function escribir_(h, f, correo, d) {
   const n = Object.keys(d.hechos).length;
   const s1 = RETOS_.slice(0, 8).filter(id => d.hechos[id]).length;
-  const nota = Math.round(n / RETOS_.length * 100) / 10;
+  const puntos = Object.keys(d.hechos).reduce((t, id) => t + (d.pistas && d.pistas[id] && d.pistas[id].pen ? 1 - PENALIZACION_ : 1), 0);
+  const nota = Math.round(puntos / RETOS_.length * 100) / 10;
   const fila = [correo, d.nombre, d.grupo, String(n), String(nota).replace('.', ','), String(s1), String(n - s1),
-    new Date().toISOString(), JSON.stringify(d.hechos), JSON.stringify(d.codigos).slice(0, 45000)];
+    new Date().toISOString(), JSON.stringify(d.hechos), JSON.stringify(d.codigos).slice(0, 45000), JSON.stringify(d.pistas || {})];
   if (f) h.getRange(f, 1, 1, fila.length).setValues([fila]);
   else h.appendRow(fila);
 }
@@ -75,7 +79,7 @@ function conBloqueo_(fn) {
 /* ---- Llamadas desde la página ---- */
 function estadoPython() {
   const c = exigirCorreo_(), h = hoja_(), d = leerFila_(h, fila_(h, c));
-  return { correo: c, alumno: d.nombre ? { nombre: d.nombre, grupo: d.grupo } : null, hechos: d.hechos, codigos: d.codigos };
+  return { correo: c, alumno: d.nombre ? { nombre: d.nombre, grupo: d.grupo } : null, hechos: d.hechos, codigos: d.codigos, pistas: d.pistas };
 }
 function guardarAlumnoPython(nombre, grupo) {
   const c = exigirCorreo_();
@@ -95,6 +99,18 @@ function guardarRetoPython(id, codigo) {
     const h = hoja_(), f = fila_(h, c), d = leerFila_(h, f);
     if (!d.hechos[id]) d.hechos[id] = new Date().toISOString();
     d.codigos[id] = codigo;
+    escribir_(h, f, c, d); return true;
+  });
+}
+
+/* Pista abierta: n = 1 (no resta) o 2 (resta si el reto aún no estaba superado). */
+function usarPistaPython(id, n) {
+  const c = exigirCorreo_();
+  id = String(id); n = Number(n);
+  if (RETOS_.indexOf(id) < 0 || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
+  return conBloqueo_(() => {
+    const h = hoja_(), f = fila_(h, c), d = leerFila_(h, f), a = d.pistas[id] || { n: 0, pen: false };
+    if (n > a.n) d.pistas[id] = { n: n, pen: !!a.pen || (n === 2 && !d.hechos[id]), fecha: new Date().toISOString() };
     escribir_(h, f, c, d); return true;
   });
 }

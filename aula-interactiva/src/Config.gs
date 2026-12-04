@@ -15,6 +15,8 @@ var CARPETA_GENERADOR = 'Generador de SdA - datos (no borrar)';
 var ID_TALLER = '551655425723';
 var PROPIEDAD_LIBRO = 'ID_LIBRO';
 var MAX_LOCAL = 45000;
+/** Lo que resta en un reto de Python haberlo superado con la pista 2 (vale 0,75 en vez de 1). */
+var PENALIZACION_PISTA = 0.25;
 
 /**
  * Recursos que la webapp sabe servir. archivo: HTML copiado por desplegar.js.
@@ -33,5 +35,5 @@ var CATALOGO = {
 /** Qué funciones del recurso llama la página y a qué acción del servidor van. */
 var METODOS_RECURSO = {
   aulaEstado: 'estado', aulaGuardar: 'guardar',
-  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython'
+  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pistaPython'
 };

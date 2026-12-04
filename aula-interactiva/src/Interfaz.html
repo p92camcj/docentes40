@@ -335,7 +335,7 @@ function pintarProgreso(v) {
       tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(D.catalogo.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
-        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : ''].filter(String).join(' · ') : '';
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
         return el('td', { texto: t || '—' });
       }))));

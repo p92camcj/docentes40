@@ -60,7 +60,8 @@ var VERSIONES = {
     { v: '1.7.0.11', fecha: '2026-12-01', cambios: 'Fondo del editor a elegir y deshacer/rehacer con Ctrl+Z y Ctrl+Y.', avisos: ['AV-MX4EMGJ4-48YV', 'AV-MX4F5GDI-P4M5'] },
     { v: '1.7.1.12', fecha: '2026-12-01', cambios: 'En «¿Quién eres?» el grupo admite nombres largos, como «Creación Digital».', avisos: ['AV-MX4E74MN-JTHC'] },
     { v: '1.8.0.13', fecha: '2026-12-01', cambios: 'Avisa de los errores de escritura junto al número de línea al pasar a otra línea, colorea lo que va entre llaves en las f-strings y el reto 7 admite volver a pedir la nota si no es válida.', avisos: ['AV-MX4EJPFF-H53J', 'AV-MX4VY6NY-URPL', 'AV-MX4VZV3B-EYDS'] },
-    { v: '1.8.1.14', fecha: '2026-12-02', cambios: 'El aviso de errores ya no mueve el editor: el número de la línea sale en rojo y el mensaje aparece al pasar el ratón por encima.', avisos: ['AV-MX5Y91ZW-F5RN'] }
+    { v: '1.8.1.14', fecha: '2026-12-02', cambios: 'El aviso de errores ya no mueve el editor: el número de la línea sale en rojo y el mensaje aparece al pasar el ratón por encima.', avisos: ['AV-MX5Y91ZW-F5RN'] },
+    { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y te lleva a la teoría que debes repasar; la 2 ayuda más pero el reto vale 0,75.' }
   ] }
 };
 
