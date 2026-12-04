@@ -287,10 +287,10 @@ const RETOS = [
             const pedidas = res ? res.vis.filter(x => x[0] === 'e').length : 1;
             return otras.every(o => !p.includes(o)) && (pedidas > 1 ? p.includes('notable') : p.includes('valida') && !p.includes('notable')); } }
         : { e: [String(n)], esp: r, ok: unaPalabra(['insuficiente', 'suficiente', 'bien', 'notable', 'sobresaliente', 'valida'], r) }) },
-  { id: 'cine', s: 1, t: 'Entrada de cine', e: 'Pide la edad. Menores de 4 años: <code>Gratis</code>. Menores de 18 o de 65 en adelante: <code>Reducida</code>. El resto: <code>Normal</code>.',
-    ej: 'Edad: <b>70</b>\nReducida', ini: 'edad = int(input("Edad: "))\n', pista: 'La entrada reducida se puede escribir con or: edad < 18 or edad >= 65.', req: ['if'],
-    pr: [[2, 'gratis'], [4, 'reducida'], [12, 'reducida'], [18, 'normal'], [40, 'normal'], [65, 'reducida'], [80, 'reducida']]
-      .map(([n, r]) => ({ e: [String(n)], esp: r, ok: unaPalabra(['gratis', 'reducida', 'normal'], r) })) },
+  { id: 'cine', s: 1, t: 'Entrada de cine', e: 'Pide la edad. Menores de 4 años: <code>Gratis</code>. Menores de 18 o de 65 en adelante: <code>Reducida</code>. El resto: <code>Normal</code>. Una edad negativa o mayor que 120 no es real: escribe <code>Edad no válida</code>.',
+    ej: 'Edad: <b>70</b>\nReducida\n\nEdad: <b>150</b>\nEdad no válida', ini: 'edad = int(input("Edad: "))\n', pista: 'Comprueba primero si la edad no es válida: if edad < 0 or edad > 120: … La entrada reducida se puede escribir con or: edad < 18 or edad >= 65.', req: ['if'],
+    pr: [[2, 'gratis'], [4, 'reducida'], [12, 'reducida'], [18, 'normal'], [40, 'normal'], [65, 'reducida'], [80, 'reducida'], [120, 'reducida'], [150, 'valida'], [-3, 'valida']]
+      .map(([n, r]) => ({ e: [String(n)], esp: r === 'valida' ? 'Edad no válida' : r, ok: unaPalabra(['gratis', 'reducida', 'normal', 'valida'], r) })) },
 
   { id: 'contar', s: 2, t: 'Cuenta hasta 10', e: 'Con un bucle <code>for</code>, escribe los números del 1 al 10, uno en cada línea.',
     ej: '1\n2\n3\n…\n10', ini: 'for i in range(   ):\n    ', pista: 'range(1, 11) va del 1 al 10: el último número no se incluye.', req: ['for'],
