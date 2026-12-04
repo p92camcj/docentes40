@@ -79,7 +79,7 @@ function progresoGrupo(grupoId) {
   return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
     var fila = { nombre: a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
-      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: p.nota || '', actualizado: p.actualizado };
+      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: p.nota || '', actualizado: p.actualizado, pistas: pistasPenalizadas_(json_(p.datos_json, {})) };
     });
     return fila;
   }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });

@@ -37,7 +37,7 @@
 > Python 1.8.1.14 (AV-MX5Y91ZW-F5RN): el aviso de errores de la 1.8.0.13 movía el editor (mensaje debajo y número más ancho con ⚠). Ahora solo se pone en rojo y subrayado el número de la línea; el mensaje sale al pasar el ratón por el número o por la línea. Linux 1.3.1.6 (AV-MX5XYUR7-53FA): en la teoría, el botón «Sesión 2» pasa a «Sesión 1» cuando estás en la sesión 2. Probado en Chromium; aula 46/46. Avisos: #52 (modo oscuro del aula), #56 (cajita de sugerencias, ya pedida en #38) y #57 (temas de la terminal) → `planificado`; #53 (límite de edad en el reto 8) en revisión, pendiente de que Julio decida si se añade al enunciado.
 **Pendiente**: desplegar; decisión de Julio sobre #53.
 
-## 2026-12-04 04:20 · Aula interactiva: Python 1.8.2.15 y Linux 1.4.0.7
+## 2026-12-04 04:20 · Aula interactiva: Python 1.9.1.16 y Linux 1.4.0.7
 - Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos
-> Python 1.8.2.15: el reto 8 (Entrada de cine) exige «Edad no válida» si la edad es negativa o mayor que 120 (decisión de Julio, AV-MX5T9435-W8GQ). Linux 1.4.0.7: desplegable «🎨» con 10 colores para la terminal, guardado en el navegador (AV-MX5YCXBJ-N5DB, AV-MX792LFH-QNWU), y la pestaña «Práctica» con tilde (AV-MX793TR7-HLZG). Probado en Chromium; aula 46/46. #59 («solo 300») sin entender: pregunta al alumno.
+> Python 1.9.1.16 (tras la 1.9.0.15 de las pistas, de otro hilo): el reto 8 (Entrada de cine) exige «Edad no válida» si la edad es negativa o mayor que 120 (decisión de Julio, AV-MX5T9435-W8GQ). Linux 1.4.0.7: desplegable «🎨» con 10 colores para la terminal, guardado en el navegador (AV-MX5YCXBJ-N5DB, AV-MX792LFH-QNWU), y la pestaña «Práctica» con tilde (AV-MX793TR7-HLZG). Probado en Chromium; aula 46/46. #59 («solo 300») sin entender: pregunta al alumno.
 **Pendiente**: desplegar antes de las 8:15.
