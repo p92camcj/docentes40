@@ -225,6 +225,11 @@
   .enunciado h2 { font-size: 1.5rem; }
   .enunciado .datos { font-family: var(--font-mono); font-size: 1.05rem; background: var(--bg-subtle); border-radius: var(--radius-md); padding: 0.45rem 0.7rem; white-space: pre-line; }
   .pista { border-left: 4px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-text); padding: 0.35rem 0.6rem; border-radius: 0.3rem; font-size: 0.98rem; }
+  .pista p { margin: 0 0 0.45rem; }
+  .pista .p2 { border-top: 1px dashed var(--warn-border); padding-top: 0.45rem; }
+  .pista .ojo { font-weight: 700; }
+  .pista .fila-p { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.45rem; }
+  .tarjeta.resaltada { outline: 3px solid var(--warn-border); outline-offset: 2px; }
 
   /* Ventanas */
   .fondo-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
@@ -278,6 +283,7 @@
   <main>
     <!-- ===================== 1. CÓMO FUNCIONA ===================== -->
     <section class="vista" id="v-teoria">
+      <button class="btn" id="volver-reto" hidden style="margin-bottom:0.5rem;align-self:flex-start"></button>
       <div class="teoria">
         <div class="tarjeta">
           <h2>La idea de von Neumann</h2>
@@ -1242,6 +1248,72 @@ const MEDALLAS = [
   { retos: 10, nombre: 'Diamante', icono: '💎', color: '#7C3AED' }
 ];
 let progreso = { hechos: [], intentos: {} };
+/* Pista 1 (no resta): qué pensar y qué apartado de la teoría mirar. La pista 2 es def.pista y puede restar. */
+const PISTAS1 = [
+  ['El acumulador empieza en 0: ¿cómo metes a en él? Luego suma b, guarda el acumulador en @14 y termina. Busca el código de cada operación.', ['Cómo se codifica una instrucción', 'El ciclo de cada instrucción']],
+  ['Es como la suma, cambiando una sola operación. Búscala en la tabla de códigos.', ['Cómo se codifica una instrucción']],
+  ['Como la suma, pero con la operación de multiplicar. Búscala en la tabla de códigos.', ['Cómo se codifica una instrucción']],
+  ['Primero a tiene que estar en el acumulador. Después busca en la tabla la operación de elevar.', ['Cómo se codifica una instrucción', 'El ciclo de cada instrucción']],
+  ['El acumulador guarda el resultado de cada paso: puedes seguir operando sobre él antes de guardarlo.', ['El ciclo de cada instrucción']],
+  ['Piensa en qué orden harías la cuenta a mano. La máquina hace una sola operación cada vez sobre el acumulador.', ['El ciclo de cada instrucción']],
+  ['Piensa bit a bit: ¿qué operación deja un 1 solo cuando los dos bits son 1? Busca su código.', ['Cómo se codifica una instrucción', 'La idea de von Neumann']],
+  ['Guardar no vacía el acumulador. ¿Cómo lo dejarías otra vez en 0 antes de calcular el segundo resultado?', ['El ciclo de cada instrucción']],
+  ['Calcula cada paréntesis por separado y guarda los resultados intermedios en celdas libres. La memoria ahora tiene 32 celdas.', ['Cómo se codifica una instrucción', 'El ciclo de cada instrucción']],
+  ['Hace falta guardar un resultado intermedio en @14 y dejar el acumulador a 0 antes del siguiente cálculo.', ['El ciclo de cada instrucción']]
+];
+let pistas = {};
+try { pistas = JSON.parse(localStorage.getItem(ALMACEN + 'pistas')) || {}; } catch (e) { pistas = {}; }
+function guardarPistas() { try { localStorage.setItem(ALMACEN + 'pistas', JSON.stringify(pistas)); } catch (e) { /* sin almacenamiento */ } }
+function juntarPistas(otras) {
+  Object.keys(otras || {}).forEach(k => { const a = pistas[k] || { n: 0, pen: false }, b = otras[k] || {};
+    pistas[k] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
+  guardarPistas();
+}
+function costePista(i) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(i)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
+function valorConPista(i) { return String(Math.round((1 - costePista(i)) * 100) / 100).replace('.', ','); }
+function subirPista(i, n) { if (GAS) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
+function usarPista(i, n) {
+  const a = pistas[i] || { n: 0, pen: false };
+  if (a.n >= n) return;
+  pistas[i] = { n, pen: a.pen || (n === 2 && !progreso.hechos.includes(i)) }; guardarPistas(); subirPista(i, n);
+}
+function irATeoria(titulo, i) {
+  const h = Array.from(document.querySelectorAll('#v-teoria .tarjeta h2')).find(x => x.textContent.trim() === titulo); if (!h) return;
+  const v = $('volver-reto'); v.hidden = false; v.textContent = '← Volver al reto ' + (i + 1) + ' (' + RETOS[i].titulo + ')';
+  irAVista('v-teoria');
+  document.querySelectorAll('#v-teoria .tarjeta').forEach(t => t.classList.remove('resaltada'));
+  h.parentNode.classList.add('resaltada'); h.parentNode.scrollIntoView({ block: 'start' });
+}
+function pintarPistas(i, c) {
+  const def = RETOS[i], u = pistas[i] || { n: 0, pen: false };
+  c.textContent = '';
+  const mk = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  const p1 = PISTAS1[i] || ['Repasa la teoría.', []];
+  const a = mk('p'); a.append(mk('b', '', '💡 Pista 1 (no resta): '), p1[0]); c.appendChild(a);
+  if (p1[1].length) {
+    const f = mk('div', 'fila-p');
+    p1[1].forEach(t => { const b = mk('button', 'btn', '📖 ' + t); b.onclick = () => irATeoria(t, i); f.appendChild(b); });
+    c.appendChild(f);
+  }
+  const d2 = mk('div', 'p2'); c.appendChild(d2);
+  if (u.n >= 2) {
+    const p = mk('p'); p.append(mk('b', '', '🔑 Pista 2: '), def.pista); d2.appendChild(p);
+    if (u.pen && costePista(i) > 0) d2.appendChild(mk('p', 'ojo', 'Has usado la pista 2: este reto vale ' + valorConPista(i) + ' en vez de 1.'));
+    return;
+  }
+  const ver = mk('button', 'btn', '🔑 Ver la pista 2 (ayuda más)');
+  ver.onclick = () => {
+    d2.textContent = '';
+    const hecho = progreso.hechos.includes(i), gratis = costePista(i) === 0;
+    d2.appendChild(mk('p', 'ojo', hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
+      : gratis ? 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?'
+      : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(i) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?'));
+    const f = mk('div', 'fila-p'), no = mk('button', 'btn', 'Mejor sigo intentándolo'), si = mk('button', 'btn', 'Sí, ver la pista 2');
+    no.onclick = () => pintarPistas(i, c); si.onclick = () => { usarPista(i, 2); pintarPistas(i, c); };
+    f.append(no, si); d2.appendChild(f);
+  };
+  d2.appendChild(ver);
+}
 let retoSel = 0;
 try { const p = JSON.parse(localStorage.getItem(ALMACEN + 'retos') || 'null'); if (p && Array.isArray(p.hechos)) progreso = { hechos: p.hechos, intentos: p.intentos || {} }; } catch (e) { /* sin almacenamiento */ }
 function guardarProgreso() { try { localStorage.setItem(ALMACEN + 'retos', JSON.stringify(progreso)); } catch (e) { /* sin almacenamiento */ } }
@@ -1284,9 +1356,10 @@ function pintarRetos() {
   const h = document.createElement('h2'); h.textContent = 'Reto ' + (retoSel + 1) + ' · ' + def.titulo;
   const p = document.createElement('p'); p.textContent = def.texto;
   const d = document.createElement('div'); d.className = 'datos'; d.textContent = 'Lo que ya hay en la memoria (' + (1 << def.bd) + ' celdas):\n' + datosTexto(def, def.casos[0]);
-  const pi = document.createElement('details');
-  const su = document.createElement('summary'); su.textContent = 'Necesito una pista'; su.style.cursor = 'pointer'; su.style.fontWeight = '700';
-  const pt = document.createElement('div'); pt.className = 'pista'; pt.textContent = def.pista;
+  const pi = document.createElement('div');
+  const su = document.createElement('button'); su.className = 'btn'; su.textContent = '💡 Pistas'; su.style.alignSelf = 'flex-start';
+  const pt = document.createElement('div'); pt.className = 'pista'; pt.hidden = true;
+  su.onclick = () => { pt.hidden = !pt.hidden; if (!pt.hidden) { usarPista(retoSel, 1); pintarPistas(retoSel, pt); } };
   pi.append(su, pt);
   const p2 = document.createElement('p'); p2.className = 'nota';
   p2.textContent = 'Al comprobarlo, tu programa se ejecuta con estos datos y con otros distintos: tiene que calcular el resultado, no escribirlo. ' + (progreso.hechos.includes(retoSel) ? '✓ Este ya lo tienes.' : '');
@@ -1435,11 +1508,13 @@ function iniciarCuenta() {
     try { cuenta = localStorage.getItem(ALMACEN + 'cuenta'); } catch (e) { /* sin almacenamiento */ }
     if (cuenta !== r.correo) {
       /* Otro alumno en este navegador: se empieza limpio */
-      progreso = { hechos: [], intentos: {} }; guardarProgreso();
+      progreso = { hechos: [], intentos: {} }; guardarProgreso(); pistas = {}; guardarPistas();
       try { localStorage.removeItem(ALMACEN + 'alumno'); localStorage.removeItem('binario-ascii-alumno'); localStorage.setItem(ALMACEN + 'cuenta', r.correo); } catch (e) { /* sin almacenamiento */ }
     }
     if (r.nombre) { try { localStorage.setItem(ALMACEN + 'alumno', JSON.stringify({ nombre: r.nombre, grupo: r.grupo })); } catch (e) { /* sin almacenamiento */ } }
     unirHechos(r.hechos);
+    juntarPistas(r.pistas);
+    Object.keys(pistas).filter(k => !r.pistas || !r.pistas[k] || (+r.pistas[k].n || 0) < pistas[k].n).forEach(k => subirPista(+k, pistas[k].n));
     nube = '☁️✔'; pintarRetos(); pintarNube();
     if (!leerAlumno()) abrirAlumno(); else sincronizar();
   }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNube(); }).aulaEstado();
@@ -1456,6 +1531,7 @@ function irAVista(id) {
   try { localStorage.setItem(ALMACEN + 'vista', id); } catch (e) { /* sin almacenamiento */ }
 }
 document.querySelectorAll('.pestana[data-vista]').forEach(b => b.addEventListener('click', () => irAVista(b.dataset.vista)));
+$('volver-reto').onclick = () => { $('volver-reto').hidden = true; document.querySelectorAll('#v-teoria .tarjeta').forEach(t => t.classList.remove('resaltada')); irAVista('v-retos'); };
 $('btn-qr').onclick = () => abrirModal('m-qr');
 function aplicarTema(t) { if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme'); }
 $('btn-tema').onclick = () => {

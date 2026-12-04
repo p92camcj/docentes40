@@ -189,7 +189,7 @@ function ronda() {
     igual(nota(), '1,7', '2,75 de 16');
     igual(g.aulaRecurso('python', 'estadoPython', []).pistas.par.pen, true);
     falla(() => g.aulaRecurso('python', 'usarPistaPython', ['par', 3]), 'no válida');
-    igual(g.pistasPenalizadas_(JSON.parse(g.progresoDe_(g.alumnoActual_().alu_id, 'python').datos_json)), 1);
+    igual(g.pistasPenalizadas_(JSON.parse(g.progresoDe_(g.alumnoActual_().alu_id, 'python').datos_json), 'python'), 1);
   });
   prueba('10. El localStorage del recurso se guarda y vuelve en otro dispositivo (solo sus claves)', () => {
     g.aulaGuardarLocal('linux', { 'linux-terminal-practica': '{"a":1}', 'otra-cosa': 'x' });
@@ -216,6 +216,44 @@ function ronda() {
     const f = g.progresoGrupo('G777');
     igual(f.map(x => [x.recursos.linux ? x.recursos.linux.retos : 0, x.recursos.python ? x.recursos.python.retos : 0]), [[3, 3], [0, 0]]);
     igual(f[0].recursos.python.pistas, 1);
+  });
+  prueba('23. Pistas: coste global, por lab y por reto; Linux también; la nota se recalcula', () => {
+    como(DOCENTE); g.abrirSesion('G777', 'sda-prog:1-A1-S1');
+    como('ana@g.educaand.es');
+    const yo = g.alumnoActual_().alu_id, nota = r => g.progresoDe_(yo, r).nota;
+    falla(() => g.pistasDatos(), 'Solo para el docente');
+    falla(() => g.guardarCostesPistas({ global: 0 }), 'Solo para el docente');
+    /* Linux: pista 2 en el reto 5 (índice 4) antes de superarlo */
+    g.aulaRecurso('linux', 'aulaPista', [4, 1]); g.aulaRecurso('linux', 'aulaPista', [4, 2]);
+    falla(() => g.aulaRecurso('linux', 'aulaPista', [16, 2]), 'no válida');
+    g.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [4] }]);
+    const lx = g.aulaRecurso('linux', 'aulaEstado', []);
+    igual(lx.pistas['4'].pen, true);
+    const hechosLx = lx.hechos.length;
+    igual(nota('linux'), String(Math.round((hechosLx - 0.25) / 16 * 100) / 10).replace('.', ','));
+    como(DOCENTE);
+    const d = g.pistasDatos();
+    igual([d.global, d.labs.map(l => l.id), d.labs[0].retos[4].titulo], [0.25, ['linux', 'vonneumann', 'python'], 'Mover y renombrar']);
+    falla(() => g.guardarCostesPistas({ global: 2 }), 'de 0');
+    falla(() => g.guardarCostesPistas({ retos: { 'linux:99': 0 } }), 'desconocido');
+    /* Global 0,5; Linux sin coste propio → 0,5 */
+    let r = g.guardarCostesPistas({ global: '0,5' });
+    if (r.notas < 1) throw new Error('no recalcula');
+    igual(nota('linux'), String(Math.round((hechosLx - 0.5) / 16 * 100) / 10).replace('.', ','));
+    /* Lab Linux a 0 → no resta; reto 5 de Linux a 1 → manda el reto */
+    g.guardarCostesPistas({ labs: { linux: 0 } });
+    igual(nota('linux'), String(Math.round(hechosLx / 16 * 100) / 10).replace('.', ','));
+    g.guardarCostesPistas({ retos: { 'linux:4': 1 } });
+    igual(nota('linux'), String(Math.round((hechosLx - 1) / 16 * 100) / 10).replace('.', ','));
+    igual(g.costesDeLab_('linux'), { lab: 0, retos: { 4: 1 } });
+    /* La página del lab recibe sus costes */
+    const html = g.doGet({ parameter: { r: 'linux' } }).html;
+    if (html.indexOf('__aulaCostePista') < 0) throw new Error('sin costes en el lab');
+    /* Quitar los costes propios: vuelve al global */
+    g.guardarCostesPistas({ global: 0.25, labs: { linux: null }, retos: { 'linux:4': null } });
+    igual(nota('linux'), String(Math.round((hechosLx - 0.25) / 16 * 100) / 10).replace('.', ','));
+    igual(g.progresoGrupo('G777').filter(f => f.recursos.linux)[0].recursos.linux.pistas >= 1, true);
+    g.cerrarSesion('G777', 'sda-prog:1-A1-S1');
   });
   prueba('13. Interfaz: sin innerHTML ni «//» en el script; JSON seguro', () => {
     const html = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');

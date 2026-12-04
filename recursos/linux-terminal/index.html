@@ -111,6 +111,11 @@
   .estado.ok { display: block; background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
   .estado.mal { display: block; background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
   .estado.pista { display: block; background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+  .pistas { margin-top: 0.7rem; padding: 0.6rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+  .pistas p { margin: 0 0 0.5rem; }
+  .pistas .p2 { border-top: 1px dashed var(--warn-border); padding-top: 0.5rem; margin-top: 0.3rem; }
+  .pistas .ojo { font-weight: 700; }
+  .pistas .fila { flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
   .marcador { font-size: 0.95rem; margin-bottom: 0.3rem; }
   .marcador strong { font-size: 1.3rem; }
 
@@ -178,6 +183,7 @@
   </div>
   <!-- TEORÍA (presentación) -->
   <section class="vista" id="v-teoria">
+    <button class="btn" id="volver-reto" hidden style="margin-bottom:0.5rem"></button>
     <div class="fila barra-diapo">
       <button class="btn" id="diapo-ant" aria-label="Diapositiva anterior">←</button>
       <select id="diapo-sel" aria-label="Ir a la diapositiva"></select>
@@ -269,10 +275,11 @@
         </div>
         <div class="fila" style="margin-top:0.8rem">
           <button class="btn primario" id="btn-comprobar">✔ Comprobar</button>
-          <button class="btn" id="btn-pista">💡 Pista</button>
+          <button class="btn" id="btn-pista">💡 Pistas</button>
           <button class="btn" id="btn-reset-reto">↺ Repetir</button>
         </div>
         <div class="estado" id="reto-estado" role="status"></div>
+        <div class="pistas" id="pistas-reto" hidden></div>
         <div class="fila" style="margin-top:0.6rem">
           <button class="btn" id="btn-ant">← Anterior</button>
           <button class="btn" id="btn-sig">Siguiente →</button>
@@ -1117,6 +1124,28 @@ const RETOS = [
    TEORÍA (modo presentación). Los ejemplos se ejecutan de verdad en el simulador.
    d: { s: sesión, t: título, p: párrafos, sx: partes de la sintaxis, op: opciones, ej: órdenes de ejemplo, prep: órdenes previas que no se ven, ojo: aviso }
    ========================================================================== */
+/* Pista 1 (no resta): qué pensar y qué diapositivas de la teoría repasar. La pista 2 es r.pista y puede restar. */
+const PISTAS1 = [
+  ['Primero averigua dónde estás, mira qué hay y entra en la carpeta pedida. Son cuatro órdenes muy cortas.', ['pwd · ¿dónde estoy?', 'ls · ¿qué hay aquí?', 'cd · cambiar de carpeta']],
+  ['Hay que crear una carpeta dentro de otra. Mira cómo se crea una carpeta y qué opción crea también las de en medio.', ['mkdir · crear carpetas', 'Rutas absolutas y relativas']],
+  ['Necesitas escribir un texto dentro de un archivo y después ver su contenido. Repasa el símbolo que manda la salida a un archivo.', ['echo y > · escribir en archivos', 'cat · ver un archivo']],
+  ['Copiar deja el original donde estaba. Fíjate en el orden: primero lo que copias y después el destino.', ['cp · copiar', 'Rutas absolutas y relativas']],
+  ['La misma orden sirve para mover y para cambiar el nombre a la vez. El Tab te ayuda con las tildes.', ['mv · mover y renombrar', 'Trucos que ahorran tiempo']],
+  ['Borrar una carpeta con cosas dentro necesita una opción especial. Ojo: lo borrado no va a la papelera.', ['rm y rmdir · borrar']],
+  ['Sin cd, tienes que escribir la ruta desde donde estás. ¿Cómo se sube a la carpeta de arriba?', ['Rutas absolutas y relativas', 'El árbol de carpetas', 'touch · crear archivos vacíos']],
+  ['Son varias carpetas y archivos. Puedes crear varias cosas con una sola orden si pones varios nombres.', ['mkdir · crear carpetas', 'touch · crear archivos vacíos', 'Anatomía de una orden']],
+  ['Los archivos ocultos no salen con ls a secas. Después tendrás que leerlo y guardar la palabra en otro archivo.', ['Archivos ocultos', 'cat · ver un archivo', 'echo y > · escribir en archivos']],
+  ['Hay una orden para el principio de un archivo y otra para el final, y las dos aceptan cuántas líneas quieres.', ['head y tail · principio y final', 'Redirecciones: >, >> y <']],
+  ['Hay una orden que cuenta líneas. Luego guarda ese número en el archivo pedido.', ['wc · contar', 'Redirecciones: >, >> y <']],
+  ['Hay una orden que se queda solo con las líneas que contienen una palabra. Su salida se puede guardar en un archivo.', ['grep · buscar texto', 'Redirecciones: >, >> y <']],
+  ['Si usas el símbolo de siempre, se borra lo que había. Busca el que añade al final.', ['Redirecciones: >, >> y <']],
+  ['Primero ordenas y después te quedas con las primeras líneas, todo en una sola orden unida con una tubería.', ['sort y uniq · ordenar', 'Tuberías |', 'head y tail · principio y final']],
+  ['Son dos cambios de permisos: dar permiso de ejecutar a ti y quitar el de leer a los otros. Luego ejecuta el script.', ['Leer los permisos', 'chmod · cambiar permisos (letras)', 'Ejecutar un script: ./']],
+  ['Hay una orden que busca archivos por su nombre dentro de una carpeta y todas sus subcarpetas. Después, cópialo.', ['find · buscar archivos', 'cp · copiar']]
+];
+function costePista(i) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(i)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
+function valorConPista(i) { return String(Math.round((1 - costePista(i)) * 100) / 100).replace('.', ','); }
+
 const TEORIA = [
   { s: 1, portada: true, t: 'Sesión 1 · La terminal de Linux', p: ['Moverse por las carpetas y manejar archivos escribiendo órdenes.', 'Objetivo: al acabar sabrás usar `pwd`, `ls`, `cd`, `mkdir`, `touch`, `echo`, `cat`, `cp`, `mv` y `rm`.'] },
   { s: 1, t: '¿Qué es la terminal?', p: [
@@ -1325,6 +1354,13 @@ let progreso = leer('progreso', { hechos: [], estados: {} });
 if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
 let practica = leer('practica', null) || estadoNuevo();
 let retoActual = leer('reto', 0);
+/* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
+let pistas = leer('pistas', {});
+function juntarPistas(otras) {
+  Object.keys(otras || {}).forEach(k => { const a = pistas[k] || { n: 0, pen: false }, b = otras[k] || {};
+    pistas[k] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
+  guardar('pistas', pistas);
+}
 
 function normalizar(n) { return (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, '').replace(/\s+/g, ' ').trim(); }
 function huella(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
@@ -1341,6 +1377,8 @@ function leerCodigo(nombre, codigo) {
 function mascara() { return progreso.hechos.reduce((m, n) => m | (1 << n), 0); }
 function contar(m, s) { return RETOS.reduce((k, r, i) => k + ((r.s === s && (m >> i) & 1) ? 1 : 0), 0); }
 function notaDe(m) { const n = RETOS.reduce((k, r, i) => k + ((m >> i) & 1), 0); return Math.round(n / RETOS.length * 100) / 10; }
+/* Mi nota: los retos hechos con la pista 2 valen 1 - coste */
+function miNota() { const p = progreso.hechos.reduce((k, i) => k + (pistas[i] && pistas[i].pen ? 1 - costePista(i) : 1), 0); return Math.round(p / RETOS.length * 100) / 10; }
 function fmt(n) { return String(n).replace('.', ','); }
 
 function estadoReto(n) {
@@ -1391,7 +1429,7 @@ function pintarMapa() {
     $('mapa-' + r.s).appendChild(b);
   });
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
-  $('nota-mini').textContent = fmt(notaDe(mascara()));
+  $('nota-mini').textContent = fmt(miNota());
 }
 function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
 function abrirReto(n) {
@@ -1400,7 +1438,7 @@ function abrirReto(n) {
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';
   r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
-  estado(); $('btn-ant').disabled = n === 0; $('btn-sig').disabled = n === RETOS.length - 1;
+  estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = n === 0; $('btn-sig').disabled = n === RETOS.length - 1;
   estadoReto(n);
   termReto.reiniciar(['Reto ' + (n + 1) + ' · ' + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
   pintarMapa();
@@ -1410,12 +1448,57 @@ $('btn-comprobar').addEventListener('click', () => {
   if (!r.ok) { estado('mal', '✘ ' + r.msg); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
   if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
-  estado('ok', '✔ ¡Reto superado!' + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
+  estado('ok', '✔ ¡Reto superado!' + (pistas[retoActual] && pistas[retoActual].pen && costePista(retoActual) > 0 ? ' (Con la pista 2 vale ' + valorConPista(retoActual) + '.)' : '') + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
   $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + ' · ✔ superado';
   pintarMapa(); pintarNota();
   if (nuevo) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
 });
-$('btn-pista').addEventListener('click', () => estado('pista', '💡 ' + RETOS[retoActual].pista));
+function subirPista(i, n) { if (GAS) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
+function usarPista(i, n) {
+  const a = pistas[i] || { n: 0, pen: false };
+  if (a.n >= n) return;
+  pistas[i] = { n, pen: a.pen || (n === 2 && !progreso.hechos.includes(i)) }; guardar('pistas', pistas); subirPista(i, n);
+}
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+function pintarPistas() {
+  const i = retoActual, r = RETOS[i], c = $('pistas-reto'), u = pistas[i] || { n: 0, pen: false };
+  c.textContent = '';
+  const p1 = PISTAS1[i] || ['Repasa la teoría de esta sesión.', []];
+  const a = el('p'); a.append(el('b', '', '💡 Pista 1 (no resta): '), p1[0]); c.appendChild(a);
+  if (p1[1].length) {
+    const f = el('div', 'fila');
+    p1[1].forEach(t => { const b = el('button', 'btn', '📽️ ' + t); b.addEventListener('click', () => irATeoria(t)); f.appendChild(b); });
+    c.appendChild(f);
+  }
+  const d2 = el('div', 'p2'); c.appendChild(d2);
+  if (u.n >= 2) {
+    const p = el('p'); p.append(el('b', '', '🔑 Pista 2: '), r.pista); d2.appendChild(p);
+    if (u.pen && costePista(i) > 0) d2.appendChild(el('p', 'ojo', 'Has usado la pista 2: este reto vale ' + valorConPista(i) + ' en vez de 1.'));
+    return;
+  }
+  const ver = el('button', 'btn', '🔑 Ver la pista 2 (ayuda más)');
+  ver.addEventListener('click', () => {
+    d2.textContent = '';
+    const hecho = progreso.hechos.includes(i), gratis = costePista(i) === 0;
+    d2.appendChild(el('p', 'ojo', hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
+      : gratis ? 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?'
+      : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(i) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?'));
+    const f = el('div', 'fila'), no = el('button', 'btn', 'Mejor sigo intentándolo'), si = el('button', 'btn', 'Sí, ver la pista 2');
+    no.addEventListener('click', pintarPistas); si.addEventListener('click', () => { usarPista(i, 2); pintarPistas(); pintarMapa(); });
+    f.append(no, si); d2.appendChild(f);
+  });
+  d2.appendChild(ver);
+}
+function irATeoria(titulo) {
+  const n = TEORIA.findIndex(d => d.t === titulo); if (n < 0) return;
+  const v = $('volver-reto'); v.hidden = false; v.textContent = '← Volver al reto ' + (retoActual + 1) + ' (' + RETOS[retoActual].titulo + ')';
+  irA('teoria'); irDiapo(n); window.scrollTo(0, 0);
+}
+$('volver-reto').addEventListener('click', () => { $('volver-reto').hidden = true; irA('retos'); });
+$('btn-pista').addEventListener('click', () => {
+  const c = $('pistas-reto'); c.hidden = !c.hidden;
+  if (!c.hidden) { usarPista(retoActual, 1); pintarPistas(); }
+});
 $('btn-reset-reto').addEventListener('click', () => { delete progreso.estados[retoActual]; guardar('progreso', progreso); abrirReto(retoActual); termReto.foco(); });
 $('btn-ant').addEventListener('click', () => abrirReto(Math.max(0, retoActual - 1)));
 $('btn-sig').addEventListener('click', () => abrirReto(Math.min(RETOS.length - 1, retoActual + 1)));
@@ -1441,7 +1524,7 @@ function pintarNota() {
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : '';
   $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
   $('nota-s1').textContent = contar(m, 1) + '/8'; $('nota-s2').textContent = contar(m, 2) + '/8';
-  $('nota-total').textContent = fmt(notaDe(m));
+  $('nota-total').textContent = fmt(miNota());
   $('codigo').textContent = alumno ? codigoDe(alumno.nombre, m) : '—';
   const md = $('medallas'); md.textContent = '';
   MEDALLAS.forEach(x => { const s = document.createElement('span'); s.className = 'medalla' + (progreso.hechos.length >= x.retos ? ' ganada' : ''); s.textContent = x.icono + ' ' + x.nombre + ' (' + x.retos + ')'; md.appendChild(s); });
@@ -1491,13 +1574,15 @@ $('btn-tema').addEventListener('click', () => {
   GAS.withSuccessHandler(r => {
     if (leer('cuenta', null) !== r.correo) {
       /* Otro alumno en este navegador: se empieza limpio */
-      alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo();
+      alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo(); pistas = {}; guardar('pistas', pistas);
       guardar('alumno', null); guardar('progreso', progreso); guardar('practica', practica); guardar('cuenta', r.correo);
       abrirReto(0);
     }
     if (r.nombre) { alumno = { nombre: r.nombre, grupo: r.grupo }; guardar('alumno', alumno); }
     (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });
     progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso);
+    juntarPistas(r.pistas);
+    Object.keys(pistas).filter(k => !r.pistas || !r.pistas[k] || (+r.pistas[k].n || 0) < pistas[k].n).forEach(k => subirPista(+k, pistas[k].n));
     nube = '☁️✔'; pintarMapa(); pintarNota();
     if (!alumno) abrirAlumno(); else sincronizar();
   }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNota(); if (!alumno) abrirAlumno(); }).aulaEstado();

@@ -337,7 +337,9 @@ const PISTAS1 = {
   triangulo: ['En cada vuelta la fila tiene un asterisco más. Mira qué hace un texto multiplicado por un número.', ['for con texto', 'Anatomía del for']],
   fizz: ['En cada vuelta hay que decidir qué escribir, y el orden de las preguntas importa. Piensa qué número es múltiplo de 3 y de 5 a la vez.', ['for + if: decidir en cada vuelta', 'Operadores aritméticos', 'if / elif / else']]
 };
-const PENALIZACION_PISTA = 0.25;
+/* Lo que resta la pista 2 en cada reto: lo pone el profesor en el aula (0,25 si no hay aula) */
+function costePista(id) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(id)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
+function valorConPista(id) { return String(Math.round((1 - costePista(id)) * 100) / 100).replace('.', ','); }
 
 const EJEMPLOS = {
   'Salida con print': 'print("Hola, soy Python")\nprint("2 + 3 =", 2 + 3)\nprint("Línea 1\\nLínea 2")',
@@ -684,7 +686,7 @@ let hechos = leer('hechos', {});
 let codigos = leer('codigos', {});
 /* Pistas abiertas por reto: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } */
 let pistas = leer('pistas', {});
-function valorReto(id) { return hechos[id] ? (pistas[id] && pistas[id].pen ? 1 - PENALIZACION_PISTA : 1) : 0; }
+function valorReto(id) { return hechos[id] ? (pistas[id] && pistas[id].pen ? 1 - costePista(id) : 1) : 0; }
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(id => { const a = pistas[id] || { n: 0, pen: false }, b = otras[id] || {};
     pistas[id] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
@@ -818,15 +820,15 @@ function pintarPistas() {
   const d2 = document.createElement('div'); d2.className = 'p2'; c.appendChild(d2);
   if (u.n >= 2) {
     const p = document.createElement('p'); const b2 = document.createElement('b'); b2.textContent = '🔑 Pista 2: '; p.append(b2, r.pista); d2.appendChild(p);
-    if (u.pen) { const o = document.createElement('p'); o.className = 'ojo'; o.textContent = 'Has usado la pista 2: este reto vale ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + ' en vez de 1.'; d2.appendChild(o); }
+    if (u.pen && costePista(r.id) > 0) { const o = document.createElement('p'); o.className = 'ojo'; o.textContent = 'Has usado la pista 2: este reto vale ' + valorConPista(r.id) + ' en vez de 1.'; d2.appendChild(o); }
     return;
   }
   const ver = document.createElement('button'); ver.className = 'btn peq'; ver.textContent = '🔑 Ver la pista 2 (ayuda más)';
   ver.addEventListener('click', () => {
     d2.textContent = '';
     const o = document.createElement('p'); o.className = 'ojo';
-    o.textContent = hechos[r.id] ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
-      : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?';
+    o.textContent = hechos[r.id] || costePista(r.id) === 0 ? (hechos[r.id] ? 'Ya has superado este reto, así que la pista 2 no te resta nada.' : 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?')
+      : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(r.id) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?';
     const si = document.createElement('button'); si.className = 'btn peq'; si.textContent = 'Sí, ver la pista 2';
     si.addEventListener('click', () => { usarPista(r.id, 2); pintarPistas(); });
     const no = document.createElement('button'); no.className = 'btn peq'; no.textContent = 'Mejor sigo intentándolo';
@@ -871,7 +873,7 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen ? ' (Con la pista 2, este reto vale ' + String(1 - PENALIZACION_PISTA).replace('.', ',') + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0 ? ' (Con la pista 2, este reto vale ' + valorConPista(r.id) + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
     pintarSalida($('sal-reto'), fallo.res);
@@ -998,7 +1000,7 @@ function pintarNota() {
   $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
   const s1 = RETOS.filter(r => r.s === 1 && hechos[r.id]).length, s2 = RETOS.filter(r => r.s === 2 && hechos[r.id]).length;
-  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen).length + ' que hiciste con la pista 2 valen un ' + (100 - PENALIZACION_PISTA * 100) + ' %.' : '.');
+  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0).length + ' que hiciste con la pista 2 valen menos.' : '.');
   const med = $('medallas'); med.textContent = '';
   MEDALLAS.forEach(([lim, ico, nom]) => {
     const d = document.createElement('div'); d.className = 'medalla' + (n >= lim ? ' si' : '');
