@@ -41,3 +41,34 @@
 - Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos
 > Python 1.9.1.16 (tras la 1.9.0.15 de las pistas, de otro hilo): el reto 8 (Entrada de cine) exige «Edad no válida» si la edad es negativa o mayor que 120 (decisión de Julio, AV-MX5T9435-W8GQ). Linux 1.4.0.7: desplegable «🎨» con 10 colores para la terminal, guardado en el navegador (AV-MX5YCXBJ-N5DB, AV-MX792LFH-QNWU), y la pestaña «Práctica» con tilde (AV-MX793TR7-HLZG). Probado en Chromium; aula 46/46. #59 («solo 300») sin entender: pregunta al alumno.
 **Pendiente**: desplegar antes de las 8:15.
+
+## 2026-12-04 09:03 · Reconstruir la historia del proyecto
+
+- Hecho por: Dukas (tarea te9f04ec799d2)
+
+> He escrito la historia del proyecto y he creado el `CLAUDE.md` con la sección del diario. Está todo en el commit `d62f0fa` de la rama `orq/te9f04ec799d2`, sin push. No he podido pasar las pruebas: el entorno me pidió una aprobación para `node aula-interactiva/herramientas/probar.js` que nadie podía dar. La tarea no cambia código, pero conviene ejecutarlas antes de fusionar.
+>
+> **Qué hice**
+> - **`aula-interactiva/docs/HISTORIA.md`** tiene las cinco partes que pediste:
+>   - **Qué es:** una sola webapp de Apps Script para docente y alumnado, con cuatro Labs y avisos que pasan a issues de GitHub.
+>   - **Por fechas:** primero los recursos sueltos (12–29 nov), luego el nacimiento del aula (30 nov) y después los avisos, las versiones y GitHub (1 dic). Siguen las versiones de Python y Linux del 2 y el 4 dic.
+>   - **Estado actual:** las versiones vigentes, lo que funciona, lo que está a medias y los fallos conocidos.
+>   - **Pendiente:** despliegue, avisos abiertos, planificados y envío de notas.
+>   - **Cómo se publica y se prueba.**
+> - **`aula-interactiva/CLAUDE.md`** es nuevo y lleva la sección «Diario del proyecto (Dukas)» copiada literal. Encima he puesto una línea que aclara las rutas.
+>
+> **Cómo lo comprobé**
+> Saqué la historia del git log del aula y de `recursos/`, de `Versiones.gs`, `LEEME.md`, `DUKAS.md`, `desplegar.js`, `Hojas.gs` y `appsscript.json`, de `probar.js` (tiene 23 pruebas) y de `docs/DIARIO.md`. También busqué `TODO`/`FIXME` en el código y no hay ninguno. No he consultado las…
+
+**Decisiones**
+- ¿Dónde van HISTORIA.md y CLAUDE.md, si el repo docentes40 lo comparten «Aula interactiva» y «Docentes 4.0»? → aula-interactiva/docs/HISTORIA.md y aula-interactiva/CLAUDE.md (con una línea previa que aclara que docs/DIARIO.md es el de la raíz) (decidió Claude)
+- ¿Se corrige el «28/28» desactualizado de LEEME.md? → No; se anota en HISTORIA.md (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/CLAUDE.md        |  18 ++++++
+ aula-interactiva/docs/HISTORIA.md | 128 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 146 insertions(+)
+```
+</details>
