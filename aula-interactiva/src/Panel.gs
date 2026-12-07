@@ -29,7 +29,7 @@ function doGet(e) {
       ' o pregunta a tu profesor.');
   }
   if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
-  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '');
+  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1');
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());

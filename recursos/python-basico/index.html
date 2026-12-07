@@ -116,6 +116,7 @@ table.d-cod td.ex { background: var(--sutil); color: var(--tinta); font-size: .8
 #v-teoria:fullscreen .diapo { font-size: clamp(1.2rem, 2vw, 2rem); }
 .oculto-sr { position: absolute; left: -9999px; }
 table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.res td { border-bottom: 1px solid var(--linea); padding: 4px 6px; }
+.aviso-defensa { border-color: var(--acento); margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -131,6 +132,13 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
     <button role="tab" data-vista="s2">Retos · Sesión 2</button>
     <button role="tab" data-vista="nota">Mi nota</button>
   </nav>
+  <div class="tarjeta aviso-defensa" id="aviso-defensa" hidden>
+    <div class="acciones" style="margin-top:0;justify-content:space-between">
+      <span><strong>🎓 Modo defensa.</strong> <span id="defensa-txt"></span></span>
+      <button class="btn peq" id="probar-gemelos">🧪 Probar los gemelos</button>
+    </div>
+    <pre class="salida" id="defensa-prueba" hidden></pre>
+  </div>
 
   <!-- TEORÍA (para proyectar) -->
   <section id="v-teoria" hidden>
@@ -242,7 +250,8 @@ const $ = id => document.getElementById(id);
 const CLAVE = 'python-basico-';
 const SAL = 'vega-de-mar-cd';
 function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(CLAVE + k)); return v == null ? def : v; } catch (e) { return def; } }
-function guardar(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+/* En el modo defensa no se guarda nada: ni en el navegador ni (a través del aula) en el servidor */
+function guardar(k, v) { if (DEFENSA) return; try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
 
 /* ---------- Utilidades para corregir ---------- */
 function sinTildes(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -258,7 +267,7 @@ function subsecuencia(hay, buscadas) { let i = 0; for (const l of hay) { if (l =
 function unaPalabra(op, buena) { return s => { const p = palabras(s); return p.includes(buena) && op.filter(o => o !== buena).every(o => !p.includes(o)); }; }
 
 /* ---------- Retos ---------- */
-const RETOS = [
+const RETOS_BASE = [
   { id: 'hola', s: 1, t: 'Hola, mundo', e: 'Escribe un programa que muestre en pantalla el mensaje <code>Hola, mundo</code>.',
     ej: 'Hola, mundo', ini: '# Escribe tu código debajo\n', pista: 'Usa print("…") con el texto entre comillas.',
     pr: [{ e: [], esp: 'Hola, mundo', ok: s => palabras(s).join(' ').includes('hola mundo') }] },
@@ -317,6 +326,105 @@ const RETOS = [
     ej: 'n: <b>6</b>\n1\n2\nFizz\n4\nBuzz\nFizz', ini: 'n = int(input("n: "))\n', pista: 'Pregunta primero por el múltiplo de 15 (de 3 y de 5 a la vez); si no, el orden falla.', req: ['for', 'if'],
     pr: [15, 7, 30].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 15 === 0 ? 'fizzbuzz' : i % 3 === 0 ? 'fizz' : i % 5 === 0 ? 'buzz' : String(i)); return { e: [String(n)], esp: l.slice(0, 15).join(' ') + (n > 15 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }) },
 ];
+/* ---------- Retos gemelos (solo en el modo defensa) ----------
+   El mismo concepto con otros datos y otra salida esperada. Clave: id del reto. Sin gemelo, la defensa usa el original.
+   sol: un programa que lo resuelve; solo lo usa la autoprueba («🧪 Probar los gemelos»). */
+const GEMELOS = {
+  hola: { t: 'Python mola', e: 'Escribe un programa que muestre en pantalla el mensaje <code>Python mola</code>.',
+    ej: 'Python mola', ini: '# Escribe tu código debajo\n', pista: 'Usa print("…") con el texto entre comillas.',
+    pr: [{ e: [], esp: 'Python mola', ok: s => palabras(s).join(' ').includes('python mola') }],
+    sol: 'print("Python mola")' },
+  saludo: { t: 'Mi ciudad', e: 'Pide con <code>input</code> la ciudad donde vives y escribe <code>Vivo en</code> seguido de esa ciudad.',
+    ej: '¿Dónde vives? <b>Lucena</b>\nVivo en Lucena', ini: 'ciudad = input("¿Dónde vives? ")\n', pista: 'print("Vivo en", ciudad) escribe las dos cosas separadas por un espacio.', req: ['input'],
+    pr: ['Lucena', 'Jaén', 'Cádiz'].map(c => ({ e: [c], esp: 'Vivo en ' + c, ok: s => { const p = palabras(s); return p.includes('vivo') && p.includes(norm(c)); } })),
+    sol: 'ciudad = input("¿Dónde vives? ")\nprint("Vivo en", ciudad)' },
+  doble: { t: 'El triple', e: 'Pide un número entero y muestra su triple.',
+    ej: 'Dime un número: <b>5</b>\nEl triple es 15', ini: 'n = int(input("Dime un número: "))\n', pista: 'El triple es n * 3. Sin int(…) Python lo trata como texto.', req: ['input'],
+    pr: [[5, 15], [-2, -6], [30, 90]].map(([a, r]) => ({ e: [String(a)], esp: String(r), ok: s => cerca(ultimo(s), r) })),
+    sol: 'n = int(input("Dime un número: "))\nprint("El triple es", n * 3)' },
+  rect: { t: 'Área del triángulo', e: 'Pide la base y la altura de un triángulo (pueden tener decimales) y muestra su área (base por altura entre 2).',
+    ej: 'Base: <b>4</b>\nAltura: <b>3</b>\nÁrea: 6.0', ini: 'base = float(input("Base: "))\n', pista: 'Usa float(input(…)) para las dos medidas; el área es base * altura / 2.', req: ['input'],
+    pr: [[4, 3, 6], [5, 2.5, 6.25], [1.5, 2, 1.5]].map(([b, h, r]) => ({ e: [String(b), String(h)], esp: String(r), ok: s => cerca(ultimo(s), r) })),
+    sol: 'base = float(input("Base: "))\naltura = float(input("Altura: "))\nprint("Área:", base * altura / 2)' },
+  par: { t: '¿Múltiplo de 3?', e: 'Pide un número entero y escribe <code>Sí</code> si es múltiplo de 3 o <code>No</code> si no lo es.',
+    ej: 'Número: <b>9</b>\nSí', ini: 'n = int(input("Número: "))\n', pista: 'Un número es múltiplo de 3 si n % 3 == 0 (el resto de dividir entre 3 es cero).', req: ['if'],
+    pr: [[9, 'si'], [10, 'no'], [0, 'si'], [-6, 'si'], [7, 'no']].map(([n, r]) => ({ e: [String(n)], esp: r === 'si' ? 'Sí' : 'No', ok: unaPalabra(['si', 'no'], r) })),
+    sol: 'n = int(input("Número: "))\nif n % 3 == 0:\n    print("Sí")\nelse:\n    print("No")' },
+  mayor: { t: 'El menor de dos', e: 'Pide dos números enteros y muestra el menor. Si son iguales, escribe <code>iguales</code>.',
+    ej: 'Primero: <b>3</b>\nSegundo: <b>8</b>\nEl menor es 3', ini: 'a = int(input("Primero: "))\nb = int(input("Segundo: "))\n', pista: 'Necesitas if, elif y else: a < b, b < a y el caso que queda.', req: ['if'],
+    pr: [[3, 8, 3], [9, 2, 2], [-4, -1, -4]].map(([a, b, r]) => ({ e: [String(a), String(b)], esp: String(r), ok: s => cerca(ultimo(s), r) && !palabras(s).includes('iguales') }))
+      .concat([{ e: ['6', '6'], esp: 'iguales', ok: s => palabras(s).includes('iguales') }]),
+    sol: 'a = int(input("Primero: "))\nb = int(input("Segundo: "))\nif a < b:\n    print("El menor es", a)\nelif b < a:\n    print("El menor es", b)\nelse:\n    print("iguales")' },
+  nota: { t: '¿Qué tiempo hace?', e: 'Pide una temperatura (con decimales) y escribe: <code>Helada</code> (menos de 0), <code>Frío</code> (de 0 a menos de 15), <code>Templado</code> (de 15 a menos de 25), <code>Caluroso</code> (de 25 a menos de 35) o <code>Tórrido</code> (de 35 a 50). Si es mayor que 50, escribe <code>Temperatura no válida</code>.',
+    ej: 'Temperatura: <b>18.5</b>\nTemplado\n\nTemperatura: <b>70</b>\nTemperatura no válida', ini: 't = float(input("Temperatura: "))\n', pista: 'Empieza por la condición más baja: if t < 0: … elif t < 15: … y así. Lo de más de 50 puede ir el primero: if t > 50: …', req: ['if', 'elif'],
+    pr: [[-3, 'helada'], [0, 'frio'], [14.9, 'frio'], [15, 'templado'], [24.5, 'templado'], [25, 'caluroso'], [35, 'torrido'], [50, 'torrido'], [50.5, 'valida'], [70, 'valida']]
+      .map(([n, r]) => r === 'valida'
+        /* Vale avisar y terminar, o avisar y volver a pedirla (la prueba da después un 20) */
+        ? { e: [String(n), '20'], esp: 'Temperatura no válida (o volver a pedirla)', ok: (s, res) => { const p = palabras(s), otras = ['helada', 'frio', 'caluroso', 'torrido'];
+            const pedidas = res ? res.vis.filter(x => x[0] === 'e').length : 1;
+            return otras.every(o => !p.includes(o)) && (pedidas > 1 ? p.includes('templado') : p.includes('valida') && !p.includes('templado')); } }
+        : { e: [String(n)], esp: r, ok: unaPalabra(['helada', 'frio', 'templado', 'caluroso', 'torrido', 'valida'], r) }),
+    sol: 't = float(input("Temperatura: "))\nif t > 50:\n    print("Temperatura no válida")\nelif t < 0:\n    print("Helada")\nelif t < 15:\n    print("Frío")\nelif t < 25:\n    print("Templado")\nelif t < 35:\n    print("Caluroso")\nelse:\n    print("Tórrido")' },
+  cine: { t: 'Billete de autobús', e: 'Pide la edad. Menores de 6 años: <code>Gratis</code>. De 6 a 25 años o de 60 en adelante: <code>Bonificado</code>. El resto: <code>General</code>. Una edad negativa o mayor que 120 no es real: escribe <code>Edad no válida</code>.',
+    ej: 'Edad: <b>20</b>\nBonificado\n\nEdad: <b>130</b>\nEdad no válida', ini: 'edad = int(input("Edad: "))\n', pista: 'Comprueba primero si la edad no es válida: if edad < 0 or edad > 120: … El billete bonificado se puede escribir con or: edad <= 25 or edad >= 60.', req: ['if'],
+    pr: [[3, 'gratis'], [6, 'bonificado'], [25, 'bonificado'], [26, 'general'], [59, 'general'], [60, 'bonificado'], [120, 'bonificado'], [121, 'valida'], [-1, 'valida']]
+      .map(([n, r]) => ({ e: [String(n)], esp: r === 'valida' ? 'Edad no válida' : r, ok: unaPalabra(['gratis', 'bonificado', 'general', 'valida'], r) })),
+    sol: 'edad = int(input("Edad: "))\nif edad < 0 or edad > 120:\n    print("Edad no válida")\nelif edad < 6:\n    print("Gratis")\nelif edad <= 25 or edad >= 60:\n    print("Bonificado")\nelse:\n    print("General")' },
+  contar: { t: 'Del 5 al 15', e: 'Con un bucle <code>for</code>, escribe los números del 5 al 15, uno en cada línea.',
+    ej: '5\n6\n7\n…\n15', ini: 'for i in range(   ):\n    ', pista: 'range(5, 16) va del 5 al 15: el último número no se incluye.', req: ['for'],
+    pr: [{ e: [], esp: '5 6 7 8 9 10 11 12 13 14 15 (uno por línea)', ok: s => igualLista(numeros(s), [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) }],
+    sol: 'for i in range(5, 16):\n    print(i)' },
+  tabla: { t: 'Tabla de sumar', e: 'Pide un número y escribe su tabla de sumar del 1 al 10 con el formato <code>4 + 1 = 5</code>.',
+    ej: 'Tabla del: <b>4</b>\n4 + 1 = 5\n4 + 2 = 6\n…\n4 + 10 = 14', ini: 'n = int(input("Tabla del: "))\n', pista: 'print(n, "+", i, "=", n + i) dentro de un for i in range(1, 11).', req: ['for'],
+    pr: [4, 9, 15].map(n => { const l = []; for (let i = 1; i <= 10; i++) l.push(n + '+' + i + '=' + (n + i)); return { e: [String(n)], esp: n + ' + 1 = ' + (n + 1) + ' … ' + n + ' + 10 = ' + (n + 10), ok: s => subsecuencia(compacto(s), l) }; }),
+    sol: 'n = int(input("Tabla del: "))\nfor i in range(1, 11):\n    print(n, "+", i, "=", n + i)' },
+  suma: { t: 'Producto hasta n', e: 'Pide un número n y muestra el producto 1 × 2 × … × n usando un bucle.',
+    ej: 'n: <b>5</b>\nEl producto es 120', ini: 'n = int(input("n: "))\nproducto = 1\n', pista: 'Dentro del for: producto = producto * i. El print, fuera del bucle (sin sangría).', req: ['for'],
+    pr: [[5, 120], [1, 1], [6, 720], [10, 3628800]].map(([n, r]) => ({ e: [String(n)], esp: String(r), ok: s => cerca(ultimo(s), r) })),
+    sol: 'n = int(input("n: "))\nproducto = 1\nfor i in range(1, n + 1):\n    producto = producto * i\nprint("El producto es", producto)' },
+  despegue: { t: 'Cuenta atrás hasta 0', e: 'Pide un número y cuenta hacia atrás hasta 0 (incluido). Al final escribe <code>¡Fin!</code>.',
+    ej: 'Desde: <b>3</b>\n3\n2\n1\n0\n¡Fin!', ini: 'n = int(input("Desde: "))\n', pista: 'range(n, -1, -1) va de n hasta 0 restando de uno en uno.', req: ['for'],
+    pr: [4, 6, 2].map(n => { const l = []; for (let i = n; i >= 0; i--) l.push(i); return { e: [String(n)], esp: l.join(' ') + ' ¡Fin!', ok: s => igualLista(numeros(s), l) && palabras(s).includes('fin') }; }),
+    sol: 'n = int(input("Desde: "))\nfor i in range(n, -1, -1):\n    print(i)\nprint("¡Fin!")' },
+  media: { t: 'Gasto medio', e: 'Pide cuántas compras hay, después pide el importe de cada una (con decimales) y muestra el gasto medio.',
+    ej: '¿Cuántas compras? <b>2</b>\nImporte: <b>10</b>\nImporte: <b>20</b>\nGasto medio: 15.0', ini: 'compras = int(input("¿Cuántas compras? "))\ntotal = 0\n', pista: 'Repite compras veces: importe = float(input("Importe: ")) y súmalo a total. Al final, total / compras.', req: ['for'],
+    pr: [[[10, 20], 15], [[2.5, 3.5, 6], 4], [[18.5, 21.5, 20, 24], 21]].map(([ns, r]) => ({ e: [String(ns.length)].concat(ns.map(String)), esp: String(r), ok: s => cerca(ultimo(s), r) })),
+    sol: 'compras = int(input("¿Cuántas compras? "))\ntotal = 0\nfor i in range(compras):\n    importe = float(input("Importe: "))\n    total = total + importe\nprint("Gasto medio:", total / compras)' },
+  vocales: { t: 'Cuenta las aes', e: 'Pide un texto y cuenta cuántas letras <code>a</code> tiene (mayúsculas o minúsculas, sin tildes).',
+    ej: 'Texto: <b>Banana</b>\nLetras a: 3', ini: 'texto = input("Texto: ")\ncuenta = 0\n', pista: 'for letra in texto.lower(): y dentro, if letra == "a": suma 1.', req: ['for'],
+    pr: [['Banana', 3], ['Hola Mundo', 1], ['AAA aaa', 6], ['Python', 0], ['casa amarilla', 5]].map(([t, r]) => ({ e: [t], esp: String(r), ok: s => cerca(ultimo(s), r) })),
+    sol: 'texto = input("Texto: ")\ncuenta = 0\nfor letra in texto.lower():\n    if letra == "a":\n        cuenta = cuenta + 1\nprint("Letras a:", cuenta)' },
+  triangulo: { t: 'Triángulo al revés', e: 'Pide un número de filas y dibuja un triángulo al revés: la primera fila tiene tantos <code>*</code> como filas y cada fila tiene uno menos que la anterior.',
+    ej: 'Filas: <b>3</b>\n***\n**\n*', ini: 'filas = int(input("Filas: "))\n', pista: 'range(filas, 0, -1) cuenta hacia atrás, y "*" * 3 da "***".', req: ['for'],
+    pr: [3, 5, 1].map(n => { const l = []; for (let i = n; i >= 1; i--) l.push('*'.repeat(i)); return { e: [String(n)], esp: l.join('\n'), ok: s => { const f = String(s).split('\n').map(x => x.replace(/\s+/g, '')).filter(x => x.includes('*')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }),
+    sol: 'filas = int(input("Filas: "))\nfor i in range(filas, 0, -1):\n    print("*" * i)' },
+  fizz: { t: 'Reto final: PingPong', e: 'Pide n y escribe los números del 1 al n, uno por línea. Pero si el número es múltiplo de 2 escribe <code>Ping</code>, si es múltiplo de 7 <code>Pong</code> y si es de los dos, <code>PingPong</code>.',
+    ej: 'n: <b>7</b>\n1\nPing\n3\nPing\n5\nPing\nPong', ini: 'n = int(input("n: "))\n', pista: 'Pregunta primero por el múltiplo de 14 (de 2 y de 7 a la vez); si no, el orden falla.', req: ['for', 'if'],
+    pr: [14, 9, 28].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 14 === 0 ? 'pingpong' : i % 2 === 0 ? 'ping' : i % 7 === 0 ? 'pong' : String(i)); return { e: [String(n)], esp: l.slice(0, 14).join(' ') + (n > 14 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }),
+    sol: 'n = int(input("n: "))\nfor i in range(1, n + 1):\n    if i % 14 == 0:\n        print("PingPong")\n    elif i % 2 == 0:\n        print("Ping")\n    elif i % 7 == 0:\n        print("Pong")\n    else:\n        print(i)' }
+};
+/* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
+const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
+const RETOS = RETOS_BASE.map(r => DEFENSA && GEMELOS[r.id] ? Object.assign({}, r, GEMELOS[r.id], { gemelo: true }) : r);
+/* Autoprueba: cada gemelo no se supera con el código inicial y sí con su solución (las mismas pruebas que «Comprobar») */
+function pasaPruebas(g, cod) {
+  const sinCom = cod.replace(/#.*$/gm, '');
+  if ((g.req || []).some(k => !new RegExp('\\b' + k + '\\b').test(sinCom))) return 'no usa ' + g.req.join(', ');
+  for (const p of g.pr) { const res = ejecutar(cod, p.e, 'reto'); if (res.err || !p.ok(res.out, res)) return 'falla con ' + (p.e.join(' · ') || 'sin datos') + (res.err ? ' (' + res.err + ')' : ': se esperaba ' + p.esp); }
+  return '';
+}
+function probarGemelos() {
+  if (!py) return [{ nombre: 'Python', ok: false, msg: 'aún no está listo; espera a «Python listo ✓»' }];
+  return RETOS_BASE.filter(r => GEMELOS[r.id]).map(r => {
+    const g = Object.assign({}, r, GEMELOS[r.id]), nombre = (RETOS_BASE.indexOf(r) + 1) + '. ' + g.t;
+    try {
+      if (!pasaPruebas(g, g.ini)) return { id: r.id, nombre, ok: false, msg: 'se supera con el código inicial' };
+      const m = pasaPruebas(g, g.sol);
+      return { id: r.id, nombre, ok: !m, msg: m || 'pasa su comprobación' };
+    } catch (e) { return { id: r.id, nombre, ok: false, msg: 'error: ' + e.message }; }
+  });
+}
+window.probarGemelos = probarGemelos;
 const TOTAL = RETOS.length;
 /* Pista 1 (gratis): no da la solución; dice qué diapositivas de la teoría repasar. La pista 2 es r.pista y resta. */
 const PISTAS1 = {
@@ -682,19 +790,19 @@ function prepararEditor(ta) {
 
 /* ---------- Estado del alumno ---------- */
 let alumno = leer('alumno', null);
-let hechos = leer('hechos', {});
-let codigos = leer('codigos', {});
+let hechos = DEFENSA ? {} : leer('hechos', {});
+let codigos = DEFENSA ? {} : leer('codigos', {});
 /* Pistas abiertas por reto: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } */
-let pistas = leer('pistas', {});
+let pistas = DEFENSA ? {} : leer('pistas', {});
 function valorReto(id) { return hechos[id] ? (pistas[id] && pistas[id].pen ? 1 - costePista(id) : 1) : 0; }
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(id => { const a = pistas[id] || { n: 0, pen: false }, b = otras[id] || {};
     pistas[id] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
   guardar('pistas', pistas);
 }
-let actual = leer('actual', 'hola');
-/* Servidor (solo dentro de la webapp de Apps Script, con la cuenta educaand) */
-const SRV = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
+let actual = DEFENSA ? 'hola' : leer('actual', 'hola');
+/* Servidor (solo dentro de la webapp de Apps Script, con la cuenta educaand; nunca en el modo defensa) */
+const SRV = !DEFENSA && (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
 let correo = '';
 function llamar(fn, ...args) { return new Promise((ok, mal) => SRV.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args)); }
 function avisoGuardado(ok) { $('estado-py').dataset.srv = ok ? ' · Guardado en tu cuenta ✓' : ' · ⚠ No se ha podido guardar en tu cuenta (sigue en este navegador)'; pintarEstado(); }
@@ -733,6 +841,7 @@ function pintarCabecera() {
   $('nota-cab').textContent = superados() + ' / ' + TOTAL + ' retos';
 }
 function abrirAlumno() {
+  if (DEFENSA) return;
   if (SRV) $('m-alumno-p').textContent = 'Tus retos se guardan en tu cuenta educaand: puedes seguir desde cualquier ordenador.';
   $('nombre').value = alumno ? alumno.nombre : ''; $('grupo').value = alumno ? alumno.grupo : '';
   $('m-alumno').classList.add('abierto'); $('nombre').focus();
@@ -747,7 +856,7 @@ $('guardar-alumno').addEventListener('click', () => {
 $('cambiar').addEventListener('click', abrirAlumno);
 
 /* ---------- Vistas ---------- */
-let vista = leer('vista', 'practica');
+let vista = DEFENSA ? 's1' : leer('vista', 'practica');
 function mostrar(v) {
   vista = v; guardar('vista', v);
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
@@ -785,6 +894,7 @@ function retoActual() { return RETOS.find(r => r.id === actual); }
 function pintarReto() {
   const r = retoActual(), en = $('enunciado'); en.textContent = '';
   const h = document.createElement('h2'); h.textContent = (RETOS.indexOf(r) + 1) + '. ' + r.t; en.appendChild(h);
+  if (DEFENSA) { const d = document.createElement('p'); d.className = 'pista'; d.textContent = r.gemelo ? 'Defensa · reto gemelo' : 'Defensa · reto original (no tiene gemelo)'; en.appendChild(d); }
   const p = document.createElement('p'); p.innerHTML = r.e; en.appendChild(p); /* texto fijo del recurso, no del alumno */
   const ej = document.createElement('div'); ej.className = 'ejemplo'; ej.innerHTML = '<span class="pista">Ejemplo (en color, lo que escribe el usuario):</span>\n' + r.ej; en.appendChild(ej);
   $('ed-reto').value = codigos[r.id] != null ? codigos[r.id] : r.ini;
@@ -873,7 +983,8 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0 ? ' (Con la pista 2, este reto vale ' + valorConPista(r.id) + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
+    if (DEFENSA) mensaje('ok', '🎉 Reto ' + (RETOS.indexOf(r) + 1) + ' superado en la defensa (' + (r.gemelo ? 'gemelo' : 'original') + ').');
+    else mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0 ? ' (Con la pista 2, este reto vale ' + valorConPista(r.id) + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
     pintarSalida($('sal-reto'), fallo.res);
@@ -1029,6 +1140,18 @@ $('tema').addEventListener('click', () => {
 });
 
 prepararEditor($('ed-practica')); prepararEditor($('ed-reto'));
+if (DEFENSA) {
+  /* Solo retos, sin pistas ni nota: cada reto con gemelo sale con otros datos */
+  const n = RETOS.filter(r => r.gemelo).length;
+  $('defensa-txt').textContent = n + ' de ' + TOTAL + ' retos salen con su gemelo (otros datos, otra solución); los demás, como el original. Aquí no se guarda nada ni cuenta para la nota del lab.';
+  $('aviso-defensa').hidden = false; $('ver-pista').hidden = true; $('cambiar').hidden = true;
+  document.querySelector('nav button[data-vista="nota"]').hidden = true;
+  $('probar-gemelos').addEventListener('click', () => {
+    const res = probarGemelos(), bien = res.filter(x => x.ok).length, p = $('defensa-prueba');
+    p.textContent = bien + ' de ' + res.length + ' gemelos pasan su comprobación.\n' + res.map(x => (x.ok ? '✔ ' : '✘ ') + x.nombre + ': ' + x.msg).join('\n');
+    p.hidden = false;
+  });
+}
 pintarCabecera(); mostrar(vista);
 if (SRV) cargarDelServidor(); else if (!alumno) abrirAlumno();
 iniciarPython();

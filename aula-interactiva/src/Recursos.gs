@@ -15,7 +15,8 @@ function progresoDe_(aluId, rec) {
   return leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId && p.rec_id === rec; })[0] || null;
 }
 
-function paginaRecurso_(rec, docente, alumno, grupoId) {
+/** defensa = true: el lab abre en modo defensa (retos gemelos donde los haya, sin pistas y sin guardar nada). */
+function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   var cfg = CATALOGO[rec];
   if (!cfg) return ContentService.createTextOutput('Ese laboratorio no existe.');
   if (!docente) {
@@ -26,7 +27,7 @@ function paginaRecurso_(rec, docente, alumno, grupoId) {
   var p = progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
-    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec) }) + '\n' + avisosJs_() + '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_()) + '</script>';
+    entrega: estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa === true }) + '\n' + avisosJs_() + '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_()) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -51,9 +52,9 @@ function puenteJs_(datos) {
     '    Object.keys(AULA.local || {}).forEach(function (c) { if (c.indexOf(AULA.prefijo) === 0) set0.call(ls, c, String(AULA.local[c])); });',
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
-    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || "";',
+    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || ""; window.__aulaDefensa = AULA.defensa === true;',
     '  window.__aulaCostePista = function (id) { var c = AULA.costes || {}; id = String(id); return c.retos && c.retos.hasOwnProperty(id) ? c.retos[id] : (typeof c.lab === "number" ? c.lab : 0.25); };',
-    '  window.__aulaRecargar = function () { var a = document.createElement("a"); a.href = AULA.url + "?r=" + encodeURIComponent(AULA.rec) + (AULA.grupo ? "&g=" + encodeURIComponent(AULA.grupo) : ""); a.target = "_top"; document.body.appendChild(a); a.click(); };',
+    '  window.__aulaRecargar = function () { var a = document.createElement("a"); a.href = AULA.url + "?r=" + encodeURIComponent(AULA.rec) + (AULA.grupo ? "&g=" + encodeURIComponent(AULA.grupo) : "") + (AULA.defensa ? "&defensa=1" : ""); a.target = "_top"; document.body.appendChild(a); a.click(); };',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
     '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto(), AULA.grupo || ""); }',
