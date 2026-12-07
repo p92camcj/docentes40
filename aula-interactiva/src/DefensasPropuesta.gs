@@ -207,8 +207,7 @@ function proponerRetosDefensaTodos(defId) {
   exigirDocente_();
   var d = defensa_(defId);
   var hechas = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.propuesta; }).map(function (r) { return r.alu_id; });
-  var ids = leer_('ALUMNADO').filter(function (a) { return d.grupos.indexOf(a.grupo_id) >= 0 && a.activo !== 'no' && hechas.indexOf(a.alu_id) < 0; })
-    .map(function (a) { return a.alu_id; });
+  var ids = alumnadoDefensa_(d).filter(function (a) { return hechas.indexOf(a.alu_id) < 0; }).map(function (a) { return a.alu_id; });
   return ids.map(function (id) {
     var p = proponerRetosDefensa(d.def_id, id);
     return { alu_id: id, retos: p.retos.map(function (r) { return r.reto; }), aviso: p.aviso };
@@ -217,7 +216,7 @@ function proponerRetosDefensaTodos(defId) {
 
 /**
  * Para el docente: revisa y edita la propuesta antes de la cita.
- * p: { def_id, alu_id, retos: [{ reto: 'lab:índice', preguntas: [textos] }] } (en el orden en que se defenderán).
+ * p: { def_id, alu_id, retos: [{ reto: 'lab:índice', preguntas: [textos], motivo? }] } (en el orden en que se defenderán).
  * Los retos que ya estaban conservan sus datos (rol, motivo…); uno nuevo se marca con rol «docente».
  */
 function guardarPropuestaDefensa(p) {
@@ -235,7 +234,8 @@ function guardarPropuestaDefensa(p) {
     var pr = (Array.isArray(x.preguntas) ? x.preguntas : []).map(function (t) { return textoSeguro_(t, 200); }).filter(String);
     if (!pr.length) throw new Error('Cada reto necesita al menos una pregunta (' + k + ').');
     if (pr.length > PREGUNTAS_EDITADAS_MAX) throw new Error('Como mucho ' + PREGUNTAS_EDITADAS_MAX + ' preguntas por reto (' + k + ').');
-    return { reto: k, preguntas: pr };
+    /* El motivo también se puede reescribir (si no llega, se conserva el calculado) */
+    return { reto: k, preguntas: pr, motivo: typeof x.motivo === 'string' ? textoSeguro_(x.motivo, 120) : null };
   });
   if (preguntasSeguidas_(entrada).length > 20) throw new Error('Como mucho 20 preguntas en total.');
   return conBloqueo_(function () {
@@ -255,6 +255,7 @@ function guardarPropuestaDefensa(p) {
           rol: 'docente', tipo: c.tipo, coste: c.coste, motivo: c.motivo };
       }
       var r = JSON.parse(JSON.stringify(b)); r.preguntas = x.preguntas;
+      if (x.motivo !== null && x.motivo !== r.motivo) { r.motivo = x.motivo; r.motivo_editado = true; }
       return r;
     });
     var guardada = { retos: retos, aviso: '', reparto: antes ? antes.reparto : null, creada: antes ? antes.creada : ahora_(), revisada: ahora_() };

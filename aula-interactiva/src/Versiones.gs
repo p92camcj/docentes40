@@ -24,7 +24,8 @@ var VERSIONES = {
     { v: '1.8.1.13', fecha: '2026-12-01', cambios: 'Los avisos que se copian a GitHub se leen mejor: ya no se tapan palabras corrientes como «del» o «los».' },
     { v: '1.8.2.14', fecha: '2026-12-01', cambios: 'Las respuestas que escribe el asistente del profesor llegan firmadas como «Asistente IA del profesor (Claude)».' },
     { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pestaña «Pistas» del panel: coste de la pista 2 para todos los laboratorios, para un lab o para retos concretos.' },
-    { v: '1.10.0.16', fecha: '2026-12-07', cambios: 'Los labs se pueden abrir en modo defensa (con «&defensa=1»): salen los retos gemelos y no se guarda nada.' }
+    { v: '1.10.0.16', fecha: '2026-12-07', cambios: 'Los labs se pueden abrir en modo defensa (con «&defensa=1»): salen los retos gemelos y no se guarda nada.' },
+    { v: '1.11.0.17', fecha: '2026-12-07', cambios: 'Pestaña «Defensas» del panel: crear y editar defensas (grupos, retos, días y franjas con pausas, pesos y fórmula), propuesta de retos y preguntas de cada alumno y criterios de cada reto.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
