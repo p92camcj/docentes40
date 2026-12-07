@@ -545,6 +545,49 @@ function ronda() {
     falla(() => h.guardarRetoCriterio({ reto: 'linux:1', criterio: 'TICO.1.2.1.', ligado: false }), 'Solo para el docente');
     falla(() => h.practicaCriterio(A, 'TICO.1.2.1.'), 'Solo para el docente');
   });
+  prueba('26. Puntos fuertes y débiles: reto fácil y difícil bien ordenados, motivo en texto y alumno sin datos sin error', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o), A = 'A-PRUEB', B = 'A-VACIO';
+    let n = 0; const it = (rec, puntos, respuesta) => f('INTENTOS', ['intento_id'], { intento_id: 'I' + (++n), alu_id: A, rec_id: rec, puntos: puntos, respuesta: respuesta || '' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: A, grupo_id: 'GT', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: B, grupo_id: 'GT', activo: 'sí' });
+    /* Linux: 0 a la primera; 1 con tres intentos y la pista 2; 2 con la pista 1; 5 sin superar tras dos intentos; 7 sin hacer */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'linux', nota: '1,8', datos_json: JSON.stringify({ hechos: [0, 1, 2], pistas: { 1: { n: 2, pen: true }, 2: { n: 1, pen: false } } }) });
+    it('linux:0', '10'); it('linux:1', ''); it('linux:1', ''); it('linux:1', '1'); it('linux:5', '0'); it('linux:5', '0,5');
+    /* Python: reto por respuesta JSON; von Neumann: hecho con capturas */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'python', nota: '0,6', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
+    it('python', '0,5', '{"reto":"hola"}'); it('python', '1', '{"reto":"hola"}'); it('python', '1', 'no es json');
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'vonneumann', nota: '3', datos_json: JSON.stringify({ hechos: [0, 1, 2] }) });
+    f('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'vonneumann', estado: 'completado', retos: '3' });
+    /* Un reto fácil y otro difícil: el difícil primero, aunque se pidan al revés */
+    let r = h.puntosFuertesDebiles(A, ['linux:0', 'linux:1']);
+    igual(r.retos.map(x => [x.reto, x.coste, x.tipo, x.motivo]), [['linux:1', 0.6, 'debil', '3 intentos y pista 2'], ['linux:0', 0, 'fuerte', 'a la primera']]);
+    igual([r.debiles, r.fuertes], [['linux:1'], ['linux:0']]);
+    r = h.puntosFuertesDebiles(A, 'linux:7,linux:2,linux:5,python:0,vonneumann:0,linux:1,linux:0');
+    igual(r.retos.map(x => [x.reto, x.coste, x.motivo]), [
+      ['linux:5', 1, 'sin superar tras 2 intentos'], ['linux:7', 1, 'sin hacer'], ['linux:1', 0.6, '3 intentos y pista 2'],
+      ['python:0', 0.15, '2 intentos y puntos medios 0,75'], ['linux:2', 0.15, 'pista 1'],
+      ['linux:0', 0, 'a la primera'], ['vonneumann:0', 0, 'hecho fuera del aula (capturas)']]);
+    igual(r.retos[3].titulo, 'Hola, mundo');
+    /* Sin retos: todos los de los labs con progreso */
+    igual(h.puntosFuertesDebiles(A).retos.length, 16 + 16 + 10);
+    /* Alumno sin datos: sin error */
+    igual(h.puntosFuertesDebiles(B), { alu_id: B, retos: [], debiles: [], fuertes: [] });
+    igual(h.puntosFuertesDebiles(B, ['linux:0']).retos.map(x => [x.coste, x.tipo, x.motivo]), [[1, 'debil', 'sin hacer']]);
+    falla(() => h.puntosFuertesDebiles('A-NADIE'), 'Alumno desconocido');
+    falla(() => h.puntosFuertesDebiles(A, ['linux:99']), 'Reto no válido');
+    /* Grupo (Taller, con las pruebas del docente): solo seudónimos */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [3] }) });
+    const gr = h.puntosFuertesDebilesGrupo('GT');
+    igual(gr.map(x => [x.alu_id, x.retos]), [[A, 42], [B, 0], ['DOCENTE', 16]]);
+    igual(gr[0].mas_costosos[0], { reto: 'linux:1', coste: 0.6, motivo: '3 intentos y pista 2' });
+    falla(() => h.puntosFuertesDebilesGrupo('GX'), 'Grupo desconocido');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.puntosFuertesDebiles(A), 'Solo para el docente');
+    falla(() => h.puntosFuertesDebilesGrupo('GT'), 'Solo para el docente');
+  });
   prueba('16. Disparadores (diario y avisos cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
     igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos']);

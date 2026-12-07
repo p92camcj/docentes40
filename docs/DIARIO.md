@@ -141,3 +141,37 @@ aula-interactiva/LEEME.md               |   4 +
  5 files changed, 198 insertions(+), 2 deletions(-)
 ```
 </details>
+
+## 2026-12-07 18:03 · Calcular puntos fuertes y débiles de cada alumno por reto
+
+- Hecho por: Dukas (tarea t51f2437b24d2, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He hecho la función que ordena los retos de cada alumno según lo que le costaron, con el motivo en texto (commit `8acaf62` en la rama `orq/t51f2437b24d2`). **No he podido ejecutar las pruebas ni hacer la comprobación con los datos reales del Taller**: el entorno pide una aprobación para `node aula-interactiva/herramientas/probar.js` que aquí nadie podía dar, y desde aquí no hay acceso al libro de datos. No he hecho push ni despliegue.
+>
+> **Qué hice**
+> - **`src/RetosCoste.gs`** (nuevo, solo para el docente y sin interfaz):
+>   - **`puntosFuertesDebiles(aluId, retos)`** recibe los retos elegidos (`lab:índice`) y los devuelve del que más le costó al que menos. Cada reto lleva una puntuación de 0 a 1, su tipo («débil», «fuerte» o ninguno) y el motivo, por ejemplo «3 intentos y pista 2», «sin superar tras 2 intentos», «a la primera» o «hecho fuera del aula (capturas)». Si no se le pasan retos, usa todos los de los Labs en los que el alumno ha trabajado.
+>   - **Qué datos usa:**
+>     - De PROGRESO, si el reto está superado y qué pistas abrió. La nota del Lab solo sirve para desempatar.
+>     - De INTENTOS, el número de intentos y la media de puntos.
+>     - De ENTREGAS, los retos que se dieron por hechos con capturas.
+>   - **`puntosFuertesDebilesGrupo(grupoId)`** da un resumen por seudónimo para todo un grupo. En el Taller incluye también lo que el docente haya probado; sirve para hacer la comprobación con los datos reales.
+>   - Un alumno sin datos no da error: sin retos devuelve una lista vací…
+
+**Decisiones**
+- ¿Cómo se mide lo que le costó un reto a un alumno? → Coste 0-1: sin superar = 1; superado = 0,4 si abrió la pista 2 antes de superarlo (0,15 si solo la 1) + 0,1 por cada intento de más (hasta 3) + 0,2 × (1 − media de puntos de sus intentos), con tope 0… (decidió Claude)
+- ¿Qué es punto fuerte y qué es punto débil? → Fuerte: superado con coste < 0,2. Débil: coste ≥ 0,5 (incluye los no superados). (decidió Claude)
+- ¿Cómo se sabe a qué reto pertenece una fila de INTENTOS, si la hoja solo tiene rec_id? → rec_id «lab:índice» o rec_id del lab con respuesta en JSON {"reto": índice o id de Python}. Puntos de 0 a 1 o de 0 a 10 (se normaliza). Las filas sin reto reconocible se ignoran. (decidió Claude)
+- ¿Qué retos se ordenan si no se indica ninguno? → Todos los de los labs con retos en los que el alumno tiene fila en PROGRESO. (decidió Claude)
+- ¿Se añade versión del aula en Versiones.gs? → No: es solo servidor, sin interfaz, como RetosCriterios.gs y Defensas.gs. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  43 ++++++++++
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/RetosCoste.gs      | 134 ++++++++++++++++++++++++++++++++
+ 4 files changed, 184 insertions(+), 1 deletion(-)
+```
+</details>
