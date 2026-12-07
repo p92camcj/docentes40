@@ -66,9 +66,39 @@ repetir de memoria la solución que ya entregó.
 
 - **Von Neumann** y **binario**: fuera de esta tarea; en la defensa usan sus retos originales.
 
+## Propuesta de retos y preguntas de cada alumno
+
+`src/DefensasPropuesta.gs` (solo docente, sin interfaz todavía). Sustituye al sorteo al azar (`sortearRetosDefensa`,
+que sigue disponible: si se usa, borra la propuesta).
+
+1. **Qué retos entran.** En la defensa, `retos_elegidos` (lista `lab:índice` de sus labs; vacío = todos) y cuántos
+   se proponen: `n_fuertes` y `n_debiles` (por defecto 1 y 1; de 1 a 5 en total) con `preguntas_reto` preguntas cada
+   uno (2-4, por defecto 3). Se pasan a `guardarDefensa`; `proponerRetosDefensa` admite cambiarlos para un alumno.
+2. **Cómo se elige** (con el coste de `RetosCoste.gs`):
+   - Fuertes: superados, del que menos le costó al que más. Débiles: con algo hecho (superado, intentos o pistas),
+     del que más le costó al que menos. Primero los que el análisis marca como «fuerte» o «débil»; si no llegan, los
+     siguientes de cada lista.
+   - Nunca se repite un reto. Los retos sin hacer no se proponen: si no hay bastantes, la propuesta sale más corta y
+     lo dice en `aviso`.
+   - Los empates se deshacen con una mezcla fija de defensa + alumno + reto: con los mismos datos, la misma propuesta.
+   - Orden de la cita: primero los fuertes, después los débiles.
+3. **Versión**: el gemelo si existe (título en `GEMELOS_DEFENSA`, que la prueba 28 compara con los labs); si no, el
+   original (von Neumann).
+4. **Preguntas** (plantillas de `PLANTILLAS_PREGUNTAS` y `PREGUNTAS_YSI`): «Explica qué hace cada orden / línea /
+   instrucción…», un «¿Y si…?» propio de cada reto de Linux y Python (en von Neumann, uno general), «¿Qué te costó de
+   … y cómo lo resolviste?» y «¿En qué otra situación usarías…?». El débil pregunta antes qué le costó; el fuerte, el
+   «¿Y si…?».
+5. **Dónde se guarda**: DEF_ALUMNO, columna `propuesta` (cada reto con rol, tipo, coste, motivo, versión y
+   preguntas), y además `retos` y `preguntas` (todas seguidas: las estrellas de `guardarDefensaAlumno` van una por
+   pregunta, y al puntuar sin reenviar las preguntas se conservan). `defensaDetalle` la devuelve.
+6. **Revisar y editar**: `guardarPropuestaDefensa({ def_id, alu_id, retos: [{ reto, preguntas }] })` cambia
+   preguntas, quita o añade retos (uno añadido a mano lleva rol «docente»; puede ser uno sin hacer, para completar
+   una propuesta corta). `proponerRetosDefensaTodos(defId)` hace la
+   propuesta de quien aún no la tiene. Ni se rehace ni se edita una propuesta si la defensa del alumno ya tiene nota.
+
 ## Añadir un gemelo
 
 Añade una entrada a `GEMELOS` del lab con la misma clave que el reto (índice en Linux, id en Python): título, texto,
 datos (`preparar` en Linux; `pr` en Python), comprobación (`comprobar` / `pr[].ok`) y `sol` (la solución que usa la
-autoprueba). En Linux el gemelo no hereda el `preparar` del original. Después pulsa «🧪 Probar los gemelos» y añádelo
-a la tabla de arriba.
+autoprueba). En Linux el gemelo no hereda el `preparar` del original. Después pulsa «🧪 Probar los gemelos», añádelo
+a la tabla de arriba y pon su título en `GEMELOS_DEFENSA` (`src/DefensasPropuesta.gs`).

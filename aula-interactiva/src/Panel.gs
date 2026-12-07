@@ -15,6 +15,7 @@ var FUNCIONES_GLOBALES = [
   'pistasDatos', 'guardarCostesPistas',
   /* defensas (docente) */
   'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno',
+  'proponerRetosDefensa', 'proponerRetosDefensaTodos', 'guardarPropuestaDefensa',
   /* retos y criterios (docente) */
   'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
   /* puntos fuertes y débiles por reto (docente) */

@@ -9,7 +9,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (28/28: dos rondas de 14)
+node herramientas/probar.js            # pruebas en local (56/56: dos rondas de 28)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -34,6 +34,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 `src/Defensas.gs`, solo docente. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
 
 **Retos gemelos**: con `?r=<lab>&defensa=1` (el puente pone `window.__aulaDefensa`; suelto, `#defensa`) Linux y Python abren en modo defensa: cada reto con gemelo (mismo concepto, otros datos y otra salida) sustituye al original, sin pistas ni nota y sin guardar nada. Lista y uso en [docs/DEFENSAS.md](docs/DEFENSAS.md).
+
+**Propuesta de retos y preguntas** (`src/DefensasPropuesta.gs`): en DEFENSAS, `retos_elegidos` (los retos entre los que se elige; vacío = todos los de sus labs), `n_fuertes` y `n_debiles` (1 y 1 por defecto, de 1 a 5 en total) y `preguntas_reto` (2-4, por defecto 3). `proponerRetosDefensa(defId, aluId, opciones?)` elige con el análisis de `RetosCoste.gs` los fuertes (superados, del que menos le costó) y los débiles (con algo hecho, del que más), sin repetir y sin proponer retos sin hacer (si no llegan, la propuesta sale más corta con un `aviso`); los empates se deshacen con una mezcla fija de defensa + alumno + reto, así que es reproducible. Cada reto lleva su versión (gemelo si lo hay, original si no; títulos en `GEMELOS_DEFENSA`) y sus preguntas de plantilla («Explica qué hace…», «¿Y si…?» propia de cada reto, «¿Qué te costó…?»). Se guarda en DEF_ALUMNO (`propuesta`, `retos` y `preguntas` seguidas para las estrellas); no se rehace si ya hay nota. `proponerRetosDefensaTodos(defId)` la hace a quien no la tenga y `guardarPropuestaDefensa` guarda lo que el docente revise y edite. Más en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
 ## Retos y criterios de evaluación (sin interfaz todavía)
 
