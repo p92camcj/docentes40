@@ -16,7 +16,9 @@ var FUNCIONES_GLOBALES = [
   /* defensas (docente) */
   'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno',
   /* retos y criterios (docente) */
-  'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio'
+  'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
+  /* puntos fuertes y débiles por reto (docente) */
+  'puntosFuertesDebiles', 'puntosFuertesDebilesGrupo'
 ];
 
 function doGet(e) {
