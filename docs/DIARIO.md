@@ -175,3 +175,7 @@ aula-interactiva/LEEME.md               |   4 +
  4 files changed, 184 insertions(+), 1 deletion(-)
 ```
 </details>
+
+## 2026-12-07 19:50 · Aula interactiva: prueba 26 de RetosCoste.gs en verde
+- Hecho por: hilo de Claude del proyecto Orquestador (Dukas), revisión de avisos de las 19:40
+> Tras las tareas de Dukas de esta tarde, main tenía 52/54 pruebas: la 26 esperaba «pista 1» y el código decía «pista 1 después de superarlo», porque la pista 1 se guarda siempre con `pen: false` (no resta nunca). Ahora «después de superarlo» solo sale con la pista 2 sin penalizar. 54/54. Sin interfaz todavía, así que no lleva versión ni despliegue.
