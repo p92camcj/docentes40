@@ -1,0 +1,266 @@
+/**
+ * DefensasPropuesta.gs — Propuesta de retos y preguntas de cada alumno para su defensa (solo docente, sin interfaz).
+ *
+ * Entre los retos que elige el docente para la defensa (DEFENSAS.retos_elegidos; vacío = todos los de sus labs) y con
+ * lo que le costó cada uno al alumno (RetosCoste.gs), propone:
+ *   - n_fuertes retos fuertes: superados, del que menos le costó al que más (por defecto 1).
+ *   - n_debiles retos débiles: con algo hecho (superado, intentos o pistas), del que más le costó al que menos (por defecto 1).
+ *   Primero los que el análisis marca como fuerte o débil; si no llegan, los siguientes de cada lista. Nunca se repite
+ *   un reto. Los retos sin hacer no se proponen: si no hay bastantes, la propuesta sale más corta y lo dice en «aviso».
+ *   Los empates se deshacen con una mezcla fija de defensa + alumno + reto: misma entrada, misma propuesta.
+ * Cada reto lleva su versión para la defensa (el gemelo si lo hay; si no, el original) y de 2 a 4 preguntas
+ * (preguntas_reto, por defecto 3) sacadas de plantillas; el docente las revisa y edita con guardarPropuestaDefensa.
+ *
+ * Se guarda en DEF_ALUMNO: «propuesta» (lista de retos con sus preguntas), «retos» (sus claves) y «preguntas» (todas
+ * seguidas, en el mismo orden: las estrellas de guardarDefensaAlumno van una por pregunta).
+ */
+var PROPUESTA_POR_DEFECTO = { n_fuertes: 1, n_debiles: 1, preguntas_reto: 3 };
+var PROPUESTA_MAX_RETOS = 5, PREGUNTAS_RETO_MIN = 2, PREGUNTAS_RETO_MAX = 4, PREGUNTAS_EDITADAS_MAX = 6;
+
+/** Títulos de los retos gemelos (los mismos que el objeto GEMELOS de cada lab; la prueba 28 lo comprueba). */
+var GEMELOS_DEFENSA = {
+  linux: ['Explora Descargas', 'Carpeta de apuntes', 'Una frase en un archivo', 'Copia del horario', 'La foto de la sierra',
+    'Limpieza del escritorio', 'Sin moverte: tres niveles', 'Estructura de un juego', 'La caja secreta', 'Tareas de casa',
+    'Cuenta canciones', 'Busca los exámenes', 'Completa la agenda', 'Tubería de animales', 'Permisos de la copia', 'La llave perdida'],
+  python: ['Python mola', 'Mi ciudad', 'El triple', 'Área del triángulo', '¿Múltiplo de 3?', 'El menor de dos', '¿Qué tiempo hace?',
+    'Billete de autobús', 'Del 5 al 15', 'Tabla de sumar', 'Producto hasta n', 'Cuenta atrás hasta 0', 'Gasto medio',
+    'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong']
+};
+
+/** Plantillas de preguntas. {t}: título del reto que defiende (el gemelo si lo hay). */
+var PLANTILLAS_PREGUNTAS = {
+  explica: {
+    linux: 'Explica qué hace cada orden que has escrito en «{t}».',
+    python: 'Explica qué hace cada línea de tu programa de «{t}».',
+    vonneumann: 'Explica qué hace cada instrucción de tu programa de «{t}».',
+    otro: 'Explica qué has hecho en «{t}» y por qué.'
+  },
+  ysi: '¿Y si cambiaran los datos de «{t}»? ¿Qué tendrías que cambiar en tu solución?',
+  costo: '¿Qué te costó de «{t}» y cómo lo resolviste?',
+  extra: '¿En qué otra situación usarías lo que has aprendido en «{t}»?'
+};
+
+/** «¿Y si…?» de cada reto (por índice); valen para el original y para su gemelo. */
+var PREGUNTAS_YSI = {
+  linux: [
+    '¿Y si te pierdes entre muchas carpetas? ¿Cómo vuelves a tu carpeta personal con una sola orden?',
+    '¿Y si quisieras crear varias carpetas, una dentro de otra, de una vez? ¿Qué opción de mkdir usarías?',
+    '¿Y si usaras >> en vez de >? ¿Qué cambiaría en el archivo?',
+    '¿Y si en la carpeta de destino ya hubiera un archivo con ese nombre? ¿Qué pasaría al copiar?',
+    '¿Y si solo quisieras cambiar el nombre sin moverlo de carpeta? ¿Qué orden escribirías?',
+    '¿Y si intentas borrar una carpeta que no está vacía sin -r? ¿Qué pasa y por qué?',
+    '¿Y si tuvieras que hacer lo mismo con una ruta absoluta? ¿Cómo la escribirías?',
+    '¿Y si tuvieras que añadir otra subcarpeta dentro de una de ellas? ¿Cómo lo harías sin moverte de sitio?',
+    '¿Y si no usaras ls -a? ¿Por qué no verías el archivo oculto?',
+    '¿Y si quisieras ver solo unas líneas del centro del archivo? ¿Cómo combinarías head y tail?',
+    '¿Y si quisieras contar palabras en vez de líneas? ¿Qué opción de wc usarías?',
+    '¿Y si la palabra pudiera estar en mayúsculas o en minúsculas? ¿Qué opción de grep usarías?',
+    '¿Y si hubieras usado > en vez de >>? ¿Qué habría pasado con lo que ya había?',
+    '¿Y si quitaras la tubería |? ¿Qué haría cada orden por separado?',
+    '¿Y si quisieras que nadie más que tú pudiera leer el archivo? ¿Qué permisos pondrías?',
+    '¿Y si no supieras en qué carpeta empezar a buscar? ¿Desde dónde lanzarías find?'
+  ],
+  python: [
+    '¿Y si quisieras escribir el mensaje en dos líneas? ¿Cómo lo harías?',
+    '¿Y si el usuario no escribe nada y pulsa Intro? ¿Qué mostraría tu programa?',
+    '¿Y si no usaras int() al leer el número? ¿Qué pasaría y por qué?',
+    '¿Y si las medidas pudieran tener decimales? ¿Qué cambiarías en tu programa?',
+    '¿Y si el número fuera negativo? ¿Seguiría funcionando tu programa?',
+    '¿Y si los dos números fueran iguales? ¿Qué haría tu programa?',
+    '¿Y si el valor estuviera justo en el límite entre dos tramos? ¿En cuál cae y por qué?',
+    '¿Y si cambiaras el orden de los if y elif? ¿Seguiría saliendo lo mismo para todas las edades?',
+    '¿Y si quisieras contar de 2 en 2? ¿Qué cambiarías en range?',
+    '¿Y si quisieras llegar hasta 20 en vez de hasta 10? ¿Qué cambiarías?',
+    '¿Y si el acumulador empezara con otro valor? ¿Qué saldría?',
+    '¿Y si el bucle no parara nunca? ¿Qué parte de tu programa lo evita?',
+    '¿Y si no hubiera ningún número? ¿Qué pasaría al dividir?',
+    '¿Y si el texto tuviera mayúsculas o tildes? ¿Las contaría tu programa?',
+    '¿Y si quisieras el triángulo alineado a la derecha? ¿Qué añadirías en cada fila?',
+    '¿Y si cambiaras el orden de las condiciones? ¿Qué número saldría mal y por qué?'
+  ]
+};
+
+function textoPlantilla_(p, titulo) { return p.replace('{t}', titulo); }
+
+/** Preguntas de un reto: «débil» pregunta antes qué le costó; «fuerte», antes el «¿Y si…?». */
+function preguntasReto_(lab, i, titulo, rol, n) {
+  var explica = textoPlantilla_(PLANTILLAS_PREGUNTAS.explica[lab] || PLANTILLAS_PREGUNTAS.explica.otro, titulo);
+  var ysi = PREGUNTAS_YSI[lab] && PREGUNTAS_YSI[lab][i] ? PREGUNTAS_YSI[lab][i] : textoPlantilla_(PLANTILLAS_PREGUNTAS.ysi, titulo);
+  var costo = textoPlantilla_(PLANTILLAS_PREGUNTAS.costo, titulo), extra = textoPlantilla_(PLANTILLAS_PREGUNTAS.extra, titulo);
+  return (rol === 'debil' ? [explica, costo, ysi, extra] : [explica, ysi, costo, extra]).slice(0, n);
+}
+
+/** Versión del reto para la defensa: el gemelo si lo hay; si no, el original. */
+function versionDefensa_(reto) {
+  var p = reto.split(':'), lab = p[0], i = Number(p[1]);
+  var original = (CATALOGO[lab].nombres || [])[i] || 'Reto ' + (i + 1);
+  var gemelo = GEMELOS_DEFENSA[lab] && GEMELOS_DEFENSA[lab][i];
+  return { titulo: original, version: gemelo ? 'gemelo' : 'original', titulo_defensa: gemelo || original };
+}
+
+/** Número fijo 0-1 a partir de un texto (FNV-1a): sirve para deshacer empates igual cada vez. */
+function mezclaFija_(t) {
+  var h = 2166136261;
+  for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h / 4294967296;
+}
+
+/** Retos entre los que se elige: los que marcó el docente o, si no marcó ninguno, todos los de los labs de la defensa. */
+function retosElegiblesDefensa_(d) {
+  if (d.retos_elegidos.length) return d.retos_elegidos.slice();
+  var l = [];
+  Object.keys(d.retos_lab).forEach(function (lab) { l = l.concat(retosDeLab_(lab)); });
+  return l;
+}
+
+/** Lista de retos elegidos por el docente: válidos, de los labs de la defensa y sin repetir. */
+function retosElegidosSeguros_(v, retosLab) {
+  var l = Array.isArray(v) ? v : String(v == null ? '' : v).split(',');
+  var r = [];
+  l.filter(function (x) { return String(x).trim(); }).forEach(function (x) {
+    var k = retoSeguro_(x);
+    if (!retosLab[k.split(':')[0]]) throw new Error('El reto ' + k + ' no es de un laboratorio de la defensa.');
+    if (r.indexOf(k) < 0) r.push(k);
+  });
+  return r;
+}
+
+/** Cuántos retos fuertes y débiles y cuántas preguntas por reto (valida los límites). */
+function repartoPropuesta_(nf, nd, np) {
+  var f = enteroEn_(nf, 0, PROPUESTA_MAX_RETOS), dd = enteroEn_(nd, 0, PROPUESTA_MAX_RETOS);
+  if (f + dd < 1 || f + dd > PROPUESTA_MAX_RETOS) throw new Error('La propuesta tiene que llevar de 1 a ' + PROPUESTA_MAX_RETOS + ' retos.');
+  var p;
+  try { p = enteroEn_(np, PREGUNTAS_RETO_MIN, PREGUNTAS_RETO_MAX); } catch (e) { throw new Error('Las preguntas por reto tienen que ir de ' + PREGUNTAS_RETO_MIN + ' a ' + PREGUNTAS_RETO_MAX + '.'); }
+  return { n_fuertes: f, n_debiles: dd, preguntas_reto: p };
+}
+
+/**
+ * Calcula (sin guardar) la propuesta de un alumno. reparto: { n_fuertes, n_debiles, preguntas_reto }.
+ * Devuelve { retos: [{ reto, lab, n, titulo, version, titulo_defensa, rol, tipo, coste, motivo, preguntas }], aviso }.
+ */
+function calcularPropuesta_(d, aluId, reparto) {
+  var costes = costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
+  var azar = function (x) { return mezclaFija_(d.def_id + '|' + aluId + '|' + x.reto); };
+  var hecho = function (x) { return x.superado || x.intentos > 0 || x.pista > 0; };
+  var fuertes = costes.filter(function (x) { return x.superado; }).sort(function (a, b) { return a.coste - b.coste || azar(a) - azar(b); });
+  var debiles = costes.filter(hecho).sort(function (a, b) { return b.coste - a.coste || azar(a) - azar(b); });
+  var usados = {}, elegidos = { fuerte: [], debil: [] };
+  var coger = function (lista, rol, n, soloTipo) {
+    lista.forEach(function (x) {
+      if (elegidos[rol].length >= n || usados[x.reto] || (soloTipo && x.tipo !== rol)) return;
+      usados[x.reto] = true; elegidos[rol].push(x);
+    });
+  };
+  /* Primero los fuertes y débiles «de verdad»; después se completa con lo más parecido */
+  coger(fuertes, 'fuerte', reparto.n_fuertes, true);
+  coger(debiles, 'debil', reparto.n_debiles, true);
+  coger(fuertes, 'fuerte', reparto.n_fuertes, false);
+  coger(debiles, 'debil', reparto.n_debiles, false);
+  var retos = [];
+  /* Primero los fuertes (empezar por lo que domina), después los débiles */
+  ['fuerte', 'debil'].forEach(function (rol) {
+    elegidos[rol].forEach(function (x) {
+      var v = versionDefensa_(x.reto);
+      retos.push({ reto: x.reto, lab: x.lab, n: x.n, titulo: v.titulo, version: v.version, titulo_defensa: v.titulo_defensa,
+        rol: rol, tipo: x.tipo, coste: x.coste, motivo: x.motivo,
+        preguntas: preguntasReto_(x.lab, x.n - 1, v.titulo_defensa, rol, reparto.preguntas_reto) });
+    });
+  });
+  var pedidos = reparto.n_fuertes + reparto.n_debiles, aviso = '';
+  if (retos.length < pedidos) {
+    aviso = retos.length ? 'Solo hay ' + retos.length + (retos.length === 1 ? ' reto hecho' : ' retos hechos') + ' de los ' + pedidos + ' pedidos.'
+      : 'No tiene ningún reto hecho de los elegidos para esta defensa.';
+  }
+  return { retos: retos, aviso: aviso };
+}
+
+function preguntasSeguidas_(retos) {
+  return retos.reduce(function (l, r) { return l.concat(r.preguntas); }, []);
+}
+
+/**
+ * Para el docente: propone los retos y preguntas de un alumno y los guarda en DEF_ALUMNO.
+ * opciones: { nuevo (rehacerla aunque ya haya una), n_fuertes, n_debiles, preguntas_reto } (por defecto, los de la defensa).
+ * Si ya hay propuesta y no se pide nueva, devuelve la guardada. No se rehace si la defensa ya tiene nota.
+ */
+function proponerRetosDefensa(defId, aluId, opciones) {
+  exigirDocente_();
+  var o = opciones || {}, d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
+  var dato = function (k) { return o[k] === undefined || o[k] === null || String(o[k]).trim() === '' ? d[k] : o[k]; };
+  var reparto = repartoPropuesta_(dato('n_fuertes'), dato('n_debiles'), dato('preguntas_reto'));
+  return conBloqueo_(function () {
+    var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
+    var ya = previa ? json_(previa.propuesta, null) : null;
+    if (ya && o.nuevo !== true) return ya;
+    if (previa && previa.nota !== '') throw new Error('La defensa de este alumno ya tiene nota: no se rehace la propuesta.');
+    var p = calcularPropuesta_(d, a.alu_id, reparto);
+    var guardada = { retos: p.retos, aviso: p.aviso, reparto: reparto, creada: ahora_() };
+    guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, propuesta: JSON.stringify(guardada),
+      retos: JSON.stringify(p.retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(p.retos)),
+      estrellas: '[]', resultado_retos: JSON.stringify(p.retos.map(function () { return ''; })), actualizado: ahora_() });
+    return guardada;
+  });
+}
+
+/** Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta. */
+function proponerRetosDefensaTodos(defId) {
+  exigirDocente_();
+  var d = defensa_(defId);
+  var hechas = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.propuesta; }).map(function (r) { return r.alu_id; });
+  var ids = leer_('ALUMNADO').filter(function (a) { return d.grupos.indexOf(a.grupo_id) >= 0 && a.activo !== 'no' && hechas.indexOf(a.alu_id) < 0; })
+    .map(function (a) { return a.alu_id; });
+  return ids.map(function (id) {
+    var p = proponerRetosDefensa(d.def_id, id);
+    return { alu_id: id, retos: p.retos.map(function (r) { return r.reto; }), aviso: p.aviso };
+  });
+}
+
+/**
+ * Para el docente: revisa y edita la propuesta antes de la cita.
+ * p: { def_id, alu_id, retos: [{ reto: 'lab:índice', preguntas: [textos] }] } (en el orden en que se defenderán).
+ * Los retos que ya estaban conservan sus datos (rol, motivo…); uno nuevo se marca con rol «docente».
+ */
+function guardarPropuestaDefensa(p) {
+  exigirDocente_();
+  p = p || {};
+  var d = defensa_(p.def_id), a = alumnoDeDefensa_(d, p.alu_id);
+  if (!Array.isArray(p.retos) || !p.retos.length) throw new Error('La propuesta tiene que llevar al menos un reto.');
+  if (p.retos.length > PROPUESTA_MAX_RETOS) throw new Error('La propuesta lleva como mucho ' + PROPUESTA_MAX_RETOS + ' retos.');
+  var vistos = {};
+  var entrada = p.retos.map(function (x) {
+    var k = retoSeguro_(x && x.reto);
+    if (!d.retos_lab[k.split(':')[0]]) throw new Error('El reto ' + k + ' no es de un laboratorio de la defensa.');
+    if (vistos[k]) throw new Error('El reto ' + k + ' está repetido.');
+    vistos[k] = true;
+    var pr = (Array.isArray(x.preguntas) ? x.preguntas : []).map(function (t) { return textoSeguro_(t, 200); }).filter(String);
+    if (!pr.length) throw new Error('Cada reto necesita al menos una pregunta (' + k + ').');
+    if (pr.length > PREGUNTAS_EDITADAS_MAX) throw new Error('Como mucho ' + PREGUNTAS_EDITADAS_MAX + ' preguntas por reto (' + k + ').');
+    return { reto: k, preguntas: pr };
+  });
+  if (preguntasSeguidas_(entrada).length > 20) throw new Error('Como mucho 20 preguntas en total.');
+  return conBloqueo_(function () {
+    var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
+    if (previa && previa.nota !== '') throw new Error('La defensa de este alumno ya tiene nota: no se cambia la propuesta.');
+    var antes = previa ? json_(previa.propuesta, null) : null;
+    var porReto = {};
+    (antes ? antes.retos : []).forEach(function (r) { porReto[r.reto] = r; });
+    var nuevos = entrada.filter(function (x) { return !porReto[x.reto]; }).map(function (x) { return x.reto; });
+    var costes = {};
+    if (nuevos.length) costeRetosAlumno_(a.alu_id, nuevos).forEach(function (c) { costes[c.reto] = c; });
+    var retos = entrada.map(function (x) {
+      var b = porReto[x.reto];
+      if (!b) {
+        var c = costes[x.reto], v = versionDefensa_(x.reto);
+        b = { reto: x.reto, lab: c.lab, n: c.n, titulo: v.titulo, version: v.version, titulo_defensa: v.titulo_defensa,
+          rol: 'docente', tipo: c.tipo, coste: c.coste, motivo: c.motivo };
+      }
+      var r = JSON.parse(JSON.stringify(b)); r.preguntas = x.preguntas;
+      return r;
+    });
+    var guardada = { retos: retos, aviso: '', reparto: antes ? antes.reparto : null, creada: antes ? antes.creada : ahora_(), revisada: ahora_() };
+    guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, propuesta: JSON.stringify(guardada),
+      retos: JSON.stringify(retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(retos)),
+      estrellas: '[]', resultado_retos: JSON.stringify(retos.map(function () { return ''; })), actualizado: ahora_() });
+    return guardada;
+  });
+}

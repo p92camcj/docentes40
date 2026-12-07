@@ -28,7 +28,10 @@ function defensaObjeto_(d) {
     def_id: d.def_id, nombre: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
     retos_lab: json_(d.retos_lab, {}), duracion: num(d.duracion, DEFENSA_POR_DEFECTO.duracion), margen: num(d.margen, DEFENSA_POR_DEFECTO.margen),
     peso_retos: num(d.peso_retos, DEFENSA_POR_DEFECTO.peso_retos), peso_preguntas: num(d.peso_preguntas, DEFENSA_POR_DEFECTO.peso_preguntas),
-    formula_id: d.formula_id || DEFENSA_POR_DEFECTO.formula_id, publicada: d.publicada === 'sí'
+    formula_id: d.formula_id || DEFENSA_POR_DEFECTO.formula_id, publicada: d.publicada === 'sí',
+    /* Propuesta de retos (DefensasPropuesta.gs) */
+    retos_elegidos: json_(d.retos_elegidos, []), n_fuertes: num(d.n_fuertes, PROPUESTA_POR_DEFECTO.n_fuertes),
+    n_debiles: num(d.n_debiles, PROPUESTA_POR_DEFECTO.n_debiles), preguntas_reto: num(d.preguntas_reto, PROPUESTA_POR_DEFECTO.preguntas_reto)
   };
 }
 
@@ -79,9 +82,16 @@ function guardarDefensa(d) {
   conBloqueo_(function () {
     var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
     if (d.def_id && !previa) throw new Error('Defensa desconocida.');
+    /* Propuesta: lo que no se indica se conserva (o toma el valor por defecto) */
+    var antes = previa ? defensaObjeto_(previa) : PROPUESTA_POR_DEFECTO, toma = function (k) { return vacio(d[k]) ? antes[k] : d[k]; };
+    var reparto = repartoPropuesta_(toma('n_fuertes'), toma('n_debiles'), toma('preguntas_reto'));
+    var elegidos = d.retos_elegidos === undefined ? (previa ? antes.retos_elegidos : []) : retosElegidosSeguros_(d.retos_elegidos, retosLab);
+    elegidos = elegidos.filter(function (k) { return retosLab[k.split(':')[0]]; });
     guardarFila_('DEFENSAS', ['def_id'], { def_id: id, nombre: nombre, grupos: grupos.join(','), retos_lab: JSON.stringify(retosLab),
       duracion: coma_(duracion), margen: coma_(margen), peso_retos: coma_(pr), peso_preguntas: coma_(pp), formula_id: f,
-      publicada: d.publicada === true || d.publicada === 'sí' ? 'sí' : 'no', creada: previa ? previa.creada : ahora_() });
+      publicada: d.publicada === true || d.publicada === 'sí' ? 'sí' : 'no', creada: previa ? previa.creada : ahora_(),
+      retos_elegidos: JSON.stringify(elegidos), n_fuertes: String(reparto.n_fuertes), n_debiles: String(reparto.n_debiles),
+      preguntas_reto: String(reparto.preguntas_reto) });
   });
   return { def_id: id };
 }
@@ -102,7 +112,8 @@ function defensaDetalle(defId) {
         alu_id: a.alu_id, nombre: a.nombre, grupo_id: a.grupo_id,
         cita: c ? { inicio: c.inicio, fin: c.fin, estado: c.estado, de_oficio: c.de_oficio === 'sí' } : null,
         retos: r ? json_(r.retos, []) : [], preguntas: r ? json_(r.preguntas, []) : [], estrellas: r ? json_(r.estrellas, []) : [],
-        resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : ''
+        resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : '',
+        propuesta: r ? json_(r.propuesta, null) : null
       };
     });
   return { defensa: d, alumnado: alumnado };
@@ -172,8 +183,9 @@ function sortearRetosDefensa(defId, aluId, nuevo) {
       for (var i = hechos.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = hechos[i]; hechos[i] = hechos[j]; hechos[j] = t; }
       hechos.slice(0, d.retos_lab[lab]).sort(function (x, y) { return x - y; }).forEach(function (n) { retos.push(lab + ':' + n); });
     });
+    /* El sorteo sustituye a la propuesta (DefensasPropuesta.gs), si la había */
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
-      resultado_retos: JSON.stringify(retos.map(function () { return ''; })), actualizado: ahora_() });
+      resultado_retos: JSON.stringify(retos.map(function () { return ''; })), propuesta: '', actualizado: ahora_() });
     return { retos: retos };
   });
 }
@@ -216,7 +228,9 @@ function guardarDefensaAlumno(r) {
   }) : (previa ? json_(previa.retos, []) : []);
   var resultados = (Array.isArray(r.resultado_retos) ? r.resultado_retos : []).map(function (x) { return numeroEn_(x, 0, 1, 'El resultado de un reto'); });
   if (resultados.length > retos.length) throw new Error('Hay más resultados que retos.');
-  var preguntas = (Array.isArray(r.preguntas) ? r.preguntas : []).slice(0, 20).map(function (x) { return textoSeguro_(x, 200); });
+  /* Sin preguntas en la llamada, se conservan las guardadas (las de la propuesta) */
+  var preguntas = Array.isArray(r.preguntas) ? r.preguntas.slice(0, 20).map(function (x) { return textoSeguro_(x, 200); })
+    : (previa ? json_(previa.preguntas, []) : []);
   var estrellas = (Array.isArray(r.estrellas) ? r.estrellas : []).slice(0, 20).map(function (x) { return enteroEn_(x, 0, ESTRELLAS_MAX); });
   if (preguntas.length && estrellas.length > preguntas.length) throw new Error('Hay más estrellas que preguntas.');
   var f = formulas_().filter(function (x) { return x.formula_id === d.formula_id; })[0];

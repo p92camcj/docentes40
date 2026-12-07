@@ -696,6 +696,103 @@ function ronda() {
     const ids = (bloque.match(/^  (\w+): \{ t: /gm) || []).map(x => x.trim().split(':')[0]);
     igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz']);
   });
+  prueba('28. Propuesta de defensa: fuerte y débil, reproducible, sin repetir, gemelo si lo hay y preguntas por reto que el docente edita', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o), A = 'A-PRUEB', B = 'A-VACIO', C = 'A-OTRO';
+    let n = 0; const it = (rec, puntos) => f('INTENTOS', ['intento_id'], { intento_id: 'I' + (++n), alu_id: A, rec_id: rec, puntos: puntos });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC' });
+    [A, B, C].forEach(x => f('ALUMNADO', ['alu_id'], { alu_id: x, grupo_id: 'G1', activo: 'sí' }));
+    /* A: linux 0 y 2 fáciles, 1 con tres intentos y pista 2 (0,6), 5 sin superar (1), 7 sin hacer; python hola; von Neumann 0 */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2], pistas: { 1: { n: 2, pen: true } } }) });
+    it('linux:1', ''); it('linux:1', ''); it('linux:1', '1'); it('linux:5', '0'); it('linux:5', '0');
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'vonneumann', datos_json: JSON.stringify({ hechos: [0] }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: C, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6] }) });
+    /* Defensa con los retos que elige el docente */
+    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:99'] }), 'Reto no válido');
+    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, retos_elegidos: ['python:0'] }), 'no es de un laboratorio');
+    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, n_fuertes: 3, n_debiles: 3 }), 'de 1 a 5');
+    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, preguntas_reto: 5 }), 'de 2 a 4');
+    const elegidos = ['linux:0', 'linux:1', 'linux:2', 'linux:5', 'linux:7', 'python:0', 'vonneumann:0'];
+    const id = h.guardarDefensa({ nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 2, python: 1, vonneumann: 1 }, retos_elegidos: elegidos.join(',') }).def_id;
+    let d = h.defensa_(id);
+    igual([d.retos_elegidos, d.n_fuertes, d.n_debiles, d.preguntas_reto], [elegidos, 1, 1, 3], 'por defecto uno fuerte y otro débil');
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 2, python: 1, vonneumann: 1 } });
+    igual(h.defensa_(id).retos_elegidos, elegidos, 'cambiar la defensa sin retos_elegidos los conserva');
+    /* Por defecto: el fuerte primero (uno de los superados sin coste) y el débil, el que más le costó entre los que hizo algo */
+    const p = h.proponerRetosDefensa(id, A);
+    igual(p.retos.map(x => x.rol), ['fuerte', 'debil']);
+    if (['linux:0', 'linux:2', 'python:0', 'vonneumann:0'].indexOf(p.retos[0].reto) < 0) throw new Error('fuerte inesperado: ' + p.retos[0].reto);
+    const deb = p.retos[1];
+    igual([deb.reto, deb.tipo, deb.motivo, deb.version, deb.titulo, deb.titulo_defensa], ['linux:5', 'debil', 'sin superar tras 2 intentos', 'gemelo', 'Limpieza', 'Limpieza del escritorio']);
+    igual(deb.preguntas, ['Explica qué hace cada orden que has escrito en «Limpieza del escritorio».', '¿Qué te costó de «Limpieza del escritorio» y cómo lo resolviste?',
+      '¿Y si intentas borrar una carpeta que no está vacía sin -r? ¿Qué pasa y por qué?']);
+    igual(p.retos[0].preguntas.length, 3);
+    if (!/^¿Y si/.test(p.retos[0].preguntas[1])) throw new Error('el fuerte pregunta antes el «¿Y si…?»');
+    /* Se guarda en DEF_ALUMNO: retos, preguntas seguidas (para las estrellas) y la propuesta; el detalle la devuelve */
+    let fila = h.leer_('DEF_ALUMNO').filter(x => x.def_id === id && x.alu_id === A)[0];
+    igual([JSON.parse(fila.retos), JSON.parse(fila.preguntas)], [p.retos.map(x => x.reto), p.retos[0].preguntas.concat(deb.preguntas)]);
+    igual(h.defensaDetalle(id).alumnado.filter(x => x.alu_id === A)[0].propuesta.retos.map(x => x.reto), p.retos.map(x => x.reto));
+    /* Reproducible: sin «nuevo» devuelve la guardada; rehacerla con los mismos datos da lo mismo; también en otra ronda */
+    igual(h.proponerRetosDefensa(id, A), p);
+    const sin = x => x.retos.map(r => [r.reto, r.rol, r.version, r.preguntas]);
+    igual(sin(h.proponerRetosDefensa(id, A, { nuevo: true })), sin(p));
+    igual(sin(h.calcularPropuesta_(h.defensa_(id), A, h.repartoPropuesta_(1, 1, 3))), sin(p));
+    /* Más retos: nunca repite; el gemelo cuando lo hay (Python), el original si no (von Neumann); sin hacer no se propone */
+    const q = h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 2, n_debiles: 3, preguntas_reto: 2 });
+    const ks = q.retos.map(x => x.reto);
+    igual([ks.length, new Set(ks).size, ks.indexOf('linux:7'), q.aviso], [5, 5, -1, '']);
+    igual(q.retos.filter(x => x.rol === 'debil').slice(0, 2).map(x => x.reto), ['linux:5', 'linux:1']);
+    q.retos.forEach(x => igual(x.preguntas.length, 2, x.reto));
+    const todo = h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 4, n_debiles: 1, preguntas_reto: 4 });
+    const por = k => todo.retos.filter(x => x.reto === k)[0];
+    igual(todo.retos.filter(x => x.rol === 'fuerte').map(x => x.reto).sort(), ['linux:0', 'linux:2', 'python:0', 'vonneumann:0']);
+    igual([por('python:0').version, por('python:0').titulo_defensa, por('vonneumann:0').version, por('vonneumann:0').titulo_defensa],
+      ['gemelo', 'Python mola', 'original', 'Sumar']);
+    igual(por('vonneumann:0').preguntas[0], 'Explica qué hace cada instrucción de tu programa de «Sumar».');
+    todo.retos.forEach(x => igual(x.preguntas.length, 4, x.reto));
+    /* Pocos retos hechos: propuesta más corta con aviso; sin datos, vacía y sin error */
+    igual(h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 0, n_debiles: 5 }).retos.length, 5);
+    const corta = h.proponerRetosDefensa(id, C, { n_fuertes: 1, n_debiles: 4 });
+    igual([corta.retos.map(x => x.reto).sort(), corta.aviso], [['linux:0', 'linux:1', 'linux:2', 'linux:5'], 'Solo hay 4 retos hechos de los 5 pedidos.']);
+    igual(h.proponerRetosDefensa(id, B), Object.assign({}, h.proponerRetosDefensa(id, B), { retos: [], aviso: 'No tiene ningún reto hecho de los elegidos para esta defensa.' }));
+    falla(() => h.proponerRetosDefensa(id, A, { nuevo: true, preguntas_reto: 1 }), 'de 2 a 4');
+    falla(() => h.proponerRetosDefensa(id, 'A-NADIE'), 'Alumno desconocido');
+    /* Toda la defensa: solo a quien no tiene propuesta */
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-NUEVO', grupo_id: 'G1', activo: 'sí' });
+    igual(h.proponerRetosDefensaTodos(id).map(x => x.alu_id), ['A-NUEVO']);
+    /* El docente revisa y edita antes de la cita */
+    h.proponerRetosDefensa(id, A, { nuevo: true });
+    const ed = h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [
+      { reto: 'linux:5', preguntas: ['¿Qué hace rm -r?', ' ', '=1+1'] }, { reto: 'linux:1', preguntas: ['¿Qué hace mkdir -p?'] }] });
+    igual(ed.retos.map(x => [x.reto, x.rol, x.version, x.motivo, x.preguntas]), [
+      ['linux:5', 'debil', 'gemelo', 'sin superar tras 2 intentos', ['¿Qué hace rm -r?', "'=1+1"]],
+      ['linux:1', 'docente', 'gemelo', '3 intentos y pista 2', ['¿Qué hace mkdir -p?']]]);
+    fila = h.leer_('DEF_ALUMNO').filter(x => x.def_id === id && x.alu_id === A)[0];
+    igual([JSON.parse(fila.retos), JSON.parse(fila.preguntas)], [['linux:5', 'linux:1'], ['¿Qué hace rm -r?', "'=1+1", '¿Qué hace mkdir -p?']]);
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: ['a'] }, { reto: 'linux:5', preguntas: ['b'] }] }), 'repetido');
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: [] }] }), 'al menos una pregunta');
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [] }), 'al menos un reto');
+    /* Con nota ya no se rehace ni se cambia */
+    h.guardarDefensaAlumno({ def_id: id, alu_id: A, resultado_retos: [1, 0], estrellas: [3, 2, 1] });
+    igual(h.defensaDetalle(id).alumnado.filter(x => x.alu_id === A)[0].preguntas.length, 3, 'puntuar sin reenviar las preguntas las conserva');
+    falla(() => h.guardarDefensaAlumno({ def_id: id, alu_id: A, estrellas: [3, 2, 1, 0] }), 'más estrellas');
+    falla(() => h.proponerRetosDefensa(id, A, { nuevo: true }), 'ya tiene nota');
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: ['a'] }] }), 'ya tiene nota');
+    /* Los títulos de los gemelos del servidor son los de los labs */
+    const RAIZ = path.join(__dirname, '..', '..', 'recursos');
+    const lin = fs.readFileSync(path.join(RAIZ, 'linux-terminal', 'index.html'), 'utf8');
+    const pyh = fs.readFileSync(path.join(RAIZ, 'python-basico', 'index.html'), 'utf8');
+    const tit = (t, re) => { const o = []; let m; while ((m = re.exec(t))) o.push(m[1]); return o; };
+    igual(tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  \d+: \{ titulo: '([^']*)'/gm), h.GEMELOS_DEFENSA.linux);
+    igual(tit(pyh.slice(pyh.indexOf('const GEMELOS = {'), pyh.indexOf('const DEFENSA')), /^  \w+: \{ t: '([^']*)'/gm), h.GEMELOS_DEFENSA.python);
+    /* El alumnado no puede */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.proponerRetosDefensa(id, A), 'Solo para el docente');
+    falla(() => h.proponerRetosDefensaTodos(id), 'Solo para el docente');
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: ['a'] }] }), 'Solo para el docente');
+  });
   prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
