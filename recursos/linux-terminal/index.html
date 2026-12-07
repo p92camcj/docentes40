@@ -116,6 +116,8 @@
   .pistas .p2 { border-top: 1px dashed var(--warn-border); padding-top: 0.5rem; margin-top: 0.3rem; }
   .pistas .ojo { font-weight: 700; }
   .pistas .fila { flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+  .aviso-defensa { margin-bottom: 1rem; border-color: var(--accent); }
+  .aviso-defensa pre { margin-top: 0.5rem; white-space: pre-wrap; font-size: 0.9rem; }
   .marcador { font-size: 0.95rem; margin-bottom: 0.3rem; }
   .marcador strong { font-size: 1.3rem; }
 
@@ -260,6 +262,13 @@
 
   <!-- RETOS -->
   <section class="vista" id="v-retos">
+    <div class="tarjeta aviso-defensa" id="aviso-defensa" hidden>
+      <div class="fila" style="justify-content:space-between">
+        <p><strong>🎓 Modo defensa.</strong> <span id="defensa-txt"></span></p>
+        <button class="btn" id="btn-probar-gemelos">🧪 Probar los gemelos</button>
+      </div>
+      <pre class="mono" id="defensa-prueba" hidden></pre>
+    </div>
     <div class="retos">
       <div class="tarjeta">
         <div class="marcador">Superados: <strong id="n-hechos">0</strong> / <span id="n-total">16</span> · Nota: <strong id="nota-mini">0</strong></div>
@@ -1045,7 +1054,7 @@ const usado = (st, re) => st.hist.some(h => re.test(h));
 const ok = () => ({ ok: true });
 const mal = m => ({ ok: false, msg: m });
 
-const RETOS = [
+const RETOS_BASE = [
   { s: 1, titulo: '¿Dónde estoy?', texto: ['Usa `pwd` para saber en qué carpeta estás y `ls` para ver qué hay.', 'Después entra en la carpeta `Documentos` y lista su contenido.'],
     pista: 'Escribe pwd, luego ls, luego cd Documentos y por último ls.',
     comprobar: st => !usado(st, /^\s*pwd\b/) ? mal('Aún no has usado pwd.') : st.cwd !== H('Documentos') ? mal('No estás dentro de Documentos (mira el prompt: debería poner ~/Documentos).') : !usado(st, /^\s*ls\b/) ? mal('Te falta listar con ls.') : ok() },
@@ -1120,6 +1129,131 @@ const RETOS = [
     pista: 'find ~/laberinto -name tesoro.txt  te dice la ruta. Luego cp esa_ruta ~/',
     comprobar: st => { const t = texto(st, H('tesoro.txt')); return t === null ? mal('No existe ~/tesoro.txt.') : !t.includes(st.datos.cod) ? mal('Ese no es el tesoro de verdad.') : ok(); } }
 ];
+/* ==========================================================================
+   RETOS GEMELOS (solo en el modo defensa): el mismo concepto con otros datos y otra salida esperada.
+   Clave: índice del reto (desde 0, como «linux:índice» en el aula). Sin gemelo, la defensa usa el original.
+   sol: órdenes que lo resuelven; solo las usa la autoprueba («🧪 Probar los gemelos»).
+   ========================================================================== */
+const TAREAS_CASA = ['regar las plantas', 'sacar la basura', 'hacer la cama', 'pasear al perro', 'poner la mesa', 'fregar los platos', 'ordenar el escritorio', 'estudiar inglés', 'preparar la mochila', 'repasar Linux'];
+const ANIMALES = ['lince', 'águila', 'zorro', 'camaleón', 'flamenco', 'tortuga', 'ciervo', 'nutria', 'búho', 'jabalí', 'erizo', 'cigüeña', 'delfín', 'gineta'];
+const MENSAJES = [
+  'Mañana hay examen de Matemáticas', 'Recuerda traer el portátil cargado', 'El examen de Inglés se retrasa al jueves',
+  'La excursión sale a las 8:00', 'Ya están las notas del examen de Física', 'Hoy no hay clase de Música',
+  'Repasad el tema 3 para el examen final', 'El torneo de ajedrez empieza en el recreo', 'Se ha perdido una sudadera azul',
+  'Revisión del examen el lunes a cuarta hora', 'La biblioteca abre por la tarde'
+];
+const GEMELOS = {
+  0: { titulo: 'Explora Descargas', texto: ['Usa `pwd` para saber en qué carpeta estás y `ls` para ver qué hay.', 'Después entra en la carpeta `Descargas` y lista su contenido.'],
+    pista: 'Escribe pwd, luego ls, luego cd Descargas y por último ls.',
+    comprobar: st => !usado(st, /^\s*pwd\b/) ? mal('Aún no has usado pwd.') : st.cwd !== H('Descargas') ? mal('No estás dentro de Descargas (mira el prompt: debería poner ~/Descargas).') : !usado(st, /^\s*ls\b/) ? mal('Te falta listar con ls.') : ok(),
+    sol: () => ['pwd', 'ls', 'cd Descargas', 'ls'] },
+  1: { titulo: 'Carpeta de apuntes', texto: ['Crea en tu carpeta personal una carpeta `clase` y, dentro de ella, otra llamada `apuntes`.', 'Resultado: `~/clase/apuntes`.'],
+    pista: 'mkdir clase y después mkdir clase/apuntes (o todo de una vez: mkdir -p clase/apuntes).',
+    comprobar: st => !carpeta(st, H('clase')) ? mal('No encuentro la carpeta ~/clase. Ojo con las mayúsculas: clase va en minúsculas.') : !carpeta(st, H('clase/apuntes')) ? mal('Existe ~/clase, pero no ~/clase/apuntes.') : ok(),
+    sol: () => ['mkdir -p clase/apuntes'] },
+  2: { titulo: 'Una frase en un archivo', texto: ['Crea el archivo `~/clase/frase.txt` con el texto `Me gusta la terminal` dentro.', 'Comprueba con `cat` que está bien.'],
+    preparar: st => { crearRuta(st.fs, H('clase/apuntes')); },
+    pista: 'echo "Me gusta la terminal" > ~/clase/frase.txt   y luego   cat ~/clase/frase.txt',
+    comprobar: st => { const t = texto(st, H('clase/frase.txt')); return t === null ? mal('No existe ~/clase/frase.txt.') : t.trim() !== 'Me gusta la terminal' ? mal('El archivo existe, pero su contenido es «' + t.trim() + '» y debería ser «Me gusta la terminal».') : ok(); },
+    sol: () => ['echo "Me gusta la terminal" > ~/clase/frase.txt', 'cat ~/clase/frase.txt'] },
+  3: { titulo: 'Copia del horario', texto: ['Copia el archivo `horario.txt` de `Documentos` a la carpeta `~/copias`.', 'El original tiene que seguir en `Documentos`.'],
+    preparar: st => { nodo(st.fs, H('Documentos')).h['horario.txt'] = F('Lunes: Matemáticas\nMartes: TIC\nMiércoles: Inglés\n'); crearRuta(st.fs, H('copias')); },
+    pista: 'cp ~/Documentos/horario.txt ~/copias/',
+    comprobar: st => !archivo(st, H('Documentos/horario.txt')) ? mal('¡Ha desaparecido el original de Documentos! Eso es mover, no copiar. Pulsa «Repetir».') : texto(st, H('copias/horario.txt')) !== texto(st, H('Documentos/horario.txt')) ? mal('No encuentro una copia igual en ~/copias/horario.txt.') : ok(),
+    sol: () => ['cp ~/Documentos/horario.txt ~/copias/'] },
+  4: { titulo: 'La foto de la sierra', texto: ['En `Descargas` hay una foto de la montaña, `foto2.jpg`.', 'Muévela a la carpeta `Escritorio` y, a la vez, cámbiale el nombre a `sierra.jpg`.'],
+    pista: 'mv ~/Descargas/foto2.jpg ~/Escritorio/sierra.jpg',
+    comprobar: st => archivo(st, H('Descargas/foto2.jpg')) ? mal('foto2.jpg sigue en Descargas.') : texto(st, H('Escritorio/sierra.jpg')) !== '[imagen: montaña]\n' ? mal('No encuentro ~/Escritorio/sierra.jpg con la foto de la montaña.') : ok(),
+    sol: () => ['mv ~/Descargas/foto2.jpg ~/Escritorio/sierra.jpg'] },
+  5: { titulo: 'Limpieza del escritorio', texto: ['Borra la carpeta `~/Escritorio/temporal` con todo lo que tiene dentro y el archivo `~/Descargas/instalador.deb`.', '¡Cuidado! No borres nada más: en Linux no hay papelera.'],
+    preparar: st => { const e = nodo(st.fs, H('Escritorio')); e.h.temporal = D({ 'x.log': F('x'), 'y.log': F('y'), restos: D({ 'z.log': F('z') }) }); e.h['trabajo.txt'] = F('¡No me borres!\n'); },
+    pista: 'rm -r ~/Escritorio/temporal   y   rm ~/Descargas/instalador.deb',
+    comprobar: st => nodo(st.fs, H('Escritorio/temporal')) ? mal('La carpeta temporal sigue ahí (para carpetas hace falta rm -r).') : archivo(st, H('Descargas/instalador.deb')) ? mal('instalador.deb sigue en Descargas.') : (!archivo(st, H('Escritorio/trabajo.txt')) || !archivo(st, H('Descargas/foto1.jpg')) || !archivo(st, H('Descargas/foto2.jpg'))) ? mal('Has borrado algo que no tocaba. Pulsa «Repetir» y hazlo con más cuidado.') : ok(),
+    sol: () => ['rm -r ~/Escritorio/temporal', 'rm ~/Descargas/instalador.deb'] },
+  6: { titulo: 'Sin moverte: tres niveles', texto: ['Estás en `~/Documentos/clase/temas`. Sin usar `cd`, crea el archivo `tareas.txt` dentro de la carpeta `Escritorio` de tu carpeta personal.', 'Usa una ruta relativa con `..` (¿cuántos niveles tienes que subir?).'],
+    preparar: st => { crearRuta(st.fs, H('Documentos/clase/temas')); st.cwd = H('Documentos/clase/temas'); },
+    pista: 'touch ../../../Escritorio/tareas.txt   (cada .. sube una carpeta; tres veces te lleva a ~).',
+    comprobar: st => usado(st, /(^|[;&|])\s*cd\b/) ? mal('Has usado cd. Pulsa «Repetir» e inténtalo sin moverte.') : !archivo(st, H('Escritorio/tareas.txt')) ? mal('No existe ~/Escritorio/tareas.txt.') : !usado(st, /\.\.[/]/) ? mal('Lo has creado, pero sin ruta relativa con «..». Pulsa «Repetir» y prueba con ../../../') : ok(),
+    sol: () => ['touch ../../../Escritorio/tareas.txt'] },
+  7: { titulo: 'Estructura de un juego', texto: ['Crea en `~` esta estructura para un videojuego:', '`juego/` con las carpetas `sonidos`, `niveles` y `sprites`, el archivo `juego/main.py` y el archivo `juego/niveles/nivel1.txt` (pueden estar vacíos).'],
+    pista: 'mkdir -p juego/sonidos juego/niveles juego/sprites   y   touch juego/main.py juego/niveles/nivel1.txt',
+    comprobar: st => { const f = ['juego', 'juego/sonidos', 'juego/niveles', 'juego/sprites'].find(c => !carpeta(st, H(c))); if (f) return mal('Falta la carpeta ~/' + f + '.'); const a = ['juego/main.py', 'juego/niveles/nivel1.txt'].find(c => !archivo(st, H(c))); return a ? mal('Falta el archivo ~/' + a + '.') : ok(); },
+    sol: () => ['mkdir -p juego/sonidos juego/niveles juego/sprites', 'touch juego/main.py juego/niveles/nivel1.txt'] },
+  8: { titulo: 'La caja secreta', texto: ['En `~/caja` hay un archivo oculto (los ocultos empiezan por punto y `ls` no los enseña).', 'Encuéntralo, lee la contraseña y guarda solo la contraseña en `~/clave.txt`.'],
+    preparar: st => { const c = azar(['ubuntu', 'mint', 'shell', 'root', 'sudo', 'script', 'tubo', 'consola']); st.datos.clave = c; crearRuta(st.fs, H('caja')); const d = nodo(st.fs, H('caja')); d.h['nota.txt'] = F('Por aquí no es. Busca mejor... 🙂\n'); d.h['.' + azar(['llave', 'misterio', 'secreta', 'x']) + '.txt'] = F('La contraseña es: ' + c + '\n'); },
+    pista: 'ls -a ~/caja   para ver los ocultos, cat para leerlo y   echo contraseña > ~/clave.txt',
+    comprobar: st => { const t = texto(st, H('clave.txt')); return t === null ? mal('No existe ~/clave.txt.') : t.trim().toLowerCase() !== st.datos.clave ? mal('Esa no es la contraseña (en ~/clave.txt pone «' + t.trim() + '»). Solo la contraseña, sin más texto.') : ok(); },
+    sol: st => ['ls -a ~/caja', 'echo ' + st.datos.clave + ' > ~/clave.txt'] },
+  9: { titulo: 'Tareas de casa', texto: ['El archivo `~/Documentos/tareas.txt` tiene una tarea por línea.', 'Guarda las 4 primeras líneas en `~/inicio.txt` y las 3 últimas en `~/fin.txt`.'],
+    preparar: st => { const l = barajar(TAREAS_CASA); st.datos.l = l; nodo(st.fs, H('Documentos')).h['tareas.txt'] = F(unir(l)); },
+    pista: 'head -n 4 ~/Documentos/tareas.txt > ~/inicio.txt   y lo mismo con tail -n 3',
+    comprobar: st => { const p = limpio(texto(st, H('inicio.txt'))), u = limpio(texto(st, H('fin.txt'))); const l = st.datos.l;
+      return p.join('|') !== l.slice(0, 4).join('|') ? mal('~/inicio.txt no tiene las 4 primeras líneas.') : u.join('|') !== l.slice(-3).join('|') ? mal('~/fin.txt no tiene las 3 últimas líneas.') : ok(); },
+    sol: () => ['head -n 4 ~/Documentos/tareas.txt > ~/inicio.txt', 'tail -n 3 ~/Documentos/tareas.txt > ~/fin.txt'] },
+  10: { titulo: 'Cuenta canciones', texto: ['En `~/Música/canciones.txt` hay una lista de canciones (inventadas), una por línea.', '¿Cuántas hay? Escribe solo el número en `~/total.txt`.'],
+    preparar: st => { const n = 31 + Math.floor(Math.random() * 25); st.datos.n = n; const l = []; for (let i = 0; i < n; i++) l.push('Canción de ' + azar(NOMBRES) + ' ' + azar(APELLIDOS)); nodo(st.fs, H('Música')).h['canciones.txt'] = F(unir(l)); },
+    pista: 'wc -l ~/Música/canciones.txt te da el número. Luego echo NÚMERO > ~/total.txt (o: wc -l < ~/Música/canciones.txt > ~/total.txt)',
+    comprobar: st => { const t = texto(st, H('total.txt')); if (t === null) return mal('No existe ~/total.txt.'); const v = parseInt(t.trim(), 10); return v !== st.datos.n ? mal('El número de ~/total.txt no es correcto. No cuentes a mano: usa wc -l.') : ok(); },
+    sol: () => ['wc -l < ~/Música/canciones.txt > ~/total.txt'] },
+  11: { titulo: 'Busca los exámenes', texto: ['El archivo `~/Documentos/mensajes.txt` tiene mensajes del instituto.', 'Guarda en `~/examenes.txt` solo las líneas que contienen la palabra `examen`.'],
+    preparar: st => { nodo(st.fs, H('Documentos')).h['mensajes.txt'] = F(unir(barajar(MENSAJES))); },
+    pista: 'grep examen ~/Documentos/mensajes.txt > ~/examenes.txt',
+    comprobar: st => { const t = limpio(texto(st, H('examenes.txt'))); const esp = limpio(texto(st, H('Documentos/mensajes.txt'))).filter(l => l.includes('examen'));
+      return !archivo(st, H('examenes.txt')) ? mal('No existe ~/examenes.txt.') : t.join('|') !== esp.join('|') ? mal('~/examenes.txt no tiene exactamente las líneas con «examen» (en el mismo orden que el original).') : ok(); },
+    sol: () => ['grep examen ~/Documentos/mensajes.txt > ~/examenes.txt'] },
+  12: { titulo: 'Completa la agenda', texto: ['En `~/agenda.txt` apuntas lo que haces cada día.', 'Añade al final la línea `Revisar el correo` sin perder lo que ya había.'],
+    preparar: st => { const l = ['8:15 Matemáticas', '9:15 TIC', '10:15 Inglés', '11:15 Recreo']; st.datos.l = l; nodo(st.fs, HOME).h['agenda.txt'] = F(unir(l)); },
+    pista: 'echo "Revisar el correo" >> ~/agenda.txt   (con dos >> se añade; con uno solo se sobrescribe).',
+    comprobar: st => { const t = limpio(texto(st, H('agenda.txt'))); const esp = st.datos.l.concat('Revisar el correo');
+      return t.join('|') === esp.join('|') ? ok() : t.length <= 1 ? mal('¡Se ha perdido el contenido de la agenda! Has usado > en vez de >>. Pulsa «Repetir».') : mal('La agenda no termina con la línea «Revisar el correo» justo después de lo que había.'); },
+    sol: () => ['echo "Revisar el correo" >> ~/agenda.txt'] },
+  13: { titulo: 'Tubería de animales', texto: ['En `~/Documentos/animales.txt` hay animales desordenados.', 'Guarda en `~/ultimos.txt` los 3 últimos en orden alfabético, con una sola orden que use una tubería `|`.'],
+    preparar: st => { const l = barajar(ANIMALES).slice(0, 10); st.datos.l = l; nodo(st.fs, H('Documentos')).h['animales.txt'] = F(unir(l)); },
+    pista: 'sort ~/Documentos/animales.txt | tail -n 3 > ~/ultimos.txt',
+    comprobar: st => { const t = limpio(texto(st, H('ultimos.txt'))), esp = ordenar(st.datos.l).slice(-3);
+      /* Vale de la A a la Z (sort | tail) o al revés (sort -r | head) */
+      const bien = t.join('|') === esp.join('|') || t.join('|') === esp.slice().reverse().join('|');
+      return !archivo(st, H('ultimos.txt')) ? mal('No existe ~/ultimos.txt.') : !bien ? mal('~/ultimos.txt no tiene los 3 últimos animales en orden alfabético.') : !usado(st, /\|/) ? mal('El resultado está bien, pero hazlo con una tubería (|). Pulsa «Repetir».') : ok(); },
+    sol: () => ['sort ~/Documentos/animales.txt | tail -n 3 > ~/ultimos.txt'] },
+  14: { titulo: 'Permisos de la copia', texto: ['1. Haz que `~/copia.sh` sea ejecutable para ti y ejecútalo con `./copia.sh`.', '2. Quita al «grupo» el permiso de lectura de `~/notas.txt` (tú tienes que poder seguir leyéndolo).', 'Usa `ls -l` para ver los permisos antes y después.'],
+    preparar: st => { const d = nodo(st.fs, HOME); d.h['copia.sh'] = F('#!/bin/bash\necho "Copia de seguridad hecha"\necho "Todo en orden"\n'); d.h['notas.txt'] = F('Mis notas del trimestre\n'); st.datos.ejecutado = null; },
+    pista: 'chmod u+x ~/copia.sh, después cd ~ y ./copia.sh. Para el otro: chmod g-r ~/notas.txt',
+    comprobar: st => { const s = archivo(st, H('copia.sh')), p = archivo(st, H('notas.txt'));
+      if (!s || !p) return mal('Falta copia.sh o notas.txt. Pulsa «Repetir».');
+      if (!(s.m & 0o100)) return mal('copia.sh todavía no es ejecutable para ti (en ls -l debería verse -rwx...).');
+      if (st.datos.ejecutado !== H('copia.sh')) return mal('Ya es ejecutable, pero no lo has ejecutado con ./copia.sh');
+      if (p.m & 0o040) return mal('El grupo todavía puede leer notas.txt (el grupo del medio de ls -l no debería tener r).');
+      if (!(p.m & 0o400)) return mal('Te has quitado a ti el permiso de lectura de notas.txt. Solo hay que quitárselo al grupo (g).');
+      return ok(); },
+    sol: () => ['chmod u+x ~/copia.sh', 'cd ~', './copia.sh', 'chmod g-r ~/notas.txt'] },
+  15: { titulo: 'La llave perdida', texto: ['Dentro de `~/edificio` hay muchas carpetas y, en una de ellas, el archivo `llave.txt`.', 'Encuéntralo con `find` y cópialo a tu carpeta personal (`~/llave.txt`).'],
+    preparar: st => { const z = ['planta1', 'planta2', 'sotano'], y = ['aula', 'pasillo', 'almacen', 'despacho'], x = ['armario', 'cajon', 'estanteria'];
+      const ed = D({}); z.forEach(a => { ed.h[a] = D({}); y.forEach(b => { ed.h[a].h[b] = D({}); x.forEach(c => { ed.h[a].h[b].h[c] = D({ 'vacio.txt': F('Aquí no está la llave\n') }); }); }); });
+      const cod = 'LLAVE-' + Math.floor(1000 + Math.random() * 9000); const a = azar(z), b = azar(y), c = azar(x);
+      ed.h[a].h[b].h[c].h['llave.txt'] = F('Has encontrado la llave: ' + cod + '\n'); st.datos.cod = cod; st.datos.ruta = a + '/' + b + '/' + c; nodo(st.fs, HOME).h.edificio = ed; },
+    pista: 'find ~/edificio -name llave.txt  te dice la ruta. Luego cp esa_ruta ~/',
+    comprobar: st => { const t = texto(st, H('llave.txt')); return t === null ? mal('No existe ~/llave.txt.') : !t.includes(st.datos.cod) ? mal('Esa no es la llave de verdad.') : ok(); },
+    sol: st => ['find ~/edificio -name llave.txt', 'cp ~/edificio/' + st.datos.ruta + '/llave.txt ~/'] }
+};
+/* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
+const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
+/* El gemelo sustituye al reto entero (su preparar también: sin preparar, no prepara nada) */
+const RETOS = RETOS_BASE.map((r, i) => DEFENSA && GEMELOS[i] ? Object.assign({}, r, { preparar: null }, GEMELOS[i], { gemelo: true }) : r);
+/* Autoprueba: cada gemelo no se supera sin hacer nada y sí con sus órdenes de solución */
+function probarGemelos() {
+  return Object.keys(GEMELOS).map(Number).map(i => {
+    const g = Object.assign({}, RETOS_BASE[i], { preparar: null }, GEMELOS[i]), nombre = (i + 1) + '. ' + g.titulo;
+    try {
+      const vacio = estadoNuevo(); if (g.preparar) g.preparar(vacio);
+      if (g.comprobar(vacio).ok) return { i, nombre, ok: false, msg: 'se supera sin hacer nada' };
+      const st = estadoNuevo(); if (g.preparar) g.preparar(st);
+      g.sol(st).forEach(c => ejecutarLinea(st, c));
+      const r = g.comprobar(st);
+      return { i, nombre, ok: r.ok, msg: r.ok ? 'pasa su comprobación' : r.msg };
+    } catch (e) { return { i, nombre, ok: false, msg: 'error: ' + e.message }; }
+  });
+}
+window.probarGemelos = probarGemelos;
 /* ==========================================================================
    TEORÍA (modo presentación). Los ejemplos se ejecutan de verdad en el simulador.
    d: { s: sesión, t: título, p: párrafos, sx: partes de la sintaxis, op: opciones, ej: órdenes de ejemplo, prep: órdenes previas que no se ven, ojo: aviso }
@@ -1348,14 +1482,15 @@ const MEDALLAS = [
    PROGRESO, NOTA Y CÓDIGO
    ========================================================================== */
 function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(ALMACEN + k)); return v === null ? def : v; } catch (e) { return def; } }
-function guardar(k, v) { try { localStorage.setItem(ALMACEN + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+/* En el modo defensa no se guarda nada: ni en el navegador ni (a través del aula) en el servidor */
+function guardar(k, v) { if (DEFENSA) return; try { localStorage.setItem(ALMACEN + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
 let alumno = leer('alumno', null);
-let progreso = leer('progreso', { hechos: [], estados: {} });
+let progreso = DEFENSA ? { hechos: [], estados: {} } : leer('progreso', { hechos: [], estados: {} });
 if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
-let practica = leer('practica', null) || estadoNuevo();
-let retoActual = leer('reto', 0);
+let practica = (DEFENSA ? null : leer('practica', null)) || estadoNuevo();
+let retoActual = DEFENSA ? 0 : leer('reto', 0);
 /* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
-let pistas = leer('pistas', {});
+let pistas = DEFENSA ? {} : leer('pistas', {});
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(k => { const a = pistas[k] || { n: 0, pen: false }, b = otras[k] || {};
     pistas[k] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
@@ -1431,10 +1566,11 @@ function pintarMapa() {
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
   $('nota-mini').textContent = fmt(miNota());
 }
+function tipoDefensa(r) { return DEFENSA ? (r.gemelo ? ' · Gemelo' : ' · Original (sin gemelo)') : ''; }
 function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
 function abrirReto(n) {
   retoActual = n; guardar('reto', n); const r = RETOS[n];
-  $('reto-num').textContent = 'Reto ' + (n + 1) + ' de ' + RETOS.length + ' · Sesión ' + r.s + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
+  $('reto-num').textContent = 'Reto ' + (n + 1) + ' de ' + RETOS.length + ' · Sesión ' + r.s + tipoDefensa(r) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';
   r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
@@ -1449,11 +1585,11 @@ $('btn-comprobar').addEventListener('click', () => {
   const nuevo = !progreso.hechos.includes(retoActual);
   if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
   estado('ok', '✔ ¡Reto superado!' + (pistas[retoActual] && pistas[retoActual].pen && costePista(retoActual) > 0 ? ' (Con la pista 2 vale ' + valorConPista(retoActual) + '.)' : '') + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
-  $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + ' · ✔ superado';
+  $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + tipoDefensa(RETOS[retoActual]) + ' · ✔ superado';
   pintarMapa(); pintarNota();
-  if (nuevo) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
+  if (nuevo && !DEFENSA) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
 });
-function subirPista(i, n) { if (GAS) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
+function subirPista(i, n) { if (GAS && !DEFENSA) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
 function usarPista(i, n) {
   const a = pistas[i] || { n: 0, pen: false };
   if (a.n >= n) return;
@@ -1513,7 +1649,7 @@ $('btn-cerrar-medalla').addEventListener('click', () => $('m-medalla').classList
 
 let nube = '';
 function sincronizar() {
-  if (!GAS || !alumno) return;
+  if (!GAS || !alumno || DEFENSA) return;
   nube = '⏳'; pintarNota();
   GAS.withSuccessHandler(r => { nube = '☁️✔'; if (r && Array.isArray(r.hechos)) { r.hechos.forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); }); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); pintarMapa(); } pintarNota(); })
     .withFailureHandler(() => { nube = '⚠️ sin guardar'; pintarNota(); setTimeout(sincronizar, 15000); })
@@ -1567,6 +1703,20 @@ $('btn-tema').addEventListener('click', () => {
   if (location.hash === '#profe') $('profe').hidden = false;
   if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
   prepararTeoria(); abrirReto(retoActual); pintarNota();
+  if (DEFENSA) {
+    /* Solo retos, sin pistas ni nota: cada reto con gemelo sale con otros datos */
+    const n = RETOS.filter(r => r.gemelo).length;
+    $('defensa-txt').textContent = n + ' de ' + RETOS.length + ' retos salen con su gemelo (otros datos, otra solución); los demás, como el original. Aquí no se guarda nada ni cuenta para la nota del lab.';
+    $('aviso-defensa').hidden = false; $('btn-pista').style.display = 'none';
+    document.querySelector('.pestana[data-vista="nota"]').style.display = 'none';
+    $('btn-probar-gemelos').addEventListener('click', () => {
+      const res = probarGemelos(), bien = res.filter(x => x.ok).length, p = $('defensa-prueba');
+      p.textContent = bien + ' de ' + res.length + ' gemelos pasan su comprobación.\n' + res.map(x => (x.ok ? '✔ ' : '✘ ') + x.nombre + ': ' + x.msg).join('\n');
+      p.hidden = false;
+    });
+    irA('retos');
+    return;
+  }
   irA(location.hash === '#profe' ? 'nota' : leer('vista', 'teoria'));
   if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
   /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */

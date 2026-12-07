@@ -33,6 +33,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 
 `src/Defensas.gs`, solo docente. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
 
+**Retos gemelos**: con `?r=<lab>&defensa=1` (el puente pone `window.__aulaDefensa`; suelto, `#defensa`) Linux y Python abren en modo defensa: cada reto con gemelo (mismo concepto, otros datos y otra salida) sustituye al original, sin pistas ni nota y sin guardar nada. Lista y uso en [docs/DEFENSAS.md](docs/DEFENSAS.md).
+
 ## Retos y criterios de evaluación (sin interfaz todavía)
 
 `src/RetosCriterios.gs`, solo docente. Cada reto (`lab:índice`, desde 0) hereda los criterios de las actividades en cuyas sesiones se usa su lab (`SESIONES.recursos` → `ACTIVIDADES.criterios`; si la actividad no tiene, los de su SdA). La hoja RETO_CRITERIOS guarda las excepciones reto a reto (`ligado` «sí» añade, «no» quita, vacío vuelve a lo automático); la excepción siempre manda. Práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados (1 superado, 1 − coste si usó la pista 2, 0 sin hacer); cada reto pesa lo mismo y un criterio sin retos no da nota. Globales: `retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`.

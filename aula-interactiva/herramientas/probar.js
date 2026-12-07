@@ -676,6 +676,26 @@ function ronda() {
     igual([a.estado, a.respuestas[0].texto, /Gracias por tu aporte/.test(a.respuestas[1].texto)], ['denegado', 'los retos son la parte que puntúa.', true]);
     delete est.props.GITHUB_TOKEN;
   });
+  prueba('27. Retos gemelos: modo defensa en la página del lab y cada gemelo de Linux pasa su comprobación', () => {
+    como(DOCENTE);
+    if (!/"defensa":true/.test(g.paginaRecurso_('linux', true, null, '', true).getContent())) throw new Error('sin modo defensa en la página');
+    if (!/"defensa":false/.test(g.paginaRecurso_('linux', true, null, '').getContent())) throw new Error('modo defensa sin pedirlo');
+    const RAIZ = path.join(__dirname, '..', '..', 'recursos');
+    /* Linux: el simulador y los retos se ejecutan de verdad en Node (sin la interfaz) */
+    const html = fs.readFileSync(path.join(RAIZ, 'linux-terminal', 'index.html'), 'utf8');
+    const ini = html.indexOf("'use strict';", html.indexOf('SISTEMA DE ARCHIVOS SIMULADO') - 200);
+    const fin = html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'));
+    const ctxL = vm.createContext({ window: {}, location: { hash: '#defensa' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(ini, fin) + '\nwindow.res = probarGemelos(); window.n = RETOS.filter(r => r.gemelo).length;', ctxL);
+    const malos = ctxL.window.res.filter(r => !r.ok).map(r => r.nombre + ': ' + r.msg);
+    igual([ctxL.window.res.length, ctxL.window.n, malos], [16, 16, []]);
+    /* Python (necesita Pyodide: su autoprueba se pasa en Chromium): un gemelo por reto y las dos copias iguales */
+    const py = fs.readFileSync(path.join(RAIZ, 'python-basico', 'apps-script', 'Index.html'), 'utf8');
+    igual(py, fs.readFileSync(path.join(RAIZ, 'python-basico', 'index.html'), 'utf8'), 'las dos copias de Python');
+    const bloque = py.slice(py.indexOf('const GEMELOS = {'), py.indexOf('const DEFENSA'));
+    const ids = (bloque.match(/^  (\w+): \{ t: /gm) || []).map(x => x.trim().split(':')[0]);
+    igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz']);
+  });
   prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
