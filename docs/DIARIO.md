@@ -210,3 +210,51 @@ aula-interactiva/LEEME.md                     |   2 +
  9 files changed, 535 insertions(+), 39 deletions(-)
 ```
 </details>
+
+## 2026-12-07 20:21 · Generar la propuesta de retos y preguntas de cada alumno
+
+- Hecho por: Dukas (tarea tb44253fcd6f9, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He aplicado la elección de Julio, pero **la tarea sigue sin poder darse por terminada: las pruebas no se han ejecutado nunca**. En esta sesión cualquier orden con `node` pide aprobación, y la he vuelto a intentar sin éxito. Antes de fusionar hay que lanzar `node aula-interactiva/herramientas/probar.js`; deberían salir 56/56.
+>
+> **Qué ha cambiado**
+> - **Código de la propuesta:** nada. La opción que ha elegido Julio es la misma A que ya estaba en la rama, solo que con el texto completo:
+>   - solo se proponen retos con algo hecho (superado, intentos o pistas);
+>   - si no llegan, la propuesta sale más corta y con un aviso;
+>   - Julio puede añadir retos a mano con `guardarPropuestaDefensa`, también uno sin hacer.
+> - **Prueba 28:** añadido el caso de completar a mano una propuesta corta. Un alumno con 4 retos hechos de 5 pedidos recibe 4 con el aviso. Al añadir a mano un reto sin hacer quedan 5, el aviso desaparece, y ese reto lleva rol «docente», motivo «sin hacer» y su gemelo.
+> - **`docs/DEFENSAS.md`:** explica que se puede completar a mano con un reto sin hacer.
+> - **Pregunta provisional:** la he quitado de `.orquestador/provisionales.json`, que queda vacío.
+>
+> Commit `c5c9f39` en la rama `orq/tb44253fcd6f9`, encima de `7d2a49c`, sin push ni despliegue.
+>
+> **Decisiones:** ¿se pueden proponer retos que el alumno no ha hecho? → A: solo retos con algo hecho; si no llegan, propuesta más corta con aviso, y Julio puede añadir retos a mano (decidió Julio).
+>
+> **Pendiente**
+> - Ejecutar `probar.js` y c…
+
+**Decisiones**
+- ¿Se pueden proponer para la defensa retos que el alumno no ha hecho? → A No: solo retos con algo hecho (superado, intentos o pistas); si no llegan, la propuesta sale más corta con un aviso y Julio puede añadir retos a mano (decidió Julio)
+- ¿Dónde se guarda qué retos elige Julio y cuántos fuertes/débiles se proponen? → Columnas nuevas al final de DEFENSAS: retos_elegidos (JSON, vacío = todos los de los labs de la defensa), n_fuertes y n_debiles (1 y 1 por defecto, de 1 a 5 en total) y preguntas_reto (2-4, por defec… (decidió Claude)
+- ¿Cómo se hace reproducible la elección cuando hay empates de coste? → Mezcla fija (hash FNV-1a) de def_id + alumno + reto: mismos datos, misma propuesta; distintos alumnos no reciben siempre el primer reto de la lista. (decidió Claude)
+- ¿Qué pasa si no hay suficientes retos «fuertes» o «débiles» de verdad? → Primero los que el análisis marca fuerte (coste < 0,2) o débil (≥ 0,5); después se completa con los superados de menor coste (fuerte) y con lo hecho de mayor coste (débil). Nunca se repite un reto. (decidió Claude)
+- ¿Cómo sabe el servidor qué retos tienen gemelo, si los gemelos viven en el HTML de cada lab? → Constante GEMELOS_DEFENSA en DefensasPropuesta.gs con los títulos; la prueba 28 la compara con el objeto GEMELOS de Linux y de Python. (decidió Claude)
+- ¿Cómo se guardan las preguntas de cada reto sin romper las estrellas de guardarDefensaAlumno? → Columna nueva DEF_ALUMNO.propuesta (cada reto con sus preguntas) y, además, retos y preguntas seguidas en sus columnas de siempre. guardarDefensaAlumno ahora conserva las preguntas guardadas si no se… (decidió Claude)
+- ¿Qué textos llevan las plantillas de preguntas? → «Explica qué hace cada orden/línea/instrucción… de «título»», un «¿Y si…?» propio de cada reto de Linux y Python (en von Neumann uno general), «¿Qué te costó de … y cómo lo resolviste?» y «¿En qué ot… (decidió Claude)
+- ¿En qué orden van los retos en la cita? → Primero los fuertes y después los débiles. (decidió Claude)
+- ¿Se puede rehacer o editar la propuesta si la defensa del alumno ya tiene nota? → No: da error. Sin nota, rehacer (nuevo: true) o editar borra estrellas y resultados. (decidió Claude)
+- ¿Se añade versión en Versiones.gs? → No: es solo servidor, sin interfaz, como Defensas.gs y RetosCoste.gs. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   4 +-
+ aula-interactiva/docs/DEFENSAS.md         |  34 +++-
+ aula-interactiva/herramientas/probar.js   | 101 ++++++++++++
+ aula-interactiva/src/Defensas.gs          |  24 ++-
+ aula-interactiva/src/DefensasPropuesta.gs | 266 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs             |   6 +-
+ aula-interactiva/src/Panel.gs             |   1 +
+ 7 files changed, 426 insertions(+), 10 deletions(-)
+```
+</details>
