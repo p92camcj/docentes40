@@ -175,3 +175,35 @@ aula-interactiva/LEEME.md               |   4 +
  4 files changed, 184 insertions(+), 1 deletion(-)
 ```
 </details>
+
+## 2026-12-07 20:05 · Escribir retos gemelos para los retos de Python y Linux
+
+- Hecho por: Dukas (tarea tf1dccdc866c6, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> El modo defensa ya funciona como ha elegido Julio, así que no he cambiado código: su opción es la misma A que ya estaba en la rama. Sigue sin probar en Chromium y sin pasar `probar.js`, así que **la tarea aún no está terminada**. He quitado esa pregunta de `.orquestador/provisionales.json`. Como `.orquestador/` no se sube a git, no hay commit nuevo. La rama `orq/tf1dccdc866c6` sigue en el commit `7b585ee`, sin push ni despliegue. **Qué hay en la rama** - **Gemelos:** cada uno de los 16 retos de Linux y de los 16 de Python tiene su gemelo. Pide lo mismo que el original con otros datos y otra s…
+
+**Decisiones**
+- ¿Cómo se comporta el lab en modo defensa? → A Solo retos (gemelo o, si no hay, original), sin pistas ni «Mi nota», sin guardar nada; marca «Gemelo»/«Original» en cada reto y botón «🧪 Probar los gemelos» (decidió Julio)
+- ¿Quién puede abrir el modo defensa? → A Cualquiera con la URL (decidió Julio)
+- ¿Quién puede abrir el modo defensa? → A Cualquiera con la URL (decidió Julio)
+- ¿Qué retos llevan gemelo, si la tarea pide empezar por los de más peso en los criterios? → Los 16 de Linux y los 16 de Python (decidió Claude)
+- ¿Dónde se definen los gemelos? → Objeto GEMELOS en cada lab (clave: índice en Linux, id en Python), con su comprobación y una solución «sol» para la autoprueba; RETOS se construye a partir de RETOS_BASE (decidió Claude)
+- ¿Cómo llega el modo defensa al lab dentro del aula? → Parámetro &defensa=1 en la URL del lab; el puente de Recursos.gs pone window.__aulaDefensa. Suelto: #defensa (decidió Claude)
+- ¿El gemelo de Linux hereda el «preparar» del original? → No: el gemelo prepara solo lo suyo (decidió Claude)
+- ¿Se añaden versiones en Versiones.gs? → Sí: aula 1.10.0.16, Linux 1.6.0.9 y Python 1.10.0.18 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                     |   2 +
+ aula-interactiva/docs/DEFENSAS.md             |  74 +++++++++++
+ aula-interactiva/herramientas/probar.js       |  20 +++
+ aula-interactiva/src/Panel.gs                 |   2 +-
+ aula-interactiva/src/Recursos.gs              |   9 +-
+ aula-interactiva/src/Versiones.gs             |   9 +-
+ recursos/linux-terminal/index.html            | 172 ++++++++++++++++++++++++--
+ recursos/python-basico/apps-script/Index.html | 143 +++++++++++++++++++--
+ recursos/python-basico/index.html             | 143 +++++++++++++++++++--
+ 9 files changed, 535 insertions(+), 39 deletions(-)
+```
+</details>
