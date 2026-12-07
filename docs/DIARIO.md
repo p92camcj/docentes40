@@ -72,3 +72,39 @@ aula-interactiva/CLAUDE.md        |  18 ++++++
  2 files changed, 146 insertions(+)
 ```
 </details>
+
+## 2026-12-07 17:57 · Añadir hojas y servidor base de defensas (Defensas.gs)
+
+- Hecho por: Dukas (tarea t39901400ae0d, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He añadido las hojas y el servidor base de las defensas (commit `f94366d` en la rama `orq/t39901400ae0d`). **No he podido ejecutar las pruebas**: el entorno pide una aprobación para `node aula-interactiva/herramientas/probar.js` que nadie podía dar. Hay que pasarlas antes de fusionar. No he hecho push ni despliegue.
+>
+> **Qué hice**
+> - **`Hojas.gs`**: tres hojas nuevas al final de `ESQUEMA`.
+>   - DEFENSAS: `def_id`, `nombre`, `grupos`, `retos_lab`, `duracion`, `margen`, `peso_retos`, `peso_preguntas`, `formula_id`, `publicada` y `creada`.
+>   - DEF_CITAS: `def_id`, `alu_id`, `inicio`, `fin`, `estado`, `de_oficio` y `actualizado`.
+>   - DEF_ALUMNO: `def_id`, `alu_id`, `retos`, `preguntas`, `estrellas`, `resultado_retos`, `practica`, `nota`, `comentario` y `actualizado`.
+> - **`src/Defensas.gs`**, solo para el docente y sin interfaz:
+>   - `defensasDatos` y `defensaDetalle` leen las defensas y, en el detalle, el alumnado de sus grupos con su cita y su resultado.
+>   - `guardarDefensa` crea o cambia una defensa. Por defecto: 10 minutos por cita, 2 de margen, pesos 0,6 (retos) y 0,4 (preguntas), que tienen que sumar 1, y fórmula «suave».
+>   - `guardarCitaDefensa`: si no se indica el fin, es el inicio más la duración. Dos citas no pueden solaparse contando el margen.
+>   - `sortearRetosDefensa` elige al azar, entre los retos que el alumno ya ha hecho, cuántos defiende de cada lab.
+>   - `guardarDefensaAlumno` guarda el resultado de cada reto (0 a 1), las preguntas, las estrellas (0 a 3 por pregunta)…
+
+**Decisiones**
+- ¿Cómo se combinan retos, preguntas y la fórmula de Validacion.gs en la nota de la defensa? → validación = peso_retos × media de resultados de retos (0-1) + peso_preguntas × media de estrellas/3; nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las nota… (decidió Claude)
+- ¿Cómo se guardan los retos asignados y las estrellas? → Retos como lista JSON «lab:índice» (índice desde 0, igual que los costes de pistas), sorteados al azar entre los retos que el alumno ya tiene hechos; estrellas de 0 a 3 por pregunta; resultado de cad… (decidió Claude)
+- ¿Qué columnas extra llevan las hojas nuevas además de las pedidas? → DEFENSAS.creada, DEF_CITAS.actualizado, DEF_ALUMNO.def_id/alu_id/practica/actualizado; duración y margen en minutos; publicada «sí»/«no»; estados de cita reservada/hecha/ausente/anulada; de_oficio «s… (decidió Claude)
+- ¿Se añade versión del aula en Versiones.gs? → No por ahora: se añadirá cuando llegue la interfaz de defensas. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  50 +++++++
+ aula-interactiva/src/Defensas.gs        | 232 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs           |   6 +-
+ aula-interactiva/src/Panel.gs           |   4 +-
+ 5 files changed, 294 insertions(+), 2 deletions(-)
+```
+</details>
