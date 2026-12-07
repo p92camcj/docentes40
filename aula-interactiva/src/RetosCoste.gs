@@ -85,7 +85,8 @@ function costeRetosAlumno_(aluId, retos) {
       coste = Math.min(0.9, coste);
       if (its.length > 1) partes.push(its.length + ' intentos');
       else if (its.length === 1) partes.push('a la primera');
-      if (pista) partes.push(pista.pen ? 'pista ' + pista.n : 'pista ' + pista.n + ' después de superarlo');
+      /* La pista 1 nunca resta: «después de superarlo» solo tiene sentido con la 2 sin penalizar */
+      if (pista) partes.push(pista.pen || pista.n < 2 ? 'pista ' + pista.n : 'pista ' + pista.n + ' después de superarlo');
       if (media !== null && media < 1) partes.push('puntos medios ' + coma2_(media));
       if (porEntrega && !its.length && !pista) partes.push('hecho fuera del aula (capturas)');
       if (!partes.length) partes.push('sin pistas');
