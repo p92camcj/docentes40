@@ -31,8 +31,88 @@ function defensaObjeto_(d) {
     formula_id: d.formula_id || DEFENSA_POR_DEFECTO.formula_id, publicada: d.publicada === 'sí',
     /* Propuesta de retos (DefensasPropuesta.gs) */
     retos_elegidos: json_(d.retos_elegidos, []), n_fuertes: num(d.n_fuertes, PROPUESTA_POR_DEFECTO.n_fuertes),
-    n_debiles: num(d.n_debiles, PROPUESTA_POR_DEFECTO.n_debiles), preguntas_reto: num(d.preguntas_reto, PROPUESTA_POR_DEFECTO.preguntas_reto)
+    n_debiles: num(d.n_debiles, PROPUESTA_POR_DEFECTO.n_debiles), preguntas_reto: num(d.preguntas_reto, PROPUESTA_POR_DEFECTO.preguntas_reto),
+    /* Días y franjas con sus pausas: [{ fecha: 'AAAA-MM-DD', inicio: 'HH:MM', fin: 'HH:MM', pausas: [{ inicio, fin }] }] */
+    franjas: json_(d.franjas, [])
   };
+}
+
+var FRANJAS_MAX = 40, PAUSAS_MAX = 6;
+function minutos_(h) { var p = h.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+function horaDe_(m) { var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? '0' : '') + h + ':' + (n < 10 ? '0' : '') + n; }
+function horaSegura_(v, que) {
+  var t = String(v == null ? '' : v).trim(), m = /^(\d{1,2}):(\d{2})(:\d{2})?$/.exec(t);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw new Error(que + ' no es una hora válida (HH:MM).');
+  return (m[1].length === 1 ? '0' : '') + m[1] + ':' + m[2];
+}
+
+/** Días y franjas: fecha válida, inicio < fin, pausas dentro de su franja y sin solaparse; franjas del mismo día sin solaparse. */
+function franjasSeguras_(v) {
+  var l = Array.isArray(v) ? v : [];
+  if (l.length > FRANJAS_MAX) throw new Error('Como mucho ' + FRANJAS_MAX + ' franjas.');
+  var r = l.map(function (f, i) {
+    f = f || {};
+    var que = 'Franja ' + (i + 1) + ': ', fecha = String(f.fecha == null ? '' : f.fecha).trim();
+    var t = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? new Date(fecha + 'T12:00:00Z') : null;
+    if (!t || isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== fecha) throw new Error(que + 'la fecha no es válida.');
+    var ini = horaSegura_(f.inicio, que + 'el inicio'), fin = horaSegura_(f.fin, que + 'el fin');
+    if (minutos_(fin) <= minutos_(ini)) throw new Error(que + 'tiene que acabar después de empezar.');
+    var pausas = (Array.isArray(f.pausas) ? f.pausas : []).map(function (p) {
+      p = p || {};
+      var pi = horaSegura_(p.inicio, que + 'el inicio de una pausa'), pf = horaSegura_(p.fin, que + 'el fin de una pausa');
+      if (minutos_(pf) <= minutos_(pi)) throw new Error(que + 'cada pausa tiene que acabar después de empezar.');
+      if (minutos_(pi) < minutos_(ini) || minutos_(pf) > minutos_(fin)) throw new Error(que + 'las pausas van dentro de la franja.');
+      return { inicio: pi, fin: pf };
+    }).sort(function (a, b) { return minutos_(a.inicio) - minutos_(b.inicio); });
+    if (pausas.length > PAUSAS_MAX) throw new Error(que + 'como mucho ' + PAUSAS_MAX + ' pausas.');
+    pausas.forEach(function (p, j) { if (j && minutos_(p.inicio) < minutos_(pausas[j - 1].fin)) throw new Error(que + 'dos pausas se solapan.'); });
+    return { fecha: fecha, inicio: ini, fin: fin, pausas: pausas };
+  }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : minutos_(a.inicio) - minutos_(b.inicio); });
+  r.forEach(function (f, i) {
+    if (i && r[i - 1].fecha === f.fecha && minutos_(f.inicio) < minutos_(r[i - 1].fin)) throw new Error('Dos franjas del ' + f.fecha + ' se solapan.');
+  });
+  return r;
+}
+
+/**
+ * Huecos para citas: en cada franja, una cita de «duración» minutos detrás de otra con el margen entre medias,
+ * sin pisar ninguna pausa (si una cita la pisaría, empieza al acabar la pausa). Hora local: { fecha, inicio, fin }.
+ */
+function huecosDefensa_(d) {
+  var r = [];
+  (d.franjas || []).forEach(function (f) {
+    var s = minutos_(f.inicio), fin = minutos_(f.fin), dur = Math.max(1, d.duracion);
+    while (s + dur <= fin) {
+      var choca = (f.pausas || []).filter(function (p) { return s < minutos_(p.fin) && minutos_(p.inicio) < s + dur; })[0];
+      if (choca) { s = minutos_(choca.fin); continue; }
+      r.push({ fecha: f.fecha, inicio: horaDe_(s), fin: horaDe_(s + dur) });
+      s += dur + d.margen;
+    }
+  });
+  return r;
+}
+
+/**
+ * Alumnado de la defensa (de sus grupos, activo). En el Taller entra también el docente como alumno ficticio
+ * («Docente (prueba)», seudónimo DOCENTE), con lo que haya probado en los labs.
+ */
+function alumnadoDefensa_(d) {
+  var l = leer_('ALUMNADO').filter(function (a) { return d.grupos.indexOf(a.grupo_id) >= 0 && a.activo !== 'no'; })
+    .map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre, grupo_id: a.grupo_id }; })
+    .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+  var taller = leer_('GRUPOS').filter(function (g) { return g.es_taller === 'sí' && d.grupos.indexOf(g.grupo_id) >= 0; })[0];
+  if (taller) l.push({ alu_id: 'DOCENTE', nombre: 'Docente (prueba)', grupo_id: taller.grupo_id, ficticio: true });
+  return l;
+}
+
+/** Labs con retos y sus retos (con el título del gemelo, si lo hay), para elegir los de la defensa. */
+function labsDefensa_() {
+  return labsConPistas_().map(function (rec) {
+    return { id: rec, titulo: tituloRecurso_(rec), retos: retosDeLab_(rec).map(function (k, i) {
+      var v = versionDefensa_(k);
+      return { reto: k, n: i + 1, titulo: v.titulo, gemelo: v.version === 'gemelo' ? v.titulo_defensa : '' };
+    }) };
+  });
 }
 
 /** Labs con retos y cuántos se defienden de cada uno: { linux: 2, python: 1 }. */
@@ -47,12 +127,13 @@ function retosLabSeguros_(v) {
   return r;
 }
 
-/** Defensas y fórmulas. */
+/** Defensas (con cuántas citas caben), fórmulas y labs con sus retos. */
 function defensasDatos() {
   exigirDocente_();
   return {
     formulas: formulas_(),
-    defensas: leer_('DEFENSAS').map(defensaObjeto_)
+    defensas: leer_('DEFENSAS').map(function (x) { var d = defensaObjeto_(x); d.huecos = huecosDefensa_(d).length; return d; }),
+    labs: labsDefensa_()
   };
 }
 
@@ -78,6 +159,7 @@ function guardarDefensa(d) {
   if (Math.abs(pr + pp - 1) > 0.001) throw new Error('Los pesos de retos y preguntas tienen que sumar 1.');
   var f = vacio(d.formula_id) ? def.formula_id : idSeguro_(d.formula_id);
   if (!formulas_().some(function (x) { return x.formula_id === f; })) throw new Error('Fórmula desconocida.');
+  var franjas = d.franjas === undefined ? null : franjasSeguras_(d.franjas);
   var id = d.def_id ? idSeguro_(d.def_id) : 'D' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);
   conBloqueo_(function () {
     var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
@@ -91,7 +173,8 @@ function guardarDefensa(d) {
       duracion: coma_(duracion), margen: coma_(margen), peso_retos: coma_(pr), peso_preguntas: coma_(pp), formula_id: f,
       publicada: d.publicada === true || d.publicada === 'sí' ? 'sí' : 'no', creada: previa ? previa.creada : ahora_(),
       retos_elegidos: JSON.stringify(elegidos), n_fuertes: String(reparto.n_fuertes), n_debiles: String(reparto.n_debiles),
-      preguntas_reto: String(reparto.preguntas_reto) });
+      preguntas_reto: String(reparto.preguntas_reto),
+      franjas: JSON.stringify(franjas || (previa ? antes.franjas : [])) });
   });
   return { def_id: id };
 }
@@ -103,13 +186,13 @@ function defensaDetalle(defId) {
   var d = defensa_(defId);
   var citas = leer_('DEF_CITAS').filter(function (c) { return c.def_id === d.def_id; });
   var res = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id; });
-  var alumnado = leer_('ALUMNADO').filter(function (a) { return d.grupos.indexOf(a.grupo_id) >= 0 && a.activo !== 'no'; })
-    .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); })
+  d.huecos = huecosDefensa_(d).length;
+  var alumnado = alumnadoDefensa_(d)
     .map(function (a) {
       var c = citas.filter(function (x) { return x.alu_id === a.alu_id; })[0];
       var r = res.filter(function (x) { return x.alu_id === a.alu_id; })[0];
       return {
-        alu_id: a.alu_id, nombre: a.nombre, grupo_id: a.grupo_id,
+        alu_id: a.alu_id, nombre: a.nombre, grupo_id: a.grupo_id, ficticio: a.ficticio === true,
         cita: c ? { inicio: c.inicio, fin: c.fin, estado: c.estado, de_oficio: c.de_oficio === 'sí' } : null,
         retos: r ? json_(r.retos, []) : [], preguntas: r ? json_(r.preguntas, []) : [], estrellas: r ? json_(r.estrellas, []) : [],
         resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : '',
@@ -121,7 +204,8 @@ function defensaDetalle(defId) {
 
 function alumnoDeDefensa_(d, aluId) {
   aluId = idSeguro_(aluId);
-  var a = leer_('ALUMNADO').filter(function (x) { return x.alu_id === aluId && d.grupos.indexOf(x.grupo_id) >= 0; })[0];
+  var a = aluId === 'DOCENTE' ? alumnadoDefensa_(d).filter(function (x) { return x.ficticio; })[0]
+    : leer_('ALUMNADO').filter(function (x) { return x.alu_id === aluId && d.grupos.indexOf(x.grupo_id) >= 0; })[0];
   if (!a) throw new Error('Alumno desconocido en esta defensa.');
   return a;
 }

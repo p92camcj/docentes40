@@ -797,7 +797,86 @@ function ronda() {
     falla(() => h.proponerRetosDefensaTodos(id), 'Solo para el docente');
     falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: ['a'] }] }), 'Solo para el docente');
   });
-  prueba('15. La URL de la app siempre lleva el dominio educaand', () => {
+  prueba('29. Pantalla Defensas: en el Taller se crea una defensa con franjas y pausas, sale la propuesta del alumno ficticio y se edita', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    /* Lo que el docente ha probado en el Linux del Taller: 0 y 1 superados; 5 sin superar tras dos intentos */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1] }) });
+    f('INTENTOS', ['intento_id'], { intento_id: 'I1', alu_id: 'DOCENTE', rec_id: 'linux:5', puntos: '0' });
+    f('INTENTOS', ['intento_id'], { intento_id: 'I2', alu_id: 'DOCENTE', rec_id: 'linux:5', puntos: '0' });
+    /* Días y franjas: validación */
+    const base = { nombre: 'X', grupos: ['GT'], retos_lab: { linux: 1 } }, con = fr => Object.assign({}, base, { franjas: fr });
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-02-30', inicio: '09:00', fin: '10:00' }])), 'fecha no es válida');
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-12-10', inicio: '10:00', fin: '09:00' }])), 'acabar después');
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-12-10', inicio: '09:00', fin: '25:00' }])), 'hora válida');
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00', pausas: [{ inicio: '10:30', fin: '10:40' }] }])), 'dentro de la franja');
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00', pausas: [{ inicio: '09:10', fin: '09:30' }, { inicio: '09:20', fin: '09:40' }] }])), 'pausas se solapan');
+    falla(() => h.guardarDefensa(con([{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }, { fecha: '2026-12-10', inicio: '09:50', fin: '11:00' }])), 'se solapan');
+    /* Crear la defensa en el Taller: franja con una pausa, pesos 70/30 y fórmula estricta */
+    const franjas = [{ fecha: '2026-12-11', inicio: '12:00', fin: '13:00' }, { fecha: '2026-12-10', inicio: '9:00', fin: '10:00', pausas: [{ inicio: '09:30', fin: '09:40' }] }];
+    const id = h.guardarDefensa({ nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:0', 'linux:1', 'linux:5'],
+      duracion: '10', margen: '2', peso_retos: 0.7, peso_preguntas: 0.3, formula_id: 'estricta', franjas }).def_id;
+    const dd = h.defensasDatos();
+    let d = dd.defensas.filter(x => x.def_id === id)[0];
+    igual([d.franjas, d.peso_retos, d.peso_preguntas, d.formula_id], [[
+      { fecha: '2026-12-10', inicio: '09:00', fin: '10:00', pausas: [{ inicio: '09:30', fin: '09:40' }] },
+      { fecha: '2026-12-11', inicio: '12:00', fin: '13:00', pausas: [] }], 0.7, 0.3, 'estricta'], 'ordenadas por día y hora');
+    /* Huecos: 9:00, 9:12; 9:24 pisaría la pausa → 9:40; 9:52 ya no cabe. El día 11: 12:00, 12:12, 12:24, 12:36, 12:48 */
+    igual(h.huecosDefensa_(d).map(x => x.fecha.slice(8) + ' ' + x.inicio), ['10 09:00', '10 09:12', '10 09:40', '11 12:00', '11 12:12', '11 12:24', '11 12:36', '11 12:48']);
+    igual(d.huecos, 8);
+    igual([dd.labs.map(l => l.id), dd.labs[0].retos[5].titulo, dd.labs[0].retos[5].gemelo, dd.labs[1].retos[0].gemelo], [['linux', 'vonneumann', 'python'], 'Limpieza', 'Limpieza del escritorio', '']);
+    /* Cambiarla sin mandar las franjas las conserva */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, peso_retos: 0.7, peso_preguntas: 0.3, formula_id: 'estricta' });
+    igual(h.defensa_(id).franjas.length, 2);
+    /* El alumno ficticio (el docente en el Taller) entra en la defensa y recibe su propuesta */
+    igual(h.proponerRetosDefensaTodos(id).map(x => x.alu_id), ['DOCENTE']);
+    igual(h.proponerRetosDefensaTodos(id), [], 'no la rehace');
+    const al = h.defensaDetalle(id).alumnado;
+    igual(al.map(a => [a.alu_id, a.nombre, a.ficticio]), [['DOCENTE', 'Docente (prueba)', true]]);
+    const p = al[0].propuesta;
+    igual(p.retos.map(x => x.rol), ['fuerte', 'debil']);
+    if (['linux:0', 'linux:1'].indexOf(p.retos[0].reto) < 0) throw new Error('fuerte inesperado: ' + p.retos[0].reto);
+    igual([p.retos[1].reto, p.retos[1].version, p.retos[1].titulo_defensa, p.retos[1].motivo], ['linux:5', 'gemelo', 'Limpieza del escritorio', 'sin superar tras 2 intentos']);
+    /* Se edita: otro orden, motivo y preguntas propias, y un reto añadido a mano */
+    const fuerte = p.retos[0];
+    const ed = h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [
+      { reto: 'linux:5', preguntas: ['¿Qué hace rm -r?', ''], motivo: 'Lo dejó a medias' },
+      { reto: fuerte.reto, preguntas: fuerte.preguntas, motivo: fuerte.motivo },
+      { reto: 'linux:7', preguntas: ['¿Cómo crearías la carpeta juego?'] }] });
+    igual(ed.retos.map(x => [x.reto, x.rol, x.motivo, !!x.motivo_editado, x.preguntas.length]), [
+      ['linux:5', 'debil', 'Lo dejó a medias', true, 1], [fuerte.reto, 'fuerte', fuerte.motivo, false, fuerte.preguntas.length], ['linux:7', 'docente', 'sin hacer', false, 1]]);
+    igual(h.defensaDetalle(id).alumnado[0].propuesta.retos.map(x => x.reto), ['linux:5', fuerte.reto, 'linux:7']);
+    /* Puntuar al alumno ficticio funciona; con nota ya no se edita */
+    h.guardarDefensaAlumno({ def_id: id, alu_id: 'DOCENTE', resultado_retos: [1, 1, 0], estrellas: [3] });
+    falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:5', preguntas: ['a'] }] }), 'ya tiene nota');
+    /* Fuera del Taller no hay alumno ficticio */
+    const id2 = h.guardarDefensa({ nombre: 'Otra', grupos: ['G1'], retos_lab: { linux: 1 } }).def_id;
+    igual(h.defensaDetalle(id2).alumnado, []);
+    falla(() => h.proponerRetosDefensa(id2, 'DOCENTE'), 'Alumno desconocido');
+    /* La interfaz: el script es JavaScript válido, tiene la pestaña y solo llama a funciones de la lista blanca */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    if (script.indexOf("['defensas', 'Defensas']") < 0) throw new Error('sin pestaña Defensas');
+    const llamadas = (script.match(/srv\('(\w+)'/g) || []).map(x => x.slice(5, -1));
+    ['defensasDatos', 'guardarDefensa', 'proponerRetosDefensaTodos', 'defensaDetalle', 'guardarPropuestaDefensa', 'proponerRetosDefensa', 'retosCriteriosDatos', 'guardarRetoCriterio']
+      .forEach(n => { if (llamadas.indexOf(n) < 0) throw new Error('la interfaz no usa ' + n); });
+    llamadas.forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('la interfaz llama a ' + n + ', que no está en la lista blanca'); });
+    /* Los huecos que calcula la interfaz son los del servidor; y el día siguiente salta el fin de semana */
+    const src = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');
+    const ui = vm.createContext({ Date, Math, Number, String });
+    vm.runInContext(src.slice(src.indexOf('function dos('), src.indexOf('function r2(')), ui);
+    igual(ui.huecosFranjas(d.franjas, '10', '2'), 8);
+    igual(ui.huecosFranjas([{ fecha: '2026-12-10', inicio: '08:15', fin: '14:45', pausas: [{ inicio: '11:15', fin: '11:45' }] }], 15, 5),
+      h.huecosDefensa_({ duracion: 15, margen: 5, franjas: [{ fecha: '2026-12-10', inicio: '08:15', fin: '14:45', pausas: [{ inicio: '11:15', fin: '11:45' }] }] }).length);
+    igual([ui.diaSiguiente('2026-12-10'), ui.diaSiguiente('2026-12-11')], ['2026-12-11', '2026-12-14']);
+    /* El alumnado no puede */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.defensasDatos(), 'Solo para el docente');
+  });
+  prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
   prueba('14. Entradas: fórmulas neutralizadas e ids raros rechazados', () => {

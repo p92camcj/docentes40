@@ -258,3 +258,37 @@ aula-interactiva/LEEME.md                 |   4 +-
  7 files changed, 426 insertions(+), 10 deletions(-)
 ```
 </details>
+
+## 2026-12-07 20:35 · Crear la pantalla «Defensas» del panel docente para configurarlas
+
+- Hecho por: Dukas (tarea t71068e7d0664, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He aplicado la elección de Julio, pero **la tarea sigue sin poder darse por terminada: las pruebas no se han ejecutado nunca**. `node` sigue pidiendo una aprobación que nadie da; lo he vuelto a intentar y ha fallado igual. Antes de fusionar hay que lanzar `node aula-interactiva/herramientas/probar.js`; deberían salir 58/58. **Qué ha cambiado** - **Código:** nada. La opción que ha elegido Julio para los días y franjas es la misma A que ya estaba en la rama, solo que con el texto completo. Lo he comprobado en `Interfaz.html`: - hay una fila por franja (día, inicio y fin) con sus pausas debajo y…
+
+**Decisiones**
+- ¿Dónde se editan los criterios de evaluación de cada reto? → A Dentro de la pestaña «Defensas», en un plegable con los retos de los labs de la defensa abierta (decidió Julio)
+- ¿Cómo se muestran y editan los días y franjas de la defensa? → A Una fila por franja (día, hora de inicio y fin) con sus pausas debajo (＋ Pausa) y «＋ Añadir día o franja» que copia la última al siguiente día lectivo; debajo, cuántas citas caben frente al alumnado (decidió Julio)
+- ¿Dónde se editan los criterios de evaluación de cada reto? → A Dentro de la pestaña «Defensas», en un plegable con los retos de los labs de la defensa abierta (decidió Julio)
+- ¿Dónde se guardan los días y franjas con pausas? → Columna nueva al final de DEFENSAS, «franjas»: JSON [{ fecha 'AAAA-MM-DD', inicio 'HH:MM', fin, pausas: [{ inicio, fin }] }] en hora local; validadas (fecha real, fin > inicio, pausas dentro y sin so… (decidió Claude)
+- ¿Cómo se calculan las citas que caben? → huecosDefensa_ (servidor) y huecosFranjas (interfaz, la prueba 29 comprueba que coinciden): una cita detrás de otra con el margen entre medias; si pisaría una pausa, empieza al acabar la pausa (decidió Claude)
+- ¿Cómo entra el «alumno ficticio» del Taller en la defensa? → Si la defensa incluye el grupo Taller, alumnadoDefensa_ añade al docente (seudónimo DOCENTE, «Docente (prueba)») con su progreso de prueba en los labs; proponer, editar y puntuar funcionan igual (decidió Claude)
+- ¿Cómo se hace editable el motivo de cada reto de la propuesta? → guardarPropuestaDefensa admite «motivo» por reto (texto, 120 caracteres); si cambia, se guarda con motivo_editado: true. Si no llega, se conserva el calculado (decidió Claude)
+- ¿Qué valor se guarda en retos_lab (cuántos retos por lab, del sorteo antiguo)? → El que ya tenía el lab o 1 si es nuevo; la interfaz no lo enseña: el número de retos lo deciden n_fuertes y n_debiles (decidió Claude)
+- ¿Cómo se envían los retos elegidos? → La interfaz siempre manda la lista explícita de retos marcados de los labs que entran (al marcar un lab se marcan todos sus retos); un lab marcado sin retos da aviso (decidió Claude)
+- ¿Cómo se editan los pesos? → Un campo en % para los retos (paso 5, se redondea a entero) y las preguntas son el resto hasta 100, mostrado al lado (decidió Claude)
+- ¿Se añade versión? → Sí: aula 1.11.0.17 (algo nuevo en el panel) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   8 +-
+ aula-interactiva/docs/DEFENSAS.md         |  22 +-
+ aula-interactiva/herramientas/probar.js   |  81 ++++++-
+ aula-interactiva/src/Defensas.gs          | 100 +++++++-
+ aula-interactiva/src/DefensasPropuesta.gs |   9 +-
+ aula-interactiva/src/Hojas.gs             |   2 +-
+ aula-interactiva/src/Interfaz.html        | 381 +++++++++++++++++++++++++++++-
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 8 files changed, 584 insertions(+), 22 deletions(-)
+```
+</details>

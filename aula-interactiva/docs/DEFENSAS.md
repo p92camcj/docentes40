@@ -68,7 +68,7 @@ repetir de memoria la solución que ya entregó.
 
 ## Propuesta de retos y preguntas de cada alumno
 
-`src/DefensasPropuesta.gs` (solo docente, sin interfaz todavía). Sustituye al sorteo al azar (`sortearRetosDefensa`,
+`src/DefensasPropuesta.gs` (solo docente; se usa desde la pestaña «Defensas», ver abajo). Sustituye al sorteo al azar (`sortearRetosDefensa`,
 que sigue disponible: si se usa, borra la propuesta).
 
 1. **Qué retos entran.** En la defensa, `retos_elegidos` (lista `lab:índice` de sus labs; vacío = todos) y cuántos
@@ -95,6 +95,26 @@ que sigue disponible: si se usa, borra la propuesta).
    preguntas, quita o añade retos (uno añadido a mano lleva rol «docente»; puede ser uno sin hacer, para completar
    una propuesta corta). `proponerRetosDefensaTodos(defId)` hace la
    propuesta de quien aún no la tiene. Ni se rehace ni se edita una propuesta si la defensa del alumno ya tiene nota.
+
+## Pantalla «Defensas» del panel docente
+
+1. **Defensa**: elegir una o «＋ Nueva defensa».
+2. **Configuración** (`guardarDefensa`): nombre; grupos (el Taller mete al docente como alumno ficticio); labs y,
+   dentro de cada uno, los retos entre los que se elige (con la marca ♊ del gemelo); cuántos fuertes y débiles y
+   cuántas preguntas por reto; duración de la cita y margen para cambiar de alumno; **días y franjas con pausas**
+   (columna `franjas`; se valida que la fecha exista, que cada franja y pausa acabe después de empezar, que las pausas
+   queden dentro y que nada se solape). Debajo dice cuántas citas caben (`huecosDefensa_`: una detrás de otra con el
+   margen, saltando las pausas) frente al alumnado de los grupos. **Pesos** retos/preguntas en % (60/40 por defecto;
+   las preguntas son el resto hasta 100) y **fórmula**, con un ejemplo calculado (práctica 8, 1 de 2 retos, 2 de 3
+   estrellas).
+3. **Propuesta de cada alumno**: «✨ Generar propuestas» (`proponerRetosDefensaTodos`) y, por alumno, sus retos con la
+   marca gemelo/original, el rol (fuerte, débil o añadido a mano), el **motivo** y las **preguntas**, todo editable:
+   cambiar textos, añadir o quitar preguntas (hasta 6), subir/bajar, quitar o añadir retos (hasta 5). «Guardar cambios»
+   (`guardarPropuestaDefensa`, que ahora admite `motivo` por reto y marca `motivo_editado`), «Deshacer cambios» y
+   «↻ Rehacer» (`proponerRetosDefensa` con `nuevo`). Con nota puesta se ve pero no se edita.
+4. **Criterios de evaluación de cada reto** (plegable; `retosCriteriosDatos` y `guardarRetoCriterio`): los de los labs
+   de la defensa, cada uno con sus criterios. Pulsar uno lo quita del reto; uno quitado a mano sale tachado y se
+   devuelve pulsándolo; «＋ criterio…» liga otro. Cada reto pesa lo mismo en la nota del criterio.
 
 ## Añadir un gemelo
 

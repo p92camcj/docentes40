@@ -9,7 +9,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (56/56: dos rondas de 28)
+node herramientas/probar.js            # pruebas en local (58/58: dos rondas de 29)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -29,15 +29,15 @@ Cada herramienta del aula se llama **Laboratorio** («Lab») en la interfaz (en 
 
 Cualquiera ve el historial pulsando el número de versión. Las versiones mayores (cambia X) y cada 5 menores (Y) se anuncian con una ventana a todo el alumnado que usa ese lab (`Notificaciones.gs`); al alumno cuyo aviso se resuelve le sale otra ventana con cómo se resolvió y un botón para recargar.
 
-## Defensas orales (sin interfaz todavía)
+## Defensas orales (pestaña «Defensas» del panel docente)
 
-`src/Defensas.gs`, solo docente. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
+`src/Defensas.gs`, solo docente. En la pestaña «Defensas» se crea y edita cada defensa (nombre, grupos, labs y retos elegidos, cuántos fuertes/débiles y preguntas, duración, margen, días y franjas con pausas —con cuántas citas caben—, pesos y fórmula con un ejemplo calculado), se generan y editan las propuestas de cada alumno y se ajustan los criterios de cada reto. En el **Taller** entra el docente como **alumno ficticio** (`DOCENTE`, «Docente (prueba)») con lo que haya probado en los labs. Las franjas van en la columna `franjas` de DEFENSAS (`[{ fecha, inicio, fin, pausas: [{ inicio, fin }] }]`, hora local) y `huecosDefensa_` da los huecos para citas. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
 
 **Retos gemelos**: con `?r=<lab>&defensa=1` (el puente pone `window.__aulaDefensa`; suelto, `#defensa`) Linux y Python abren en modo defensa: cada reto con gemelo (mismo concepto, otros datos y otra salida) sustituye al original, sin pistas ni nota y sin guardar nada. Lista y uso en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
 **Propuesta de retos y preguntas** (`src/DefensasPropuesta.gs`): en DEFENSAS, `retos_elegidos` (los retos entre los que se elige; vacío = todos los de sus labs), `n_fuertes` y `n_debiles` (1 y 1 por defecto, de 1 a 5 en total) y `preguntas_reto` (2-4, por defecto 3). `proponerRetosDefensa(defId, aluId, opciones?)` elige con el análisis de `RetosCoste.gs` los fuertes (superados, del que menos le costó) y los débiles (con algo hecho, del que más), sin repetir y sin proponer retos sin hacer (si no llegan, la propuesta sale más corta con un `aviso`); los empates se deshacen con una mezcla fija de defensa + alumno + reto, así que es reproducible. Cada reto lleva su versión (gemelo si lo hay, original si no; títulos en `GEMELOS_DEFENSA`) y sus preguntas de plantilla («Explica qué hace…», «¿Y si…?» propia de cada reto, «¿Qué te costó…?»). Se guarda en DEF_ALUMNO (`propuesta`, `retos` y `preguntas` seguidas para las estrellas); no se rehace si ya hay nota. `proponerRetosDefensaTodos(defId)` la hace a quien no la tenga y `guardarPropuestaDefensa` guarda lo que el docente revise y edite. Más en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
-## Retos y criterios de evaluación (sin interfaz todavía)
+## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
 
 `src/RetosCriterios.gs`, solo docente. Cada reto (`lab:índice`, desde 0) hereda los criterios de las actividades en cuyas sesiones se usa su lab (`SESIONES.recursos` → `ACTIVIDADES.criterios`; si la actividad no tiene, los de su SdA). La hoja RETO_CRITERIOS guarda las excepciones reto a reto (`ligado` «sí» añade, «no» quita, vacío vuelve a lo automático); la excepción siempre manda. Práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados (1 superado, 1 − coste si usó la pista 2, 0 sin hacer); cada reto pesa lo mismo y un criterio sin retos no da nota. Globales: `retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`.
 

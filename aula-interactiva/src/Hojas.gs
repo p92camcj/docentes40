@@ -22,7 +22,7 @@ var ESQUEMA = {
   NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca'],
   /* Defensas orales (Defensas.gs) */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
-    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto'],
+    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas'],
   DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado'],
   DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado',
     'propuesta'],
