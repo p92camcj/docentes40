@@ -1,0 +1,232 @@
+/**
+ * Defensas.gs — Defensas orales de los retos de los laboratorios (base del servidor, sin interfaz).
+ *
+ * Una defensa (hoja DEFENSAS) se hace en uno o varios grupos. En cada cita (DEF_CITAS) el alumno
+ * defiende ante el docente unos retos que ya hizo (cuántos por lab: retos_lab) y contesta preguntas.
+ *
+ *   validación = peso_retos × (media de los retos defendidos, 0-1) + peso_preguntas × (media de estrellas / 3)
+ *   nota       = práctica × (suelo + (1 − suelo) × validación)      (la misma fórmula de Validacion.gs)
+ *   práctica   = media aritmética de las notas de los labs de la defensa (PROGRESO), cada lab el mismo peso.
+ *
+ * Retos: «lab:índice» (índice desde 0, como en las pistas). Estrellas: 0 a 3 por pregunta.
+ * Solo el docente: el alumnado no ve nada de esto todavía.
+ */
+var DEFENSA_POR_DEFECTO = { duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
+var ESTADOS_CITA = ['reservada', 'hecha', 'ausente', 'anulada'];
+var ESTRELLAS_MAX = 3;
+
+function defensa_(defId) {
+  defId = idSeguro_(defId);
+  var d = leer_('DEFENSAS').filter(function (x) { return x.def_id === defId; })[0];
+  if (!d) throw new Error('Defensa desconocida.');
+  return defensaObjeto_(d);
+}
+
+function defensaObjeto_(d) {
+  var num = function (v, def) { var n = Number(String(v).replace(',', '.')); return String(v) === '' || isNaN(n) ? def : n; };
+  return {
+    def_id: d.def_id, nombre: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
+    retos_lab: json_(d.retos_lab, {}), duracion: num(d.duracion, DEFENSA_POR_DEFECTO.duracion), margen: num(d.margen, DEFENSA_POR_DEFECTO.margen),
+    peso_retos: num(d.peso_retos, DEFENSA_POR_DEFECTO.peso_retos), peso_preguntas: num(d.peso_preguntas, DEFENSA_POR_DEFECTO.peso_preguntas),
+    formula_id: d.formula_id || DEFENSA_POR_DEFECTO.formula_id, publicada: d.publicada === 'sí'
+  };
+}
+
+/** Labs con retos y cuántos se defienden de cada uno: { linux: 2, python: 1 }. */
+function retosLabSeguros_(v) {
+  var r = {}, o = v && typeof v === 'object' ? v : {};
+  Object.keys(o).forEach(function (k) {
+    if (!CATALOGO[k] || !CATALOGO[k].retos) throw new Error('Laboratorio desconocido o sin retos: ' + k);
+    var n = enteroEn_(o[k], 0, CATALOGO[k].retos);
+    if (n) r[k] = n;
+  });
+  if (!Object.keys(r).length) throw new Error('Indica cuántos retos se defienden de al menos un laboratorio.');
+  return r;
+}
+
+/** Defensas y fórmulas. */
+function defensasDatos() {
+  exigirDocente_();
+  return {
+    formulas: formulas_(),
+    defensas: leer_('DEFENSAS').map(defensaObjeto_)
+  };
+}
+
+/**
+ * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min),
+ * peso_retos, peso_preguntas (suman 1), formula_id (por defecto «suave»), publicada }.
+ */
+function guardarDefensa(d) {
+  exigirDocente_();
+  d = d || {};
+  var nombre = textoSeguro_(d.nombre, 60);
+  if (!nombre) throw new Error('Ponle un nombre a la defensa.');
+  var existentes = leer_('GRUPOS').map(function (g) { return g.grupo_id; });
+  var grupos = (Array.isArray(d.grupos) ? d.grupos : String(d.grupos || '').split(',')).filter(String).map(idSeguro_);
+  if (!grupos.length) throw new Error('Elige al menos un grupo.');
+  grupos.forEach(function (g) { if (existentes.indexOf(g) < 0) throw new Error('Grupo desconocido.'); });
+  var retosLab = retosLabSeguros_(d.retos_lab);
+  var def = DEFENSA_POR_DEFECTO, vacio = function (v) { return v === undefined || v === null || String(v).trim() === ''; };
+  var duracion = vacio(d.duracion) ? def.duracion : numeroEn_(d.duracion, 1, 120, 'La duración');
+  var margen = vacio(d.margen) ? def.margen : numeroEn_(d.margen, 0, 60, 'El margen');
+  var pr = vacio(d.peso_retos) ? def.peso_retos : numeroEn_(d.peso_retos, 0, 1, 'El peso de los retos');
+  var pp = vacio(d.peso_preguntas) ? redondeo2_(1 - pr) : numeroEn_(d.peso_preguntas, 0, 1, 'El peso de las preguntas');
+  if (Math.abs(pr + pp - 1) > 0.001) throw new Error('Los pesos de retos y preguntas tienen que sumar 1.');
+  var f = vacio(d.formula_id) ? def.formula_id : idSeguro_(d.formula_id);
+  if (!formulas_().some(function (x) { return x.formula_id === f; })) throw new Error('Fórmula desconocida.');
+  var id = d.def_id ? idSeguro_(d.def_id) : 'D' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);
+  conBloqueo_(function () {
+    var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
+    if (d.def_id && !previa) throw new Error('Defensa desconocida.');
+    guardarFila_('DEFENSAS', ['def_id'], { def_id: id, nombre: nombre, grupos: grupos.join(','), retos_lab: JSON.stringify(retosLab),
+      duracion: coma_(duracion), margen: coma_(margen), peso_retos: coma_(pr), peso_preguntas: coma_(pp), formula_id: f,
+      publicada: d.publicada === true || d.publicada === 'sí' ? 'sí' : 'no', creada: previa ? previa.creada : ahora_() });
+  });
+  return { def_id: id };
+}
+function redondeo2_(x) { return Math.round(x * 100) / 100; }
+
+/** La defensa con su alumnado (de sus grupos), citas y resultados. */
+function defensaDetalle(defId) {
+  exigirDocente_();
+  var d = defensa_(defId);
+  var citas = leer_('DEF_CITAS').filter(function (c) { return c.def_id === d.def_id; });
+  var res = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id; });
+  var alumnado = leer_('ALUMNADO').filter(function (a) { return d.grupos.indexOf(a.grupo_id) >= 0 && a.activo !== 'no'; })
+    .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); })
+    .map(function (a) {
+      var c = citas.filter(function (x) { return x.alu_id === a.alu_id; })[0];
+      var r = res.filter(function (x) { return x.alu_id === a.alu_id; })[0];
+      return {
+        alu_id: a.alu_id, nombre: a.nombre, grupo_id: a.grupo_id,
+        cita: c ? { inicio: c.inicio, fin: c.fin, estado: c.estado, de_oficio: c.de_oficio === 'sí' } : null,
+        retos: r ? json_(r.retos, []) : [], preguntas: r ? json_(r.preguntas, []) : [], estrellas: r ? json_(r.estrellas, []) : [],
+        resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : ''
+      };
+    });
+  return { defensa: d, alumnado: alumnado };
+}
+
+function alumnoDeDefensa_(d, aluId) {
+  aluId = idSeguro_(aluId);
+  var a = leer_('ALUMNADO').filter(function (x) { return x.alu_id === aluId && d.grupos.indexOf(x.grupo_id) >= 0; })[0];
+  if (!a) throw new Error('Alumno desconocido en esta defensa.');
+  return a;
+}
+
+/** Fecha y hora ISO (o lo que entienda Date) → ISO; error si no es válida. */
+function fechaSegura_(v, que) {
+  var t = new Date(String(v == null ? '' : v));
+  if (!String(v || '').trim() || isNaN(t.getTime())) throw new Error(que + ' no es una fecha válida.');
+  return t.toISOString();
+}
+
+/**
+ * Cita de un alumno: { def_id, alu_id, inicio, fin? (por defecto inicio + duración), estado, de_oficio (por defecto sí:
+ * la pone el docente) }. Dos citas no reservadas a la vez solo si una está anulada.
+ */
+function guardarCitaDefensa(c) {
+  exigirDocente_();
+  c = c || {};
+  var d = defensa_(c.def_id), a = alumnoDeDefensa_(d, c.alu_id);
+  var estado = String(c.estado || 'reservada');
+  if (ESTADOS_CITA.indexOf(estado) < 0) throw new Error('Estado de la cita no válido.');
+  var inicio = fechaSegura_(c.inicio, 'El inicio');
+  var fin = c.fin ? fechaSegura_(c.fin, 'El fin') : new Date(new Date(inicio).getTime() + d.duracion * 60000).toISOString();
+  if (fin <= inicio) throw new Error('La cita tiene que acabar después de empezar.');
+  conBloqueo_(function () {
+    if (estado !== 'anulada') {
+      var choca = leer_('DEF_CITAS').some(function (x) {
+        if (x.def_id !== d.def_id || x.alu_id === a.alu_id || x.estado === 'anulada') return false;
+        var m = d.margen * 60000;
+        return new Date(inicio).getTime() < new Date(x.fin).getTime() + m && new Date(x.inicio).getTime() < new Date(fin).getTime() + m;
+      });
+      if (choca) throw new Error('Esa hora se solapa con otra cita (contando el margen).');
+    }
+    guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, inicio: inicio, fin: fin, estado: estado,
+      de_oficio: c.de_oficio === false || c.de_oficio === 'no' ? 'no' : 'sí', actualizado: ahora_() });
+  });
+  return { inicio: inicio, fin: fin, estado: estado };
+}
+
+/** Índices de los retos que el alumno tiene hechos en un lab (Linux y von Neumann: lista; Python: ids). */
+function retosHechos_(aluId, rec) {
+  var p = progresoDe_(aluId, rec), h = p ? json_(p.datos_json, {}).hechos : null, cfg = CATALOGO[rec];
+  if (Array.isArray(h)) return hechosLista_(h, cfg);
+  if (h && typeof h === 'object' && cfg.ids) return Object.keys(h).map(function (k) { return cfg.ids.indexOf(k); }).filter(function (i) { return i >= 0; }).sort(function (x, y) { return x - y; });
+  return [];
+}
+
+/** Elige al azar, entre los retos que el alumno ha hecho, los que defenderá de cada lab. Si ya tiene, los conserva (salvo nuevo = true). */
+function sortearRetosDefensa(defId, aluId, nuevo) {
+  exigirDocente_();
+  var d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
+  return conBloqueo_(function () {
+    var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
+    var ya = previa ? json_(previa.retos, []) : [];
+    if (ya.length && nuevo !== true) return { retos: ya };
+    var retos = [];
+    Object.keys(d.retos_lab).forEach(function (lab) {
+      var hechos = retosHechos_(a.alu_id, lab).slice();
+      for (var i = hechos.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = hechos[i]; hechos[i] = hechos[j]; hechos[j] = t; }
+      hechos.slice(0, d.retos_lab[lab]).sort(function (x, y) { return x - y; }).forEach(function (n) { retos.push(lab + ':' + n); });
+    });
+    guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
+      resultado_retos: JSON.stringify(retos.map(function () { return ''; })), actualizado: ahora_() });
+    return { retos: retos };
+  });
+}
+
+/** Nota de práctica: media aritmética de las notas de los labs de la defensa (0 si no hay nota). */
+function practicaDefensa_(d, aluId) {
+  var labs = Object.keys(d.retos_lab);
+  var suma = labs.reduce(function (s, lab) {
+    var p = progresoDe_(aluId, lab);
+    var n = p && p.nota !== '' ? Number(String(p.nota).replace(',', '.')) : 0;
+    return s + (isNaN(n) ? 0 : n);
+  }, 0);
+  return labs.length ? redondeo1_(suma / labs.length) : 0;
+}
+
+/** Validación 0-1 a partir de los retos defendidos (0-1 cada uno) y las estrellas (0-3 por pregunta). */
+function validacionDefensa_(d, resultados, estrellas) {
+  var media = function (l) { return l.length ? l.reduce(function (s, x) { return s + x; }, 0) / l.length : 0; };
+  var vr = media(resultados), vp = media(estrellas) / ESTRELLAS_MAX;
+  var pr = d.peso_retos, pp = d.peso_preguntas;
+  /* Si una parte no se ha evaluado, cuenta solo la otra */
+  if (!resultados.length && estrellas.length) { pr = 0; pp = 1; }
+  if (resultados.length && !estrellas.length) { pr = 1; pp = 0; }
+  return pr * vr + pp * vp;
+}
+
+/**
+ * Resultado de la defensa de un alumno: { def_id, alu_id, retos? (lista «lab:n»), resultado_retos (0-1 por reto),
+ * preguntas (textos), estrellas (0-3 por pregunta), comentario }. Calcula la nota con la fórmula de la defensa.
+ */
+function guardarDefensaAlumno(r) {
+  exigirDocente_();
+  r = r || {};
+  var d = defensa_(r.def_id), a = alumnoDeDefensa_(d, r.alu_id);
+  var previa = leer_('DEF_ALUMNO').filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
+  var retos = Array.isArray(r.retos) ? r.retos.map(function (x) {
+    var m = /^([a-z]+):(\d+)$/.exec(String(x));
+    if (!m || !d.retos_lab[m[1]] || Number(m[2]) >= CATALOGO[m[1]].retos) throw new Error('Reto no válido: ' + String(x).slice(0, 20));
+    return m[1] + ':' + Number(m[2]);
+  }) : (previa ? json_(previa.retos, []) : []);
+  var resultados = (Array.isArray(r.resultado_retos) ? r.resultado_retos : []).map(function (x) { return numeroEn_(x, 0, 1, 'El resultado de un reto'); });
+  if (resultados.length > retos.length) throw new Error('Hay más resultados que retos.');
+  var preguntas = (Array.isArray(r.preguntas) ? r.preguntas : []).slice(0, 20).map(function (x) { return textoSeguro_(x, 200); });
+  var estrellas = (Array.isArray(r.estrellas) ? r.estrellas : []).slice(0, 20).map(function (x) { return enteroEn_(x, 0, ESTRELLAS_MAX); });
+  if (preguntas.length && estrellas.length > preguntas.length) throw new Error('Hay más estrellas que preguntas.');
+  var f = formulas_().filter(function (x) { return x.formula_id === d.formula_id; })[0];
+  if (!f) throw new Error('Fórmula desconocida.');
+  var practica = practicaDefensa_(d, a.alu_id);
+  var nota = resultados.length || estrellas.length ? notaConSuelo_(practica, validacionDefensa_(d, resultados, estrellas), f.suelo) : null;
+  conBloqueo_(function () {
+    guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
+      preguntas: JSON.stringify(preguntas), estrellas: JSON.stringify(estrellas), resultado_retos: JSON.stringify(resultados),
+      practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: textoSeguro_(r.comentario, 300), actualizado: ahora_() });
+  });
+  return { practica: coma_(practica), nota: nota === null ? '' : coma_(nota) };
+}

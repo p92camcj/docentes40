@@ -438,6 +438,56 @@ function ronda() {
     falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'Solo para el docente');
     como(DOCENTE);
   });
+  prueba('24. Defensas: el docente crea y lee una defensa, cita, sortea y puntúa; el alumno no puede', () => {
+    como(DOCENTE);
+    const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es' && a.grupo_id === 'G777')[0].alu_id;
+    const luis = g.leer_('ALUMNADO').filter(a => a.correo === 'luis@g.educaand.es')[0].alu_id;
+    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { binario: 1 } }), 'sin retos');
+    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G999'], retos_lab: { linux: 1 } }), 'Grupo desconocido');
+    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { linux: 1 }, peso_retos: 0.7, peso_preguntas: 0.4 }), 'sumar 1');
+    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { linux: 1 }, formula_id: 'nada' }), 'Fórmula desconocida');
+    const id = g.guardarDefensa({ nombre: 'Defensa Linux y Python', grupos: ['G777'], retos_lab: { linux: 2, python: 1 } }).def_id;
+    let d = g.defensasDatos().defensas.filter(x => x.def_id === id)[0];
+    igual([d.nombre, d.grupos, d.retos_lab, d.duracion, d.margen, d.peso_retos, d.peso_preguntas, d.formula_id, d.publicada],
+      ['Defensa Linux y Python', ['G777'], { linux: 2, python: 1 }, 10, 2, 0.6, 0.4, 'suave', false]);
+    igual(g.leer_('DEFENSAS').filter(x => x.def_id === id)[0].peso_retos, '0,6');
+    g.guardarDefensa({ def_id: id, nombre: 'Defensa 1', grupos: 'G777', retos_lab: { linux: 2, python: 1 }, duracion: '8', publicada: true });
+    d = g.defensaDetalle(id);
+    igual([d.defensa.nombre, d.defensa.duracion, d.defensa.publicada, g.leer_('DEFENSAS').filter(x => x.def_id === id).length], ['Defensa 1', 8, true, 1]);
+    igual(d.alumnado.map(a => a.alu_id).sort(), [ana, luis].sort());
+    falla(() => g.guardarDefensa({ def_id: 'DNOEXISTE', nombre: 'X', grupos: ['G777'], retos_lab: { linux: 1 } }), 'desconocida');
+    /* Citas: fin = inicio + duración; no se solapan contando el margen */
+    igual(g.guardarCitaDefensa({ def_id: id, alu_id: ana, inicio: '2026-12-10T09:00:00Z' }).fin, '2026-12-10T09:08:00.000Z');
+    falla(() => g.guardarCitaDefensa({ def_id: id, alu_id: luis, inicio: '2026-12-10T09:09:00Z' }), 'solapa');
+    g.guardarCitaDefensa({ def_id: id, alu_id: luis, inicio: '2026-12-10T09:10:00Z', de_oficio: false });
+    falla(() => g.guardarCitaDefensa({ def_id: id, alu_id: luis, inicio: 'mañana' }), 'fecha');
+    falla(() => g.guardarCitaDefensa({ def_id: id, alu_id: luis, inicio: '2026-12-10T10:00:00Z', estado: 'borrada' }), 'Estado');
+    /* Sorteo entre los retos hechos: Linux [0, 1, 3, 4] de las pruebas anteriores; Python [hola, doble, par] */
+    const s = g.sortearRetosDefensa(id, ana).retos;
+    igual([s.length, s.filter(x => /^linux:[0134]$/.test(x)).length, s.filter(x => /^python:[024]$/.test(x)).length], [3, 2, 1]);
+    igual(g.sortearRetosDefensa(id, ana).retos, s, 'conserva el sorteo');
+    /* Nota: práctica = media de las notas de los labs; validación 0,6 × retos + 0,4 × estrellas/3; fórmula suave */
+    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'linux', nota: '8' });
+    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'python', nota: '6' });
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1, 1] }), 'más resultados');
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, retos: ['vonneumann:1'] }), 'Reto no válido');
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, estrellas: [4] }), 'fuera de rango');
+    const r = g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], preguntas: ['¿Qué hace ls -a?', '=x'], estrellas: [3, 0], comentario: 'Bien' });
+    igual(r, { practica: '7', nota: '6,3' }, '7 × (0,5 + 0,5 × (0,6 × 1 + 0,4 × 1/2))');
+    const fa = g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0];
+    igual([fa.cita.estado, fa.cita.de_oficio, fa.retos, fa.preguntas[1], fa.estrellas, fa.nota], ['reservada', true, s, "'=x", [3, 0], '6,3']);
+    igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === luis)[0].cita.de_oficio, false);
+    /* El alumnado no puede llamar a ninguna función del docente */
+    como('ana@g.educaand.es');
+    falla(() => g.defensasDatos(), 'Solo para el docente');
+    falla(() => g.guardarDefensa({ nombre: 'Mía', grupos: ['G777'], retos_lab: { linux: 1 } }), 'Solo para el docente');
+    falla(() => g.defensaDetalle(id), 'Solo para el docente');
+    falla(() => g.guardarCitaDefensa({ def_id: id, alu_id: ana, inicio: '2026-12-10T12:00:00Z' }), 'Solo para el docente');
+    falla(() => g.sortearRetosDefensa(id, ana, true), 'Solo para el docente');
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1] }), 'Solo para el docente');
+    como(DOCENTE);
+    igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0].nota, '6,3', 'nada cambió');
+  });
   prueba('16. Disparadores (diario y avisos cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
     igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos']);
