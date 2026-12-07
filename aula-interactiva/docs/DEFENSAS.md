@@ -92,7 +92,8 @@ que sigue disponible: si se usa, borra la propuesta).
    preguntas), y además `retos` y `preguntas` (todas seguidas: las estrellas de `guardarDefensaAlumno` van una por
    pregunta, y al puntuar sin reenviar las preguntas se conservan). `defensaDetalle` la devuelve.
 6. **Revisar y editar**: `guardarPropuestaDefensa({ def_id, alu_id, retos: [{ reto, preguntas }] })` cambia
-   preguntas, quita o añade retos (uno añadido a mano lleva rol «docente»). `proponerRetosDefensaTodos(defId)` hace la
+   preguntas, quita o añade retos (uno añadido a mano lleva rol «docente»; puede ser uno sin hacer, para completar
+   una propuesta corta). `proponerRetosDefensaTodos(defId)` hace la
    propuesta de quien aún no la tiene. Ni se rehace ni se edita una propuesta si la defensa del alumno ya tiene nota.
 
 ## Añadir un gemelo

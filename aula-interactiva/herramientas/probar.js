@@ -756,6 +756,10 @@ function ronda() {
     igual(h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 0, n_debiles: 5 }).retos.length, 5);
     const corta = h.proponerRetosDefensa(id, C, { n_fuertes: 1, n_debiles: 4 });
     igual([corta.retos.map(x => x.reto).sort(), corta.aviso], [['linux:0', 'linux:1', 'linux:2', 'linux:5'], 'Solo hay 4 retos hechos de los 5 pedidos.']);
+    /* El docente la completa a mano, aunque sea con un reto sin hacer */
+    const completa = h.guardarPropuestaDefensa({ def_id: id, alu_id: C, retos: corta.retos.map(x => ({ reto: x.reto, preguntas: x.preguntas }))
+      .concat([{ reto: 'linux:7', preguntas: ['¿Cómo crearías la carpeta juego?'] }]) });
+    igual([completa.retos.length, completa.aviso, completa.retos[4].rol, completa.retos[4].motivo, completa.retos[4].version], [5, '', 'docente', 'sin hacer', 'gemelo']);
     igual(h.proponerRetosDefensa(id, B), Object.assign({}, h.proponerRetosDefensa(id, B), { retos: [], aviso: 'No tiene ningún reto hecho de los elegidos para esta defensa.' }));
     falla(() => h.proponerRetosDefensa(id, A, { nuevo: true, preguntas_reto: 1 }), 'de 2 a 4');
     falla(() => h.proponerRetosDefensa(id, 'A-NADIE'), 'Alumno desconocido');
