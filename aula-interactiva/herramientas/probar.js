@@ -488,6 +488,63 @@ function ronda() {
     como(DOCENTE);
     igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0].nota, '6,3', 'nada cambió');
   });
+  prueba('25. Retos y criterios: herencia de la actividad o la SdA, varios retos, sin retos, reto con dos criterios y excepción manual', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o), A = 'A-PRUEB';
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: 'TICO.1.2.1.,TICO.1.2.2.' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'TICO.1.2.1.' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A2', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A3', criterios: 'TICO.1.3.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'TICO.1.4.1.', texto: 'Otro criterio' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'vonneumann' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A2-S1', sda_id: 'S', act: 'A2', recursos: 'linux' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A3-S1', sda_id: 'S', act: 'A3', recursos: 'python,binario' });
+    f('ALUMNADO', ['alu_id'], { alu_id: A, grupo_id: 'G1', activo: 'sí' });
+    /* Linux: los 16 retos, el 1.º con la pista 2 (vale 0,75); von Neumann: 5 de 10; Python: 1 de 16 */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [...Array(16).keys()], pistas: { 0: { n: 2, pen: true } } }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'vonneumann', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4] }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
+    const pc = c => h.practicaCriterio(A, c), mapa = () => h.mapaRetosCriterios_();
+    /* Automático: von Neumann de A1; Linux de la SdA (A2 no tiene criterios), dos criterios; Python de A3; binario no tiene retos */
+    let m = mapa();
+    igual([m['vonneumann:3'].criterios, m['linux:5'].criterios, m['python:0'].criterios], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'TICO.1.2.2.'], ['TICO.1.3.1.']]);
+    igual(Object.keys(m).some(k => /^binario/.test(k)), false);
+    /* Un criterio con varios retos: cada reto pesa lo mismo, sea del lab que sea */
+    igual(pc('TICO.1.2.1.'), { criterio: 'TICO.1.2.1.', retos: 26, practica: '8' }, '(5 + 15,75) / 26 × 10');
+    /* Un reto ligado a dos criterios cuenta en los dos */
+    igual(pc('TICO.1.2.2.'), { criterio: 'TICO.1.2.2.', retos: 16, practica: '9,8' }, '15,75 / 16 × 10');
+    igual(pc('TICO.1.3.1.').practica, '0,6');
+    /* Un criterio sin retos no da nota */
+    igual(pc('TICO.1.4.1.'), { criterio: 'TICO.1.4.1.', retos: 0, practica: '' });
+    igual(h.practicaCriterio_(A, 'TICO.1.4.1.'), null);
+    /* Excepciones: quitar linux:0 de TICO.1.2.2. (lo ponía lo automático) y ligar python:0 a TICO.1.4.1. */
+    igual(h.guardarRetoCriterio({ reto: 'linux:0', criterio: 'TICO.1.2.2.', ligado: false }).criterios, ['TICO.1.2.1.']);
+    igual(pc('TICO.1.2.2.'), { criterio: 'TICO.1.2.2.', retos: 15, practica: '10' });
+    igual(pc('TICO.1.2.1.').retos, 26, 'el otro criterio del reto no cambia');
+    h.guardarRetoCriterio({ reto: 'python:0', criterio: 'TICO.1.4.1.', ligado: 'sí' });
+    h.guardarRetoCriterio({ reto: 'python:0', criterio: 'TICO.1.4.1.', ligado: true });
+    igual(pc('TICO.1.4.1.'), { criterio: 'TICO.1.4.1.', retos: 1, practica: '10' });
+    igual(h.leer_('RETO_CRITERIOS').length, 2, 'idempotente');
+    /* La excepción manda aunque cambie lo automático (A2 pasa a tener solo TICO.1.2.2.) */
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A2', criterios: 'TICO.1.2.2.' });
+    m = mapa();
+    igual([m['linux:0'].criterios, m['linux:1'].criterios], [[], ['TICO.1.2.2.']]);
+    /* Quitar la excepción: vuelve lo automático */
+    igual(h.guardarRetoCriterio({ reto: 'linux:0', criterio: 'TICO.1.2.2.', ligado: null }).criterios, ['TICO.1.2.2.']);
+    const dd = h.retosCriteriosDatos();
+    const py = dd.labs.filter(l => l.id === 'python')[0].retos[0];
+    igual([dd.labs.map(l => l.id), py.titulo, py.auto, py.manual, py.criterios], [['linux', 'vonneumann', 'python'], 'Hola, mundo', ['TICO.1.3.1.'], { 'TICO.1.4.1.': true }, ['TICO.1.3.1.', 'TICO.1.4.1.']]);
+    falla(() => h.guardarRetoCriterio({ reto: 'linux:16', criterio: 'TICO.1.2.1.', ligado: true }), 'Reto no válido');
+    falla(() => h.guardarRetoCriterio({ reto: 'binario:0', criterio: 'TICO.1.2.1.', ligado: true }), 'Reto no válido');
+    falla(() => h.guardarRetoCriterio({ reto: 'linux:1', criterio: 'XX.9.9.', ligado: true }), 'Criterio desconocido');
+    falla(() => h.practicaCriterio('A-NADIE', 'TICO.1.2.1.'), 'Alumno desconocido');
+    /* El alumnado no puede */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.retosCriteriosDatos(), 'Solo para el docente');
+    falla(() => h.guardarRetoCriterio({ reto: 'linux:1', criterio: 'TICO.1.2.1.', ligado: false }), 'Solo para el docente');
+    falla(() => h.practicaCriterio(A, 'TICO.1.2.1.'), 'Solo para el docente');
+  });
   prueba('16. Disparadores (diario y avisos cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
     igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos']);

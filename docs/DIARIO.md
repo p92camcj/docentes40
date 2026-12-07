@@ -108,3 +108,36 @@ aula-interactiva/LEEME.md               |   4 +
  5 files changed, 294 insertions(+), 2 deletions(-)
 ```
 </details>
+
+## 2026-12-07 18:00 · Ligar cada reto de los Labs con sus criterios de evaluación
+
+- Hecho por: Dukas (tarea t624ce4c36f11, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He hecho el mapa que liga cada reto con sus criterios y la función que da la práctica de un alumno en un criterio (commit `56dc42e` en la rama `orq/t624ce4c36f11`). **No he podido ejecutar las pruebas**: el entorno pide aprobación para `node aula-interactiva/herramientas/probar.js` y aquí nadie podía darla. La prueba nueva y las anteriores están sin ejecutar; hay que pasarlas antes de fusionar. No he hecho push ni despliegue.
+>
+> **Qué hice**
+> - **`src/RetosCriterios.gs`** (nuevo, solo para el docente y sin interfaz):
+>   - **Mapa automático:** cada reto (`lab:índice`, desde 0, como en las defensas) hereda los criterios de las actividades en cuyas sesiones se usa su Lab. Si la actividad no tiene criterios, hereda los de su SdA. Si el Lab se usa en varias actividades, el reto se queda con los criterios de todas.
+>   - **Cambios a mano:** van en la hoja nueva **RETO_CRITERIOS**, una fila por reto y criterio. «sí» liga el criterio, «no» lo quita y vacío devuelve lo automático. El cambio manual siempre manda, aunque luego cambien las actividades.
+>   - **Práctica de un alumno en un criterio:** 10 × la media aritmética de los retos ligados a ese criterio. Un reto superado vale 1; si se superó abriendo antes la pista 2, vale 1 menos su coste; sin hacer, 0. Cada reto pesa lo mismo, como prefieres. Un criterio sin retos no da nota.
+>   - Tres funciones para el docente: `retosCriteriosDatos` (el mapa de cada reto), `guardarRetoCriterio` (el cambio manual) y `practicaCriterio`.
+> - `Hojas.gs`: la h…
+
+**Decisiones**
+- ¿Cómo se guardan las excepciones del mapa reto → criterios? → Hoja nueva RETO_CRITERIOS con una fila por reto y criterio (reto, criterio, ligado sí/no/vacío, actualizado). «sí» añade, «no» quita, vacío vuelve a lo automático. (decidió Claude)
+- ¿Qué criterios hereda un reto si la actividad de su sesión no tiene criterios? → Los de la SdA de esa sesión. Si un lab se usa en varias actividades, el reto hereda la unión de sus criterios. (decidió Claude)
+- ¿Cómo se identifica un reto y cuánto vale? → «lab:índice» desde 0 (como en las defensas). Vale 1 si está superado, 1 − coste si usó la pista 2, 0 si no está hecho. Práctica en un criterio = 10 × media aritmética de sus retos ligados, un decimal… (decidió Claude)
+- ¿Se añade versión del aula en Versiones.gs? → No: es solo servidor, sin interfaz; se añadirá con la interfaz, igual que se decidió con las defensas. (decidió Claude)
+- ¿Cuenta en la práctica un reto de un lab que el grupo del alumno nunca abrió? → Sí, cuenta 0: el mapa es único para todo el aula y no se filtra por grupo. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  57 ++++++++++++++
+ aula-interactiva/src/Hojas.gs           |   4 +-
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/RetosCriterios.gs  | 131 ++++++++++++++++++++++++++++++++
+ 5 files changed, 198 insertions(+), 2 deletions(-)
+```
+</details>

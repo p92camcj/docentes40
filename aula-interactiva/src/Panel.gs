@@ -14,7 +14,9 @@ var FUNCIONES_GLOBALES = [
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
   'pistasDatos', 'guardarCostesPistas',
   /* defensas (docente) */
-  'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno'
+  'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno',
+  /* retos y criterios (docente) */
+  'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio'
 ];
 
 function doGet(e) {

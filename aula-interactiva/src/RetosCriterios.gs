@@ -1,0 +1,131 @@
+/**
+ * RetosCriterios.gs — Qué criterios de evaluación evalúa cada reto de los laboratorios.
+ *
+ * Automático: cada reto de un lab hereda los criterios de las actividades en cuyas sesiones se usa ese lab
+ * (SESIONES.recursos → ACTIVIDADES.criterios; si la actividad no tiene, los de su SdA).
+ * Excepciones (hoja RETO_CRITERIOS): una fila por reto y criterio con ligado «sí» (se añade) o «no» (se quita).
+ * La excepción manda sobre lo automático; si se borra, vuelve a mandar lo automático.
+ *
+ * Retos: «lab:índice» (índice desde 0, como en las defensas). Cada reto vale 0-1: 1 si está superado,
+ * 1 − coste si se superó con la pista 2 (Pistas.gs) y 0 si no.
+ *
+ *   práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados a ese criterio
+ *
+ * Cada reto pesa lo mismo, venga del lab que venga. Un criterio sin retos ligados no da nota (null).
+ */
+
+/** Labs con retos puntuables y sus claves «lab:índice». */
+function retosDeLab_(rec) {
+  var l = []; for (var i = 0; i < CATALOGO[rec].retos; i++) l.push(rec + ':' + i); return l;
+}
+function retoSeguro_(v) {
+  var m = /^([a-z]+):(\d+)$/.exec(String(v == null ? '' : v).trim());
+  if (!m || labsConPistas_().indexOf(m[1]) < 0 || Number(m[2]) >= CATALOGO[m[1]].retos) throw new Error('Reto no válido: ' + String(v).slice(0, 20));
+  return m[1] + ':' + Number(m[2]);
+}
+function listaCodigos_(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
+
+/** Criterios automáticos de cada lab: { linux: ['TICO.1.2.1.'], … } (sin repetir, en orden de aparición). */
+function criteriosAutoLabs_() {
+  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = labsConPistas_(), r = {};
+  leer_('SESIONES').forEach(function (s) {
+    var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
+    var cods = listaCodigos_(a && a.criterios);
+    if (!cods.length) { var sda = sdas.filter(function (x) { return x.sda_id === s.sda_id; })[0]; cods = listaCodigos_(sda && sda.criterios); }
+    listaCodigos_(s.recursos).forEach(function (rec) {
+      if (labs.indexOf(rec) < 0) return;
+      r[rec] = r[rec] || [];
+      cods.forEach(function (c) { if (r[rec].indexOf(c) < 0) r[rec].push(c); });
+    });
+  });
+  return r;
+}
+
+/**
+ * Mapa final reto → criterios: { 'linux:0': { auto: [...], manual: { 'TICO.1.2.2.': false }, criterios: [...] }, … }.
+ * Solo los retos de los labs con retos.
+ */
+function mapaRetosCriterios_() {
+  var auto = criteriosAutoLabs_(), excep = leer_('RETO_CRITERIOS'), mapa = {};
+  labsConPistas_().forEach(function (rec) {
+    retosDeLab_(rec).forEach(function (k) { mapa[k] = { auto: (auto[rec] || []).slice(), manual: {}, criterios: [] }; });
+  });
+  excep.forEach(function (e) {
+    if (!mapa[e.reto] || !e.criterio || (e.ligado !== 'sí' && e.ligado !== 'no')) return;
+    mapa[e.reto].manual[e.criterio] = e.ligado === 'sí';
+  });
+  Object.keys(mapa).forEach(function (k) {
+    var m = mapa[k], l = m.auto.filter(function (c) { return m.manual[c] !== false; });
+    Object.keys(m.manual).forEach(function (c) { if (m.manual[c] && l.indexOf(c) < 0) l.push(c); });
+    m.criterios = l;
+  });
+  return mapa;
+}
+
+/** Retos ligados a un criterio (según el mapa final). */
+function retosDeCriterio_(criterio, mapa) {
+  mapa = mapa || mapaRetosCriterios_();
+  return Object.keys(mapa).filter(function (k) { return mapa[k].criterios.indexOf(criterio) >= 0; });
+}
+
+/** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
+function valorReto_(reto, filasAlumno, costes) {
+  var p = reto.split(':'), rec = p[0], cfg = CATALOGO[rec], clave = clavesRetos_(rec)[Number(p[1])];
+  var fila = filasAlumno.filter(function (x) { return x.rec_id === rec; })[0];
+  var d = json_(fila && fila.datos_json, {});
+  if (!superado_(d, cfg, clave)) return 0;
+  return d.pistas && d.pistas[clave] && d.pistas[clave].pen ? 1 - costePista_(rec, clave, costes) : 1;
+}
+
+/**
+ * Práctica de un alumno en un criterio (0-10, un decimal): media aritmética de los retos ligados.
+ * null si el criterio no tiene retos ligados. Un reto sin hacer cuenta 0.
+ */
+function practicaCriterio_(aluId, criterio, mapa) {
+  var retos = retosDeCriterio_(criterio, mapa);
+  if (!retos.length) return null;
+  var filas = leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId; }), c = costesPistas_();
+  var suma = retos.reduce(function (s, k) { return s + valorReto_(k, filas, c); }, 0);
+  return redondeo1_(suma / retos.length * 10);
+}
+
+/** Para el docente: la práctica de un alumno en un criterio ({ criterio, retos, practica (texto con coma o '') }). */
+function practicaCriterio(aluId, criterio) {
+  exigirDocente_();
+  aluId = idSeguro_(aluId); criterio = idSeguro_(criterio);
+  if (!leer_('ALUMNADO').some(function (a) { return a.alu_id === aluId; })) throw new Error('Alumno desconocido.');
+  var mapa = mapaRetosCriterios_(), n = practicaCriterio_(aluId, criterio, mapa);
+  return { criterio: criterio, retos: retosDeCriterio_(criterio, mapa).length, practica: n === null ? '' : coma_(n) };
+}
+
+/** Para el docente: el mapa de cada reto con sus criterios (automáticos, excepciones y finales). */
+function retosCriteriosDatos() {
+  exigirDocente_();
+  var mapa = mapaRetosCriterios_();
+  return { labs: labsConPistas_().map(function (rec) {
+    var cfg = CATALOGO[rec];
+    return { id: rec, titulo: tituloRecurso_(rec), retos: retosDeLab_(rec).map(function (k, i) {
+      return { reto: k, n: i + 1, titulo: (cfg.nombres || [])[i] || 'Reto ' + (i + 1), auto: mapa[k].auto, manual: mapa[k].manual, criterios: mapa[k].criterios };
+    }) };
+  }), criterios: leer_('CRITERIOS').map(function (c) { return { codigo: c.codigo, curso: c.curso, texto: c.texto }; }) };
+}
+
+/**
+ * Excepción reto a reto: { reto: 'lab:índice', criterio, ligado: true (añadir) | false (quitar) | null (quitar la
+ * excepción: vuelve lo automático) }. El criterio tiene que existir en CRITERIOS o en alguna actividad o SdA.
+ */
+function guardarRetoCriterio(e) {
+  exigirDocente_();
+  e = e || {};
+  var reto = retoSeguro_(e.reto), criterio = idSeguro_(e.criterio);
+  var ligado = e.ligado === true || e.ligado === 'sí' ? 'sí' : e.ligado === false || e.ligado === 'no' ? 'no' : '';
+  if (ligado) {
+    var conocidos = leer_('CRITERIOS').map(function (c) { return c.codigo; });
+    leer_('ACTIVIDADES').concat(leer_('SDA')).forEach(function (x) { conocidos = conocidos.concat(listaCodigos_(x.criterios)); });
+    if (conocidos.indexOf(criterio) < 0) throw new Error('Criterio desconocido.');
+  }
+  conBloqueo_(function () {
+    guardarFila_('RETO_CRITERIOS', ['reto', 'criterio'], { reto: reto, criterio: criterio, ligado: ligado, actualizado: ahora_() });
+  });
+  return { reto: reto, criterios: mapaRetosCriterios_()[reto].criterios };
+}
