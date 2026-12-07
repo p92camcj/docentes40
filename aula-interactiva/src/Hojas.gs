@@ -23,7 +23,9 @@ var ESQUEMA = {
   /* Defensas orales (Defensas.gs) */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada'],
   DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado'],
-  DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado']
+  DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado'],
+  /* Excepciones del mapa reto → criterios (RetosCriterios.gs): ligado «sí» añade, «no» quita, vacío = automático */
+  RETO_CRITERIOS: ['reto', 'criterio', 'ligado', 'actualizado']
 };
 
 var libroCache_ = null;

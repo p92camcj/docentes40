@@ -33,6 +33,10 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 
 `src/Defensas.gs`, solo docente. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
 
+## Retos y criterios de evaluación (sin interfaz todavía)
+
+`src/RetosCriterios.gs`, solo docente. Cada reto (`lab:índice`, desde 0) hereda los criterios de las actividades en cuyas sesiones se usa su lab (`SESIONES.recursos` → `ACTIVIDADES.criterios`; si la actividad no tiene, los de su SdA). La hoja RETO_CRITERIOS guarda las excepciones reto a reto (`ligado` «sí» añade, «no» quita, vacío vuelve a lo automático); la excepción siempre manda. Práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados (1 superado, 1 − coste si usó la pista 2, 0 sin hacer); cada reto pesa lo mismo y un criterio sin retos no da nota. Globales: `retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`.
+
 ## Avisos en GitHub (Dukas)
 
 `src/Github.gs`: cada hora (disparador `sincronizarAvisos`, se crea solo al abrir el docente la URL) cada aviso abierto se publica como issue en `p92camcj/docentes40` con la etiqueta `aviso`, con el seudónimo, los nombres y correos tapados y sin capturas, y los cambios van y vienen entre la issue y el aula. Necesita la propiedad del script `GITHUB_TOKEN` (token de grano fino solo para este repositorio, permiso Issues: lectura y escritura); sin ella no hace nada. El resultado de la última vuelta queda en la propiedad `GH_AVISOS_ULTIMA`. Convenciones para Dukas en [DUKAS.md](DUKAS.md).
