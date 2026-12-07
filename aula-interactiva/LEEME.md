@@ -29,6 +29,10 @@ Cada herramienta del aula se llama **Laboratorio** («Lab») en la interfaz (en 
 
 Cualquiera ve el historial pulsando el número de versión. Las versiones mayores (cambia X) y cada 5 menores (Y) se anuncian con una ventana a todo el alumnado que usa ese lab (`Notificaciones.gs`); al alumno cuyo aviso se resuelve le sale otra ventana con cómo se resolvió y un botón para recargar.
 
+## Defensas orales (sin interfaz todavía)
+
+`src/Defensas.gs`, solo docente. Hojas DEFENSAS (grupos, retos que se defienden de cada lab, duración y margen de las citas en minutos, pesos retos 0,6 / preguntas 0,4, fórmula de `Validacion.gs`, «suave» por defecto), DEF_CITAS (una por alumno y defensa; no se solapan contando el margen) y DEF_ALUMNO (retos sorteados entre los que el alumno ya hizo, preguntas, estrellas 0-3, resultado 0-1 de cada reto, nota). Nota = práctica × (suelo + (1 − suelo) × validación), con práctica = media aritmética de las notas de los labs de la defensa y validación = peso_retos × media de los retos + peso_preguntas × media de estrellas / 3.
+
 ## Avisos en GitHub (Dukas)
 
 `src/Github.gs`: cada hora (disparador `sincronizarAvisos`, se crea solo al abrir el docente la URL) cada aviso abierto se publica como issue en `p92camcj/docentes40` con la etiqueta `aviso`, con el seudónimo, los nombres y correos tapados y sin capturas, y los cambios van y vienen entre la issue y el aula. Necesita la propiedad del script `GITHUB_TOKEN` (token de grano fino solo para este repositorio, permiso Issues: lectura y escritura); sin ella no hace nada. El resultado de la última vuelta queda en la propiedad `GH_AVISOS_ULTIMA`. Convenciones para Dukas en [DUKAS.md](DUKAS.md).

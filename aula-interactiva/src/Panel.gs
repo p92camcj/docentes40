@@ -12,7 +12,9 @@ var FUNCIONES_GLOBALES = [
   'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
-  'pistasDatos', 'guardarCostesPistas'
+  'pistasDatos', 'guardarCostesPistas',
+  /* defensas (docente) */
+  'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno'
 ];
 
 function doGet(e) {

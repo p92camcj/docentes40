@@ -19,7 +19,11 @@ var ESQUEMA = {
   ENTREGAS: ['alu_id', 'grupo_id', 'rec_id', 'fecha', 'texto', 'capturas', 'estado', 'nota', 'retos', 'revisada'],
   AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado',
     'respuestas', 'version', 'actualizado', 'visto_alumno', 'respuesta_alumno', 'issue', 'issue_sync'],
-  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca']
+  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca'],
+  /* Defensas orales (Defensas.gs) */
+  DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada'],
+  DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado'],
+  DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado']
 };
 
 var libroCache_ = null;
