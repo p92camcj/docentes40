@@ -116,6 +116,29 @@ que sigue disponible: si se usa, borra la propuesta).
    de la defensa, cada uno con sus criterios. Pulsar uno lo quita del reto; uno quitado a mano sale tachado y se
    devuelve pulsándolo; «＋ criterio…» liga otro. Cada reto pesa lo mismo en la nota del criterio.
 
+## Citas: reservas del alumnado, de oficio y pizarra
+
+`src/DefensasCitas.gs`. No se ha partido de la hoja del Wordle (no estaba disponible): está hecho desde cero.
+
+1. **Huecos**: los de `huecosDefensa_` (una cita detrás de otra con el margen, saltando las pausas), en la hora local
+   del script (Europe/Madrid). Cada hueco se llama `AAAA-MM-DDTHH:MM`. La cita se guarda en DEF_CITAS en ISO (UTC),
+   una fila por alumno y defensa: así «una cita por alumno» lo asegura la propia hoja.
+2. **Alumnado** (si la defensa tiene marcado «Abrir las reservas al alumnado» y tiene franjas): en su pantalla del
+   aula sale una tarjeta «🗣 Defensa oral» con las horas libres que aún no han empezado, por días. Elige una y pulsa
+   «Reservar». Con cita: la ve con su seudónimo («En la pizarra saldrás como A-XXXXX»), y mientras no haya empezado
+   puede «Cambiar de hora» o «Anular la cita» (pide confirmación). Nunca ve quién tiene las demás horas.
+3. **A la vez**: reservar, cambiar y anular vuelven a leer DEF_CITAS dentro de `LockService`; si otro alumno se ha
+   llevado el hueco un instante antes, sale «Ese hueco ya está ocupado: elige otro» y la tarjeta se refresca.
+4. **Docente** (tarjeta «Citas» de la pestaña Defensas): calendario por días con cada hueco (libre, quién lo tiene o
+   «ocupado» si lo pisa una cita puesta a mano a otra hora), «Mover a…» (a un hueco libre o intercambiando con quien
+   lo tiene; las citas movidas quedan «de oficio»), «Poner a…» en un hueco libre, el estado de cada cita
+   (reservada, hecha, ausente, anulada) y la lista de quién no tiene cita.
+5. **Asignar de oficio**: quien no tiene cita (o la anuló), por orden alfabético (el docente ficticio del Taller, el
+   último), a los huecos libres que aún no han empezado, del primero al último. Si no caben todos, dice cuántos se
+   quedan sin hueco. Se puede pulsar varias veces: solo coloca a quien falte.
+6. **📺 Proyectar**: a pantalla completa, por días, solo la hora y el seudónimo de cada cita (sin nombres); la que
+   está en curso resaltada y las pasadas atenuadas. Se actualiza sola cada minuto.
+
 ## Añadir un gemelo
 
 Añade una entrada a `GEMELOS` del lab con la misma clave que el reto (índice en Linux, id en Python): título, texto,

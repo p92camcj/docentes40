@@ -25,7 +25,8 @@ var VERSIONES = {
     { v: '1.8.2.14', fecha: '2026-12-01', cambios: 'Las respuestas que escribe el asistente del profesor llegan firmadas como «Asistente IA del profesor (Claude)».' },
     { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pestaña «Pistas» del panel: coste de la pista 2 para todos los laboratorios, para un lab o para retos concretos.' },
     { v: '1.10.0.16', fecha: '2026-12-07', cambios: 'Los labs se pueden abrir en modo defensa (con «&defensa=1»): salen los retos gemelos y no se guarda nada.' },
-    { v: '1.11.0.17', fecha: '2026-12-07', cambios: 'Pestaña «Defensas» del panel: crear y editar defensas (grupos, retos, días y franjas con pausas, pesos y fórmula), propuesta de retos y preguntas de cada alumno y criterios de cada reto.' }
+    { v: '1.11.0.17', fecha: '2026-12-07', cambios: 'Pestaña «Defensas» del panel: crear y editar defensas (grupos, retos, días y franjas con pausas, pesos y fórmula), propuesta de retos y preguntas de cada alumno y criterios de cada reto.' },
+    { v: '1.12.0.18', fecha: '2026-12-07', cambios: 'Citas de la defensa oral: cada alumno elige su hora en el aula (y puede cambiarla o anularla); el profesor ve el calendario, mueve citas, pone de oficio a quien no ha elegido y proyecta la lista con seudónimo y hora.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

@@ -11,7 +11,11 @@ const SRC = path.join(__dirname, '..', 'src');
 const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
-  const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {} };
+  const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
+    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [] };
+  /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
+  const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
+  const FORMATO = 'yyyy-MM-dd HH:mm';
   function Hoja(nombre) { this.nombre = nombre; this.d = []; }
   Hoja.prototype = {
     getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
@@ -21,7 +25,7 @@ function entorno() {
       const h = this; nr = nr || 1; nc = nc || 1;
       const rango = {
         getValues() { const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
-        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
+        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
         setNumberFormat() { return rango; }, setFontWeight() { return rango; }
       };
       return rango;
@@ -41,9 +45,10 @@ function entorno() {
   const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
-    Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }) },
+    Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
+    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
     DriveApp: {
       getFileById: id => archivo(id), getFolderById: () => carpeta,
@@ -78,7 +83,14 @@ function entorno() {
       if (cuerpo.labels) i.labels = cuerpo.labels.map(n => ({ name: n })); i.state = cuerpo.state || i.state; i.state_reason = cuerpo.state_reason || null; return r(200, i);
     } },
     Logger: { log() {} },
-    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: (b, tipo, nombre) => ({ b, tipo, nombre }) }
+    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: (b, tipo, nombre) => ({ b, tipo, nombre }),
+      formatDate: (d, tz, f) => { if (f !== FORMATO) throw new Error('formato no simulado: ' + f); const p = partes(d, tz); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; },
+      parseDate: (s, tz, f) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s); if (f !== FORMATO || !m) throw new Error('fecha no simulada: ' + s);
+        const quiero = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); let t = quiero;
+        for (let i = 0; i < 2; i++) { const p = partes(new Date(t), tz); t += quiero - Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute); }
+        return new Date(t);
+      } }
   };
   vm.createContext(ctx);
   fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }));
@@ -875,6 +887,144 @@ function ronda() {
     /* El alumnado no puede */
     e.activo = 'ana@g.educaand.es';
     falla(() => h.defensasDatos(), 'Solo para el docente');
+  });
+  prueba('30. Citas: huecos en hora local, reservas a la vez sin choques, cambiar y anular, de oficio, mover y pizarra sin nombres', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-08T10:00:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G2', nombre: 'Otro', es_taller: 'no' });
+    const AL = { ana: 'A-AAAA1', bea: 'A-AAAA2', carlos: 'A-AAAA3', dani: 'A-AAAA4' };
+    Object.keys(AL).forEach(n => f('ALUMNADO', ['alu_id'], { alu_id: AL[n], grupo_id: 'G1', correo: n + '@g.educaand.es', nombre: n[0].toUpperCase() + n.slice(1), activo: 'sí' }));
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-OTRO1', grupo_id: 'G2', correo: 'otro@g.educaand.es', nombre: 'Otro', activo: 'sí' });
+    const como = c => { e.activo = c.indexOf('@') > 0 ? c : c + '@g.educaand.es'; };
+    /* Huecos: el 10, 9:00 y 9:12 (9:24 pisaría la pausa) y 9:40; el 11, 12:00 y 12:12. Cinco: cuatro alumnos y el docente */
+    const base = { nombre: 'Defensa de Linux', grupos: ['GT', 'G1'], retos_lab: { linux: 1 }, duracion: 10, margen: 2,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00', pausas: [{ inicio: '09:30', fin: '09:40' }] }, { fecha: '2026-12-11', inicio: '12:00', fin: '12:30' }] };
+    const id = h.guardarDefensa(base).def_id;
+    const H = { a: '2026-12-10T09:00', b: '2026-12-10T09:12', c: '2026-12-10T09:40', d: '2026-12-11T12:00', e: '2026-12-11T12:12' };
+    /* Sin publicar, el alumnado no ve nada ni puede reservar */
+    como('ana');
+    igual(h.aulaDefensas(), []);
+    falla(() => h.aulaReservarCita(id, H.a), 'reservas abiertas');
+    como(DOCENTE);
+    h.guardarDefensa(Object.assign({ def_id: id, publicada: true }, base));
+    como('ana');
+    let v = h.aulaDefensas();
+    igual([v.length, v[0].seudonimo, v[0].cita, v[0].libres.map(x => x.hueco)], [1, AL.ana, null, Object.values(H)]);
+    igual(h.alumnoDatos().defensas.length, 1, 'también llega con alumnoDatos');
+    como('otro');
+    igual(h.aulaDefensas(), [], 'otro grupo no la ve');
+    falla(() => h.aulaReservarCita(id, H.a), 'reservas abiertas');
+    /* Reservar: se guarda en ISO con la hora de Madrid (en diciembre, UTC+1) */
+    como('ana');
+    v = h.aulaReservarCita(id, H.a);
+    igual([v[0].cita.fecha, v[0].cita.inicio, v[0].cita.fin, v[0].cita.de_oficio, v[0].cita.se_puede_cambiar, v[0].libres.length], ['2026-12-10', '09:00', '09:10', false, true, 4]);
+    igual(h.leer_('DEF_CITAS').map(c => [c.alu_id, c.inicio, c.fin, c.estado, c.de_oficio]), [[AL.ana, '2026-12-10T08:00:00.000Z', '2026-12-10T08:10:00.000Z', 'reservada', 'no']]);
+    falla(() => h.aulaReservarCita(id, '2026-12-10T09:05'), 'no existe');
+    /* Bea tenía la página abierta con las 9:00 libres: ya no puede */
+    como('bea');
+    falla(() => h.aulaReservarCita(id, H.a), 'ocupado');
+    /* A la vez: Carlos coge las 9:12 justo antes de que Bea entre en el bloqueo; Bea, que la vio libre, no la consigue */
+    e.antesDelBloqueo = () => { como('carlos'); h.aulaReservarCita(id, H.b); como('bea'); };
+    falla(() => h.aulaReservarCita(id, H.b), 'ocupado');
+    igual(e.antesDelBloqueo, null, 'el rival llegó a reservar');
+    /* Y todos a la vez a las 9:40: solo una */
+    const gana = [];
+    ['bea', 'dani', 'ana', 'carlos'].forEach(n => { como(n); try { h.aulaReservarCita(id, H.c); gana.push(n); } catch (x) { if (x.message.indexOf('ocupado') < 0) throw x; } });
+    igual(gana, ['bea'], 'Ana y Carlos ya tenían cita, pero cambiarse a un hueco ocupado también falla');
+    const activas = () => h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.estado !== 'anulada');
+    const sinRepetir = () => {
+      const l = activas();
+      igual(new Set(l.map(c => c.inicio)).size, l.length, 'ningún hueco con dos alumnos');
+      igual(new Set(h.leer_('DEF_CITAS').map(c => c.alu_id)).size, h.leer_('DEF_CITAS').length, 'una cita por alumno');
+    };
+    sinRepetir();
+    igual(activas().map(c => [c.alu_id, c.inicio.slice(11, 16)]), [[AL.ana, '08:00'], [AL.carlos, '08:12'], [AL.bea, '08:40']]);
+    /* Cambiar: Ana pasa de las 9:00 a las 12:00 del 11 y las 9:00 vuelven a estar libres */
+    como('ana');
+    v = h.aulaReservarCita(id, H.d);
+    igual([v[0].cita.fecha, v[0].cita.inicio, v[0].libres.map(x => x.hueco)], ['2026-12-11', '12:00', [H.a, H.e]]);
+    falla(() => h.aulaReservarCita(id, H.b), 'ocupado');
+    /* Anular y volver a reservar */
+    v = h.aulaAnularCita(id);
+    igual([v[0].cita, v[0].libres.length], [null, 3]);
+    falla(() => h.aulaAnularCita(id), 'No tienes cita');
+    h.aulaReservarCita(id, H.d);
+    sinRepetir();
+    /* Lo que ya empezó no se reserva ni se cambia: son las 9:13 del día 10 */
+    reloj('2026-12-10T08:13:00Z');
+    falla(() => h.aulaReservarCita(id, H.a), 'ya ha empezado');
+    como('carlos');
+    igual(h.aulaDefensas()[0].cita.se_puede_cambiar, false);
+    falla(() => h.aulaReservarCita(id, H.e), 'ya ha empezado');
+    falla(() => h.aulaAnularCita(id), 'ya ha empezado');
+    /* De oficio: con las 9:00 ya pasadas, Dani (orden alfabético) va a las 12:12 y el docente se queda sin hueco */
+    como(DOCENTE);
+    let r = h.asignarCitasDeOficio(id);
+    igual([r.asignadas, r.sin_hueco], [[{ alu_id: AL.dani, hueco: H.e }], ['DOCENTE']]);
+    reloj('2026-12-08T10:00:00Z');
+    r = h.asignarCitasDeOficio(id);
+    igual([r.asignadas, r.sin_hueco], [[{ alu_id: 'DOCENTE', hueco: H.a }], []]);
+    igual(h.asignarCitasDeOficio(id), { asignadas: [], sin_hueco: [] }, 'no repite');
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA5', grupo_id: 'G1', correo: 'eva@g.educaand.es', nombre: 'Eva', activo: 'sí' });
+    igual(h.asignarCitasDeOficio(id).sin_hueco, ['A-AAAA5'], 'sin huecos para todos');
+    sinRepetir();
+    /* Calendario del docente */
+    let C = h.citasDefensa(id);
+    igual(C.huecos.map(x => [x.inicio, x.cita && x.cita.nombre, x.cita && x.cita.de_oficio]),
+      [['09:00', 'Docente (prueba)', true], ['09:12', 'Carlos', false], ['09:40', 'Bea', false], ['12:00', 'Ana', false], ['12:12', 'Dani', true]]);
+    igual([C.sin_cita.map(x => x.nombre), C.fuera], [['Eva'], []]);
+    /* Mover: a un hueco ocupado se intercambian; quien no tiene cita no puede quitársela a otro */
+    igual(h.moverCitaDefensa(id, AL.dani, H.a), { movida: true, intercambio: 'DOCENTE' });
+    C = h.citasDefensa(id);
+    igual([C.huecos[0].cita.alu_id, C.huecos[4].cita.alu_id], [AL.dani, 'DOCENTE']);
+    falla(() => h.moverCitaDefensa(id, 'A-AAAA5', H.b), 'otro alumno');
+    /* Estado: Bea anulada deja libre las 9:40; Ana va allí; Bea no puede volver a su hora y se la mueve a las 12:00 */
+    h.estadoCitaDefensa(id, AL.bea, 'anulada');
+    h.moverCitaDefensa(id, AL.ana, H.c);
+    falla(() => h.estadoCitaDefensa(id, AL.bea, 'reservada'), 'antigua hora');
+    h.moverCitaDefensa(id, AL.bea, H.d);
+    h.estadoCitaDefensa(id, AL.carlos, 'hecha');
+    falla(() => h.estadoCitaDefensa(id, AL.carlos, 'borrada'), 'no válido');
+    C = h.citasDefensa(id);
+    igual(C.huecos.map(x => [x.inicio, x.cita.alu_id, x.cita.estado]),
+      [['09:00', AL.dani, 'reservada'], ['09:12', AL.carlos, 'hecha'], ['09:40', AL.ana, 'reservada'], ['12:00', AL.bea, 'reservada'], ['12:12', 'DOCENTE', 'reservada']]);
+    sinRepetir();
+    /* Con la cita hecha, Carlos ya no la cambia */
+    como('carlos');
+    falla(() => h.aulaAnularCita(id), 'cerrada');
+    /* Una cita puesta a mano a otra hora (antes de la pausa) sale aparte */
+    como(DOCENTE);
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA5', inicio: '2026-12-10T08:26:00Z' });
+    C = h.citasDefensa(id);
+    igual([C.fuera.map(x => [x.nombre, x.fecha, x.inicio, x.fin]), C.sin_cita, C.huecos.length], [[['Eva', '2026-12-10', '09:26', '09:36']], [], 5]);
+    /* Pizarra: seudónimo y hora por días, sin nombres ni correos */
+    const P = h.proyeccionDefensa(id);
+    igual(P.dias.map(d => [d.fecha, d.citas.map(c => c.inicio + ' ' + c.seudonimo)]), [
+      ['2026-12-10', ['09:00 ' + AL.dani, '09:12 ' + AL.carlos, '09:26 A-AAAA5', '09:40 ' + AL.ana]],
+      ['2026-12-11', ['12:00 ' + AL.bea, '12:12 DOCENTE']]]);
+    const texto = JSON.stringify(P);
+    ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', '@'].forEach(n => { if (texto.indexOf(n) >= 0) throw new Error('la pizarra enseña ' + n); });
+    /* El docente, como alumno del Taller, ve su cita */
+    const yo = h.aulaDefensas()[0];
+    igual([yo.seudonimo, yo.cita.inicio, yo.cita.de_oficio], ['DOCENTE', '12:12', true]);
+    /* El alumno no ve citas ajenas y no llega a las funciones del docente */
+    como('ana');
+    const mia = JSON.stringify(h.aulaDefensas());
+    [AL.bea, AL.carlos, AL.dani, 'Bea', 'DOCENTE'].forEach(n => { if (mia.indexOf(n) >= 0) throw new Error('el alumno ve ' + n); });
+    ['citasDefensa', 'asignarCitasDeOficio', 'proyeccionDefensa'].forEach(n => falla(() => h[n](id), 'Solo para el docente'));
+    falla(() => h.moverCitaDefensa(id, AL.ana, H.a), 'Solo para el docente');
+    falla(() => h.estadoCitaDefensa(id, AL.ana, 'hecha'), 'Solo para el docente');
+    /* Todas las escrituras de citas, dentro del bloqueo */
+    igual(e.sinBloqueo, []);
+    /* La interfaz usa las funciones nuevas */
+    const pag = h.doGet({ parameter: {} }).html;
+    ['aulaReservarCita', 'aulaAnularCita', 'aulaDefensas', 'citasDefensa', 'moverCitaDefensa', 'estadoCitaDefensa', 'asignarCitasDeOficio', 'proyeccionDefensa']
+      .forEach(n => { if (pag.indexOf("'" + n + "'") < 0) throw new Error('la interfaz no usa ' + n); });
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

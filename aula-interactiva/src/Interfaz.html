@@ -73,6 +73,11 @@
   .chip.tachado { text-decoration:line-through; opacity:.65; }
   .aviso-def { border-left:4px solid #b06000; padding:4px 10px; margin:6px 0; }
   .bloque { border-top:1px solid var(--linea); padding:8px 0; }
+  .pizarra { position:fixed; inset:0; z-index:30; background:var(--fondo); color:var(--texto); overflow:auto; padding:20px 28px; }
+  .pizarra-dias { display:flex; flex-wrap:wrap; gap:28px; }
+  .pizarra .cita { display:flex; gap:18px; font-size:clamp(22px,3vw,38px); font-variant-numeric:tabular-nums; padding:2px 10px; border-radius:8px; }
+  .pizarra .cita.pasada { opacity:.35; }
+  .pizarra .cita.ahora { background:var(--acento); color:var(--tarjeta); }
 </style>
 </head>
 <body>
@@ -126,6 +131,7 @@ function pintarAlumno(datos) {
   window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula; ponerVersionAula(datos.version_aula);
   var v = vaciar(document.getElementById('vista'));
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
+  (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
   datos.sesiones.forEach(function (s) {
     var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), datos.varios && s.grupo ? el('p', { clase: 'suave', texto: s.grupo }) : null]);
@@ -147,6 +153,59 @@ function pintarAlumno(datos) {
   v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
+}
+/* ---------- Cita de la defensa oral (alumnado) ---------- */
+function fechaLarga(f) {
+  try { return new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return f; }
+}
+var ESTADO_CITA = { reservada: 'Reservada', hecha: 'Hecha ✓', ausente: 'No te presentaste', anulada: 'Anulada' };
+/* Repinta la tarjeta con la lista que devuelve el servidor (todas las defensas del alumno) */
+function citaAlumnoDe(caja, defId) {
+  return function (lista) {
+    var df = (lista || []).filter(function (x) { return x.def_id === defId; })[0];
+    if (df) pintarCitaAlumno(caja, df); else caja.remove();
+  };
+}
+function pintarCitaAlumno(caja, df) {
+  vaciar(caja);
+  var refrescar = citaAlumnoDe(caja, df.def_id);
+  var recargarSiFalla = function () { srv('aulaDefensas').then(refrescar); };
+  caja.appendChild(el('h3', { texto: '🗣 Defensa oral · ' + df.nombre }));
+  var elegido = null, eligiendo = !df.cita;
+  var boton = el('button', { clase: 'principal', disabled: 'disabled', texto: df.cita ? 'Cambiar a esa hora' : 'Reservar', onclick: function () {
+    if (!elegido) return; boton.disabled = true;
+    srv('aulaReservarCita', df.def_id, elegido.hueco).then(function (l) { aviso('Cita reservada: ' + fechaLarga(elegido.fecha) + ', ' + elegido.inicio + '.'); refrescar(l); }, recargarSiFalla);
+  } });
+  var huecos = el('div', {});
+  function pintarHuecos() {
+    vaciar(huecos);
+    if (!df.libres.length) { huecos.appendChild(el('p', { clase: 'suave', texto: 'No quedan horas libres. Tu profesor te pondrá una cita.' })); return; }
+    huecos.appendChild(el('p', { style: 'margin:6px 0 2px', texto: df.cita ? 'Elige la nueva hora:' : 'Elige la hora de tu defensa (dura ' + df.duracion + ' min):' }));
+    var dia = '';
+    df.libres.forEach(function (h) {
+      if (h.fecha !== dia) { dia = h.fecha; huecos.appendChild(el('div', { clase: 'suave', style: 'margin-top:6px;text-transform:capitalize', texto: fechaLarga(dia) })); huecos.appendChild(el('div', { clase: 'fila' })); }
+      var b = el('button', { clase: 'chip' + (elegido && elegido.hueco === h.hueco ? ' elegida' : ''), texto: h.inicio, 'aria-label': fechaLarga(h.fecha) + ' a las ' + h.inicio, onclick: function () {
+        elegido = h; boton.disabled = false; boton.textContent = (df.cita ? 'Cambiar a las ' : 'Reservar las ') + h.inicio; pintarHuecos();
+      } });
+      huecos.lastChild.appendChild(b);
+    });
+    huecos.appendChild(el('div', { clase: 'fila', style: 'margin-top:8px' }, [boton, df.cita ? el('button', { texto: 'No cambiar', onclick: function () { pintarCitaAlumno(caja, df); } }) : null]));
+  }
+  if (df.cita) {
+    var c = df.cita;
+    caja.appendChild(el('p', { style: 'margin:4px 0' }, ['Tu cita: ', el('b', { style: 'text-transform:capitalize', texto: fechaLarga(c.fecha) }), ', de ', el('b', { texto: c.inicio }), ' a ' + c.fin + ' · ' + (ESTADO_CITA[c.estado] || c.estado) + (c.de_oficio ? ' (te la ha puesto tu profesor)' : '')]));
+    caja.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'En la pizarra saldrás como ' + df.seudonimo + '.' }));
+    if (c.se_puede_cambiar) {
+      var anular = el('button', { texto: 'Anular la cita', onclick: function () {
+        if (anular.dataset.seguro !== 'sí') { anular.dataset.seguro = 'sí'; anular.textContent = '¿Seguro? Pulsa otra vez para anular'; return; }
+        anular.disabled = true;
+        srv('aulaAnularCita', df.def_id).then(function (l) { aviso('Cita anulada. Elige otra hora cuando puedas.'); refrescar(l); }, recargarSiFalla);
+      } });
+      var cambiar = el('button', { texto: 'Cambiar de hora', onclick: function () { cambiar.remove(); eligiendo = true; caja.appendChild(huecos); pintarHuecos(); } });
+      caja.appendChild(el('div', { clase: 'fila', style: 'margin-top:8px' }, [cambiar, anular]));
+    }
+  }
+  if (eligiendo) { caja.appendChild(huecos); pintarHuecos(); }
 }
 /* ---------- Versiones (para todos) ---------- */
 var VERSIONES = null;
@@ -655,7 +714,7 @@ function filaDef(titulo, hijos, ayuda) {
 }
 
 function pintarDefensas(v) {
-  v.appendChild(el('p', { clase: 'suave', texto: 'Defensa oral de los retos de los labs: cada alumno defiende ante ti unos retos que ya hizo (uno que le salió bien y otro que le costó), en su versión gemela si la hay, y contesta unas preguntas. Al alumnado no le llega nada de esto todavía.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Defensa oral de los retos de los labs: cada alumno defiende ante ti unos retos que ya hizo (uno que le salió bien y otro que le costó), en su versión gemela si la hay, y contesta unas preguntas. Del alumnado, cada uno solo ve las horas libres para reservar su cita (si abres las reservas) y la suya.' }));
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('defensasDatos').then(function (DD) {
@@ -668,6 +727,7 @@ function pintarDefensas(v) {
     var d = DD.defensas.filter(function (x) { return x.def_id === DEF_SEL; })[0];
     if (!d && DEF_SEL !== 'nueva') return;
     caja.appendChild(formDefensa(d || null, DD));
+    if (d) caja.appendChild(seccionCitas(d));
     if (d) caja.appendChild(seccionPropuestas(d, DD));
     caja.appendChild(seccionCriterios(d || null));
   });
@@ -678,7 +738,7 @@ function formDefensa(d, DD) {
     nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
     duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
     n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 3,
-    franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : []
+    franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
   };
   DD.labs.forEach(function (l) {
     var dentro = E.labs.indexOf(l.id) >= 0;
@@ -777,6 +837,10 @@ function formDefensa(d, DD) {
   pintarFranjas();
   t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Días y franjas' }),
     el('p', { clase: 'suave', style: 'margin:2px 0', texto: 'Las citas van una detrás de otra con el margen entre medias y no pisan las pausas. Puedes poner varias franjas el mismo día.' }), franjasCaja, capacidad]));
+  var pub = el('input', { type: 'checkbox', onchange: function () { E.publicada = pub.checked; } });
+  pub.checked = !!E.publicada;
+  t.appendChild(filaDef('Reservas:', [el('label', { clase: 'recurso' }, [pub, 'Abrir las reservas al alumnado'])],
+    'Con las reservas abiertas, cada alumno de los grupos ve en el aula las horas libres y elige la suya (puede cambiarla o anularla hasta que empiece). Nunca ve quién tiene las demás.'));
 
   /* Pesos y fórmula, con un ejemplo calculado */
   var pesoP = el('b'), ejemplo = el('p', { clase: 'suave', style: 'margin:6px 0 0' });
@@ -809,11 +873,120 @@ function formDefensa(d, DD) {
     guardar.disabled = true;
     srv('guardarDefensa', { def_id: d ? d.def_id : '', nombre: E.nombre, grupos: E.grupos, retos_lab: retosLab, retos_elegidos: elegidos,
       duracion: E.duracion, margen: E.margen, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
-      n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: d ? d.publicada : false })
+      n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada })
       .then(function (r) { aviso(d ? 'Defensa guardada.' : 'Defensa creada. Ya puedes generar las propuestas.'); DEF_SEL = r.def_id; pintar(); }, function () { guardar.disabled = false; });
   } });
   t.appendChild(el('div', { clase: 'fila', style: 'margin-top:10px' }, [guardar]));
   return t;
+}
+
+/* Citas: calendario por días con quién va en cada hueco, mover, estado, asignar de oficio y vista para proyectar */
+function seccionCitas(d) {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando citas…' })]);
+  var oficio = el('button', { texto: '📌 Asignar de oficio', title: 'Pone a quien no tiene cita en los huecos libres, por orden alfabético', onclick: function () {
+    oficio.disabled = true;
+    srv('asignarCitasDeOficio', d.def_id).then(function (r) {
+      oficio.disabled = false;
+      aviso((r.asignadas.length ? 'Citas de oficio: ' + r.asignadas.length + '.' : 'Nadie sin cita que colocar.') + (r.sin_hueco.length ? ' Sin hueco: ' + r.sin_hueco.length + ' (añade franjas).' : ''));
+      cargar();
+    }, function () { oficio.disabled = false; });
+  } });
+  var proyectar = el('button', { texto: '📺 Proyectar', title: 'Solo seudónimo y hora, para la pizarra', onclick: function () { abrirPizarra(d.def_id); } });
+  function hacer(p) { p.then(cargar, cargar); }
+  function cargar() { srv('citasDefensa', d.def_id).then(pintarC); }
+  function pintarC(C) {
+    vaciar(cuerpo);
+    var conCita = 0, libres = 0;
+    C.huecos.forEach(function (h) { if (h.cita) conCita++; else if (!h.choca && !h.pasado) libres++; });
+    conCita += C.fuera.length;
+    cuerpo.appendChild(el('p', { clase: C.sin_cita.length ? 'aviso-def' : 'suave', texto: conCita + ' con cita · ' + C.sin_cita.length + ' sin cita · ' + libres + ' huecos libres' +
+      (C.defensa.publicada ? ' · reservas abiertas' : ' · reservas cerradas (ábrelas en la configuración)') }));
+    if (!C.huecos.length) { cuerpo.appendChild(el('p', { texto: 'Añade días y franjas en la configuración para que haya huecos.' })); }
+    function etiquetaHueco(h) { return h.fecha.slice(8) + '/' + h.fecha.slice(5, 7) + ' ' + h.inicio; }
+    function selectorMover(a, actual) {
+      var s = el('select', { 'aria-label': 'Mover la cita de ' + a.nombre, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, a.alu_id, s.value)); } });
+      s.appendChild(el('option', { value: '', texto: 'Mover a…' }));
+      C.huecos.forEach(function (h) {
+        if (h.hueco === actual || h.choca) return;
+        s.appendChild(el('option', { value: h.hueco, texto: etiquetaHueco(h) + (h.cita ? ' ⇄ ' + h.cita.nombre : ' (libre)') + (h.pasado ? ' · ya pasó' : '') }));
+      });
+      return s;
+    }
+    function selectorEstado(a) {
+      var s = el('select', { 'aria-label': 'Estado de la cita de ' + a.nombre, onchange: function () { hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, s.value)); } });
+      Object.keys(ESTADO_CITA).forEach(function (k) { var o = el('option', { value: k, texto: k === 'ausente' ? 'Ausente' : ESTADO_CITA[k] }); if (k === a.estado) o.selected = true; s.appendChild(o); });
+      return s;
+    }
+    function quien(a) {
+      return el('span', { clase: 'crece' }, [el('b', { texto: a.nombre }), ' ', el('span', { clase: 'version', texto: a.alu_id }), a.de_oficio ? el('span', { clase: 'suave', texto: ' · de oficio' }) : null]);
+    }
+    var dia = '', tabla = null;
+    C.huecos.forEach(function (h) {
+      if (h.fecha !== dia) {
+        dia = h.fecha; tabla = el('div', {});
+        cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { style: 'text-transform:capitalize', texto: fechaLarga(dia) }), tabla]));
+      }
+      var fila = el('div', { clase: 'fila', style: 'padding:3px 0;border-bottom:1px solid var(--linea)' + (h.pasado ? ';opacity:.6' : '') }, [el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: h.inicio + '–' + h.fin })]);
+      if (h.cita) { fila.appendChild(quien(h.cita)); fila.appendChild(selectorEstado(h.cita)); fila.appendChild(selectorMover(h.cita, h.hueco)); }
+      else if (h.choca) fila.appendChild(el('span', { clase: 'crece suave', texto: 'Ocupado: se solapa con la cita de ' + h.choca.nombre }));
+      else {
+        fila.appendChild(el('span', { clase: 'crece suave', texto: h.pasado ? 'Libre (ya pasó)' : 'Libre' }));
+        if (C.sin_cita.length) {
+          var s = el('select', { 'aria-label': 'Poner a alguien a las ' + h.inicio, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, s.value, h.hueco)); } });
+          s.appendChild(el('option', { value: '', texto: 'Poner a…' }));
+          C.sin_cita.forEach(function (a) { s.appendChild(el('option', { value: a.alu_id, texto: a.nombre })); });
+          fila.appendChild(s);
+        }
+      }
+      tabla.appendChild(fila);
+    });
+    if (C.fuera.length) {
+      var f = el('div', { clase: 'bloque' }, [el('b', { texto: 'Citas a otra hora (fuera de los huecos)' })]);
+      C.fuera.forEach(function (a) {
+        f.appendChild(el('div', { clase: 'fila', style: 'padding:3px 0' }, [el('span', { texto: fechaLarga(a.fecha) + ' ' + a.inicio + '–' + a.fin }), quien(a), selectorEstado(a), selectorMover(a, '')]));
+      });
+      cuerpo.appendChild(f);
+    }
+    if (C.sin_cita.length) {
+      cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Sin cita (' + C.sin_cita.length + ')' }),
+        el('p', { style: 'margin:4px 0', texto: C.sin_cita.map(function (a) { return a.nombre; }).join(' · ') }),
+        el('p', { clase: 'suave', style: 'margin:0', texto: '«Asignar de oficio» los pone en los huecos libres que aún no han empezado, por orden alfabético; o elige «Poner a…» en un hueco libre.' })]));
+    }
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Citas' }), oficio, proyectar]),
+    el('p', { clase: 'suave', texto: 'Quién va en cada hueco. «Mover a…» lleva la cita a un hueco libre o la intercambia con la de otro alumno; el estado marca si la defensa se hizo o no vino.' }), cuerpo]);
+}
+/* Pizarra: a pantalla completa, solo seudónimo y hora; se actualiza cada minuto */
+function abrirPizarra(defId) {
+  var fondo = el('div', { clase: 'pizarra', role: 'dialog', 'aria-modal': 'true' }), reloj = null;
+  var caja = el('div', {});
+  function cerrar() { clearInterval(reloj); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); fondo.remove(); }
+  var barra = el('div', { clase: 'fila', style: 'margin-bottom:12px' }, [el('span', { clase: 'crece' }),
+    el('button', { texto: '⛶ Pantalla completa', onclick: function () { if (fondo.requestFullscreen) fondo.requestFullscreen(); } }),
+    el('button', { texto: 'Cerrar', onclick: cerrar })]);
+  fondo.appendChild(barra); fondo.appendChild(caja);
+  function pintarP(P) {
+    vaciar(caja);
+    caja.appendChild(el('h2', { style: 'margin:0 0 10px;font-size:clamp(22px,3.2vw,40px)', texto: '🗣 ' + P.nombre }));
+    if (!P.dias.length) caja.appendChild(el('p', { clase: 'cita', texto: 'Todavía no hay citas.' }));
+    var cols = el('div', { clase: 'pizarra-dias' });
+    P.dias.forEach(function (dd) {
+      var col = el('div', {}, [el('h3', { style: 'text-transform:capitalize;margin:0 0 6px', texto: fechaLarga(dd.fecha) })]);
+      dd.citas.forEach(function (c) {
+        col.appendChild(el('div', { clase: 'cita' + (c.pasada ? ' pasada' : '') + (c.ahora ? ' ahora' : '') }, [el('span', { texto: c.inicio }), el('b', { texto: c.seudonimo })]));
+      });
+      cols.appendChild(col);
+    });
+    caja.appendChild(cols);
+  }
+  document.body.appendChild(fondo);
+  srv('proyeccionDefensa', defId).then(pintarP);
+  /* Cada minuto, sin el aviso de «Trabajando…» para no ensuciar la pizarra */
+  reloj = setInterval(function () {
+    if (!document.body.contains(fondo)) { clearInterval(reloj); return; }
+    google.script.run.withSuccessHandler(pintarP).proyeccionDefensa(defId);
+  }, 60000);
 }
 
 function seccionPropuestas(d, DD) {
