@@ -365,3 +365,42 @@ aula-interactiva/docs/DEFENSAS.md             |  21 +++++
  15 files changed, 435 insertions(+), 47 deletions(-)
 ```
 </details>
+
+## 2026-12-08 02:08 · Crear el panel del docente para la defensa en directo
+
+- Hecho por: Dukas (tarea tdc018f09a93f, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He hecho el panel «Defensas de hoy», pero **no está probado**: `node` pide una aprobación que nadie da, igual que en las tareas anteriores, así que solo lo he revisado leyendo el código. Tampoco he podido guardar una defensa completa en el Taller, que era la condición de terminado. Está en el commit `defc8b1` de la rama `orq/tdc018f09a93f`, sin push ni despliegue. **Antes de fusionar**, hay que lanzar `node aula-interactiva/herramientas/probar.js`: deberían salir 64/64. Si queda algún fallo, lo más probable es que sea en las pruebas que he tocado (24, 28, 29 o la nueva 32). **Qué hace** - **P…
+
+**Decisiones**
+- ¿Dónde va el panel «Defensas de hoy»? → A Pestaña propia «Defensas de hoy» en el menú del docente, junto a «Defensas» (decidió Julio)
+- ¿Cómo se puntúa cada reto en directo? → A Por defecto «Según el lab» (superado 1, si no 0) y un desplegable para poner 1, 0,5 o 0 a mano (decidió Julio)
+- ¿Qué pasa al pulsar «Terminar y guardar» con preguntas sin estrellas? → A No deja terminar: hay que puntuar todas (también 0 estrellas) (decidió Julio)
+- Tras «Terminar», ¿qué enseña el panel? → A Se cierra la tarjeta y queda la cola (la siguiente se abre al pulsar «Iniciar») (decidió Julio)
+- ¿Qué pasa con las estrellas 0-3 que ya había (ESTRELLAS_MAX)? → ESTRELLAS_MAX pasa a 5 para todo (también guardarDefensaAlumno) y la validación divide entre 5. (decidió Claude)
+- ¿Qué es «nota de la defensa» y dónde se guarda? → nota_defensa = 10 × (peso_retos × media de retos + peso_preguntas × media de estrellas / 5), en una columna nueva al final de DEF_ALUMNO. La nota final sigue siendo práctica × (suelo + (1 − suelo) × … (decidió Claude)
+- ¿Cómo se impide puntuar una cita que no está iniciada? → En el servidor, dentro del bloqueo y con DEF_CITAS recién leída (citaPuntuable_): solo se puntúa con la cita en_curso, o hecha para corregir. Vale para terminarDefensa y también para guardarDefensaAl… (decidió Claude)
+- ¿Qué guarda «No presentado»? → Cita «ausente» y DEF_ALUMNO con nota_defensa 0, estrellas y resultados vacíos, comentario «No se presentó.» y nota = práctica × suelo (validación 0). Una cita hecha no puede pasar a ausente; si llega… (decidió Claude)
+- ¿Cómo se consultan los resultados en directo con CacheService? → aulaDefensaResultado guarda cada «Comprobar» también en CacheService (clave deflab|def|alumno, 6 h). El panel llama a resultadosDefensaEnDirecto cada 5 s y lee la caché; si ha caducado, lee DEF_ALUMN… (decidió Claude)
+- ¿Desde cuándo se cuenta el tiempo para el aviso de que se pasa? → Desde que se pulsa «Iniciar» (columna nueva DEF_CITAS.empezada, al final). Avisa si se pasa de la duración de la defensa o, si no, cuando ya es más tarde que el fin de su cita. Si no hay hora apuntad… (decidió Claude)
+- Descriptores de la rúbrica de 0 a 5 estrellas → 0 no contesta o no tiene que ver; 1 muy confuso, errores graves; 2 idea parcial con errores importantes; 3 correcto en lo básico, con imprecisiones o ayuda; 4 correcto y claro con algún fallo pequeño… (decidió Claude)
+- ¿Cada cuánto se consultan los resultados? → Cada 5 s, sin la barra de «Trabajando…»; el reloj se actualiza cada segundo en el navegador, corregido con la hora del servidor. (decidió Claude)
+- ¿Qué versión lleva? → Aula 1.14.0.20 (algo nuevo). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/docs/DEFENSAS.md       |  25 +++++
+ aula-interactiva/herramientas/probar.js | 120 ++++++++++++++++++--
+ aula-interactiva/src/Defensas.gs        |  63 +++++++++--
+ aula-interactiva/src/DefensasCitas.gs   |  17 ++-
+ aula-interactiva/src/DefensasEnCurso.gs |  25 ++++-
+ aula-interactiva/src/DefensasHoy.gs     |  80 +++++++++++++
+ aula-interactiva/src/Hojas.gs           |   6 +-
+ aula-interactiva/src/Interfaz.html      | 193 +++++++++++++++++++++++++++++++-
+ aula-interactiva/src/Panel.gs           |   2 +
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 11 files changed, 512 insertions(+), 28 deletions(-)
+```
+</details>
