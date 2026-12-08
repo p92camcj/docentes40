@@ -26,7 +26,8 @@ var VERSIONES = {
     { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pestaña «Pistas» del panel: coste de la pista 2 para todos los laboratorios, para un lab o para retos concretos.' },
     { v: '1.10.0.16', fecha: '2026-12-07', cambios: 'Los labs se pueden abrir en modo defensa (con «&defensa=1»): salen los retos gemelos y no se guarda nada.' },
     { v: '1.11.0.17', fecha: '2026-12-07', cambios: 'Pestaña «Defensas» del panel: crear y editar defensas (grupos, retos, días y franjas con pausas, pesos y fórmula), propuesta de retos y preguntas de cada alumno y criterios de cada reto.' },
-    { v: '1.12.0.18', fecha: '2026-12-07', cambios: 'Citas de la defensa oral: cada alumno elige su hora en el aula (y puede cambiarla o anularla); el profesor ve el calendario, mueve citas, pone de oficio a quien no ha elegido y proyecta la lista con seudónimo y hora.' }
+    { v: '1.12.0.18', fecha: '2026-12-07', cambios: 'Citas de la defensa oral: cada alumno elige su hora en el aula (y puede cambiarla o anularla); el profesor ve el calendario, mueve citas, pone de oficio a quien no ha elegido y proyecta la lista con seudónimo y hora.' },
+    { v: '1.13.0.19', fecha: '2026-12-08', cambios: 'Apartado «Defensa»: cuando el profesor empieza tu cita ves tus retos y tus preguntas, y abres los labs con solo tus retos; lo que hagas ahí no cambia tu progreso.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -37,7 +38,8 @@ var VERSIONES = {
     { v: '1.3.1.6', fecha: '2026-12-02', cambios: 'En la teoría, el botón «Sesión 2» cambia a «Sesión 1» para volver al principio sin retroceder diapositiva a diapositiva.', avisos: ['AV-MX5XYUR7-53FA'] },
     { v: '1.4.0.7', fecha: '2026-12-04', cambios: 'Colores de la terminal a elegir (Matrix, Ubuntu, Ámbar retro y más) y «Práctica» con tilde.', avisos: ['AV-MX5YCXBJ-N5DB', 'AV-MX792LFH-QNWU', 'AV-MX793TR7-HLZG'] },
     { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
-    { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' }
+    { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
+    { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
@@ -72,7 +74,8 @@ var VERSIONES = {
     { v: '1.9.0.15', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y te lleva a la teoría que debes repasar; la 2 ayuda más pero el reto vale 0,75.' },
     { v: '1.9.1.16', fecha: '2026-12-04', cambios: 'El reto 8 (Entrada de cine) pide escribir «Edad no válida» si la edad es negativa o mayor que 120.', avisos: ['AV-MX5T9435-W8GQ'] },
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
-    { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' }
+    { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
+    { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' }
   ] }
 };
 

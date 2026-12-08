@@ -406,6 +406,18 @@ const GEMELOS = {
 /* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
 const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
 const RETOS = RETOS_BASE.map(r => DEFENSA && GEMELOS[r.id] ? Object.assign({}, r, GEMELOS[r.id], { gemelo: true }) : r);
+/* Defensa en curso (abierta desde el apartado «Defensa» del aula): solo los retos de la defensa del alumno (por índice,
+   como «python:índice»), sin su código guardado, y cada «Comprobar» se apunta en su defensa. MIOS: ids que se pueden abrir. */
+const CITA = DEFENSA && Array.isArray(window.__aulaDefensaRetos) ? window.__aulaDefensaRetos.map(Number).filter(i => RETOS_BASE[i]).map(i => RETOS_BASE[i].id) : null;
+const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map(r => r.id);
+function informarDefensa(id, ok, cod) {
+  if (!CITA || !window.__aulaDefensaResultado) return;
+  window.__aulaDefensaResultado(RETOS_BASE.findIndex(r => r.id === id), { superado: !!ok, respuesta: cod }, (bien, x) => {
+    if (id !== actual) return;
+    const p = document.createElement('p'); p.className = 'pista'; p.textContent = bien ? 'Apuntado en tu defensa ✓' : '⚠ No se ha apuntado en tu defensa: ' + x;
+    $('res-reto').appendChild(p);
+  });
+}
 /* Autoprueba: cada gemelo no se supera con el código inicial y sí con su solución (las mismas pruebas que «Comprobar») */
 function pasaPruebas(g, cod) {
   const sinCom = cod.replace(/#.*$/gm, '');
@@ -800,7 +812,7 @@ function juntarPistas(otras) {
     pistas[id] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
   guardar('pistas', pistas);
 }
-let actual = DEFENSA ? 'hola' : leer('actual', 'hola');
+let actual = DEFENSA ? MIOS[0] : leer('actual', 'hola');
 /* Servidor (solo dentro de la webapp de Apps Script, con la cuenta educaand; nunca en el modo defensa) */
 const SRV = !DEFENSA && (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
 let correo = '';
@@ -838,7 +850,7 @@ function codigoDe(nombre, grupo, n) { return 'PY' + n + '-' + hash(norm(nombre) 
 
 function pintarCabecera() {
   $('quien-txt').textContent = (alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre') + (correo ? ' · ' + correo : '');
-  $('nota-cab').textContent = superados() + ' / ' + TOTAL + ' retos';
+  $('nota-cab').textContent = CITA ? MIOS.filter(id => hechos[id]).length + ' / ' + MIOS.length + ' de tu defensa' : superados() + ' / ' + TOTAL + ' retos';
 }
 function abrirAlumno() {
   if (DEFENSA) return;
@@ -856,7 +868,7 @@ $('guardar-alumno').addEventListener('click', () => {
 $('cambiar').addEventListener('click', abrirAlumno);
 
 /* ---------- Vistas ---------- */
-let vista = DEFENSA ? 's1' : leer('vista', 'practica');
+let vista = DEFENSA ? 's' + RETOS.find(r => r.id === MIOS[0]).s : leer('vista', 'practica');
 function mostrar(v) {
   vista = v; guardar('vista', v);
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
@@ -866,8 +878,8 @@ function mostrar(v) {
   $('v-nota').hidden = v !== 'nota';
   if (v === 's1' || v === 's2') {
     const s = +v.slice(1);
-    const r = RETOS.find(x => x.id === actual);
-    if (!r || r.s !== s) actual = RETOS.find(x => x.s === s && !hechos[x.id])?.id || RETOS.find(x => x.s === s).id;
+    const r = RETOS.find(x => x.id === actual), deS = RETOS.filter(x => x.s === s && MIOS.includes(x.id));
+    if (!r || r.s !== s || !MIOS.includes(r.id)) actual = (deS.find(x => !hechos[x.id]) || deS[0] || RETOS.find(x => x.id === MIOS[0])).id;
     pintarRetos(s);
   }
   if (v === 'nota') pintarNota();
@@ -876,7 +888,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 
 function pintarRetos(s) {
   $('retos-titulo').textContent = s === 1 ? 'Sesión 1: entrada, salida y condicionales' : 'Sesión 2: bucles for';
-  const deS = RETOS.filter(r => r.s === s);
+  const deS = RETOS.filter(r => r.s === s && MIOS.includes(r.id));
   $('retos-sub').textContent = deS.filter(r => hechos[r.id]).length + ' de ' + deS.length + ' superados';
   const caja = $('lista-retos'); caja.textContent = '';
   deS.forEach(r => {
@@ -969,7 +981,7 @@ $('comprobar-reto').addEventListener('click', () => {
   const r = retoActual(), cod = $('ed-reto').value;
   const sinCom = cod.replace(/#.*$/gm, '');
   const falta = (r.req || []).filter(k => !new RegExp('\\b' + k + '\\b').test(sinCom));
-  if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); return; }
+  if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); informarDefensa(r.id, false, cod); return; }
   let pasadas = 0, fallo = null;
   for (const p of r.pr) {
     const res = ejecutar(cod, p.e, 'reto');
@@ -983,7 +995,7 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarCabecera(); pintarRetos(r.s);
     $('ed-reto').value = cod;
     const m = nuevo && MEDALLAS.find(x => x[0] === superados() && x[0] > antes);
-    if (DEFENSA) mensaje('ok', '🎉 Reto ' + (RETOS.indexOf(r) + 1) + ' superado en la defensa (' + (r.gemelo ? 'gemelo' : 'original') + ').');
+    if (DEFENSA) { mensaje('ok', '🎉 Reto ' + (RETOS.indexOf(r) + 1) + ' superado en la defensa (' + (r.gemelo ? 'gemelo' : 'original') + ').'); informarDefensa(r.id, true, cod); }
     else mensaje('ok', (nuevo ? '🎉 ¡Reto ' + (RETOS.indexOf(r) + 1) + ' superado! ' : '✓ El reto ' + (RETOS.indexOf(r) + 1) + ' sigue superado. ') + 'Llevas ' + superados() + ' de ' + TOTAL + ' retos.' + (pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0 ? ' (Con la pista 2, este reto vale ' + valorConPista(r.id) + '.)' : '') + (m ? ' Ganas la medalla ' + m[1] + ' ' + m[2] + '.' : ''));
     if (!alumno) abrirAlumno();
   } else {
@@ -991,6 +1003,7 @@ $('comprobar-reto').addEventListener('click', () => {
     const datos = fallo.p.e.length ? 'Datos de la prueba: ' + fallo.p.e.join(' · ') + '\n' : '';
     mensaje('mal', '✗ Aún no: con algunos datos tu programa no hace lo que se pide. Arriba ves con cuáles falla.',
       datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp));
+    informarDefensa(r.id, false, cod);
   }
 });
 
@@ -1146,6 +1159,16 @@ if (DEFENSA) {
   $('defensa-txt').textContent = n + ' de ' + TOTAL + ' retos salen con su gemelo (otros datos, otra solución); los demás, como el original. Aquí no se guarda nada ni cuenta para la nota del lab.';
   $('aviso-defensa').hidden = false; $('ver-pista').hidden = true; $('cambiar').hidden = true;
   document.querySelector('nav button[data-vista="nota"]').hidden = true;
+  if (CITA) {
+    /* Defensa en curso: solo las pestañas de retos donde hay alguno suyo, sin teoría ni práctica ni autoprueba */
+    $('defensa-txt').textContent = (window.__aulaDefensaNombre ? '«' + window.__aulaDefensaNombre + '»: ' : '') + MIOS.length + (MIOS.length === 1 ? ' reto' : ' retos') +
+      ' de tu defensa en este lab, sin pistas y empezando desde cero. Cada vez que pulsas «Comprobar», tu profesor lo ve. Lo que hagas aquí no cambia tu progreso ni tu nota del lab.';
+    $('probar-gemelos').style.display = 'none';
+    document.querySelectorAll('nav button').forEach(b => {
+      const s = /^s(\d)$/.exec(b.dataset.vista || '');
+      if (!s || !RETOS.some(r => r.s === +s[1] && MIOS.includes(r.id))) b.hidden = true;
+    });
+  }
   $('probar-gemelos').addEventListener('click', () => {
     const res = probarGemelos(), bien = res.filter(x => x.ok).length, p = $('defensa-prueba');
     p.textContent = bien + ' de ' + res.length + ' gemelos pasan su comprobación.\n' + res.map(x => (x.ok ? '✔ ' : '✘ ') + x.nombre + ': ' + x.msg).join('\n');

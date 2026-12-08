@@ -327,3 +327,41 @@ aula-interactiva/LEEME.md               |   4 +-
  9 files changed, 630 insertions(+), 19 deletions(-)
 ```
 </details>
+
+## 2026-12-08 01:37 · Añadir el apartado «Defensa» del alumno y el modo defensa de los Labs
+
+- Hecho por: Dukas (tarea t1252c0dfe238, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He hecho el apartado «Defensa» del alumno y el modo defensa de los Labs con la cita en curso, pero **no está probado**. No he podido ejecutar las pruebas ni abrir Chromium: `node` (salvo `node --version`), `cp` y `Copy-Item` pedían una aprobación que nadie da, igual que en las tareas anteriores. Solo he revisado el código leyéndolo. Por eso el criterio de terminado (el alumno ficticio del Taller resolviendo un reto de Python y otro de Linux en Chromium) sigue sin comprobarse. El cambio está en el commit `2628cdb` de la rama `orq/t1252c0dfe238`, sin push ni despliegue. **Qué hace** - **Empezar…
+
+**Decisiones**
+- ¿Qué pestañas del lab ve el alumno durante su defensa? → A Solo los retos (sin teoría, chuleta, práctica ni «Mi nota») (decidió Julio)
+- ¿Cómo se entera el alumno de que su defensa ha empezado? → A El aula lo mira sola cada 30 s si tiene cita hoy y aparece la tarjeta «🎓 Defensa» arriba (también botón «Actualizar») (decidió Julio)
+- ¿Qué significa «cita iniciada» y cómo se inicia? → Estado nuevo «en_curso» en DEF_CITAS (ESTADOS_CITA); el docente lo pone con «▶ Empezar» en la tarjeta Citas (o en el desplegable) y «■ Terminar» la deja «hecha» (decidió Claude)
+- ¿Dónde se guarda el resultado de los labs en modo defensa? → Columna nueva al final de DEF_ALUMNO, «resultado_lab»: { 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }; no se toca resultado_retos ni la nota (decidió Claude)
+- ¿Cómo llega la defensa en curso al lab? → ?r=<lab>&defensa=<def_id>; el servidor comprueba la cita en curso antes de servir la página y pasa al puente solo los índices de sus retos de ese lab; &defensa=1 sigue siendo el modo libre (decidió Claude)
+- ¿Cómo se asegura que PROGRESO no cambia? → En modo defensa el puente no restaura ni sube el localStorage, corta toda llamada a aulaRecurso y el servidor no envía el progreso ni el código; los resultados van por aulaDefensaResultado (decidió Claude)
+- ¿Qué pasa si se empieza una cita sin propuesta de retos? → Se genera la propuesta en ese momento (proponerRetosDefensa); si no sale ningún reto, aviso al docente (decidió Claude)
+- ¿Qué se guarda como respuesta del alumno? → Código de Python o las últimas 40 órdenes de Linux, hasta 2500 caracteres por reto, en cada Comprobar (decidió Claude)
+- ¿Qué versión lleva? → Aula 1.13.0.19, Linux 1.7.0.10 y Python 1.11.0.19 (algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/docs/DEFENSAS.md             |  21 +++++
+ aula-interactiva/herramientas/probar.js       |  62 +++++++++++++
+ aula-interactiva/src/Defensas.gs              |   7 +-
+ aula-interactiva/src/DefensasCitas.gs         |  11 ++-
+ aula-interactiva/src/DefensasEnCurso.gs       | 122 ++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs                 |   2 +-
+ aula-interactiva/src/Interfaz.html            |  68 +++++++++++++-
+ aula-interactiva/src/Panel.gs                 |   5 +-
+ aula-interactiva/src/Recursos.gs              |  40 +++++++--
+ aula-interactiva/src/Sesiones.gs              |   2 +-
+ aula-interactiva/src/Versiones.gs             |   9 +-
+ recursos/linux-terminal/index.html            |  51 +++++++++--
+ recursos/python-basico/apps-script/Index.html |  39 ++++++--
+ recursos/python-basico/index.html             |  39 ++++++--
+ 15 files changed, 435 insertions(+), 47 deletions(-)
+```
+</details>

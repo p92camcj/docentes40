@@ -12,7 +12,8 @@
  * Solo el docente, salvo las reservas de cita (DefensasCitas.gs) de las defensas publicadas.
  */
 var DEFENSA_POR_DEFECTO = { duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
-var ESTADOS_CITA = ['reservada', 'hecha', 'ausente', 'anulada'];
+/* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
+var ESTADOS_CITA = ['reservada', 'en_curso', 'hecha', 'ausente', 'anulada'];
 var ESTRELLAS_MAX = 3;
 
 function defensa_(defId) {
@@ -196,7 +197,9 @@ function defensaDetalle(defId) {
         cita: c ? { inicio: c.inicio, fin: c.fin, estado: c.estado, de_oficio: c.de_oficio === 'sí' } : null,
         retos: r ? json_(r.retos, []) : [], preguntas: r ? json_(r.preguntas, []) : [], estrellas: r ? json_(r.estrellas, []) : [],
         resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : '',
-        propuesta: r ? json_(r.propuesta, null) : null
+        propuesta: r ? json_(r.propuesta, null) : null,
+        /* Lo que hizo en los labs durante la cita (modo defensa): { 'lab:n': { superado, intentos, respuesta… } } */
+        resultado_lab: r ? json_(r.resultado_lab, {}) : {}
       };
     });
   return { defensa: d, alumnado: alumnado };

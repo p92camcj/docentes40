@@ -1239,6 +1239,10 @@ const GEMELOS = {
 const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
 /* El gemelo sustituye al reto entero (su preparar también: sin preparar, no prepara nada) */
 const RETOS = RETOS_BASE.map((r, i) => DEFENSA && GEMELOS[i] ? Object.assign({}, r, { preparar: null }, GEMELOS[i], { gemelo: true }) : r);
+/* Defensa en curso (abierta desde el apartado «Defensa» del aula): solo los retos de la defensa del alumno,
+   y cada «Comprobar» se apunta en su defensa (nunca en su progreso). MIOS: los retos que se pueden abrir. */
+const CITA = DEFENSA && Array.isArray(window.__aulaDefensaRetos) ? window.__aulaDefensaRetos.map(Number).filter(i => RETOS_BASE[i]) : null;
+const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map((_, i) => i);
 /* Autoprueba: cada gemelo no se supera sin hacer nada y sí con sus órdenes de solución */
 function probarGemelos() {
   return Object.keys(GEMELOS).map(Number).map(i => {
@@ -1488,7 +1492,7 @@ let alumno = leer('alumno', null);
 let progreso = DEFENSA ? { hechos: [], estados: {} } : leer('progreso', { hechos: [], estados: {} });
 if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
 let practica = (DEFENSA ? null : leer('practica', null)) || estadoNuevo();
-let retoActual = DEFENSA ? 0 : leer('reto', 0);
+let retoActual = DEFENSA ? MIOS[0] : leer('reto', 0);
 /* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
 let pistas = DEFENSA ? {} : leer('pistas', {});
 function juntarPistas(otras) {
@@ -1557,35 +1561,59 @@ const termReto = crearTerminal($('term-reto'), () => estadoReto(retoActual), () 
 function pintarMapa() {
   ['mapa-1', 'mapa-2'].forEach(id => $(id).textContent = '');
   RETOS.forEach((r, i) => {
+    if (!MIOS.includes(i)) return;
     const b = document.createElement('button'); b.textContent = progreso.hechos.includes(i) ? '✔' : String(i + 1);
     b.title = (i + 1) + '. ' + r.titulo; b.setAttribute('aria-label', 'Reto ' + (i + 1) + ': ' + r.titulo + (progreso.hechos.includes(i) ? ' (superado)' : ''));
     if (progreso.hechos.includes(i)) b.classList.add('hecho'); if (i === retoActual) b.classList.add('actual');
     b.addEventListener('click', () => abrirReto(i));
     $('mapa-' + r.s).appendChild(b);
   });
+  if (CITA) {
+    /* En la defensa: solo cuántos de sus retos lleva, sin nota; y sin la sesión que no tenga ninguno */
+    ['mapa-1', 'mapa-2'].forEach(id => { const v = $(id).children.length ? '' : 'none'; $(id).style.display = v; $(id).previousElementSibling.style.display = v; });
+    document.querySelector('.marcador').textContent = 'Superados en tu defensa: ' + progreso.hechos.filter(i => MIOS.includes(i)).length + ' de ' + MIOS.length;
+    return;
+  }
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
   $('nota-mini').textContent = fmt(miNota());
 }
 function tipoDefensa(r) { return DEFENSA ? (r.gemelo ? ' · Gemelo' : ' · Original (sin gemelo)') : ''; }
+/* «Reto 4 de 16 · Sesión 1»; en la defensa en curso, además, cuál de los suyos es */
+function cabeceraReto(n) {
+  return 'Reto ' + (n + 1) + ' de ' + RETOS.length + (CITA ? ' (el ' + (MIOS.indexOf(n) + 1) + '.º de los ' + MIOS.length + ' de tu defensa)' : '') + ' · Sesión ' + RETOS[n].s + tipoDefensa(RETOS[n]);
+}
+/* Defensa en curso: cada «Comprobar» (superado o no) se apunta en la defensa del alumno, con sus últimas órdenes */
+function informarDefensa(i, ok) {
+  if (!CITA || !window.__aulaDefensaResultado) return;
+  const resp = (estadoReto(i).hist || []).slice(-40).join('\n');
+  window.__aulaDefensaResultado(i, { superado: !!ok, respuesta: resp }, (bien, x) => {
+    if (i !== retoActual) return;
+    const e = $('reto-estado'); e.textContent += bien ? ' · Apuntado en tu defensa ✓' : ' · ⚠ No se ha apuntado en tu defensa: ' + x;
+  });
+}
+function irMio(paso) { const k = MIOS.indexOf(retoActual) + paso; if (k >= 0 && k < MIOS.length) abrirReto(MIOS[k]); }
 function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
 function abrirReto(n) {
   retoActual = n; guardar('reto', n); const r = RETOS[n];
-  $('reto-num').textContent = 'Reto ' + (n + 1) + ' de ' + RETOS.length + ' · Sesión ' + r.s + tipoDefensa(r) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
+  $('reto-num').textContent = cabeceraReto(n) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';
   r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
-  estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = n === 0; $('btn-sig').disabled = n === RETOS.length - 1;
+  estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = MIOS.indexOf(n) <= 0; $('btn-sig').disabled = MIOS.indexOf(n) === MIOS.length - 1;
   estadoReto(n);
   termReto.reiniciar(['Reto ' + (n + 1) + ' · ' + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
   pintarMapa();
 }
 $('btn-comprobar').addEventListener('click', () => {
   const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
-  if (!r.ok) { estado('mal', '✘ ' + r.msg); return; }
+  if (!r.ok) { estado('mal', '✘ ' + r.msg); informarDefensa(retoActual, false); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
   if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
-  estado('ok', '✔ ¡Reto superado!' + (pistas[retoActual] && pistas[retoActual].pen && costePista(retoActual) > 0 ? ' (Con la pista 2 vale ' + valorConPista(retoActual) + '.)' : '') + (retoActual < RETOS.length - 1 ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
-  $('reto-num').textContent = 'Reto ' + (retoActual + 1) + ' de ' + RETOS.length + ' · Sesión ' + RETOS[retoActual].s + tipoDefensa(RETOS[retoActual]) + ' · ✔ superado';
+  const ultimo = MIOS.indexOf(retoActual) === MIOS.length - 1;
+  estado('ok', '✔ ¡Reto superado!' + (pistas[retoActual] && pistas[retoActual].pen && costePista(retoActual) > 0 ? ' (Con la pista 2 vale ' + valorConPista(retoActual) + '.)' : '') +
+    (CITA ? (ultimo ? ' Era el último reto de tu defensa en este lab.' : ' Pasa al siguiente.') : !ultimo ? ' Pasa al siguiente.' : ' Has terminado todos. Ve a «Mi nota».'));
+  informarDefensa(retoActual, true);
+  $('reto-num').textContent = cabeceraReto(retoActual) + ' · ✔ superado';
   pintarMapa(); pintarNota();
   if (nuevo && !DEFENSA) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
 });
@@ -1636,8 +1664,8 @@ $('btn-pista').addEventListener('click', () => {
   if (!c.hidden) { usarPista(retoActual, 1); pintarPistas(); }
 });
 $('btn-reset-reto').addEventListener('click', () => { delete progreso.estados[retoActual]; guardar('progreso', progreso); abrirReto(retoActual); termReto.foco(); });
-$('btn-ant').addEventListener('click', () => abrirReto(Math.max(0, retoActual - 1)));
-$('btn-sig').addEventListener('click', () => abrirReto(Math.min(RETOS.length - 1, retoActual + 1)));
+$('btn-ant').addEventListener('click', () => irMio(-1));
+$('btn-sig').addEventListener('click', () => irMio(1));
 $('btn-reset-practica').addEventListener('click', () => { practica = estadoNuevo(); guardar('practica', practica); termPractica.reiniciar(['Terminal nueva: todo como al principio.']); termPractica.foco(); });
 
 function mostrarMedalla(m) {
@@ -1709,6 +1737,13 @@ $('btn-tema').addEventListener('click', () => {
     $('defensa-txt').textContent = n + ' de ' + RETOS.length + ' retos salen con su gemelo (otros datos, otra solución); los demás, como el original. Aquí no se guarda nada ni cuenta para la nota del lab.';
     $('aviso-defensa').hidden = false; $('btn-pista').style.display = 'none';
     document.querySelector('.pestana[data-vista="nota"]').style.display = 'none';
+    if (CITA) {
+      /* Defensa en curso: solo la pestaña de retos, solo los suyos y sin la autoprueba de los gemelos */
+      $('defensa-txt').textContent = (window.__aulaDefensaNombre ? '«' + window.__aulaDefensaNombre + '»: ' : '') + MIOS.length + (MIOS.length === 1 ? ' reto' : ' retos') +
+        ' de tu defensa en este lab, sin pistas. Cada vez que pulsas «Comprobar», tu profesor lo ve. Lo que hagas aquí no cambia tu progreso ni tu nota del lab.';
+      $('btn-probar-gemelos').style.display = 'none';
+      document.querySelectorAll('.pestana').forEach(b => { if (b.dataset.vista !== 'retos') b.style.display = 'none'; });
+    }
     $('btn-probar-gemelos').addEventListener('click', () => {
       const res = probarGemelos(), bien = res.filter(x => x.ok).length, p = $('defensa-prueba');
       p.textContent = bien + ' de ' + res.length + ' gemelos pasan su comprobación.\n' + res.map(x => (x.ok ? '✔ ' : '✘ ') + x.nombre + ': ' + x.msg).join('\n');

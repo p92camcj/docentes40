@@ -25,7 +25,7 @@ var ESQUEMA = {
     'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas'],
   DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado'],
   DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado',
-    'propuesta'],
+    'propuesta', 'resultado_lab'],
   /* Excepciones del mapa reto → criterios (RetosCriterios.gs): ligado «sí» añade, «no» quita, vacío = automático */
   RETO_CRITERIOS: ['reto', 'criterio', 'ligado', 'actualizado']
 };

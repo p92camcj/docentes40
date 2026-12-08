@@ -1,0 +1,122 @@
+/**
+ * DefensasEnCurso.gs — La defensa del alumno mientras su cita está en curso.
+ *
+ * El docente empieza la cita (estado «en_curso» en DEF_CITAS, DefensasCitas.gs). Solo entonces:
+ *   - El alumno ve en el aula el apartado «Defensa» con sus retos y sus preguntas (aulaDefensaEnCurso, y también
+ *     alumnoDatos().defensa_en_curso). Si la cita no está en curso, el servidor no devuelve nada (null).
+ *   - Abre cada lab en modo defensa a través del puente (?r=<lab>&defensa=<def_id>): solo sus retos de ese lab (el
+ *     gemelo si lo hay), sin pistas, sin su código ni su progreso guardados, y sin guardar nada en PROGRESO.
+ *   - Cada «Comprobar» del lab va a aulaDefensaResultado, que lo apunta en DEF_ALUMNO.resultado_lab
+ *     ({ 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }). Nunca toca PROGRESO.
+ * El docente ve ese resultado en defensaDetalle (resultado_lab) y lo usa para puntuar (guardarDefensaAlumno).
+ * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
+ */
+var RESPUESTA_DEFENSA_MAX = 2500;
+
+/** Retos de la defensa de un alumno (propuesta o sorteo): { retos: [{ reto, lab, i, titulo, gemelo, preguntas }], preguntas }. */
+function retosDefensaAlumno_(d, aluId) {
+  var fila = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === aluId; })[0];
+  if (!fila) return { fila: null, retos: [], preguntas: [] };
+  var p = json_(fila.propuesta, null), retos = [];
+  var valido = function (k) {
+    var m = /^([a-z]+):(\d+)$/.exec(String(k || ''));
+    return m && CATALOGO[m[1]] && CATALOGO[m[1]].retos && Number(m[2]) < CATALOGO[m[1]].retos ? { lab: m[1], i: Number(m[2]) } : null;
+  };
+  if (p && Array.isArray(p.retos)) {
+    p.retos.forEach(function (r) {
+      var v = valido(r.reto);
+      if (v) retos.push({ reto: r.reto, lab: v.lab, i: v.i, titulo: r.titulo_defensa || versionDefensa_(r.reto).titulo_defensa,
+        gemelo: r.version === 'gemelo', preguntas: Array.isArray(r.preguntas) ? r.preguntas.map(String) : [] });
+    });
+    return { fila: fila, retos: retos, preguntas: [] };
+  }
+  /* Sorteo antiguo (sortearRetosDefensa): retos sin preguntas propias; las preguntas, todas juntas */
+  json_(fila.retos, []).forEach(function (k) {
+    var v = valido(k), ver = v ? versionDefensa_(k) : null;
+    if (v) retos.push({ reto: k, lab: v.lab, i: v.i, titulo: ver.titulo_defensa, gemelo: ver.version === 'gemelo', preguntas: [] });
+  });
+  return { fila: fila, retos: retos, preguntas: json_(fila.preguntas, []).map(String) };
+}
+
+/**
+ * La defensa en curso del que entra (alumno o docente en el Taller): { d, alu_id, cita } o null.
+ * defId (opcional): solo esa defensa. Lee DEF_CITAS en el momento: en cuanto la cita deja de estar en curso, null.
+ */
+function defensaEnCurso_(yo, defId) {
+  var filas = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
+  if (!filas.length) return null;
+  var defensas = leer_('DEFENSAS');
+  var citas = leer_('DEF_CITAS').filter(function (c) { return c.estado === 'en_curso' && (!defId || c.def_id === defId); });
+  for (var i = 0; i < citas.length; i++) {
+    var c = citas[i], f = filas.filter(function (x) { return x.alu_id === c.alu_id; })[0];
+    var fd = defensas.filter(function (x) { return x.def_id === c.def_id; })[0];
+    if (!f || !fd || !f.grupo_id) continue;
+    var d = defensaObjeto_(fd);
+    if (d.grupos.indexOf(f.grupo_id) >= 0) return { d: d, alu_id: c.alu_id, cita: c };
+  }
+  return null;
+}
+
+/** Lo que ve el alumno de su defensa en curso: retos (con su título de defensa y preguntas) y cómo le van. */
+function vistaDefensaEnCurso_(x) {
+  var r = retosDefensaAlumno_(x.d, x.alu_id), lab = r.fila ? json_(r.fila.resultado_lab, {}) : {};
+  return {
+    def_id: x.d.def_id, nombre: x.d.nombre, seudonimo: x.alu_id,
+    inicio: localDe_(x.cita.inicio).hora, fin: localDe_(x.cita.fin).hora,
+    retos: r.retos.map(function (t) {
+      var hecho = lab[t.reto] || {};
+      return { reto: t.reto, lab: t.lab, lab_titulo: CATALOGO[t.lab].titulo, numero: t.i + 1, titulo: t.titulo, gemelo: t.gemelo,
+        preguntas: t.preguntas, superado: hecho.superado === true, intentos: Number(hecho.intentos) || 0 };
+    }),
+    preguntas: r.preguntas
+  };
+}
+
+/** Para el aula del alumno: su defensa si la cita está en curso; si no, null (no devuelve nada más). */
+function aulaDefensaEnCurso() {
+  var yo = exigirAlumno_();
+  return aulaDefensaEnCursoDe_(yo);
+}
+function aulaDefensaEnCursoDe_(yo) {
+  var x = defensaEnCurso_(yo);
+  return x ? vistaDefensaEnCurso_(x) : null;
+}
+
+/**
+ * Para la página del lab (Recursos.gs): los retos de este lab en la defensa en curso { def_id, nombre, retos: [índices] },
+ * o null si la cita no está en curso (o la defensa no es suya).
+ */
+function defensaDelLab_(yo, defId, rec) {
+  var x = defensaEnCurso_(yo, idSeguro_(defId));
+  if (!x) return null;
+  var retos = retosDefensaAlumno_(x.d, x.alu_id).retos.filter(function (t) { return t.lab === rec; }).map(function (t) { return t.i; });
+  return { def_id: x.d.def_id, nombre: x.d.nombre, retos: retos };
+}
+
+/**
+ * Desde el lab en modo defensa, cada «Comprobar»: datos = { superado, respuesta (código u órdenes) }.
+ * Solo con la cita en curso y solo para un reto de su defensa. Se guarda en DEF_ALUMNO.resultado_lab; nunca en PROGRESO.
+ * Un reto superado sigue superado aunque luego falle otro intento.
+ */
+function aulaDefensaResultado(defId, rec, reto, datos) {
+  var yo = exigirAlumno_();
+  defId = idSeguro_(defId); rec = idSeguro_(rec);
+  if (!CATALOGO[rec] || !CATALOGO[rec].retos) throw new Error('Laboratorio desconocido.');
+  var clave = rec + ':' + enteroEn_(reto, 0, CATALOGO[rec].retos - 1);
+  datos = datos && typeof datos === 'object' ? datos : {};
+  return conBloqueo_(function () {
+    var x = defensaEnCurso_(yo, defId);
+    if (!x) throw new Error('Tu defensa no está en curso: no se ha guardado.');
+    var r = retosDefensaAlumno_(x.d, x.alu_id);
+    if (!r.retos.some(function (t) { return t.reto === clave; })) throw new Error('Ese reto no es de tu defensa.');
+    var lab = json_(r.fila.resultado_lab, {}), antes = lab[clave] || {};
+    var ahora = ahora_(), superado = antes.superado === true || datos.superado === true;
+    var nuevo = { superado: superado, intentos: Math.min(999, (Number(antes.intentos) || 0) + 1), ultimo: ahora };
+    if (superado) nuevo.superado_en = antes.superado_en || ahora;
+    var resp = datos.respuesta == null ? antes.respuesta : String(datos.respuesta).slice(0, RESPUESTA_DEFENSA_MAX);
+    if (resp) nuevo.respuesta = resp;
+    lab[clave] = nuevo;
+    guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id, resultado_lab: JSON.stringify(lab), actualizado: ahora });
+    return { reto: clave, superado: nuevo.superado, intentos: nuevo.intentos };
+  });
+}

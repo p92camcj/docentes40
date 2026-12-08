@@ -139,6 +139,27 @@ que sigue disponible: si se usa, borra la propuesta).
 6. **📺 Proyectar**: a pantalla completa, por días, solo la hora y el seudónimo de cada cita (sin nombres); la que
    está en curso resaltada y las pasadas atenuadas. Se actualiza sola cada minuto.
 
+## Defensa en curso: apartado «Defensa» del alumno y labs en modo defensa
+
+`src/DefensasEnCurso.gs`.
+
+1. **Empezar**: en la tarjeta «Citas», «▶ Empezar» pone la cita `en_curso` (también se elige en el desplegable de
+   estado). Si el alumno no tenía propuesta, se genera en ese momento. «■ Terminar» la deja `hecha`.
+2. **Alumno**: solo con la cita en curso ve arriba la tarjeta «🎓 Defensa · …» con cada reto (título de la versión de
+   defensa, número del reto en el lab, cómo le va) y sus preguntas, y un botón «Abrir en el lab». Con una cita hoy, el
+   aula mira cada 30 s si ha empezado o terminado. Con la cita sin empezar o terminada, el servidor no devuelve nada.
+3. **Lab** (`?r=<lab>&defensa=<def_id>`): el servidor vuelve a comprobar la cita; si no está en curso, solo un texto.
+   Si lo está: modo defensa con solo sus retos de ese lab (Linux: mapa y «Anterior/Siguiente» solo entre los suyos;
+   Python: solo las pestañas de sesión con retos suyos), solo la pestaña de retos, sin pistas ni autoprueba, sin su
+   localStorage ni su código guardado (empieza desde el código inicial) y sin capturas ni notificaciones. El puente no
+   restaura ni sube el localStorage y corta toda llamada a `aulaRecurso`: PROGRESO no cambia.
+4. **Resultado**: cada «Comprobar» (bien o mal) llama a `aulaDefensaResultado(def_id, lab, índice, { superado,
+   respuesta })`, que lo guarda en `DEF_ALUMNO.resultado_lab` (`{ 'lab:n': { superado, intentos, superado_en, ultimo,
+   respuesta } }`; un reto superado sigue superado). Respuesta: el código (Python) o las últimas 40 órdenes (Linux).
+   El docente lo ve en la propuesta de cada alumno («✔ Superado en la defensa · 2 intentos», «Ver lo que escribió»;
+   «↻ Actualizar» lo vuelve a leer). No rellena `resultado_retos`: la nota la sigue poniendo el docente.
+5. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
+
 ## Añadir un gemelo
 
 Añade una entrada a `GEMELOS` del lab con la misma clave que el reto (índice en Linux, id en Python): título, texto,

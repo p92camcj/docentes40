@@ -131,6 +131,8 @@ function pintarAlumno(datos) {
   window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula; ponerVersionAula(datos.version_aula);
   var v = vaciar(document.getElementById('vista'));
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
+  if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
+  vigilarDefensa(datos);
   (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
   datos.sesiones.forEach(function (s) {
@@ -154,11 +156,47 @@ function pintarAlumno(datos) {
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
 }
+/* ---------- Defensa en curso (alumnado): sus retos, sus preguntas y los labs en modo defensa ---------- */
+function urlDefensa(lab, defId) { return INICIO.url + '?r=' + encodeURIComponent(lab) + '&defensa=' + encodeURIComponent(defId); }
+function tarjetaDefensaEnCurso(x) {
+  var t = el('div', { clase: 'tarjeta', style: 'border:2px solid var(--acento)' }, [
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: '🎓 Defensa · ' + x.nombre }),
+      el('button', { texto: '↻ Actualizar', onclick: function () { srv('alumnoDatos').then(pintarAlumno); } })]),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Tu defensa está en curso (hasta las ' + x.fin + '). Abre cada reto en su lab: sale sin pistas y sin lo que tenías guardado, y lo que hagas aquí no cambia tu progreso ni tu nota del lab. Tu profesor ve si lo superas. Después contesta en voz alta las preguntas.' })]);
+  if (!x.retos.length) t.appendChild(el('p', { texto: 'Tu profesor aún no ha preparado tus retos. Espera un momento y pulsa «Actualizar».' }));
+  x.retos.forEach(function (r, i) {
+    var estado = r.superado ? '✔ Superado' : r.intentos ? 'Aún sin superar · ' + r.intentos + (r.intentos === 1 ? ' intento' : ' intentos') : 'Sin empezar';
+    t.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + r.lab_titulo }), el('b', { texto: (i + 1) + '. ' + r.titulo }),
+          el('small', { clase: 'suave', texto: ' · reto ' + r.numero + ' del lab' })]),
+        el('span', { clase: 'pildora ' + (r.superado ? 'rol-fuerte' : 'original'), texto: estado }),
+        el('a', { clase: 'boton principal', href: urlDefensa(r.lab, x.def_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir en el lab' })]),
+      r.preguntas.length ? el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, r.preguntas.map(function (p) { return el('li', { texto: p }); })) : null]));
+  });
+  if (x.preguntas.length) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' }),
+    el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, x.preguntas.map(function (p) { return el('li', { texto: p }); }))]));
+  return t;
+}
+/* Con una cita hoy (o en curso), se mira cada 30 s si ha empezado o ha terminado, sin la barra de «Trabajando…» */
+var RELOJ_DEFENSA = null;
+function vigilarDefensa(datos) {
+  clearInterval(RELOJ_DEFENSA); RELOJ_DEFENSA = null;
+  var hoy = hoyIso(), antes = JSON.stringify(datos.defensa_en_curso || null);
+  var hay = datos.defensa_en_curso || (datos.defensas || []).some(function (df) { return df.cita && df.cita.fecha === hoy && df.cita.estado === 'reservada'; });
+  if (!hay) return;
+  RELOJ_DEFENSA = setInterval(function () {
+    if (D && PESTANA !== 'alumno') { clearInterval(RELOJ_DEFENSA); return; }
+    google.script.run.withSuccessHandler(function (x) {
+      if (D && PESTANA !== 'alumno') return;
+      if (JSON.stringify(x || null) !== antes) srv('alumnoDatos').then(pintarAlumno);
+    }).aulaDefensaEnCurso();
+  }, 30000);
+}
 /* ---------- Cita de la defensa oral (alumnado) ---------- */
 function fechaLarga(f) {
   try { return new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return f; }
 }
-var ESTADO_CITA = { reservada: 'Reservada', hecha: 'Hecha ✓', ausente: 'No te presentaste', anulada: 'Anulada' };
+var ESTADO_CITA = { reservada: 'Reservada', en_curso: 'En curso', hecha: 'Hecha ✓', ausente: 'No te presentaste', anulada: 'Anulada' };
 /* Repinta la tarjeta con la lista que devuelve el servidor (todas las defensas del alumno) */
 function citaAlumnoDe(caja, defId) {
   return function (lista) {
@@ -917,6 +955,17 @@ function seccionCitas(d) {
       Object.keys(ESTADO_CITA).forEach(function (k) { var o = el('option', { value: k, texto: k === 'ausente' ? 'Ausente' : ESTADO_CITA[k] }); if (k === a.estado) o.selected = true; s.appendChild(o); });
       return s;
     }
+    /* Empezar la cita: el alumno ve su defensa y abre los labs en modo defensa. Terminar: queda hecha y deja de verla */
+    function botonCita(a) {
+      if (a.estado === 'reservada') return el('button', { clase: 'principal', texto: '▶ Empezar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
+        ev.target.disabled = true;
+        hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, 'en_curso').then(function (r) { aviso(r.aviso ? '⚠ ' + r.aviso : 'Defensa de ' + a.nombre + ' en curso.'); }));
+      } });
+      if (a.estado === 'en_curso') return el('button', { texto: '■ Terminar', title: 'Marca la cita como hecha: el alumno deja de ver su defensa', onclick: function (ev) {
+        ev.target.disabled = true; hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, 'hecha'));
+      } });
+      return null;
+    }
     function quien(a) {
       return el('span', { clase: 'crece' }, [el('b', { texto: a.nombre }), ' ', el('span', { clase: 'version', texto: a.alu_id }), a.de_oficio ? el('span', { clase: 'suave', texto: ' · de oficio' }) : null]);
     }
@@ -927,7 +976,7 @@ function seccionCitas(d) {
         cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { style: 'text-transform:capitalize', texto: fechaLarga(dia) }), tabla]));
       }
       var fila = el('div', { clase: 'fila', style: 'padding:3px 0;border-bottom:1px solid var(--linea)' + (h.pasado ? ';opacity:.6' : '') }, [el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: h.inicio + '–' + h.fin })]);
-      if (h.cita) { fila.appendChild(quien(h.cita)); fila.appendChild(selectorEstado(h.cita)); fila.appendChild(selectorMover(h.cita, h.hueco)); }
+      if (h.cita) { fila.appendChild(quien(h.cita)); var bc = botonCita(h.cita); if (bc) fila.appendChild(bc); fila.appendChild(selectorEstado(h.cita)); fila.appendChild(selectorMover(h.cita, h.hueco)); }
       else if (h.choca) fila.appendChild(el('span', { clase: 'crece suave', texto: 'Ocupado: se solapa con la cita de ' + h.choca.nombre }));
       else {
         fila.appendChild(el('span', { clase: 'crece suave', texto: h.pasado ? 'Libre (ya pasó)' : 'Libre' }));
@@ -943,7 +992,7 @@ function seccionCitas(d) {
     if (C.fuera.length) {
       var f = el('div', { clase: 'bloque' }, [el('b', { texto: 'Citas a otra hora (fuera de los huecos)' })]);
       C.fuera.forEach(function (a) {
-        f.appendChild(el('div', { clase: 'fila', style: 'padding:3px 0' }, [el('span', { texto: fechaLarga(a.fecha) + ' ' + a.inicio + '–' + a.fin }), quien(a), selectorEstado(a), selectorMover(a, '')]));
+        f.appendChild(el('div', { clase: 'fila', style: 'padding:3px 0' }, [el('span', { texto: fechaLarga(a.fecha) + ' ' + a.inicio + '–' + a.fin }), quien(a), botonCita(a), selectorEstado(a), selectorMover(a, '')]));
       });
       cuerpo.appendChild(f);
     }
@@ -1008,10 +1057,20 @@ function seccionPropuestas(d, DD) {
     });
   }
   cargar();
-  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Propuesta de cada alumno' }), gen]),
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Propuesta de cada alumno' }),
+      el('button', { texto: '↻ Actualizar', title: 'Vuelve a leer las propuestas y lo que van haciendo en los labs durante la cita', onclick: cargar }), gen]),
     el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la hace a quien aún no la tiene; luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
 }
 
+/* Lo que hizo el alumno en el lab durante la cita (modo defensa): superado o no, intentos y su respuesta */
+function enLaDefensa(x) {
+  if (!x) return null;
+  var n = Number(x.intentos) || 0;
+  return el('div', { clase: 'fila', style: 'margin:4px 0' }, [
+    el('span', { clase: 'pildora ' + (x.superado ? 'rol-fuerte' : 'rol-debil'), texto: (x.superado ? '✔ Superado en la defensa' : '✘ Aún sin superar en la defensa') + ' · ' + n + (n === 1 ? ' intento' : ' intentos') }),
+    x.respuesta ? el('details', { clase: 'crece' }, [el('summary', { clase: 'suave', texto: 'Ver lo que escribió' }),
+      el('pre', { style: 'white-space:pre-wrap;font-size:13px;margin:4px 0', texto: x.respuesta })]) : null]);
+}
 function tarjetaPropuesta(def, a, DD) {
   var caja = el('div', { clase: 'tarjeta', style: 'margin:10px 0' }), info = {}, E = [];
   DD.labs.forEach(function (l) { l.retos.forEach(function (r) { info[r.reto] = { lab: l, r: r }; }); });
@@ -1057,6 +1116,7 @@ function tarjetaPropuesta(def, a, DD) {
           bloqueada ? null : el('button', { clase: 'chip', title: 'Bajar', 'aria-label': 'Bajar', texto: '↓', disabled: i < E.length - 1 ? null : 'disabled', onclick: function () { mover(i, 1); } }),
           bloqueada ? null : el('button', { clase: 'chip', title: 'Quitar este reto', 'aria-label': 'Quitar este reto', texto: '✕', onclick: function () { E.splice(i, 1); pintarT(); } })]),
         el('div', { clase: 'fila', style: 'margin:4px 0' }, [el('span', { clase: 'suave', texto: 'Motivo:' }), motivo]),
+        enLaDefensa((a.resultado_lab || {})[r.reto]),
         preg]));
     });
     if (bloqueada) return;
