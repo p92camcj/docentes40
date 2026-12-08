@@ -47,7 +47,9 @@ function defensaObjeto_(d) {
     retos_elegidos: json_(d.retos_elegidos, []), n_fuertes: num(d.n_fuertes, PROPUESTA_POR_DEFECTO.n_fuertes),
     n_debiles: num(d.n_debiles, PROPUESTA_POR_DEFECTO.n_debiles), preguntas_reto: num(d.preguntas_reto, PROPUESTA_POR_DEFECTO.preguntas_reto),
     /* Días y franjas con sus pausas: [{ fecha: 'AAAA-MM-DD', inicio: 'HH:MM', fin: 'HH:MM', pausas: [{ inicio, fin }] }] */
-    franjas: json_(d.franjas, [])
+    franjas: json_(d.franjas, []),
+    /* Grupos con los resultados publicados al alumnado: { grupo_id: fecha } (DefensasNotas.gs) */
+    resultados_publicados: json_(d.resultados_publicados, {})
   };
 }
 
@@ -357,14 +359,17 @@ function puntuarDefensa_(d, a, r, terminar) {
   var practica = practicaDefensa_(d, a.alu_id);
   var evaluada = resultados.length || estrellas.length, val = evaluada ? validacionDefensa_(d, resultados, estrellas) : 0;
   var nota = evaluada ? notaConSuelo_(practica, val, f.suelo) : null, notaDef = evaluada ? redondeo1_(10 * val) : null;
+  var hecha = false;
   conBloqueo_(function () {
-    citaPuntuable_(d, a.alu_id);
+    hecha = citaPuntuable_(d, a.alu_id).estado === 'hecha';
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
       preguntas: JSON.stringify(preguntas), estrellas: JSON.stringify(estrellas), resultado_retos: JSON.stringify(resultados),
       practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: textoSeguro_(r.comentario, 300), actualizado: ahora_(),
       nota_defensa: notaDef === null ? '' : coma_(notaDef) });
     if (terminar) guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, estado: 'hecha', actualizado: ahora_() });
   });
+  /* Defensa cerrada (terminada o corregida): nota de cada criterio en NOTAS (DefensasNotas.gs) */
+  if (terminar || hecha) recalcularNotasDefensa_(d, [a.alu_id]);
   return { practica: coma_(practica), nota: nota === null ? '' : coma_(nota), nota_defensa: notaDef === null ? '' : coma_(notaDef) };
 }
 

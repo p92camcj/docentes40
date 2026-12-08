@@ -1194,6 +1194,90 @@ function ronda() {
     vm.runInContext(src.slice(src.indexOf('function mediaDe('), src.indexOf('function pintarDefensasHoy(')), ui);
     igual([ui.notaDefensaDe(0.6, 0.4, [1, 0], [5, 4, 2], 5).nota, ui.notaDefensaDe(0.6, 0.4, [1], [5], 5).nota, ui.notaDefensaDe(0.6, 0.4, [], [], 5)], [5.9, 10, null]);
   });
+  prueba('33. Nota por criterio tras la defensa: defensa 0, 0,5 y 1, criterio sin retos, ausente; en NOTAS sin enviar y nada visible hasta publicar', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-10T07:55:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    const AL = { ana: 'A-AAAA1', bea: 'A-AAAA2', carla: 'A-AAAA3', dani: 'A-AAAA4', eva: 'A-AAAA5' };
+    Object.keys(AL).forEach(n => f('ALUMNADO', ['alu_id'], { alu_id: AL[n], grupo_id: 'G1', correo: n + '@g.educaand.es', nombre: n, activo: 'sí' }));
+    /* Criterios: Linux → C.1. (A1), Python → C.2. (A2); C.3. solo estaba ligado a mano a un reto de Linux y se ha quitado */
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'C.1.' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A2', criterios: 'C.2.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la terminal' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.3.', texto: 'Otro' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A2-S1', sda_id: 'S', act: 'A2', recursos: 'python' });
+    f('RETO_CRITERIOS', ['reto', 'criterio'], { reto: 'linux:3', criterio: 'C.3.', ligado: 'no' });
+    const lx = n => JSON.stringify({ hechos: [...Array(n).keys()] });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.ana, rec_id: 'linux', datos_json: lx(12) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.ana, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.bea, rec_id: 'linux', datos_json: lx(8) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.carla, rec_id: 'linux', datos_json: lx(16) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.dani, rec_id: 'linux', datos_json: lx(8) });
+    const id = h.guardarDefensa({ nombre: 'Defensa TIC', grupos: ['G1'], retos_lab: { linux: 1, python: 1 } }).def_id;
+    ['ana', 'bea', 'carla', 'dani'].forEach((n, i) => h.guardarCitaDefensa({ def_id: id, alu_id: AL[n], inicio: new Date(Date.parse('2026-12-10T08:00:00Z') + i * 15 * 60000).toISOString() }));
+    const defender = (n, retos, res, est, com) => {
+      h.estadoCitaDefensa(id, AL[n], 'en_curso');
+      return h.terminarDefensa({ def_id: id, alu_id: AL[n], retos, resultado_retos: res, preguntas: est.map((x, i) => 'P' + i), estrellas: est, comentario: com });
+    };
+    /* Defensa 1 (Ana), 0,5 (Bea: 0,6 × 1/2 + 0,4 × 2,5/5) y 0 (Carla); Dani no se presenta; Eva no tiene cita */
+    igual(defender('ana', ['linux:0'], [1], [5], 'Muy bien explicado').nota_defensa, '10');
+    igual(defender('bea', ['linux:0', 'python:0'], [1, 0], [2, 3], '').nota_defensa, '5');
+    igual(defender('carla', ['linux:1'], [0], [0], 'No supo explicarlo').nota_defensa, '0');
+    h.estadoCitaDefensa(id, AL.dani, 'ausente');
+    /* En NOTAS, calculada y sin enviar: práctica × (0,5 + 0,5 × defensa) */
+    const notas = n => h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id).map(x => [x.criterio, x.nota]);
+    igual(notas('ana'), [['C.1.', '7,5'], ['C.2.', '0,6']], 'factor 1: 12/16 → 7,5; 1/16 → 0,6');
+    igual(notas('bea'), [['C.1.', '3,8'], ['C.2.', '0']], 'factor 0,75: 5 × 0,75 = 3,75');
+    igual(notas('carla'), [['C.1.', '5'], ['C.2.', '0']], 'factor 0,5 (suelo)');
+    igual(notas('dani'), [['C.1.', '2,5'], ['C.2.', '0']], 'ausente: defensa 0, factor = suelo');
+    igual(notas('eva'), []);
+    const fa = h.leer_('NOTAS').filter(x => x.alu_id === AL.ana && x.criterio === 'C.1.')[0];
+    igual([fa.calculada, fa.enviada_classroom, fa.enviada_seneca, JSON.parse(fa.detalle)], ['sí', 'no', 'no', { practica: 7.5, retos: 16, defensa: 10, suelo: 0.5, factor: 1 }]);
+    /* Criterio sin retos en los labs de la defensa: sale, pero no da nota */
+    let R = h.resultadosDefensa(id);
+    igual(R.criterios.map(c => [c.criterio, c.retos]), [['C.1.', 16], ['C.2.', 16], ['C.3.', 0]]);
+    /* Antes de publicar el alumno no ve nada */
+    e.activo = 'ana@g.educaand.es';
+    igual([h.aulaResultadosDefensa(), h.alumnoDatos().resultados_defensa], [[], []]);
+    falla(() => h.resultadosDefensa(id), 'Solo para el docente');
+    falla(() => h.publicarResultadosDefensa(id, 'G1'), 'Solo para el docente');
+    e.activo = DOCENTE;
+    igual([R.grupos[0].publicado, R.grupos[0].alumnos.map(a => [a.alu_id, a.cerrada, a.estado, a.nota_defensa, a.factor])],
+      ['', [[AL.ana, true, 'hecha', '10', '1'], [AL.bea, true, 'hecha', '5', '0,75'], [AL.carla, true, 'hecha', '0', '0,5'], [AL.dani, true, 'ausente', '0', '0,5'], [AL.eva, false, '', '', '']]]);
+    falla(() => h.publicarResultadosDefensa(id, 'G9'), 'no está en esta defensa');
+    /* Publicar: recalcula el grupo y desde entonces cada uno ve lo suyo, paso a paso */
+    const p = h.publicarResultadosDefensa(id, 'G1');
+    igual([p.calculados, p.pendientes, !!p.publicado], [4, 1, true]);
+    igual(h.leer_('NOTAS').filter(x => x.def_id === id).length, 8, 'idempotente');
+    e.activo = 'ana@g.educaand.es';
+    let V = h.aulaResultadosDefensa();
+    igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
+      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 16, '0,6', '0,6']]]]);
+    igual(h.alumnoDatos().resultados_defensa, V);
+    e.activo = 'bea@g.educaand.es';
+    igual(h.aulaResultadosDefensa()[0].pasos, { defensa: '5', defensa_01: '0,5', suelo: '0,5', resto: '0,5', factor: '0,75' });
+    e.activo = 'dani@g.educaand.es';
+    V = h.aulaResultadosDefensa()[0];
+    igual([V.estado, V.comentario, V.pasos.factor, V.criterios.map(c => c.nota)], ['ausente', 'No se presentó.', '0,5', ['2,5', '0']]);
+    e.activo = 'eva@g.educaand.es';
+    igual(h.aulaResultadosDefensa(), [], 'sin defensa cerrada no ve nada');
+    /* Retirar: deja de verse */
+    e.activo = DOCENTE;
+    h.publicarResultadosDefensa(id, 'G1', false);
+    e.activo = 'ana@g.educaand.es';
+    igual(h.aulaResultadosDefensa(), []);
+    e.activo = DOCENTE;
+    igual(e.sinBloqueo, []);
+    /* La interfaz: tarjeta del alumno y sección del docente */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    ["'resultadosDefensa'", "'publicarResultadosDefensa'", 'datos.resultados_defensa', 'function tarjetaResultadoDefensa(']
+      .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no usa ' + t); });
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

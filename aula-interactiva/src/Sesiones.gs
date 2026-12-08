@@ -68,7 +68,8 @@ function alumnoDatos() {
   aplicarVersiones_();
   var avisos = novedadesAvisos_(filas.map(function (f) { return f.alu_id; }));
   return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones,
-    avisos_novedades: avisos, version_aula: versionDe_('aula'), defensas: defensasAlumno_(yo), defensa_en_curso: aulaDefensaEnCursoDe_(yo) };
+    avisos_novedades: avisos, version_aula: versionDe_('aula'), defensas: defensasAlumno_(yo), defensa_en_curso: aulaDefensaEnCursoDe_(yo),
+    resultados_defensa: resultadosDefensaAlumno_(yo) };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */

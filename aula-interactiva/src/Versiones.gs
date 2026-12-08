@@ -28,7 +28,8 @@ var VERSIONES = {
     { v: '1.11.0.17', fecha: '2026-12-07', cambios: 'Pestaña «Defensas» del panel: crear y editar defensas (grupos, retos, días y franjas con pausas, pesos y fórmula), propuesta de retos y preguntas de cada alumno y criterios de cada reto.' },
     { v: '1.12.0.18', fecha: '2026-12-07', cambios: 'Citas de la defensa oral: cada alumno elige su hora en el aula (y puede cambiarla o anularla); el profesor ve el calendario, mueve citas, pone de oficio a quien no ha elegido y proyecta la lista con seudónimo y hora.' },
     { v: '1.13.0.19', fecha: '2026-12-08', cambios: 'Apartado «Defensa»: cuando el profesor empieza tu cita ves tus retos y tus preguntas, y abres los labs con solo tus retos; lo que hagas ahí no cambia tu progreso.' },
-    { v: '1.14.0.20', fecha: '2026-12-08', cambios: 'El profesor puntúa tu defensa en directo: ve cómo te van los retos y valora cada respuesta de 0 a 5 estrellas.' }
+    { v: '1.14.0.20', fecha: '2026-12-08', cambios: 'El profesor puntúa tu defensa en directo: ve cómo te van los retos y valora cada respuesta de 0 a 5 estrellas.' },
+    { v: '1.15.0.21', fecha: '2026-12-08', cambios: 'Cuando tu profesor lo publica, ves el resultado de tu defensa: tu práctica en cada criterio, el factor de la defensa, la nota de cada criterio y su comentario.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

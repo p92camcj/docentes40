@@ -404,3 +404,39 @@ aula-interactiva/LEEME.md               |   6 +-
  11 files changed, 512 insertions(+), 28 deletions(-)
 ```
 </details>
+
+## 2026-12-08 11:09 · Calcular la nota por criterio y publicar el desglose al grupo
+
+- Hecho por: Dukas (tarea t884761c060e3, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He programado la nota por criterio y el botón «Publicar resultados», pero **no puedo dar la tarea por terminada**: las pruebas no se han ejecutado y no he hecho la revisión visual en el Taller. Cualquier orden con `node` (también `node --check`) pide una aprobación que nadie da, igual que en las tareas anteriores, y tampoco hay navegador ni despliegue. Solo lo he revisado leyendo el código. Está en el commit `3a0b256` de la rama `orq/t884761c060e3`, sin push ni despliegue. **Qué hace** - **Cálculo** (`src/DefensasNotas.gs`, nuevo): - nota del criterio = práctica × factor; - práctica = 10 × me…
+
+**Decisiones**
+- ¿Dónde publica el docente los resultados y ve las notas por criterio? → A En la pestaña «Defensas», una tarjeta «Notas por criterio y publicación» bajo las propuestas: una tabla por grupo (alumno, defensa, factor y nota de cada criterio) con «📣 Publicar resultados» (dob… (decidió Julio)
+- ¿Cómo ve el alumno su resultado publicado? → A Tarjeta «📊 Resultado de tu defensa» arriba del aula con tres pasos: 1) práctica, 2) factor de la defensa con la cuenta (suelo + resto × defensa), 3) tabla criterio | práctica | × factor | = nota, … (decidió Julio)
+- ¿Qué retos cuentan en la práctica de un criterio dentro de una defensa? → Solo los retos ligados al criterio que son de los labs de la defensa (10 × media aritmética, cada reto el mismo peso, sin hacer = 0) (decidió Claude)
+- ¿Qué criterios tiene una defensa y qué es un «criterio sin retos»? → Los que aparecen (automáticos o a mano) en algún reto de sus labs; si a un criterio se le han quitado todos esos retos, sale «sin retos», no da nota y no se escribe en NOTAS (si tenía fila, su nota q… (decidió Claude)
+- ¿Qué valor de la defensa entra en el factor? → nota_defensa / 10 (la que ve el docente, con un decimal); «No presentado» = 0 (decidió Claude)
+- ¿Cómo se guarda en NOTAS? → Columnas nuevas al final: def_id, detalle (JSON con práctica, retos, defensa, suelo y factor) y actualizado. Clave alumno + def_id + criterio; sda_id vacío; calculada «sí»; enviada_classroom y enviad… (decidió Claude)
+- ¿Cuándo se calcula la nota por criterio? → Al terminar o corregir la defensa, al marcar «No presentado» y al publicar (recalcula el grupo con los datos del momento) (decidió Claude)
+- ¿Dónde se guarda qué grupos tienen los resultados publicados? → Columna nueva DEFENSAS.resultados_publicados: JSON { grupo_id: fecha } (decidió Claude)
+- ¿Se puede retirar una publicación? → Sí, botón «Retirar» por grupo; el alumno deja de ver sus resultados (decidió Claude)
+- ¿Qué versión lleva? → Aula 1.15.0.21 (algo nuevo para el alumnado y el docente) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +-
+ aula-interactiva/docs/DEFENSAS.md       |  22 ++++
+ aula-interactiva/herramientas/probar.js |  84 +++++++++++++
+ aula-interactiva/src/Defensas.gs        |   9 +-
+ aula-interactiva/src/DefensasCitas.gs   |   2 +
+ aula-interactiva/src/DefensasNotas.gs   | 202 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs           |   7 +-
+ aula-interactiva/src/Interfaz.html      |  73 ++++++++++++
+ aula-interactiva/src/Panel.gs           |   2 +
+ aula-interactiva/src/Sesiones.gs        |   3 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 11 files changed, 403 insertions(+), 8 deletions(-)
+```
+</details>

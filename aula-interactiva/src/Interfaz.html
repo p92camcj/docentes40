@@ -132,6 +132,7 @@ function pintarAlumno(datos) {
   var v = vaciar(document.getElementById('vista'));
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
+  (datos.resultados_defensa || []).forEach(function (x) { v.appendChild(tarjetaResultadoDefensa(x)); });
   vigilarDefensa(datos);
   (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
@@ -175,6 +176,28 @@ function tarjetaDefensaEnCurso(x) {
   });
   if (x.preguntas.length) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' }),
     el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, x.preguntas.map(function (p) { return el('li', { texto: p }); }))]));
+  return t;
+}
+/* Resultado publicado de la defensa (alumnado): el cálculo paso a paso, práctica → factor de la defensa → nota por criterio */
+function tarjetaResultadoDefensa(x) {
+  var p = x.pasos, aus = x.estado === 'ausente';
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📊 Resultado de tu defensa · ' + x.nombre })]);
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '1. Tu práctica en cada criterio' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'La media de los retos de los labs ligados a ese criterio, sobre 10. Todos los retos pesan lo mismo; uno sin hacer cuenta 0.' })]));
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '2. El factor de tu defensa' }),
+    el('p', { style: 'margin:2px 0 0', texto: aus ? 'No te presentaste: tu defensa cuenta 0.' : 'Tu defensa: ' + p.defensa + ' sobre 10 (' + p.defensa_01 + ').' }),
+    el('p', { style: 'margin:2px 0 0' }, ['Factor = ' + p.suelo + ' + ' + p.resto + ' × ' + p.defensa_01 + ' = ', el('b', { texto: p.factor })]),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'Aunque la defensa saliera 0, conservas ' + p.suelo + ' de tu práctica; el resto depende de cómo la defiendas.' })]));
+  var tabla = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', { texto: 'Criterio' }), el('th', { texto: 'Práctica' }), el('th', { texto: '× Factor' }), el('th', { texto: '= Nota' })])])]);
+  var cuerpo = el('tbody', {});
+  x.criterios.forEach(function (c) {
+    cuerpo.appendChild(el('tr', {}, [el('td', {}, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null,
+        el('small', { clase: 'suave', style: 'display:block', texto: c.retos + (c.retos === 1 ? ' reto' : ' retos') })]),
+      el('td', { texto: c.practica }), el('td', { texto: '× ' + p.factor }), el('td', {}, [el('b', { texto: c.nota })])]));
+  });
+  tabla.appendChild(cuerpo);
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
+  if (x.comentario) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Comentario de tu profesor' }), el('p', { style: 'margin:2px 0 0;white-space:pre-wrap', texto: x.comentario })]));
   return t;
 }
 /* Con una cita hoy (o en curso), se mira cada 30 s si ha empezado o ha terminado, sin la barra de «Trabajando…» */
@@ -768,6 +791,7 @@ function pintarDefensas(v) {
     caja.appendChild(formDefensa(d || null, DD));
     if (d) caja.appendChild(seccionCitas(d));
     if (d) caja.appendChild(seccionPropuestas(d, DD));
+    if (d) caja.appendChild(seccionNotasDefensa(d));
     caja.appendChild(seccionCriterios(d || null));
   });
 }
@@ -1337,6 +1361,55 @@ function tarjetaPropuesta(def, a, DD) {
   }
   pintarT();
   return caja;
+}
+
+/* Nota por criterio y «Publicar resultados» por grupo: hasta publicar, el alumnado no ve nada */
+function seccionNotasDefensa(d) {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  function cargar() { srv('resultadosDefensa', d.def_id).then(pintarN); }
+  function pintarN(R) {
+    vaciar(cuerpo);
+    var suelo = coma(R.defensa.suelo);
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Nota de cada criterio = práctica de sus retos ligados × (' + suelo + ' + ' + coma(r2(1 - R.defensa.suelo)) + ' × defensa/10), con el suelo de la fórmula «' + R.defensa.formula + '». Se calcula al terminar cada defensa, al marcar «No presentado» y al publicar; se guarda en NOTAS sin enviar nada a Classroom ni a Séneca.' }));
+    var sin = R.criterios.filter(function (c) { return !c.retos; });
+    if (!R.criterios.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Ningún reto de los labs de esta defensa tiene criterios: lígalos en «Criterios de evaluación de cada reto».' }));
+    if (sin.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Sin retos en estos labs (no dan nota): ' + sin.map(function (c) { return c.criterio; }).join(', ') + '.' }));
+    var crit = R.criterios.filter(function (c) { return c.retos; });
+    R.grupos.forEach(function (g) {
+      var cerradas = g.alumnos.filter(function (a) { return a.cerrada; }).length;
+      var b = el('div', { clase: 'bloque' });
+      var pub = el('button', { clase: g.publicado ? '' : 'principal', texto: g.publicado ? '↻ Recalcular y publicar' : '📣 Publicar resultados', title: 'Cada alumno de ' + g.nombre + ' verá su cálculo y tu comentario', onclick: function () {
+        if (pub.dataset.seguro !== 'sí') { pub.dataset.seguro = 'sí'; pub.textContent = '¿Seguro? Lo verá ' + g.nombre; return; }
+        pub.disabled = true;
+        srv('publicarResultadosDefensa', d.def_id, g.grupo_id, true).then(function (r) {
+          aviso('Publicado en ' + g.nombre + ': ' + r.calculados + (r.calculados === 1 ? ' alumno' : ' alumnos') + (r.pendientes ? '; ' + r.pendientes + ' sin defensa cerrada todavía.' : '.')); cargar();
+        }, function () { pub.disabled = false; });
+      } });
+      var retirar = g.publicado ? el('button', { texto: 'Retirar', title: 'El alumnado deja de ver sus resultados', onclick: function () {
+        retirar.disabled = true; srv('publicarResultadosDefensa', d.def_id, g.grupo_id, false).then(function () { aviso('Resultados retirados de ' + g.nombre + '.'); cargar(); }, function () { retirar.disabled = false; });
+      } }) : null;
+      b.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: g.nombre + ' · ' + cerradas + ' de ' + g.alumnos.length + ' con la defensa cerrada' }),
+        el('span', { clase: 'pildora ' + (g.publicado ? 'rol-fuerte' : 'original'), texto: g.publicado ? 'Publicado ' + fechaCorta(g.publicado) : 'Sin publicar: no lo ven' }), pub, retirar]));
+      var cab = [el('th', { texto: 'Alumno' }), el('th', { texto: 'Defensa' }), el('th', { texto: 'Factor' })].concat(crit.map(function (c) { return el('th', { title: c.texto, texto: c.criterio }); }));
+      var tb = el('tbody', {});
+      g.alumnos.forEach(function (a) {
+        var fila = [el('td', {}, [a.nombre, a.ficticio ? el('small', { clase: 'suave', texto: ' (prueba)' }) : null]),
+          el('td', { texto: a.cerrada ? (a.estado === 'ausente' ? 'No presentado (0)' : a.nota_defensa) : (a.cita ? 'Sin cerrar' : 'Sin cita') }),
+          el('td', { texto: a.factor })];
+        crit.forEach(function (c) {
+          var n = a.notas.filter(function (x) { return x.criterio === c.criterio; })[0];
+          fila.push(el('td', { title: n ? 'Práctica ' + n.practica + ' × ' + a.factor : '' }, n ? [el('b', { texto: n.nota }), el('small', { clase: 'suave', style: 'display:block', texto: 'práct. ' + n.practica })] : ['—']));
+        });
+        if (a.comentario) fila[0].appendChild(el('small', { clase: 'suave', style: 'display:block', texto: '💬 ' + a.comentario }));
+        tb.appendChild(el('tr', {}, fila));
+      });
+      b.appendChild(el('div', { clase: 'tabla' }, [el('table', {}, [el('thead', {}, [el('tr', {}, cab)]), tb])]));
+      cuerpo.appendChild(b);
+    });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Notas por criterio y publicación' }),
+    el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
 }
 
 /* Criterios de cada reto: lo automático (de las actividades) y las excepciones a mano */
