@@ -4,17 +4,30 @@
  * Una defensa (hoja DEFENSAS) se hace en uno o varios grupos. En cada cita (DEF_CITAS) el alumno
  * defiende ante el docente unos retos que ya hizo (cuántos por lab: retos_lab) y contesta preguntas.
  *
- *   validación = peso_retos × (media de los retos defendidos, 0-1) + peso_preguntas × (media de estrellas / 3)
+ *   validación = peso_retos × (media de los retos defendidos, 0-1) + peso_preguntas × (media de estrellas / 5)
+ *   nota de la defensa = 10 × validación (DEF_ALUMNO.nota_defensa; 0 si no se presentó)
  *   nota       = práctica × (suelo + (1 − suelo) × validación)      (la misma fórmula de Validacion.gs)
  *   práctica   = media aritmética de las notas de los labs de la defensa (PROGRESO), cada lab el mismo peso.
  *
- * Retos: «lab:índice» (índice desde 0, como en las pistas). Estrellas: 0 a 3 por pregunta.
+ * Retos: «lab:índice» (índice desde 0, como en las pistas). Estrellas: 0 a 5 por pregunta (RUBRICA_ESTRELLAS).
+ * Solo se puntúa una cita iniciada (en curso, o ya hecha para corregir): DefensasHoy.gs es el panel en directo.
  * Solo el docente, salvo las reservas de cita (DefensasCitas.gs) de las defensas publicadas.
  */
 var DEFENSA_POR_DEFECTO = { duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 /* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
 var ESTADOS_CITA = ['reservada', 'en_curso', 'hecha', 'ausente', 'anulada'];
-var ESTRELLAS_MAX = 3;
+var ESTRELLAS_MAX = 5;
+/* Descriptores de la rúbrica de cada pregunta (0 a 5 estrellas); el panel «Defensas de hoy» los enseña al puntuar */
+var RUBRICA_ESTRELLAS = [
+  'No contesta o lo que dice no tiene que ver con la pregunta.',
+  'Muy confuso: errores graves; no sabe explicar lo que hizo.',
+  'Idea parcial con errores importantes; necesita mucha ayuda.',
+  'Correcto en lo básico, con imprecisiones o con alguna ayuda.',
+  'Correcto y claro, con algún fallo pequeño.',
+  'Completo y preciso: lo explica con sus palabras y lo justifica.'
+];
+/* Estados de la cita en los que ya se puede puntuar (iniciada; «hecha» permite corregir después) */
+var CITA_PUNTUABLE = ['en_curso', 'hecha'];
 
 function defensa_(defId) {
   defId = idSeguro_(defId);
@@ -197,6 +210,7 @@ function defensaDetalle(defId) {
         cita: c ? { inicio: c.inicio, fin: c.fin, estado: c.estado, de_oficio: c.de_oficio === 'sí' } : null,
         retos: r ? json_(r.retos, []) : [], preguntas: r ? json_(r.preguntas, []) : [], estrellas: r ? json_(r.estrellas, []) : [],
         resultado_retos: r ? json_(r.resultado_retos, []) : [], practica: r ? r.practica : '', nota: r ? r.nota : '', comentario: r ? r.comentario : '',
+        nota_defensa: r ? r.nota_defensa : '',
         propuesta: r ? json_(r.propuesta, null) : null,
         /* Lo que hizo en los labs durante la cita (modo defensa): { 'lab:n': { superado, intentos, respuesta… } } */
         resultado_lab: r ? json_(r.resultado_lab, {}) : {}
@@ -283,7 +297,7 @@ function practicaDefensa_(d, aluId) {
   return labs.length ? redondeo1_(suma / labs.length) : 0;
 }
 
-/** Validación 0-1 a partir de los retos defendidos (0-1 cada uno) y las estrellas (0-3 por pregunta). */
+/** Validación 0-1 a partir de los retos defendidos (0-1 cada uno) y las estrellas (0-5 por pregunta). */
 function validacionDefensa_(d, resultados, estrellas) {
   var media = function (l) { return l.length ? l.reduce(function (s, x) { return s + x; }, 0) / l.length : 0; };
   var vr = media(resultados), vp = media(estrellas) / ESTRELLAS_MAX;
@@ -296,12 +310,30 @@ function validacionDefensa_(d, resultados, estrellas) {
 
 /**
  * Resultado de la defensa de un alumno: { def_id, alu_id, retos? (lista «lab:n»), resultado_retos (0-1 por reto),
- * preguntas (textos), estrellas (0-3 por pregunta), comentario }. Calcula la nota con la fórmula de la defensa.
+ * preguntas (textos), estrellas (0-5 por pregunta), comentario }. Calcula la nota con la fórmula de la defensa.
+ * Solo con la cita iniciada (en curso o hecha): una cita reservada, ausente o anulada no se puntúa.
  */
 function guardarDefensaAlumno(r) {
   exigirDocente_();
   r = r || {};
   var d = defensa_(r.def_id), a = alumnoDeDefensa_(d, r.alu_id);
+  return puntuarDefensa_(d, a, r, false);
+}
+
+/** Error si la cita no está iniciada (dentro del bloqueo, con DEF_CITAS recién leída). Devuelve la cita. */
+function citaPuntuable_(d, aluId) {
+  var c = leer_('DEF_CITAS').filter(function (x) { return x.def_id === d.def_id && x.alu_id === aluId; })[0];
+  if (!c) throw new Error('Este alumno no tiene cita: no se puede puntuar su defensa.');
+  if (c.estado === 'ausente') throw new Error('No se presentó: su defensa vale 0. Para puntuarla, iníciala antes.');
+  if (CITA_PUNTUABLE.indexOf(c.estado) < 0) throw new Error('La defensa no ha empezado: pulsa «Iniciar» antes de puntuarla.');
+  return c;
+}
+
+/**
+ * Puntúa (y si terminar, cierra la cita como «hecha»). Terminar exige un resultado por reto y estrellas en todas
+ * las preguntas. Devuelve { practica, nota, nota_defensa }.
+ */
+function puntuarDefensa_(d, a, r, terminar) {
   var previa = leer_('DEF_ALUMNO').filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
   var retos = Array.isArray(r.retos) ? r.retos.map(function (x) {
     var m = /^([a-z]+):(\d+)$/.exec(String(x));
@@ -317,12 +349,27 @@ function guardarDefensaAlumno(r) {
   if (preguntas.length && estrellas.length > preguntas.length) throw new Error('Hay más estrellas que preguntas.');
   var f = formulas_().filter(function (x) { return x.formula_id === d.formula_id; })[0];
   if (!f) throw new Error('Fórmula desconocida.');
+  if (terminar) {
+    if (resultados.length !== retos.length) throw new Error('Pon el resultado de cada reto antes de terminar.');
+    if (estrellas.length !== preguntas.length) throw new Error('Pon las estrellas de cada pregunta antes de terminar.');
+    if (!retos.length && !preguntas.length) throw new Error('Esta defensa no tiene retos ni preguntas que puntuar.');
+  }
   var practica = practicaDefensa_(d, a.alu_id);
-  var nota = resultados.length || estrellas.length ? notaConSuelo_(practica, validacionDefensa_(d, resultados, estrellas), f.suelo) : null;
+  var evaluada = resultados.length || estrellas.length, val = evaluada ? validacionDefensa_(d, resultados, estrellas) : 0;
+  var nota = evaluada ? notaConSuelo_(practica, val, f.suelo) : null, notaDef = evaluada ? redondeo1_(10 * val) : null;
   conBloqueo_(function () {
+    citaPuntuable_(d, a.alu_id);
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
       preguntas: JSON.stringify(preguntas), estrellas: JSON.stringify(estrellas), resultado_retos: JSON.stringify(resultados),
-      practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: textoSeguro_(r.comentario, 300), actualizado: ahora_() });
+      practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: textoSeguro_(r.comentario, 300), actualizado: ahora_(),
+      nota_defensa: notaDef === null ? '' : coma_(notaDef) });
+    if (terminar) guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, estado: 'hecha', actualizado: ahora_() });
   });
-  return { practica: coma_(practica), nota: nota === null ? '' : coma_(nota) };
+  return { practica: coma_(practica), nota: nota === null ? '' : coma_(nota), nota_defensa: notaDef === null ? '' : coma_(notaDef) };
+}
+
+/** No presentado: la defensa vale 0 (validación 0, así que nota = práctica × suelo). Dentro del bloqueo. */
+function defensaCero_(d, aluId, practica, suelo) {
+  guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: aluId, estrellas: '[]', resultado_retos: '[]',
+    practica: coma_(practica), nota: coma_(notaConSuelo_(practica, 0, suelo)), nota_defensa: '0', comentario: 'No se presentó.', actualizado: ahora_() });
 }

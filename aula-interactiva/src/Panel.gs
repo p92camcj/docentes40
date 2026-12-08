@@ -21,6 +21,8 @@ var FUNCIONES_GLOBALES = [
   'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
+  /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
+  'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa',
   /* retos y criterios (docente) */
   'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
   /* puntos fuertes y débiles por reto (docente) */

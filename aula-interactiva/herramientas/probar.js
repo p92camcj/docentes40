@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [] };
+    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {} };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -46,6 +46,7 @@ function entorno() {
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
     Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },
+    CacheService: { getScriptCache: () => ({ get: k => (Object.prototype.hasOwnProperty.call(est.cache, k) ? est.cache[k] : null), put: (k, v) => { est.cache[k] = String(v); } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; } }) },
     /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
     LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, releaseLock() { est.bloqueos--; } }) },
@@ -481,13 +482,16 @@ function ronda() {
     /* Nota: práctica = media de las notas de los labs; validación 0,6 × retos + 0,4 × estrellas/3; fórmula suave */
     g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'linux', nota: '8' });
     g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'python', nota: '6' });
+    /* Sin iniciar la cita no se puntúa */
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], estrellas: [5] }), 'no ha empezado');
+    g.estadoCitaDefensa(id, ana, 'en_curso');
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1, 1] }), 'más resultados');
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, retos: ['vonneumann:1'] }), 'Reto no válido');
-    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, estrellas: [4] }), 'fuera de rango');
-    const r = g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], preguntas: ['¿Qué hace ls -a?', '=x'], estrellas: [3, 0], comentario: 'Bien' });
-    igual(r, { practica: '7', nota: '6,3' }, '7 × (0,5 + 0,5 × (0,6 × 1 + 0,4 × 1/2))');
+    falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, estrellas: [6] }), 'fuera de rango');
+    const r = g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], preguntas: ['¿Qué hace ls -a?', '=x'], estrellas: [5, 0], comentario: 'Bien' });
+    igual(r, { practica: '7', nota: '6,3', nota_defensa: '8' }, '7 × (0,5 + 0,5 × (0,6 × 1 + 0,4 × 2,5/5)); defensa 10 × 0,8');
     const fa = g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0];
-    igual([fa.cita.estado, fa.cita.de_oficio, fa.retos, fa.preguntas[1], fa.estrellas, fa.nota], ['reservada', true, s, "'=x", [3, 0], '6,3']);
+    igual([fa.cita.estado, fa.cita.de_oficio, fa.retos, fa.preguntas[1], fa.estrellas, fa.nota, fa.nota_defensa], ['en_curso', true, s, "'=x", [5, 0], '6,3', '8']);
     igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === luis)[0].cita.de_oficio, false);
     /* El alumnado no puede llamar a ninguna función del docente */
     como('ana@g.educaand.es');
@@ -790,7 +794,9 @@ function ronda() {
     falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: ['a'] }, { reto: 'linux:5', preguntas: ['b'] }] }), 'repetido');
     falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [{ reto: 'linux:5', preguntas: [] }] }), 'al menos una pregunta');
     falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [] }), 'al menos un reto');
-    /* Con nota ya no se rehace ni se cambia */
+    /* Con nota ya no se rehace ni se cambia (se puntúa con la cita iniciada) */
+    h.guardarCitaDefensa({ def_id: id, alu_id: A, inicio: '2026-12-10T09:00:00Z' });
+    h.estadoCitaDefensa(id, A, 'en_curso');
     h.guardarDefensaAlumno({ def_id: id, alu_id: A, resultado_retos: [1, 0], estrellas: [3, 2, 1] });
     igual(h.defensaDetalle(id).alumnado.filter(x => x.alu_id === A)[0].preguntas.length, 3, 'puntuar sin reenviar las preguntas las conserva');
     falla(() => h.guardarDefensaAlumno({ def_id: id, alu_id: A, estrellas: [3, 2, 1, 0] }), 'más estrellas');
@@ -861,7 +867,9 @@ function ronda() {
     igual(ed.retos.map(x => [x.reto, x.rol, x.motivo, !!x.motivo_editado, x.preguntas.length]), [
       ['linux:5', 'debil', 'Lo dejó a medias', true, 1], [fuerte.reto, 'fuerte', fuerte.motivo, false, fuerte.preguntas.length], ['linux:7', 'docente', 'sin hacer', false, 1]]);
     igual(h.defensaDetalle(id).alumnado[0].propuesta.retos.map(x => x.reto), ['linux:5', fuerte.reto, 'linux:7']);
-    /* Puntuar al alumno ficticio funciona; con nota ya no se edita */
+    /* Puntuar al alumno ficticio (con su cita iniciada) funciona; con nota ya no se edita */
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'DOCENTE', inicio: '2026-12-10T08:00:00Z' });
+    h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso');
     h.guardarDefensaAlumno({ def_id: id, alu_id: 'DOCENTE', resultado_retos: [1, 1, 0], estrellas: [3] });
     falla(() => h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:5', preguntas: ['a'] }] }), 'ya tiene nota');
     /* Fuera del Taller no hay alumno ficticio */
@@ -1087,6 +1095,104 @@ function ronda() {
     /* La interfaz usa las funciones nuevas */
     const pag = h.doGet({ parameter: {} }).html;
     if (pag.indexOf('aulaDefensaEnCurso') < 0 || pag.indexOf("'en_curso'") < 0) throw new Error('la interfaz no usa la defensa en curso');
+  });
+  prueba('32. Defensas de hoy: en el Taller, cola, iniciar, resultados en directo desde la caché, estrellas 0-5, terminar y no presentado; sin iniciar no se puntúa', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-10T07:55:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1] }), nota: '8' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }), nota: '6' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Taller', grupos: ['GT', 'G1'], retos_lab: { linux: 1, python: 1 }, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }, { fecha: '2026-12-11', inicio: '09:00', fin: '10:00' }] }).def_id;
+    /* Hoy (10, hora de Madrid) el docente a las 9:00 y Ana a las 9:12; Bea, mañana */
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'DOCENTE', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:12:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA2', inicio: '2026-12-11T08:00:00Z' });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:1', preguntas: ['¿Qué hace mkdir -p?', '¿Y sin -p?'] }, { reto: 'python:0', preguntas: ['¿Qué hace print?'] }] });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA1', retos: [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }] });
+    /* La cola de hoy, por hora */
+    let H = h.defensasHoy();
+    igual([H.fecha, H.citas.map(c => [c.inicio, c.alu_id, c.nombre, c.estado])],
+      ['2026-12-10', [['09:00', 'DOCENTE', 'Docente (prueba)', 'reservada'], ['09:12', 'A-AAAA1', 'Ana', 'reservada']]]);
+    /* Sin iniciar la cita no se puntúa: ni terminar ni guardar */
+    const punt = { def_id: id, alu_id: 'DOCENTE', retos: ['linux:1', 'python:0'], resultado_retos: [1, 0], estrellas: [5, 4, 2], comentario: 'Bien' };
+    falla(() => h.terminarDefensa(punt), 'no ha empezado');
+    falla(() => h.guardarDefensaAlumno(punt), 'no ha empezado');
+    igual(h.leer_('DEF_ALUMNO').filter(x => x.alu_id === 'DOCENTE')[0].nota, '', 'nada guardado');
+    igual(h.defensaEnDirecto(id, 'DOCENTE').estado, 'reservada');
+    /* Iniciar: queda la hora de inicio para el aviso de tiempo */
+    reloj('2026-12-10T08:01:00Z');
+    h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso');
+    H = h.defensasHoy();
+    igual([H.citas[0].estado, H.citas[0].empezada_ms, H.citas[0].duracion], ['en_curso', Date.parse('2026-12-10T08:01:00Z'), 10]);
+    const X = h.defensaEnDirecto(id, 'DOCENTE');
+    igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas, X.estrellas_max, X.rubrica.length, X.resultado_lab, X.peso_retos, X.peso_preguntas],
+      ['en_curso', [['linux:1', [0, 1]], ['python:0', [2]]], ['¿Qué hace mkdir -p?', '¿Y sin -p?', '¿Qué hace print?'], 5, 6, {}, 0.6, 0.4]);
+    /* El alumno ficticio resuelve en el lab; el docente lo ve en directo desde la caché, sin leer la hoja */
+    h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir -p ~/clase/apuntes' });
+    let n = 0; const leer = h.leer_; h.leer_ = x => { if (x === 'DEF_ALUMNO') n++; return leer(x); };
+    let R;
+    for (let i = 0; i < 3; i++) R = h.resultadosDefensaEnDirecto(id, 'DOCENTE');
+    igual([n, R.resultado_lab['linux:1'].superado, R.resultado_lab['python:0'], R.ahora_ms], [0, true, undefined, Date.parse('2026-12-10T08:01:00Z')]);
+    h.leer_ = leer;
+    h.aulaDefensaResultado(id, 'python', 0, { superado: false, respuesta: 'print(1)' });
+    h.leer_ = x => { if (x === 'DEF_ALUMNO') n++; return leer(x); };
+    igual([h.resultadosDefensaEnDirecto(id, 'DOCENTE').resultado_lab['python:0'].superado, n], [false, 0], 'la caché se actualiza al guardar');
+    /* Caché caducada: se lee la hoja una vez y vuelve a la caché */
+    e.cache = {};
+    igual(h.resultadosDefensaEnDirecto(id, 'DOCENTE').resultado_lab['linux:1'].intentos, 1);
+    h.resultadosDefensaEnDirecto(id, 'DOCENTE');
+    igual(n, 1);
+    h.leer_ = leer;
+    /* Terminar: todas las estrellas (0-5) y un resultado por reto */
+    falla(() => h.terminarDefensa(Object.assign({}, punt, { estrellas: [5, 4] })), 'estrellas de cada pregunta');
+    falla(() => h.terminarDefensa(Object.assign({}, punt, { estrellas: [6, 4, 2] })), 'fuera de rango');
+    falla(() => h.terminarDefensa(Object.assign({}, punt, { resultado_retos: [1] })), 'resultado de cada reto');
+    /* Pasado de tiempo no impide guardar. Defensa = 10 × (0,6 × 1/2 + 0,4 × (11/3)/5) = 5,9; nota = 7 × (0,5 + 0,5 × 0,593) = 5,6 */
+    reloj('2026-12-10T08:14:00Z');
+    igual(h.terminarDefensa(punt), { practica: '7', nota: '5,6', nota_defensa: '5,9', estado: 'hecha' });
+    igual(h.leer_('DEF_CITAS').filter(c => c.alu_id === 'DOCENTE')[0].estado, 'hecha');
+    igual(h.aulaDefensaEnCurso(), null, 'el alumno deja de ver su defensa');
+    const fila = h.leer_('DEF_ALUMNO').filter(x => x.def_id === id && x.alu_id === 'DOCENTE')[0];
+    igual([JSON.parse(fila.estrellas), JSON.parse(fila.resultado_retos), fila.nota_defensa, fila.nota, fila.comentario, JSON.parse(fila.resultado_lab)['linux:1'].superado],
+      [[5, 4, 2], [1, 0], '5,9', '5,6', 'Bien', true]);
+    /* Hecha: se puede corregir, pero no marcar como no presentado */
+    igual(h.terminarDefensa(Object.assign({}, punt, { estrellas: [5, 5, 5] })).nota_defensa, '7');
+    falla(() => h.estadoCitaDefensa(id, 'DOCENTE', 'ausente'), 'ya está hecha');
+    /* No presentado: defensa 0 (y nota = práctica × suelo); no se puntúa salvo que se inicie si llega tarde */
+    falla(() => h.guardarDefensaAlumno({ def_id: id, alu_id: 'A-AAAA1', resultado_retos: [1], estrellas: [3] }), 'no ha empezado');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'ausente');
+    const an = h.defensaDetalle(id).alumnado.filter(a => a.alu_id === 'A-AAAA1')[0];
+    igual([an.cita.estado, an.nota_defensa, an.nota, an.comentario], ['ausente', '0', '0', 'No se presentó.']);
+    falla(() => h.terminarDefensa({ def_id: id, alu_id: 'A-AAAA1', resultado_retos: [1], estrellas: [5] }), 'No se presentó');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'en_curso');
+    igual(h.terminarDefensa({ def_id: id, alu_id: 'A-AAAA1', resultado_retos: [1], estrellas: [5] }).nota_defensa, '10');
+    igual(h.defensasHoy().citas.map(c => [c.alu_id, c.estado, c.nota_defensa]), [['DOCENTE', 'hecha', '7'], ['A-AAAA1', 'hecha', '10']]);
+    /* Todas las escrituras de citas, dentro del bloqueo */
+    igual(e.sinBloqueo, []);
+    /* El alumnado no llega a nada del panel */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.defensasHoy(), 'Solo para el docente');
+    falla(() => h.defensaEnDirecto(id, 'A-AAAA1'), 'Solo para el docente');
+    falla(() => h.resultadosDefensaEnDirecto(id, 'A-AAAA1'), 'Solo para el docente');
+    falla(() => h.terminarDefensa({ def_id: id, alu_id: 'A-AAAA1', resultado_retos: [1], estrellas: [5] }), 'Solo para el docente');
+    e.activo = DOCENTE;
+    /* La interfaz: pestaña nueva, usa las funciones y calcula la nota como el servidor */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    if (script.indexOf("['hoy', 'Defensas de hoy']") < 0) throw new Error('sin pestaña Defensas de hoy');
+    ["'defensasHoy'", "'defensaEnDirecto'", '.resultadosDefensaEnDirecto(', "'terminarDefensa'", "'ausente'"]
+      .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no usa ' + t); });
+    const src = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');
+    const ui = vm.createContext({ Math });
+    vm.runInContext(src.slice(src.indexOf('function mediaDe('), src.indexOf('function pintarDefensasHoy(')), ui);
+    igual([ui.notaDefensaDe(0.6, 0.4, [1, 0], [5, 4, 2], 5).nota, ui.notaDefensaDe(0.6, 0.4, [1], [5], 5).nota, ui.notaDefensaDe(0.6, 0.4, [], [], 5)], [5.9, 10, null]);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
