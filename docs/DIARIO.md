@@ -441,5 +441,27 @@ aula-interactiva/LEEME.md               |   4 +-
 ```
 </details>
 
+## 2026-12-08 11:18 · Probar las defensas de principio a fin en Taller y dejarlas listas
+
+- Hecho por: Dukas (tarea t3b7ed3cc8faf, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> ## Resumen **La tarea no está terminada.** No he podido ejecutar `probar.js` ni hacer el recorrido de verdad. Cualquier orden con `node` (salvo `node --version`), y también `cscript`, pide una aprobación que nadie da en esta sesión. Es el mismo bloqueo que el diario anota en las tres tareas anteriores. Tampoco hay navegador ni despliegue. Todo lo de abajo está comprobado solo leyendo el código. Según el diario, al menos las pruebas 31 a 34 no se han ejecutado nunca. **Qué hice** (commit `3070588` en `orq/t3b7ed3cc8faf`, sin push ni despliegue): - **Revisión del recorrido completo** en el serv…
+
+**Decisiones**
+- En «Ver como alumno» del Taller, ¿dónde se abre el lab de la defensa de prueba del docente («Abrir en el lab»)? → A En otra pestaña, solo para el docente (decidió Julio)
+- ¿Cómo se hace el recorrido completo si node (y por tanto probar.js) no se puede ejecutar en esta sesión? → Se escribe como prueba 34 de probar.js (crear, proponer, reservar, de oficio, iniciar, resolver un gemelo, puntuar, publicar y ver el desglose con el alumno ficticio del Taller), con cada valor esper… (decidió Claude)
+- ¿Qué versión lleva? → Aula 1.15.1.22 (corrección): repaso del recorrido y el lab de la defensa de prueba del docente en otra pestaña. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +-
+ aula-interactiva/docs/HISTORIA.md       |  16 ++++-
+ aula-interactiva/herramientas/probar.js | 101 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |   2 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 5 files changed, 121 insertions(+), 5 deletions(-)
+```
+</details>
 ## 2026-12-08 11:15 · Aula interactiva desplegada (defensas, aula 1.14.0.20 y siguientes)
 > Con el visto bueno de Julio, `node desplegar.js` desde main (514de24), pruebas 68/68, despliegue @28 en la misma URL. Entra todo lo de las defensas que Dukas fusionó la noche del 7 al 8 (citas, apartado «Defensa» del alumno, modo defensa de los Labs, panel «Defensas de hoy» y nota por criterio). Dukas avisó de que no lo había probado en el navegador: conviene mirarlo en uso.

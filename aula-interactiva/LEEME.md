@@ -9,7 +9,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (66/66: dos rondas de 33)
+node herramientas/probar.js            # pruebas en local (70/70: dos rondas de 35)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -44,6 +44,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 **Defensas de hoy** (`src/DefensasHoy.gs`, pestaña propia del panel docente): cola de las citas de hoy con «▶ Iniciar», «No presentado» (cita `ausente`, defensa 0) y la tarjeta para puntuar en directo: resultados de los labs cada 5 s desde `CacheService` (`resultadosDefensaEnDirecto`; `aulaDefensaResultado` la rellena), 0-5 estrellas por pregunta con la rúbrica `RUBRICA_ESTRELLAS`, comentario, nota de la defensa a la vista y aviso si se pasa del tiempo (desde `DEF_CITAS.empezada`). «Terminar» (`terminarDefensa`) guarda y deja la cita `hecha`. Solo se puntúa una cita iniciada (`en_curso`, o `hecha` para corregir), también con `guardarDefensaAlumno`. Más en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
 **Nota por criterio y publicación** (`src/DefensasNotas.gs`): nota de cada criterio = práctica de sus retos ligados de los labs de la defensa (10 × media aritmética, como `practicaCriterio_`) × (suelo + (1 − suelo) × nota_defensa / 10); «No presentado» cuenta defensa 0. Criterios de la defensa: los de algún reto de sus labs (automáticos o a mano); si se les han quitado todos los retos, salen «sin retos» y no dan nota. Se guarda en NOTAS (columnas nuevas `def_id`, `detalle` con el cálculo y `actualizado`; `calculada` «sí», `enviada_classroom` y `enviada_seneca` «no»: no se envía nada) al terminar o corregir una defensa, al marcar «No presentado» y al publicar. En «Defensas» → «Notas por criterio y publicación», «📣 Publicar resultados» por grupo (`publicarResultadosDefensa`, guarda la fecha en `DEFENSAS.resultados_publicados`) recalcula el grupo; hasta entonces el alumno no ve nada. Después ve en el aula (`aulaResultadosDefensa`, también `alumnoDatos().resultados_defensa`) su cálculo paso a paso (práctica → factor → nota por criterio) y el comentario, solo si su defensa está cerrada. «Retirar» lo oculta. El docente ve la tabla con `resultadosDefensa`.
+
+**Recorrido completo en el Taller** (prueba 34 de `probar.js`; para repetirlo a mano tras desplegar): en «Defensas», crear una defensa con el Taller, un lab, una franja de hoy y «Abrir las reservas»; «✨ Generar propuestas»; en «Ver como alumno», reservar una hora y anularla; en «Citas», «📌 Asignar de oficio»; en «Defensas de hoy», «▶ Iniciar»; en «Ver como alumno», «Abrir en el lab» (al docente se le abre en otra pestaña para no perder el panel) y resolver un gemelo; volver a «Defensas de hoy», poner las estrellas y «Terminar y guardar»; en «Defensas» → «Notas por criterio y publicación», «📣 Publicar resultados» del Taller; y en «Ver como alumno», el desglose. Para que salga alguna nota por criterio, algún reto del lab tiene que tener criterios (de las sesiones o puestos a mano).
 
 ## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
 

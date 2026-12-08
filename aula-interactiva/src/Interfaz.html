@@ -171,7 +171,7 @@ function tarjetaDefensaEnCurso(x) {
       el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + r.lab_titulo }), el('b', { texto: (i + 1) + '. ' + r.titulo }),
           el('small', { clase: 'suave', texto: ' · reto ' + r.numero + ' del lab' })]),
         el('span', { clase: 'pildora ' + (r.superado ? 'rol-fuerte' : 'original'), texto: estado }),
-        el('a', { clase: 'boton principal', href: urlDefensa(r.lab, x.def_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir en el lab' })]),
+        el('a', { clase: 'boton principal', href: urlDefensa(r.lab, x.def_id), target: enSite() || INICIO.docente ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir en el lab' })]),
       r.preguntas.length ? el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, r.preguntas.map(function (p) { return el('li', { texto: p }); })) : null]));
   });
   if (x.preguntas.length) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' }),

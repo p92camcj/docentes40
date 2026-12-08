@@ -1278,6 +1278,107 @@ function ronda() {
     ["'resultadosDefensa'", "'publicarResultadosDefensa'", 'datos.resultados_defensa', 'function tarjetaResultadoDefensa(']
       .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no usa ' + t); });
   });
+  prueba('34. Recorrido completo en el Taller con el alumno ficticio: crear, proponer, reservar, de oficio, iniciar, resolver un gemelo, puntuar, publicar y ver el desglose', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    /* El día de la defensa (10 de diciembre), a las 8:30 de Madrid */
+    reloj('2026-12-10T07:30:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    /* Criterio de Linux: C.1. (actividad A1, cuyas sesiones usan el lab) */
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    /* Lo que el docente ha probado en el Linux del Taller: 4 de 16 retos superados; el 6 (linux:5), dos intentos fallidos */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3] }), retos: '4', nota: '2,5', local_json: '{"linux-terminal-x":"1"}' });
+    f('INTENTOS', ['intento_id'], { intento_id: 'I1', alu_id: 'DOCENTE', rec_id: 'linux:5', puntos: '0' });
+    f('INTENTOS', ['intento_id'], { intento_id: 'I2', alu_id: 'DOCENTE', rec_id: 'linux:5', puntos: '0' });
+    const progreso = () => JSON.stringify(h.leer_('PROGRESO'));
+    const antes = progreso();
+
+    /* 1. Crear la defensa: Taller, Linux (retos 1 y 6), hoy de 9:00 a 10:00, citas de 10 min con 2 de margen, reservas abiertas */
+    const id = h.guardarDefensa({ nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:0', 'linux:5'],
+      duracion: 10, margen: 2, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }], publicada: true }).def_id;
+    const d = h.defensasDatos().defensas.filter(x => x.def_id === id)[0];
+    igual([d.huecos, d.publicada, d.formula_id, d.peso_retos, d.peso_preguntas], [5, true, 'suave', 0.6, 0.4]);
+
+    /* 2. Generar la propuesta: fuerte el 1 (superado sin pistas), débil el 6 (sin superar), los dos con su gemelo */
+    igual(h.proponerRetosDefensaTodos(id), [{ alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], aviso: '' }]);
+    const p = h.defensaDetalle(id).alumnado[0].propuesta;
+    igual(p.retos.map(x => [x.reto, x.rol, x.version, x.titulo_defensa, x.preguntas.length]),
+      [['linux:0', 'fuerte', 'gemelo', 'Explora Descargas', 3], ['linux:5', 'debil', 'gemelo', 'Limpieza del escritorio', 3]]);
+    igual(p.retos[1].motivo, 'sin superar tras 2 intentos');
+
+    /* 3. Reservar desde el aula como alumno ficticio (el docente es «DOCENTE» en el Taller) */
+    let v = h.aulaDefensas();
+    igual([v.length, v[0].seudonimo, v[0].cita, v[0].libres.map(x => x.inicio)], [1, 'DOCENTE', null, ['09:00', '09:12', '09:24', '09:36', '09:48']]);
+    v = h.aulaReservarCita(id, '2026-12-10T09:12');
+    igual([v[0].cita.inicio, v[0].cita.fin, v[0].cita.estado, v[0].cita.de_oficio, v[0].cita.se_puede_cambiar], ['09:12', '09:22', 'reservada', false, true]);
+
+    /* 4. Cita de oficio: la anula y el docente le asigna el primer hueco libre */
+    igual(h.aulaAnularCita(id)[0].cita, null);
+    igual(h.asignarCitasDeOficio(id), { asignadas: [{ alu_id: 'DOCENTE', hueco: '2026-12-10T09:00' }], sin_hueco: [] });
+    v = h.aulaDefensas();
+    igual([v[0].cita.inicio, v[0].cita.de_oficio], ['09:00', true]);
+    igual(h.citasDefensa(id).huecos[0].cita, { alu_id: 'DOCENTE', nombre: 'Docente (prueba)', estado: 'reservada', de_oficio: true });
+    igual(h.proyeccionDefensa(id).dias.map(x => [x.fecha, x.citas.map(c => c.inicio + ' ' + c.seudonimo)]), [['2026-12-10', ['09:00 DOCENTE']]]);
+
+    /* 5. Iniciar en «Defensas de hoy» (son las 8:58): antes, el alumno no ve nada ni abre el lab en modo defensa */
+    reloj('2026-12-10T07:58:00Z');
+    let H = h.defensasHoy();
+    igual([H.fecha, H.citas.map(c => [c.inicio, c.fin, c.alu_id, c.nombre, c.estado])], ['2026-12-10', [['09:00', '09:10', 'DOCENTE', 'Docente (prueba)', 'reservada']]]);
+    igual(h.aulaDefensaEnCurso(), null);
+    if (!h.doGet({ parameter: { r: 'linux', defensa: id } }).texto) throw new Error('el lab se sirve sin iniciar la defensa');
+    igual(h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso'), { estado: 'en_curso', aviso: '' });
+    H = h.defensasHoy();
+    igual([H.citas[0].estado, H.citas[0].empezada_ms], ['en_curso', Date.parse('2026-12-10T07:58:00Z')]);
+    const enCurso = h.alumnoDatos();
+    igual([enCurso.defensa_en_curso.def_id, enCurso.defensas[0].cita.estado], [id, 'en_curso']);
+    igual(h.aulaDefensaEnCurso().retos.map(r => [r.reto, r.titulo, r.gemelo, r.preguntas.length, r.superado]),
+      [['linux:0', 'Explora Descargas', true, 3, false], ['linux:5', 'Limpieza del escritorio', true, 3, false]]);
+
+    /* 6. Resolver un gemelo: el lab abre solo sus retos, sin su localStorage; cada «Comprobar» va a la defensa */
+    const pl = h.doGet({ parameter: { r: 'linux', defensa: id } }).html;
+    if (!pl || pl.indexOf('"defensa":true') < 0 || pl.indexOf('"retos":[0,5]') < 0) throw new Error('el lab no abre con sus retos de la defensa');
+    if (pl.indexOf('linux-terminal-x') >= 0) throw new Error('el modo defensa restaura el localStorage');
+    if (!h.doGet({ parameter: { r: 'python', defensa: id } }).texto) throw new Error('un lab sin retos en la defensa se abre');
+    igual(h.aulaDefensaResultado(id, 'linux', 5, { superado: false, respuesta: 'rm basura' }), { reto: 'linux:5', superado: false, intentos: 1 });
+    igual(h.aulaDefensaResultado(id, 'linux', 5, { superado: true, respuesta: 'rm -r ~/Escritorio/basura' }), { reto: 'linux:5', superado: true, intentos: 2 });
+    igual(h.resultadosDefensaEnDirecto(id, 'DOCENTE').resultado_lab['linux:5'].superado, true);
+    igual(h.aulaDefensaEnCurso().retos.map(r => r.superado), [false, true]);
+    igual(progreso(), antes, 'PROGRESO no cambia');
+
+    /* 7. Puntuar en directo: 6 preguntas (3 por reto) y terminar */
+    const X = h.defensaEnDirecto(id, 'DOCENTE');
+    igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas.length, X.resultado_lab['linux:5'].intentos], ['en_curso', [['linux:0', [0, 1, 2]], ['linux:5', [3, 4, 5]]], 6, 2]);
+    /* Defensa = 10 × (0,6 × 1 + 0,4 × (24/6)/5) = 9,2; nota = 2,5 × (0,5 + 0,5 × 0,92) = 2,4 */
+    igual(h.terminarDefensa({ def_id: id, alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], resultado_retos: [1, 1], estrellas: [5, 4, 4, 3, 3, 5], comentario: 'Bien defendido' }),
+      { practica: '2,5', nota: '2,4', nota_defensa: '9,2', estado: 'hecha' });
+    igual([h.defensasHoy().citas[0].estado, h.aulaDefensaEnCurso()], ['hecha', null]);
+    const n = h.leer_('NOTAS').filter(x => x.def_id === id);
+    igual(n.map(x => [x.alu_id, x.criterio, x.nota, x.calculada, x.enviada_classroom, x.enviada_seneca, JSON.parse(x.detalle).factor]), [['DOCENTE', 'C.1.', '2,4', 'sí', 'no', 'no', 0.96]]);
+    igual(h.aulaResultadosDefensa(), [], 'nada antes de publicar');
+
+    /* 8. Publicar al Taller y ver el desglose como alumno ficticio */
+    const pub = h.publicarResultadosDefensa(id, 'GT');
+    igual([pub.calculados, pub.pendientes, !!pub.publicado], [1, 0, true]);
+    igual(h.resultadosDefensa(id).grupos[0].alumnos.map(a => [a.alu_id, a.ficticio, a.cerrada, a.nota_defensa, a.factor, a.notas.map(x => x.nota)]),
+      [['DOCENTE', true, true, '9,2', '0,96', ['2,4']]]);
+    const V = h.aulaResultadosDefensa();
+    igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
+      [['Defensa del Taller', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '2,5', '2,4']]]]);
+    igual(h.alumnoDatos().resultados_defensa, V);
+    igual(progreso(), antes, 'PROGRESO sigue igual al final');
+    igual(e.sinBloqueo, []);
+
+    /* La interfaz tiene cada paso del recorrido */
+    const script = h.doGet({ parameter: {} }).html.split('<script>')[1].split('</script>')[0];
+    ["'guardarDefensa'", "'proponerRetosDefensaTodos'", "'aulaReservarCita'", "'aulaAnularCita'", "'asignarCitasDeOficio'", "'estadoCitaDefensa'",
+      'function urlDefensa(', "'defensaEnDirecto'", "'terminarDefensa'", "'publicarResultadosDefensa'", 'function tarjetaResultadoDefensa(']
+      .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no tiene ' + t); });
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

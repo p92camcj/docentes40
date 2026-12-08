@@ -79,6 +79,18 @@ Los Labs nacieron como webapps independientes en `recursos/` y después se integ
 - Nota: el mensaje del commit `c90ec07` dice «Python 1.8.2.15», pero en `Versiones.gs` y en el diario la versión
   publicada es 1.9.1.16 (se renumeró al fusionarse con la 1.9.0.15). La fuente válida es `Versiones.gs`.
 
+### 4 – 8 dic 2026 · Defensas orales (aula 1.9.0.15 – 1.15.1.22)
+Hito «Defensas de validación», para usarlas desde el 10 de diciembre. Detalle en `LEEME.md` y `docs/DEFENSAS.md`.
+- 1.9.0.15: pestaña «Pistas» (coste de la pista 2). 1.10.0.16: labs en modo defensa con retos gemelos.
+- 1.11.0.17: pestaña «Defensas» (configuración, propuesta de retos fuertes y débiles con preguntas, criterios de cada
+  reto). 1.12.0.18: citas (reservas del alumnado, de oficio, mover, pizarra).
+- 1.13.0.19: apartado «Defensa» del alumno con la cita en curso. 1.14.0.20: panel «Defensas de hoy» para puntuar en
+  directo (0-5 estrellas). 1.15.0.21: nota por criterio y «Publicar resultados» por grupo.
+- 1.15.1.22: recorrido completo en el Taller con el alumno ficticio como prueba 34 de `probar.js`; el docente abre los
+  labs de su defensa de prueba en otra pestaña.
+- Estas tareas se hicieron sin poder ejecutar `node` (pedía una aprobación que nadie daba): según el diario, al menos las
+  pruebas 31 a 34 no se han ejecutado nunca. Antes de desplegar hay que pasar `probar.js` entero.
+
 ## 3. Estado actual (a 2026-12-04)
 
 Versiones en `src/Versiones.gs`: **aula 1.8.2.14**, **Linux 1.4.0.7**, **von Neumann 1.1.1.3**,
@@ -117,8 +129,8 @@ notificaciones de versiones y sincronización con issues de GitHub.
 
 ## 5. Cómo se publica y se prueba
 
-- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 23 pruebas en dos rondas,
-  46/46 en las últimas entradas del diario). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
+- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 35 pruebas en dos rondas,
+  70/70 esperadas a 2026-12-08; la 34 es el recorrido completo de una defensa en el Taller). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
 - **Publicar**: solo Julio, en su PC: `cd aula-interactiva && node desplegar.js`. Copia las páginas de los Labs de
   `recursos/` a `src/R_*.html`, hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID
   (guardado en `despliegue.local.json`, que no está en el repositorio), así que la URL no cambia.
