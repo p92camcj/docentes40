@@ -238,6 +238,8 @@ function estadoCitaDefensa(defId, aluId, estado) {
     guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], cambio);
     if (cero && c.estado !== 'ausente') defensaCero_(d, a.alu_id, cero.practica, cero.suelo);
   });
+  /* No presentado: cada criterio queda con práctica × suelo (DefensasNotas.gs) */
+  if (estado === 'ausente') recalcularNotasDefensa_(d, [a.alu_id]);
   /* Al empezar la cita, el alumno necesita sus retos: si aún no tiene propuesta, se hace ahora */
   var aviso = '';
   if (estado === 'en_curso' && !retosDefensaAlumno_(d, a.alu_id).retos.length) {

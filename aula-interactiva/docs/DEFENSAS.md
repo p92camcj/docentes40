@@ -185,6 +185,28 @@ Nota de la defensa = 10 × (peso_retos × media de los retos + peso_preguntas ×
 `DEF_ALUMNO.nota_defensa`. La nota final sigue siendo práctica × (suelo + (1 − suelo) × validación), con esa misma
 validación.
 
+## Nota por criterio y publicación de los resultados
+
+`src/DefensasNotas.gs`, tarjeta «Notas por criterio y publicación» de la pestaña «Defensas».
+
+- **Cálculo**, para cada criterio de la defensa (los que tiene algún reto de sus labs):
+  - práctica = 10 × media aritmética de sus retos ligados de esos labs (1 superado, 1 − coste con la pista 2, 0 sin
+    hacer; cada reto pesa lo mismo);
+  - factor de la defensa = suelo + (1 − suelo) × nota_defensa / 10 (suelo de la fórmula de la defensa; «No
+    presentado» = defensa 0, así que el factor es el suelo);
+  - nota = práctica × factor, con un decimal.
+  Un criterio al que se le han quitado a mano todos los retos de esos labs sale «sin retos» y no da nota.
+- **Dónde**: hoja NOTAS, una fila por alumno, defensa (`def_id`) y criterio; `calculada` «sí», `enviada_classroom` y
+  `enviada_seneca` «no» (aquí no se envía nada) y `detalle` con práctica, retos, defensa, suelo y factor.
+- **Cuándo**: al terminar o corregir una defensa (`terminarDefensa`, `guardarDefensaAlumno` con la cita hecha), al
+  marcar «No presentado» y al publicar (recalcula todo el grupo con los datos del momento).
+- **Publicar** (`publicarResultadosDefensa(defId, grupoId, publicar)`): por defensa y grupo, con doble clic; guarda
+  la fecha en `DEFENSAS.resultados_publicados`. «Retirar» lo oculta de nuevo.
+- **Alumnado** (`aulaResultadosDefensa`, también `alumnoDatos().resultados_defensa`): hasta que se publica para su
+  grupo no recibe nada. Después, si su defensa está cerrada (hecha con nota o no presentado), ve la tarjeta «📊
+  Resultado de tu defensa»: 1) su práctica en cada criterio, 2) el factor de la defensa con la cuenta, 3) la nota de
+  cada criterio (práctica × factor) y el comentario del profesor.
+
 ## Añadir un gemelo
 
 Añade una entrada a `GEMELOS` del lab con la misma clave que el reto (índice en Linux, id en Python): título, texto,
