@@ -129,6 +129,7 @@ function aulaReservarCita(defId, hueco) {
     var citas = citasActivas_(d), h = huecoDe_(huecosEstado_(d, citas), hueco);
     if (h.pasado) throw new Error('Ese hueco ya ha empezado: elige otro.');
     var mia = citas.filter(function (c) { return c.alu_id === x.alu_id; })[0];
+    if (mia && mia.estado === 'en_curso') throw new Error('Tu defensa ya ha empezado.');
     if (mia && mia.estado !== 'reservada') throw new Error('Tu cita ya está cerrada; habla con tu profesor.');
     if (mia && new Date(mia.inicio).getTime() <= ahoraMs_()) throw new Error('Tu cita ya ha empezado; no se puede cambiar.');
     if (chocaCita_(d, citas, x.alu_id, h.ini_ms, h.fin_ms)) throw new Error('Ese hueco ya está ocupado: elige otro.');
@@ -208,7 +209,7 @@ function moverCitaDefensa(defId, aluId, hueco) {
   });
 }
 
-/** Cambia el estado de la cita de un alumno: reservada, hecha, ausente o anulada. */
+/** Cambia el estado de la cita de un alumno: reservada, en_curso (empieza la defensa), hecha, ausente o anulada. */
 function estadoCitaDefensa(defId, aluId, estado) {
   exigirDocente_();
   var d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
@@ -224,7 +225,13 @@ function estadoCitaDefensa(defId, aluId, estado) {
     }
     guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, estado: estado, actualizado: ahora_() });
   });
-  return { estado: estado };
+  /* Al empezar la cita, el alumno necesita sus retos: si aún no tiene propuesta, se hace ahora */
+  var aviso = '';
+  if (estado === 'en_curso' && !retosDefensaAlumno_(d, a.alu_id).retos.length) {
+    try { proponerRetosDefensa(d.def_id, a.alu_id); } catch (e) { aviso = e.message; }
+    if (!aviso && !retosDefensaAlumno_(d, a.alu_id).retos.length) aviso = 'No tiene retos que defender en los labs: añádeselos en su propuesta.';
+  }
+  return { estado: estado, aviso: aviso };
 }
 
 /**

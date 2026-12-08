@@ -19,6 +19,8 @@ var FUNCIONES_GLOBALES = [
   /* citas de las defensas: calendario, mover, de oficio y pizarra (docente); reservas (alumnado) */
   'citasDefensa', 'moverCitaDefensa', 'estadoCitaDefensa', 'asignarCitasDeOficio', 'proyeccionDefensa',
   'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
+  /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
+  'aulaDefensaEnCurso', 'aulaDefensaResultado',
   /* retos y criterios (docente) */
   'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
   /* puntos fuertes y débiles por reto (docente) */
@@ -33,7 +35,8 @@ function doGet(e) {
       ' o pregunta a tu profesor.');
   }
   if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
-  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1');
+  /* defensa=1: modo defensa libre (cualquiera con la URL, no guarda nada); defensa=<def_id>: la defensa en curso del alumno */
+  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? true : p.defensa ? String(p.defensa) : false);
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());

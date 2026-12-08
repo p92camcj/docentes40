@@ -1026,6 +1026,68 @@ function ronda() {
     ['aulaReservarCita', 'aulaAnularCita', 'aulaDefensas', 'citasDefensa', 'moverCitaDefensa', 'estadoCitaDefensa', 'asignarCitasDeOficio', 'proyeccionDefensa']
       .forEach(n => { if (pag.indexOf("'" + n + "'") < 0) throw new Error('la interfaz no usa ' + n); });
   });
+  prueba('31. Defensa en curso: el alumno ficticio del Taller ve su defensa y resuelve en modo defensa un reto de Python y otro de Linux sin cambiar su progreso', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1] }), retos: '2', nota: '1,3', local_json: '{"linux-terminal-x":"1"}' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' }, codigos: { hola: 'print("hola")' } }), retos: '1', nota: '0,6' });
+    const progreso = () => JSON.stringify(h.leer_('PROGRESO').map(p => [p.alu_id, p.rec_id, p.datos_json, p.retos, p.nota, p.local_json]));
+    const antes = progreso();
+    const id = h.guardarDefensa({ nombre: 'Defensa Taller', grupos: ['GT', 'G1'], retos_lab: { linux: 1, python: 1 }, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'DOCENTE', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:20:00Z' });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:1', preguntas: ['¿Qué hace mkdir -p?'] }, { reto: 'python:0', preguntas: ['¿Qué hace print?'] }] });
+    /* Sin empezar la cita: nada */
+    igual(h.aulaDefensaEnCurso(), null);
+    igual(h.alumnoDatos().defensa_en_curso, null);
+    if (!h.doGet({ parameter: { r: 'linux', defensa: id } }).texto) throw new Error('el lab se sirve sin la cita en curso');
+    falla(() => h.aulaDefensaResultado(id, 'linux', 1, { superado: true }), 'no está en curso');
+    /* El docente empieza la cita del alumno ficticio */
+    igual(h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso').estado, 'en_curso');
+    const v = h.aulaDefensaEnCurso();
+    igual([v.seudonimo, v.retos.map(r => [r.reto, r.titulo, r.gemelo, r.preguntas, r.superado])], ['DOCENTE', [
+      ['linux:1', 'Carpeta de apuntes', true, ['¿Qué hace mkdir -p?'], false], ['python:0', 'Python mola', true, ['¿Qué hace print?'], false]]]);
+    igual(h.alumnoDatos().defensa_en_curso.def_id, id);
+    if (JSON.stringify(v).indexOf('motivo') >= 0 || JSON.stringify(v).indexOf('rol') >= 0) throw new Error('el alumno ve datos internos de la propuesta');
+    /* El lab en modo defensa: solo sus retos, sin su localStorage ni su código, sin escribir en PROGRESO */
+    const pl = h.doGet({ parameter: { r: 'linux', defensa: id } }).html, pp = h.doGet({ parameter: { r: 'python', defensa: id } }).html;
+    if (!/"defensa":true/.test(pl) || !/"cita":\{"def_id":"[^"]+","nombre":"Defensa Taller","retos":\[1\]\}/.test(pl)) throw new Error('Linux sin sus retos de la defensa');
+    if (!/"retos":\[0\]/.test(pp) || pp.indexOf('print') >= 0) throw new Error('Python sin sus retos o con su código guardado');
+    if (pl.indexOf('linux-terminal-x') >= 0) throw new Error('el modo defensa restaura el localStorage');
+    if (!h.doGet({ parameter: { r: 'vonneumann', defensa: id } }).texto) throw new Error('lab sin retos en su defensa');
+    if (/\/\//.test(pl.split('<script>')[1].split('</script>')[0])) throw new Error('doble barra en el puente');
+    new Function(h.puenteJs_({ rec: 'linux', prefijo: 'p', url: 'u', local: {}, defensa: true, cita: { def_id: id, nombre: 'x', retos: [1] } }));
+    /* Resuelve un reto de Linux (tras un intento fallido) y otro de Python */
+    igual(h.aulaDefensaResultado(id, 'linux', 1, { superado: false, respuesta: 'mkdir clase' }), { reto: 'linux:1', superado: false, intentos: 1 });
+    igual(h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir -p ~/clase/apuntes' }), { reto: 'linux:1', superado: true, intentos: 2 });
+    igual(h.aulaDefensaResultado(id, 'python', 0, { superado: true, respuesta: 'print("Python mola")' }).superado, true);
+    igual(h.aulaDefensaResultado(id, 'linux', 1, { superado: false }).superado, true, 'superado sigue superado');
+    falla(() => h.aulaDefensaResultado(id, 'linux', 5, { superado: true }), 'no es de tu defensa');
+    const det = h.defensaDetalle(id).alumnado.filter(a => a.alu_id === 'DOCENTE')[0];
+    igual([det.resultado_lab['linux:1'].superado, det.resultado_lab['linux:1'].intentos, det.resultado_lab['linux:1'].respuesta, det.resultado_lab['python:0'].respuesta],
+      [true, 3, 'mkdir -p ~/clase/apuntes', 'print("Python mola")']);
+    igual(h.aulaDefensaEnCurso().retos.map(r => r.superado), [true, true]);
+    igual(progreso(), antes, 'PROGRESO no cambia');
+    /* Otro alumno no ve la defensa en curso de otro ni guarda en ella */
+    e.activo = 'ana@g.educaand.es';
+    igual(h.aulaDefensaEnCurso(), null);
+    falla(() => h.aulaDefensaResultado(id, 'linux', 1, { superado: true }), 'no está en curso');
+    if (!h.doGet({ parameter: { r: 'linux', defensa: id } }).texto) throw new Error('otro alumno abre el lab de la defensa');
+    /* Terminada la cita: nada otra vez */
+    e.activo = DOCENTE;
+    h.estadoCitaDefensa(id, 'DOCENTE', 'hecha');
+    igual(h.aulaDefensaEnCurso(), null);
+    falla(() => h.aulaDefensaResultado(id, 'python', 0, { superado: true }), 'no está en curso');
+    /* La interfaz usa las funciones nuevas */
+    const pag = h.doGet({ parameter: {} }).html;
+    if (pag.indexOf('aulaDefensaEnCurso') < 0 || pag.indexOf("'en_curso'") < 0) throw new Error('la interfaz no usa la defensa en curso');
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
