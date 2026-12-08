@@ -8,7 +8,8 @@
  *     gemelo si lo hay), sin pistas, sin su código ni su progreso guardados, y sin guardar nada en PROGRESO.
  *   - Cada «Comprobar» del lab va a aulaDefensaResultado, que lo apunta en DEF_ALUMNO.resultado_lab
  *     ({ 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }). Nunca toca PROGRESO.
- * El docente ve ese resultado en defensaDetalle (resultado_lab) y lo usa para puntuar (guardarDefensaAlumno).
+ * El docente ve ese resultado en defensaDetalle (resultado_lab) y, en directo, en el panel «Defensas de hoy»
+ * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
  */
 var RESPUESTA_DEFENSA_MAX = 2500;
@@ -117,6 +118,28 @@ function aulaDefensaResultado(defId, rec, reto, datos) {
     if (resp) nuevo.respuesta = resp;
     lab[clave] = nuevo;
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id, resultado_lab: JSON.stringify(lab), actualizado: ahora });
+    /* El panel del docente lo lee de la caché cada pocos segundos (resultadosDefensaEnDirecto) */
+    ponerResultadoLabCache_(x.d.def_id, x.alu_id, lab);
     return { reto: clave, superado: nuevo.superado, intentos: nuevo.intentos };
   });
+}
+
+/* ---------- Caché de los resultados en directo (CacheService) ---------- */
+var CACHE_DEFENSA_SEG = 21600;
+function cacheDefensa_() {
+  try { return typeof CacheService === 'undefined' ? null : CacheService.getScriptCache(); } catch (e) { return null; }
+}
+function claveCacheDefensa_(defId, aluId) { return 'deflab|' + defId + '|' + aluId; }
+function ponerResultadoLabCache_(defId, aluId, lab) {
+  var c = cacheDefensa_();
+  if (c) { try { c.put(claveCacheDefensa_(defId, aluId), JSON.stringify(lab || {}), CACHE_DEFENSA_SEG); } catch (e) { /* demasiado grande: se leerá de la hoja */ } }
+}
+/** resultado_lab de un alumno: de la caché si está; si no, de DEF_ALUMNO (y se guarda en la caché). */
+function resultadoLabCache_(defId, aluId) {
+  var c = cacheDefensa_(), t = c ? c.get(claveCacheDefensa_(defId, aluId)) : null;
+  if (t !== null && t !== undefined) return json_(t, {});
+  var fila = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === defId && r.alu_id === aluId; })[0];
+  var lab = fila ? json_(fila.resultado_lab, {}) : {};
+  ponerResultadoLabCache_(defId, aluId, lab);
+  return lab;
 }

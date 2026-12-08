@@ -209,12 +209,21 @@ function moverCitaDefensa(defId, aluId, hueco) {
   });
 }
 
-/** Cambia el estado de la cita de un alumno: reservada, en_curso (empieza la defensa), hecha, ausente o anulada. */
+/**
+ * Cambia el estado de la cita de un alumno: reservada, en_curso (empieza la defensa; apunta la hora en «empezada»),
+ * hecha, ausente (no se presentó: su defensa vale 0) o anulada. Una cita hecha no pasa a ausente.
+ */
 function estadoCitaDefensa(defId, aluId, estado) {
   exigirDocente_();
   var d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
   estado = String(estado || '');
   if (ESTADOS_CITA.indexOf(estado) < 0) throw new Error('Estado de la cita no válido.');
+  var cero = null;
+  if (estado === 'ausente') {
+    var f = formulas_().filter(function (x) { return x.formula_id === d.formula_id; })[0];
+    if (!f) throw new Error('Fórmula desconocida.');
+    cero = { practica: practicaDefensa_(d, a.alu_id), suelo: f.suelo };
+  }
   conBloqueo_(function () {
     var c = leer_('DEF_CITAS').filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
     if (!c) throw new Error('Ese alumno no tiene cita.');
@@ -223,7 +232,11 @@ function estadoCitaDefensa(defId, aluId, estado) {
         throw new Error('Su antigua hora ya la tiene otro alumno: muévelo a un hueco libre.');
       }
     }
-    guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, estado: estado, actualizado: ahora_() });
+    if (estado === 'ausente' && c.estado === 'hecha') throw new Error('Esa defensa ya está hecha y puntuada: no se puede marcar como no presentada.');
+    var cambio = { def_id: d.def_id, alu_id: a.alu_id, estado: estado, actualizado: ahora_() };
+    if (estado === 'en_curso' && c.estado !== 'en_curso') cambio.empezada = new Date(ahoraMs_()).toISOString();
+    guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], cambio);
+    if (cero && c.estado !== 'ausente') defensaCero_(d, a.alu_id, cero.practica, cero.suelo);
   });
   /* Al empezar la cita, el alumno necesita sus retos: si aún no tiene propuesta, se hace ahora */
   var aviso = '';

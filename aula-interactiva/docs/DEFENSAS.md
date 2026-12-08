@@ -160,6 +160,31 @@ que sigue disponible: si se usa, borra la propuesta).
    «↻ Actualizar» lo vuelve a leer). No rellena `resultado_retos`: la nota la sigue poniendo el docente.
 5. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
 
+## Panel «Defensas de hoy» (defensa en directo)
+
+`src/DefensasHoy.gs`, pestaña «Defensas de hoy» del panel docente.
+
+1. **Cola** (`defensasHoy`): las citas de hoy (hora de Madrid) de todas las defensas, por hora, sin las anuladas, con
+   su estado y su nota de la defensa. Botones: «▶ Iniciar» (`estadoCitaDefensa … 'en_curso'`; apunta la hora real en
+   `DEF_CITAS.empezada`), «Puntuar» / «Ver o corregir» y «No presentado» (con doble clic; `'ausente'`).
+2. **No presentado**: la cita queda `ausente` y su defensa vale 0 (`nota_defensa` 0, validación 0, así que la nota es
+   práctica × suelo; comentario «No se presentó.»). Si llega tarde, «▶ Iniciar» y se puntúa como siempre. Una cita
+   `hecha` no puede pasar a `ausente`.
+3. **Puntuar** (`defensaEnDirecto`): cada reto con lo que va haciendo en el lab y un desplegable de resultado («Según
+   el lab»: superado 1, si no 0; o 1, 0,5 y 0 a mano), y cada pregunta con 0 a 5 estrellas y el descriptor de la
+   rúbrica (`RUBRICA_ESTRELLAS` en `Defensas.gs`). Comentario y la nota calculada a la vista.
+4. **En directo**: con la cita en curso, el panel pide `resultadosDefensaEnDirecto` cada 5 s. Sale de `CacheService`
+   (`aulaDefensaResultado` guarda ahí cada «Comprobar»; si la caché caduca, se lee la hoja una vez): consultar no lee
+   DEF_ALUMNO. Un reloj cuenta desde «Iniciar» y avisa si se pasa de la duración o de la hora de fin de la cita.
+5. **Terminar** (`terminarDefensa`): exige un resultado por reto y estrellas en todas las preguntas, guarda y deja la
+   cita `hecha` (el alumno deja de ver su defensa). Con la cita `hecha` se puede corregir.
+6. **Solo con la cita iniciada**: `terminarDefensa` y `guardarDefensaAlumno` rechazan una cita reservada, anulada o
+   ausente (o un alumno sin cita).
+
+Nota de la defensa = 10 × (peso_retos × media de los retos + peso_preguntas × media de estrellas / 5), en
+`DEF_ALUMNO.nota_defensa`. La nota final sigue siendo práctica × (suelo + (1 − suelo) × validación), con esa misma
+validación.
+
 ## Añadir un gemelo
 
 Añade una entrada a `GEMELOS` del lab con la misma clave que el reto (índice en Linux, id en Python): título, texto,
