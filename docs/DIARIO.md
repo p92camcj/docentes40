@@ -463,3 +463,5 @@ aula-interactiva/LEEME.md               |   4 +-
  5 files changed, 121 insertions(+), 5 deletions(-)
 ```
 </details>
+## 2026-12-08 11:15 · Aula interactiva desplegada (defensas, aula 1.14.0.20 y siguientes)
+> Con el visto bueno de Julio, `node desplegar.js` desde main (514de24), pruebas 68/68, despliegue @28 en la misma URL. Entra todo lo de las defensas que Dukas fusionó la noche del 7 al 8 (citas, apartado «Defensa» del alumno, modo defensa de los Labs, panel «Defensas de hoy» y nota por criterio). Dukas avisó de que no lo había probado en el navegador: conviene mirarlo en uso.
