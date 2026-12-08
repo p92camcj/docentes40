@@ -16,6 +16,9 @@ var FUNCIONES_GLOBALES = [
   /* defensas (docente) */
   'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno',
   'proponerRetosDefensa', 'proponerRetosDefensaTodos', 'guardarPropuestaDefensa',
+  /* citas de las defensas: calendario, mover, de oficio y pizarra (docente); reservas (alumnado) */
+  'citasDefensa', 'moverCitaDefensa', 'estadoCitaDefensa', 'asignarCitasDeOficio', 'proyeccionDefensa',
+  'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
   /* retos y criterios (docente) */
   'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
   /* puntos fuertes y débiles por reto (docente) */

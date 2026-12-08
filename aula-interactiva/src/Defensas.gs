@@ -9,7 +9,7 @@
  *   práctica   = media aritmética de las notas de los labs de la defensa (PROGRESO), cada lab el mismo peso.
  *
  * Retos: «lab:índice» (índice desde 0, como en las pistas). Estrellas: 0 a 3 por pregunta.
- * Solo el docente: el alumnado no ve nada de esto todavía.
+ * Solo el docente, salvo las reservas de cita (DefensasCitas.gs) de las defensas publicadas.
  */
 var DEFENSA_POR_DEFECTO = { duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 var ESTADOS_CITA = ['reservada', 'hecha', 'ausente', 'anulada'];
@@ -231,13 +231,8 @@ function guardarCitaDefensa(c) {
   var fin = c.fin ? fechaSegura_(c.fin, 'El fin') : new Date(new Date(inicio).getTime() + d.duracion * 60000).toISOString();
   if (fin <= inicio) throw new Error('La cita tiene que acabar después de empezar.');
   conBloqueo_(function () {
-    if (estado !== 'anulada') {
-      var choca = leer_('DEF_CITAS').some(function (x) {
-        if (x.def_id !== d.def_id || x.alu_id === a.alu_id || x.estado === 'anulada') return false;
-        var m = d.margen * 60000;
-        return new Date(inicio).getTime() < new Date(x.fin).getTime() + m && new Date(x.inicio).getTime() < new Date(fin).getTime() + m;
-      });
-      if (choca) throw new Error('Esa hora se solapa con otra cita (contando el margen).');
+    if (estado !== 'anulada' && chocaCita_(d, leer_('DEF_CITAS'), a.alu_id, new Date(inicio).getTime(), new Date(fin).getTime())) {
+      throw new Error('Esa hora se solapa con otra cita (contando el margen).');
     }
     guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, inicio: inicio, fin: fin, estado: estado,
       de_oficio: c.de_oficio === false || c.de_oficio === 'no' ? 'no' : 'sí', actualizado: ahora_() });

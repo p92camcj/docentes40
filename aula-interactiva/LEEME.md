@@ -9,7 +9,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (58/58: dos rondas de 29)
+node herramientas/probar.js            # pruebas en local (60/60: dos rondas de 30)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -36,6 +36,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 **Retos gemelos**: con `?r=<lab>&defensa=1` (el puente pone `window.__aulaDefensa`; suelto, `#defensa`) Linux y Python abren en modo defensa: cada reto con gemelo (mismo concepto, otros datos y otra salida) sustituye al original, sin pistas ni nota y sin guardar nada. Lista y uso en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
 **Propuesta de retos y preguntas** (`src/DefensasPropuesta.gs`): en DEFENSAS, `retos_elegidos` (los retos entre los que se elige; vacío = todos los de sus labs), `n_fuertes` y `n_debiles` (1 y 1 por defecto, de 1 a 5 en total) y `preguntas_reto` (2-4, por defecto 3). `proponerRetosDefensa(defId, aluId, opciones?)` elige con el análisis de `RetosCoste.gs` los fuertes (superados, del que menos le costó) y los débiles (con algo hecho, del que más), sin repetir y sin proponer retos sin hacer (si no llegan, la propuesta sale más corta con un `aviso`); los empates se deshacen con una mezcla fija de defensa + alumno + reto, así que es reproducible. Cada reto lleva su versión (gemelo si lo hay, original si no; títulos en `GEMELOS_DEFENSA`) y sus preguntas de plantilla («Explica qué hace…», «¿Y si…?» propia de cada reto, «¿Qué te costó…?»). Se guarda en DEF_ALUMNO (`propuesta`, `retos` y `preguntas` seguidas para las estrellas); no se rehace si ya hay nota. `proponerRetosDefensaTodos(defId)` la hace a quien no la tenga y `guardarPropuestaDefensa` guarda lo que el docente revise y edite. Más en [docs/DEFENSAS.md](docs/DEFENSAS.md).
+
+**Citas** (`src/DefensasCitas.gs`): los huecos salen de `huecosDefensa_` (duración, margen y franjas, hora de `Session.getScriptTimeZone()`) y cada uno se identifica por `AAAA-MM-DDTHH:MM`; la cita sigue en DEF_CITAS (inicio y fin en ISO, una fila por alumno). Con «Abrir las reservas al alumnado» (`publicada`) el alumno ve en el aula los huecos libres que aún no han empezado y su cita (nunca las de otros, ni nombres) y puede reservar, cambiar y anular hasta que empiece (`aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`; también en `alumnoDatos().defensas`). Cada reserva vuelve a leer DEF_CITAS dentro del bloqueo: ningún hueco con dos alumnos. El docente, en la tarjeta «Citas»: calendario por días (`citasDefensa`), «Mover a…» un hueco libre o intercambiar con otro alumno (`moverCitaDefensa`), estado reservada/hecha/ausente/anulada (`estadoCitaDefensa`), «Asignar de oficio» (`asignarCitasDeOficio`: quien no tiene cita, por orden alfabético, a los huecos libres futuros) y «📺 Proyectar» (`proyeccionDefensa`: solo seudónimo y hora, se refresca cada minuto). Más en [docs/DEFENSAS.md](docs/DEFENSAS.md).
 
 ## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
 

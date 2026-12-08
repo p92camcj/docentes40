@@ -292,3 +292,38 @@ aula-interactiva/LEEME.md                 |   8 +-
  8 files changed, 584 insertions(+), 22 deletions(-)
 ```
 </details>
+
+## 2026-12-08 01:26 · Generar huecos de cita, reservas del alumnado y citas de oficio
+
+- Hecho por: Dukas (tarea t2756b6bd716c, urgente) · Hito: Defensas de validación (para el 2026-12-10)
+
+> He hecho las citas de las defensas, pero **no puedo darlas por terminadas**: no he podido ejecutar las pruebas ni hacer la reserva real en el Taller. Al lanzar `node aula-interactiva/herramientas/probar.js`, la sesión pide una aprobación que nadie da, igual que en las tareas anteriores. Solo he revisado el código leyéndolo. Antes de fusionar, hay que lanzar las pruebas: deberían salir 60/60. Está en el commit `7478622` de la rama `orq/t2756b6bd716c`, sin push ni despliegue. No había hoja ni código del Wordle en el repositorio, así que lo he hecho desde cero. **Qué hace** - **Huecos:** salen d…
+
+**Decisiones**
+- ¿Hasta cuándo puede el alumno cambiar o anular su cita, también la que le pusiste de oficio? → A Hasta que empiece la cita, también las de oficio (si pasa a «hecha» o «ausente», ya no) (decidió Julio)
+- ¿Qué enseña la vista para proyectar? → A Todos los días de la defensa en columnas, solo hora y seudónimo; la cita en curso resaltada y las pasadas atenuadas (decidió Julio)
+- ¿Se imita la hoja del Wordle para apuntarse y para la vista de la pizarra? → No: hecho desde cero. No hay respuesta a la pregunta 1 ni código o estructura del Wordle en el repositorio. (decidió Claude)
+- ¿Cómo se guardan e identifican las citas de los huecos? → En DEF_CITAS como siempre (una fila por alumno y defensa, inicio y fin en ISO UTC). Cada hueco se identifica por su hora local «AAAA-MM-DDTHH:MM», con la zona horaria del script (Europe/Madrid) media… (decidió Claude)
+- ¿Cómo se evita que dos alumnos se queden con el mismo hueco si reservan a la vez? → Reservar, cambiar, anular, mover y asignar de oficio vuelven a leer DEF_CITAS dentro de conBloqueo_ (LockService) y comprueban el choque (contando el margen) con la misma función chocaCita_ que guard… (decidió Claude)
+- ¿Cómo se abren las reservas al alumnado? → Con la columna «publicada» que ya existía en DEFENSAS: casilla «Abrir las reservas al alumnado» en la configuración. Sin franjas no se enseña nada. (decidió Claude)
+- ¿En qué orden y en qué huecos asigna «Asignar de oficio»? → Quien no tiene cita (o la anuló), por orden alfabético (el docente ficticio del Taller al final), a los huecos libres que aún no han empezado, del primero al último. Devuelve quién se queda sin hueco. (decidió Claude)
+- ¿Qué pasa al mover una cita a un hueco ocupado? → Se intercambian las dos citas (si quien se mueve no tenía cita, no se puede). Las citas que toca el docente quedan marcadas «de oficio». (decidió Claude)
+- ¿Cómo se confirma la anulación en la pantalla del alumno? → Con un segundo clic en el mismo botón («¿Seguro? Pulsa otra vez para anular»), sin confirm(). (decidió Claude)
+- ¿La pizarra se actualiza sola? → Sí, cada minuto, sin la barra de «Trabajando…» para no ensuciar la proyección. (decidió Claude)
+- ¿Qué versión lleva? → Aula 1.12.0.18 (algo nuevo para alumnado y docente). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +-
+ aula-interactiva/docs/DEFENSAS.md       |  23 +++
+ aula-interactiva/herramientas/probar.js | 160 ++++++++++++++++++-
+ aula-interactiva/src/Defensas.gs        |  11 +-
+ aula-interactiva/src/DefensasCitas.gs   | 264 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      | 179 +++++++++++++++++++++-
+ aula-interactiva/src/Panel.gs           |   3 +
+ aula-interactiva/src/Sesiones.gs        |   2 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 9 files changed, 630 insertions(+), 19 deletions(-)
+```
+</details>
