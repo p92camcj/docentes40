@@ -499,3 +499,6 @@ aula-interactiva/LEEME.md               |   4 +-
 - Hecho por: hilo de Claude (proyecto Aula interactiva)
 > Julio cambiaba las franjas de una defensa ya creada y seguían saliendo las horas antiguas: las franjas sí se guardaban, pero las citas reservadas se quedaban a su hora vieja («Citas a otra hora»). Ahora `guardarDefensa`, si cambian los huecos (franjas, duración, margen o plazas), llama a `recolocarCitas_` (DefensasCitas.gs): las reservadas que no han empezado y ya caen bien se quedan; el resto pasa, por su orden, al primer hueco nuevo libre («de oficio»); las que no caben quedan anuladas (sin cita). En curso, hechas y ausentes no se tocan. Aviso con cuántas se han movido. Prueba 38 nueva; `probar.js` 78/78.
 **Decisiones**: ¿qué hacer con las citas al cambiar las franjas? → pasarlas solas a los huecos nuevos y anular las que no quepan (Claude).
+
+## 2026-12-09 14:50 · Aula interactiva desplegada (aula 1.17.1.27)
+> `node desplegar.js` desde main (ae90cc5), pruebas 78/78, despliegue @36 en la misma URL. Lleva las mejoras de las defensas de esta mañana (bloqueos cortos, plazas por hueco, cerrar las en curso, guía de respuestas, cambio de franjas). Aviso nuevo AV-MXFY6NXW-8LBC (#74): en revisión, pedido al alumno que lo explique mejor.
