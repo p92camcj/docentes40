@@ -182,6 +182,7 @@ function guardarDefensa(d) {
   var plazas = vacio(d.plazas) ? null : Number(String(d.plazas).replace(',', '.'));
   if (plazas !== null && (plazas !== Math.floor(plazas) || plazas < 1 || plazas > PLAZAS_MAX)) throw new Error('Los alumnos a la vez van de 1 a ' + PLAZAS_MAX + '.');
   var id = d.def_id ? idSeguro_(d.def_id) : 'D' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);
+  var recolocar = null;
   conBloqueo_(function () {
     var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
     if (d.def_id && !previa) throw new Error('Defensa desconocida.');
@@ -197,8 +198,13 @@ function guardarDefensa(d) {
       preguntas_reto: String(reparto.preguntas_reto),
       franjas: JSON.stringify(franjas || (previa ? antes.franjas : [])),
       plazas: String(plazas || (previa ? defensaObjeto_(previa).plazas : DEFENSA_POR_DEFECTO.plazas)) });
+    /* Si cambian los huecos (franjas, duración, margen o plazas), las citas reservadas se pasan a los huecos nuevos */
+    if (previa) {
+      var nueva = defensaObjeto_(buscarFila_('DEFENSAS', ['def_id'], { def_id: id }));
+      if (JSON.stringify(huecosDefensa_(nueva)) !== JSON.stringify(huecosDefensa_(antes)) || nueva.plazas !== antes.plazas) recolocar = recolocarCitas_(nueva);
+    }
   });
-  return { def_id: id };
+  return recolocar ? { def_id: id, recolocadas: recolocar.recolocadas, sin_hueco: recolocar.sin_hueco } : { def_id: id };
 }
 function redondeo2_(x) { return Math.round(x * 100) / 100; }
 

@@ -298,3 +298,39 @@ function proyeccionDefensa(defId) {
     return { fecha: f, citas: dias[f].sort(function (x, y) { return x.ini_ms - y.ini_ms; }) };
   }) };
 }
+
+/**
+ * Tras cambiar los huecos de una defensa (dentro de conBloqueo_): cada cita reservada que aún no ha empezado y ya no
+ * cae en un hueco (o no cabe en él) pasa, por su orden de antes, al primer hueco nuevo libre que no ha empezado, como
+ * «de oficio». Las que no caben quedan anuladas (el alumno vuelve a elegir o se le pone de oficio). Las citas en curso,
+ * hechas o ausentes no se tocan. Devuelve { recolocadas, sin_hueco }.
+ */
+function recolocarCitas_(d) {
+  var ahora = ahoraMs_(), ms = function (iso) { return new Date(iso).getTime(); };
+  var todas = citasActivas_(d);
+  var mover = todas.filter(function (c) { return c.estado === 'reservada' && ms(c.inicio) > ahora; })
+    .sort(function (a, b) { return ms(a.inicio) - ms(b.inicio) || (a.alu_id < b.alu_id ? -1 : 1); });
+  var fijas = todas.filter(function (c) { return mover.indexOf(c) < 0; });
+  var huecos = huecosDefensa_(d).map(function (h) { var i = msLocal_(h.fecha, h.inicio), f = msLocal_(h.fecha, h.fin); return { ini: i, fin: f, h: h }; })
+    .filter(function (x) { return x.ini > ahora; });
+  var puestas = fijas.slice(), filas = [], recolocadas = 0, sinHueco = [];
+  /* Primero se quedan las que ya caen bien en un hueco nuevo; después, el resto por orden */
+  var pendientes = mover.filter(function (c) {
+    var h = huecos.filter(function (x) { return x.ini === ms(c.inicio) && x.fin === ms(c.fin); })[0];
+    if (h && !chocaCita_(d, puestas, c.alu_id, h.ini, h.fin)) { puestas.push(c); return false; }
+    return true;
+  });
+  pendientes.forEach(function (c) {
+    var h = huecos.filter(function (x) { return !chocaCita_(d, puestas, c.alu_id, x.ini, x.fin); })[0];
+    if (!h) {
+      filas.push({ def_id: d.def_id, alu_id: c.alu_id, estado: 'anulada', actualizado: ahora_() });
+      sinHueco.push(c.alu_id);
+      return;
+    }
+    var f = { def_id: d.def_id, alu_id: c.alu_id, inicio: new Date(h.ini).toISOString(), fin: new Date(h.fin).toISOString(),
+      estado: 'reservada', de_oficio: 'sí', actualizado: ahora_() };
+    puestas.push(f); filas.push(f); recolocadas++;
+  });
+  guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], filas);
+  return { recolocadas: recolocadas, sin_hueco: sinHueco };
+}
