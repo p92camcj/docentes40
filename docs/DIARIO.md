@@ -473,3 +473,8 @@ aula-interactiva/LEEME.md               |   4 +-
 - Hecho por: hilo de Claude (proyecto Aula interactiva)
 > Nuevo `.claude/settings.json` con `permissions.allow`: `Bash(node:*)` y `Bash(cscript:*)`, para que las tareas de Dukas sin nadie delante puedan ejecutar `node aula-interactiva/herramientas/probar.js` sin quedarse esperando aprobación. No había settings previos en el repo. Sin pruebas de ejecución: solo configuración.
 **Pendiente**: comprobar en la próxima tarea de Dukas que las pruebas 31-34 se ejecutan; si Dukas usa otra config propia (fuera del repo), habrá que añadirlo allí.
+
+## 2026-12-09 08:00 · Bloqueos al guardar las defensas (aula 1.15.2.23)
+- Hecho por: hilo de Claude (proyecto Aula interactiva)
+> Julio veía a menudo «Se ha superado el tiempo de espera para la solicitud de bloqueo» al guardar en las defensas. Causa: un solo bloqueo para todo el script (alumnado guardando en los labs + docente) y cada `guardarFila_` releía la hoja entera (PROGRESO con los JSON) y la cabecera dos veces; en bucles (notas por criterio al publicar, citas de oficio, alumnado diario) eran cientos de lecturas con el bloqueo cogido. Cambios: `conBloqueo_` con `tryLock(30 s)`, mensaje claro si no llega y sin soltar el de fuera cuando hay uno dentro de otro; cabeceras en caché por ejecución; `guardarFila_` lee solo las columnas clave y la fila; nuevo `guardarFilas_` (una lectura y una escritura por tramo) para NOTAS, citas de oficio, ALUMNADO y avisos vistos; `buscarFila_` para PROGRESO, DEF_CITAS y DEF_ALUMNO; propuesta, sorteo, costes y «defensa en curso» se calculan antes del bloqueo. Prueba 35 nueva; `probar.js` 72/72.
+**Pendiente**: ver en uso que el error no vuelve con la clase entera guardando a la vez.

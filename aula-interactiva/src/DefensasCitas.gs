@@ -62,8 +62,10 @@ function huecoDe_(huecos, id) {
 
 /** Escribe la cita de un alumno en un hueco (dentro de conBloqueo_). */
 function escribirCita_(d, aluId, h, deOficio) {
-  guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: aluId, inicio: h.iso_inicio, fin: h.iso_fin,
-    estado: 'reservada', de_oficio: deOficio ? 'sí' : 'no', actualizado: ahora_() });
+  guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], filaCita_(d, aluId, h, deOficio));
+}
+function filaCita_(d, aluId, h, deOficio) {
+  return { def_id: d.def_id, alu_id: aluId, inicio: h.iso_inicio, fin: h.iso_fin, estado: 'reservada', de_oficio: deOficio ? 'sí' : 'no', actualizado: ahora_() };
 }
 
 /* ---------- Alumnado (y el docente en el Taller) ---------- */
@@ -225,7 +227,7 @@ function estadoCitaDefensa(defId, aluId, estado) {
     cero = { practica: practicaDefensa_(d, a.alu_id), suelo: f.suelo };
   }
   conBloqueo_(function () {
-    var c = leer_('DEF_CITAS').filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
+    var c = buscarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id });
     if (!c) throw new Error('Ese alumno no tiene cita.');
     if (c.estado === 'anulada' && estado !== 'anulada') {
       if (chocaCita_(d, citasActivas_(d), a.alu_id, new Date(c.inicio).getTime(), new Date(c.fin).getTime())) {
@@ -260,13 +262,14 @@ function asignarCitasDeOficio(defId) {
     var citas = citasActivas_(d), conCita = {};
     citas.forEach(function (c) { conCita[c.alu_id] = true; });
     var libres = huecosEstado_(d, citas).filter(function (h) { return !h.pasado && !h.cita && !h.choca; });
-    var asignadas = [], sinHueco = [];
+    var asignadas = [], sinHueco = [], filas = [];
     alumnado.filter(function (a) { return !conCita[a.alu_id]; }).forEach(function (a) {
       var h = libres.shift();
       if (!h) { sinHueco.push(a.alu_id); return; }
-      escribirCita_(d, a.alu_id, h, true);
+      filas.push(filaCita_(d, a.alu_id, h, true));
       asignadas.push({ alu_id: a.alu_id, hueco: h.hueco });
     });
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], filas);
     return { asignadas: asignadas, sin_hueco: sinHueco };
   });
 }

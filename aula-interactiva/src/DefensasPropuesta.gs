@@ -188,12 +188,20 @@ function proponerRetosDefensa(defId, aluId, opciones) {
   var o = opciones || {}, d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
   var dato = function (k) { return o[k] === undefined || o[k] === null || String(o[k]).trim() === '' ? d[k] : o[k]; };
   var reparto = repartoPropuesta_(dato('n_fuertes'), dato('n_debiles'), dato('preguntas_reto'));
-  return conBloqueo_(function () {
-    var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
+  var fila = function () { return buscarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id }); };
+  var comprobar = function (previa) {
     var ya = previa ? json_(previa.propuesta, null) : null;
     if (ya && o.nuevo !== true) return ya;
     if (previa && previa.nota !== '') throw new Error('La defensa de este alumno ya tiene nota: no se rehace la propuesta.');
-    var p = calcularPropuesta_(d, a.alu_id, reparto);
+    return null;
+  };
+  /* Primero sin bloqueo: si ya la tiene, nada que hacer; el cálculo (lento) va fuera del bloqueo */
+  var ya = comprobar(fila());
+  if (ya) return ya;
+  var p = calcularPropuesta_(d, a.alu_id, reparto);
+  return conBloqueo_(function () {
+    var ya2 = comprobar(fila());
+    if (ya2) return ya2;
     var guardada = { retos: p.retos, aviso: p.aviso, reparto: reparto, creada: ahora_() };
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, propuesta: JSON.stringify(guardada),
       retos: JSON.stringify(p.retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(p.retos)),
@@ -238,15 +246,15 @@ function guardarPropuestaDefensa(p) {
     return { reto: k, preguntas: pr, motivo: typeof x.motivo === 'string' ? textoSeguro_(x.motivo, 120) : null };
   });
   if (preguntasSeguidas_(entrada).length > 20) throw new Error('Como mucho 20 preguntas en total.');
+  /* Los costes (PROGRESO, INTENTOS y ENTREGAS) se leen antes del bloqueo: dentro, solo lo justo */
+  var costes = {};
+  costeRetosAlumno_(a.alu_id, entrada.map(function (x) { return x.reto; })).forEach(function (c) { costes[c.reto] = c; });
   return conBloqueo_(function () {
     var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
     if (previa && previa.nota !== '') throw new Error('La defensa de este alumno ya tiene nota: no se cambia la propuesta.');
     var antes = previa ? json_(previa.propuesta, null) : null;
     var porReto = {};
     (antes ? antes.retos : []).forEach(function (r) { porReto[r.reto] = r; });
-    var nuevos = entrada.filter(function (x) { return !porReto[x.reto]; }).map(function (x) { return x.reto; });
-    var costes = {};
-    if (nuevos.length) costeRetosAlumno_(a.alu_id, nuevos).forEach(function (c) { costes[c.reto] = c; });
     var retos = entrada.map(function (x) {
       var b = porReto[x.reto];
       if (!b) {

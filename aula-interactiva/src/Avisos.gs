@@ -147,7 +147,7 @@ function aulaMisAvisos() {
   });
   var nuevas = lista.filter(function (a, i) { return res[i].novedad; });
   if (nuevas.length) conBloqueo_(function () {
-    nuevas.forEach(function (a) { guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, visto_alumno: ahora_() }); });
+    guardarFilas_('AVISOS', ['aviso_id'], nuevas.map(function (a) { return { aviso_id: a.aviso_id, visto_alumno: ahora_() }; }));
   });
   return res;
 }

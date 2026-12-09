@@ -16,7 +16,7 @@ var RESPUESTA_DEFENSA_MAX = 2500;
 
 /** Retos de la defensa de un alumno (propuesta o sorteo): { retos: [{ reto, lab, i, titulo, gemelo, preguntas }], preguntas }. */
 function retosDefensaAlumno_(d, aluId) {
-  var fila = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === aluId; })[0];
+  var fila = buscarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: aluId });
   if (!fila) return { fila: null, retos: [], preguntas: [] };
   var p = json_(fila.propuesta, null), retos = [];
   var valido = function (k) {
@@ -105,9 +105,13 @@ function aulaDefensaResultado(defId, rec, reto, datos) {
   if (!CATALOGO[rec] || !CATALOGO[rec].retos) throw new Error('Laboratorio desconocido.');
   var clave = rec + ':' + enteroEn_(reto, 0, CATALOGO[rec].retos - 1);
   datos = datos && typeof datos === 'object' ? datos : {};
+  var sinCurso = 'Tu defensa no está en curso: no se ha guardado.';
+  var x = defensaEnCurso_(yo, defId);
+  if (!x) throw new Error(sinCurso);
   return conBloqueo_(function () {
-    var x = defensaEnCurso_(yo, defId);
-    if (!x) throw new Error('Tu defensa no está en curso: no se ha guardado.');
+    /* Dentro, solo se comprueba que la cita sigue en curso (lo demás se ha mirado antes) */
+    var c = buscarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id });
+    if (!c || c.estado !== 'en_curso') throw new Error(sinCurso);
     var r = retosDefensaAlumno_(x.d, x.alu_id);
     if (!r.retos.some(function (t) { return t.reto === clave; })) throw new Error('Ese reto no es de tu defensa.');
     var lab = json_(r.fila.resultado_lab, {}), antes = lab[clave] || {};

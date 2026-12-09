@@ -30,7 +30,8 @@ var VERSIONES = {
     { v: '1.13.0.19', fecha: '2026-12-08', cambios: 'Apartado «Defensa»: cuando el profesor empieza tu cita ves tus retos y tus preguntas, y abres los labs con solo tus retos; lo que hagas ahí no cambia tu progreso.' },
     { v: '1.14.0.20', fecha: '2026-12-08', cambios: 'El profesor puntúa tu defensa en directo: ve cómo te van los retos y valora cada respuesta de 0 a 5 estrellas.' },
     { v: '1.15.0.21', fecha: '2026-12-08', cambios: 'Cuando tu profesor lo publica, ves el resultado de tu defensa: tu práctica en cada criterio, el factor de la defensa, la nota de cada criterio y su comentario.' },
-    { v: '1.15.1.22', fecha: '2026-12-08', cambios: 'Defensas orales repasadas de principio a fin (reservar la cita, defender los retos, puntuar y ver el resultado). En el Taller, el profesor abre los labs de su defensa de prueba en otra pestaña.' }
+    { v: '1.15.1.22', fecha: '2026-12-08', cambios: 'Defensas orales repasadas de principio a fin (reservar la cita, defender los retos, puntuar y ver el resultado). En el Taller, el profesor abre los labs de su defensa de prueba en otra pestaña.' },
+    { v: '1.15.2.23', fecha: '2026-12-09', cambios: 'Guardar es más rápido y ya no salta el error de «tiempo de espera del bloqueo» al guardar las defensas: cada guardado retiene el aula mucho menos tiempo y, si aun así está muy ocupada, sale un aviso claro para volver a pulsar.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

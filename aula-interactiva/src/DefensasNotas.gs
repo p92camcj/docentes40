@@ -69,11 +69,11 @@ function calculoNotasDefensa_(d, aluId, cierre, ctx) {
 }
 
 /**
- * Guarda en NOTAS el cálculo de un alumno (dentro de conBloqueo_). Un criterio que se ha quedado sin retos deja su
+ * Filas de NOTAS con el cálculo de un alumno (para guardarFilas_, dentro de conBloqueo_). Un criterio que se ha quedado sin retos deja su
  * nota vacía si ya tenía fila. Nunca marca nada como enviado.
  */
-function escribirNotasDefensa_(d, aluId, calc) {
-  var previas = leer_('NOTAS').filter(function (n) { return n.alu_id === aluId && n.def_id === d.def_id; });
+function filasNotasDefensa_(d, aluId, calc, notas) {
+  var previas = notas.filter(function (n) { return n.alu_id === aluId && n.def_id === d.def_id; }), filas = [];
   calc.criterios.forEach(function (c) {
     var previa = previas.filter(function (n) { return n.criterio === c.criterio; })[0];
     if (c.nota === null && !previa) return;
@@ -81,21 +81,24 @@ function escribirNotasDefensa_(d, aluId, calc) {
       detalle: c.nota === null ? '' : JSON.stringify({ practica: c.practica, retos: c.retos, defensa: calc.defensa, suelo: calc.suelo, factor: redondeo3_(calc.factor) }),
       actualizado: ahora_() };
     if (!previa) { o.sda_id = ''; o.enviada_classroom = 'no'; o.enviada_seneca = 'no'; }
-    guardarFila_('NOTAS', ['alu_id', 'def_id', 'criterio'], o);
+    filas.push(o);
   });
+  return filas;
 }
 
 /** Calcula y guarda las notas por criterio de los alumnos indicados que tengan la defensa cerrada. Devuelve cuántos. */
 function recalcularNotasDefensa_(d, aluIds) {
+  /* Lo que se lee para calcular (PROGRESO, mapa, costes…) va antes del bloqueo; dentro, citas y filas al día y una escritura */
   var ctx = contextoNotas_(d);
   return conBloqueo_(function () {
-    var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), n = 0;
+    var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), notas = leer_('NOTAS'), nuevas = [], n = 0;
     aluIds.forEach(function (aluId) {
       var cierre = cierreDefensa_(d, aluId, citas, filas);
       if (!cierre) return;
-      escribirNotasDefensa_(d, aluId, calculoNotasDefensa_(d, aluId, cierre, ctx));
+      nuevas = nuevas.concat(filasNotasDefensa_(d, aluId, calculoNotasDefensa_(d, aluId, cierre, ctx), notas));
       n++;
     });
+    guardarFilas_('NOTAS', ['alu_id', 'def_id', 'criterio'], nuevas);
     return n;
   });
 }

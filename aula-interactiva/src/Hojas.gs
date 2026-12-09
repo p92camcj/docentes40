@@ -51,38 +51,78 @@ function libro_() {
   });
 }
 
-/** Crea la hoja si falta y añade al final las columnas que falten. */
+/**
+ * Hojas ya comprobadas en esta ejecución: { nombre: { h, cab } }. Así cada guardado no vuelve a leer la cabecera
+ * (dentro del bloqueo, cada lectura de la hoja alarga la espera de los demás).
+ */
+var hojasListas_ = {}, hojasDeLibro_ = null;
+
+/** Crea la hoja si falta y añade al final las columnas que falten (una vez por ejecución). */
 function asegurarHoja_(nombre) {
   var cab = ESQUEMA[nombre];
   if (!cab) throw new Error('Hoja desconocida: ' + nombre);
-  var l = libro_(), h = l.getSheetByName(nombre);
+  var l = libro_();
+  if (hojasDeLibro_ !== l) { hojasListas_ = {}; hojasDeLibro_ = l; }
+  if (hojasListas_[nombre]) return hojasListas_[nombre].h;
+  var h = l.getSheetByName(nombre);
   if (!h) {
     var vacia = l.getSheets().length === 1 && l.getSheets()[0].getLastRow() === 0 && l.getSheets()[0].getName() !== nombre &&
       !ESQUEMA[l.getSheets()[0].getName()];
     h = vacia ? l.getSheets()[0].setName(nombre) : l.insertSheet(nombre);
     h.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
     h.setFrozenRows(1);
+    hojasListas_[nombre] = { h: h, cab: cab.slice() };
     return h;
   }
   var ancho = Math.max(h.getLastColumn(), 1);
   var actual = h.getRange(1, 1, 1, ancho).getValues()[0].map(String);
   var faltan = cab.filter(function (c) { return actual.indexOf(c) < 0; });
-  if (faltan.length) h.getRange(1, actual.filter(String).length + 1, 1, faltan.length).setValues([faltan]).setFontWeight('bold');
+  if (faltan.length) {
+    h.getRange(1, actual.filter(String).length + 1, 1, faltan.length).setValues([faltan]).setFontWeight('bold');
+    actual = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0].map(String);
+  }
+  hojasListas_[nombre] = { h: h, cab: actual };
   return h;
 }
+/** Cabecera de la hoja (de la caché de la ejecución). */
+function cabecera_(nombre) { asegurarHoja_(nombre); return hojasListas_[nombre].cab; }
 
 function asegurarTodas_() { Object.keys(ESQUEMA).forEach(asegurarHoja_); }
 
 /** Todas las filas de una hoja como objetos (las hojas de esta app son pequeñas). */
 function leer_(nombre) {
-  var h = asegurarHoja_(nombre), n = h.getLastRow() - 1;
+  var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1;
   if (n < 1) return [];
-  var cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0].map(String);
-  return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) {
-    var o = { _fila: i + 2 };
-    cab.forEach(function (c, j) { o[c] = v[j] === null || v[j] === undefined ? '' : String(v[j]); });
-    return o;
+  return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+}
+function filaObjeto_(cab, v, fila) {
+  var o = { _fila: fila };
+  cab.forEach(function (c, j) { o[c] = v[j] === null || v[j] === undefined ? '' : String(v[j]); });
+  return o;
+}
+
+/** Número de fila (desde 2) de cada fila de la hoja por su clave, leyendo solo las columnas de las claves. */
+function indiceFilas_(nombre, claves) {
+  var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1, idx = {};
+  if (n < 1) return idx;
+  var cols = claves.map(function (k) { var j = cab.indexOf(k); if (j < 0) throw new Error('Columna desconocida: ' + k); return j; });
+  var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols);
+  h.getRange(2, lo + 1, n, hi - lo + 1).getValues().forEach(function (v, i) {
+    var k = clave_(cols.map(function (j) { return v[j - lo]; }));
+    if (!idx.hasOwnProperty(k)) idx[k] = i + 2;
   });
+  return idx;
+}
+function clave_(valores) {
+  return JSON.stringify(valores.map(function (v) { return v === null || v === undefined ? '' : String(v); }));
+}
+
+/** La fila cuyas claves coinciden con obj (como la daría leer_), o null. Lee solo las claves y esa fila. */
+function buscarFila_(nombre, claves, obj) {
+  var n = indiceFilas_(nombre, claves)[clave_(claves.map(function (k) { return obj[k]; }))];
+  if (!n) return null;
+  var cab = cabecera_(nombre);
+  return filaObjeto_(cab, asegurarHoja_(nombre).getRange(n, 1, 1, cab.length).getValues()[0], n);
 }
 
 /**
@@ -90,19 +130,46 @@ function leer_(nombre) {
  * Llamar dentro de conBloqueo_.
  */
 function guardarFila_(nombre, claves, obj) {
-  var h = asegurarHoja_(nombre);
-  var cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0].map(String);
-  var previa = leer_(nombre).filter(function (f) {
-    return claves.every(function (k) { return f[k] === String(obj[k]); });
-  })[0];
-  var base = previa || {};
-  var fila = cab.map(function (c) {
-    var v = obj.hasOwnProperty(c) ? obj[c] : base[c];
-    return v === undefined || v === null ? '' : String(v);
+  return guardarFilas_(nombre, claves, [obj])[0];
+}
+
+/**
+ * Lo mismo para varias filas a la vez: una lectura de la hoja y una escritura por tramo seguido de filas (las nuevas,
+ * todas juntas al final). Para recalcular notas o asignar citas sin alargar el bloqueo. Llamar dentro de conBloqueo_.
+ */
+function guardarFilas_(nombre, claves, objs) {
+  if (!objs.length) return [];
+  var h = asegurarHoja_(nombre), cab = cabecera_(nombre), total = h.getLastRow() - 1;
+  var idx = indiceFilas_(nombre, claves), cambios = {}, nuevas = [], filasDe = [];
+  /* Con varias filas, se lee la hoja de una vez; con una, solo esa fila */
+  var todo = objs.length > 3 && total > 0 ? h.getRange(2, 1, total, cab.length).getValues() : null;
+  var base = function (n) {
+    if (!cambios[n]) cambios[n] = filaObjeto_(cab, todo ? todo[n - 2] : h.getRange(n, 1, 1, cab.length).getValues()[0], n);
+    return cambios[n];
+  };
+  objs.forEach(function (obj) {
+    var k = clave_(claves.map(function (c) { return obj[c]; })), n = idx[k], o;
+    if (n && n <= total + 1) o = base(n);
+    else if (n) o = nuevas[n - total - 2];
+    else { n = total + 2 + nuevas.length; idx[k] = n; o = {}; nuevas.push(o); }
+    cab.forEach(function (c) { if (obj.hasOwnProperty(c)) o[c] = obj[c] === undefined || obj[c] === null ? '' : String(obj[c]); });
+    filasDe.push(n);
   });
-  var n = previa ? previa._fila : h.getLastRow() + 1;
-  var r = h.getRange(n, 1, 1, cab.length);
-  r.setNumberFormat('@');
-  r.setValues([fila]);
-  return n;
+  var valores = function (o) { return cab.map(function (c) { return o[c] === undefined || o[c] === null ? '' : String(o[c]); }); };
+  /* Filas que ya estaban: se escriben por tramos seguidos */
+  var nums = Object.keys(cambios).map(Number).sort(function (a, b) { return a - b; });
+  for (var i = 0; i < nums.length;) {
+    var j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    var r = h.getRange(nums[i], 1, j - i + 1, cab.length);
+    r.setNumberFormat('@');
+    r.setValues(nums.slice(i, j + 1).map(function (n) { return valores(cambios[n]); }));
+    i = j + 1;
+  }
+  if (nuevas.length) {
+    var rn = h.getRange(total + 2, 1, nuevas.length, cab.length);
+    rn.setNumberFormat('@');
+    rn.setValues(nuevas.map(valores));
+  }
+  return filasDe;
 }
