@@ -1106,7 +1106,12 @@ function pintarDefensasHoy(v) {
     if (!H.citas.length) { pararHoy(); vaciar(panel); cola.appendChild(el('p', { texto: 'Hoy no hay citas de defensa.' })); return; }
     var varias = H.citas.some(function (c) { return c.def_id !== H.citas[0].def_id; });
     var hechas = H.citas.filter(function (c) { return c.estado === 'hecha' || c.estado === 'ausente'; }).length;
-    cola.appendChild(el('p', { clase: 'suave', style: 'margin:0 0 4px', texto: hechas + ' de ' + H.citas.length + ' terminadas.' }));
+    var nCurso = H.citas.filter(function (c) { return c.estado === 'en_curso'; }).length;
+    var cerrarTodas = nCurso ? el('button', { texto: '■ Cerrar las ' + nCurso + ' en curso', title: 'Las deja hechas: el alumnado deja de ver su defensa (podrás puntuarlas igual)', onclick: function () {
+      cerrarTodas.disabled = true;
+      hacer(srv('cerrarDefensasEnCurso').then(function (r) { aviso('Cerradas: ' + r.cerradas + '. El alumnado ya no ve su defensa.'); }));
+    } }) : null;
+    cola.appendChild(el('div', { clase: 'fila' }, [el('p', { clase: 'suave crece', style: 'margin:0 0 4px', texto: hechas + ' de ' + H.citas.length + ' terminadas.' }), cerrarTodas]));
     var enCurso = H.citas.filter(function (c) { return c.estado === 'en_curso'; })[0];
     if (!H.citas.some(function (c) { return c.def_id + '|' + c.alu_id === HOY_SEL; })) HOY_SEL = enCurso ? enCurso.def_id + '|' + enCurso.alu_id : '';
     H.citas.forEach(function (c) {

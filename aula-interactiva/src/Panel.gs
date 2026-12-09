@@ -22,7 +22,7 @@ var FUNCIONES_GLOBALES = [
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
-  'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa',
+  'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */
   'resultadosDefensa', 'publicarResultadosDefensa', 'aulaResultadosDefensa',
   /* retos y criterios (docente) */
@@ -39,8 +39,9 @@ function doGet(e) {
       ' o pregunta a tu profesor.');
   }
   if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
-  /* defensa=1: modo defensa libre (cualquiera con la URL, no guarda nada); defensa=<def_id>: la defensa en curso del alumno */
-  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? true : p.defensa ? String(p.defensa) : false);
+  /* defensa=1: modo defensa libre, solo el docente (al alumnado le enseñaría los retos gemelos fuera de su cita);
+     defensa=<def_id>: la defensa en curso del alumno */
+  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false);
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());
