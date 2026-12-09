@@ -468,3 +468,8 @@ aula-interactiva/LEEME.md               |   4 +-
 
 ## 2026-12-08 14:45 · Aula interactiva desplegada (aula 1.15.1.22)
 > `node desplegar.js` desde main (3a60e32), pruebas 70/70, despliegue @29 en la misma URL. Entra el recorrido de las defensas probado en el Taller y «Abrir en el lab» en otra pestaña para el docente.
+
+## 2026-12-09 06:00 · Permitir node y cscript a Dukas
+- Hecho por: hilo de Claude (proyecto Aula interactiva)
+> Nuevo `.claude/settings.json` con `permissions.allow`: `Bash(node:*)` y `Bash(cscript:*)`, para que las tareas de Dukas sin nadie delante puedan ejecutar `node aula-interactiva/herramientas/probar.js` sin quedarse esperando aprobación. No había settings previos en el repo. Sin pruebas de ejecución: solo configuración.
+**Pendiente**: comprobar en la próxima tarea de Dukas que las pruebas 31-34 se ejecutan; si Dukas usa otra config propia (fuera del repo), habrá que añadirlo allí.
