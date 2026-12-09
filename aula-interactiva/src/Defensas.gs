@@ -13,8 +13,9 @@
  * Solo se puntúa una cita iniciada (en curso, o ya hecha para corregir): DefensasHoy.gs es el panel en directo.
  * Solo el docente, salvo las reservas de cita (DefensasCitas.gs) de las defensas publicadas.
  */
-var DEFENSA_POR_DEFECTO = { duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
+var DEFENSA_POR_DEFECTO = { plazas: 1, duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 /* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
+var PLAZAS_MAX = 10;
 var ESTADOS_CITA = ['reservada', 'en_curso', 'hecha', 'ausente', 'anulada'];
 var ESTRELLAS_MAX = 5;
 /* Descriptores de la rúbrica de cada pregunta (0 a 5 estrellas); el panel «Defensas de hoy» los enseña al puntuar */
@@ -41,6 +42,8 @@ function defensaObjeto_(d) {
   return {
     def_id: d.def_id, nombre: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
     retos_lab: json_(d.retos_lab, {}), duracion: num(d.duracion, DEFENSA_POR_DEFECTO.duracion), margen: num(d.margen, DEFENSA_POR_DEFECTO.margen),
+    /* Alumnos que defienden a la vez en cada hueco (1 = uno detrás de otro) */
+    plazas: Math.max(1, Math.round(num(d.plazas, DEFENSA_POR_DEFECTO.plazas))),
     peso_retos: num(d.peso_retos, DEFENSA_POR_DEFECTO.peso_retos), peso_preguntas: num(d.peso_preguntas, DEFENSA_POR_DEFECTO.peso_preguntas),
     formula_id: d.formula_id || DEFENSA_POR_DEFECTO.formula_id, publicada: d.publicada === 'sí',
     /* Propuesta de retos (DefensasPropuesta.gs) */
@@ -154,7 +157,7 @@ function defensasDatos() {
 }
 
 /**
- * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min),
+ * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min), plazas (1-10),
  * peso_retos, peso_preguntas (suman 1), formula_id (por defecto «suave»), publicada }.
  */
 function guardarDefensa(d) {
@@ -176,6 +179,8 @@ function guardarDefensa(d) {
   var f = vacio(d.formula_id) ? def.formula_id : idSeguro_(d.formula_id);
   if (!formulas_().some(function (x) { return x.formula_id === f; })) throw new Error('Fórmula desconocida.');
   var franjas = d.franjas === undefined ? null : franjasSeguras_(d.franjas);
+  var plazas = vacio(d.plazas) ? null : Number(String(d.plazas).replace(',', '.'));
+  if (plazas !== null && (plazas !== Math.floor(plazas) || plazas < 1 || plazas > PLAZAS_MAX)) throw new Error('Los alumnos a la vez van de 1 a ' + PLAZAS_MAX + '.');
   var id = d.def_id ? idSeguro_(d.def_id) : 'D' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);
   conBloqueo_(function () {
     var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
@@ -190,7 +195,8 @@ function guardarDefensa(d) {
       publicada: d.publicada === true || d.publicada === 'sí' ? 'sí' : 'no', creada: previa ? previa.creada : ahora_(),
       retos_elegidos: JSON.stringify(elegidos), n_fuertes: String(reparto.n_fuertes), n_debiles: String(reparto.n_debiles),
       preguntas_reto: String(reparto.preguntas_reto),
-      franjas: JSON.stringify(franjas || (previa ? antes.franjas : [])) });
+      franjas: JSON.stringify(franjas || (previa ? antes.franjas : [])),
+      plazas: String(plazas || (previa ? defensaObjeto_(previa).plazas : DEFENSA_POR_DEFECTO.plazas)) });
   });
   return { def_id: id };
 }
@@ -251,7 +257,7 @@ function guardarCitaDefensa(c) {
   if (fin <= inicio) throw new Error('La cita tiene que acabar después de empezar.');
   conBloqueo_(function () {
     if (estado !== 'anulada' && chocaCita_(d, leer_('DEF_CITAS'), a.alu_id, new Date(inicio).getTime(), new Date(fin).getTime())) {
-      throw new Error('Esa hora se solapa con otra cita (contando el margen).');
+      throw new Error('Esa hora está completa o se solapa con otra cita (contando el margen).');
     }
     guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, inicio: inicio, fin: fin, estado: estado,
       de_oficio: c.de_oficio === false || c.de_oficio === 'no' ? 'no' : 'sí', actualizado: ahora_() });
