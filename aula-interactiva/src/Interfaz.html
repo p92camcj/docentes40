@@ -939,7 +939,11 @@ function formDefensa(d, DD) {
     srv('guardarDefensa', { def_id: d ? d.def_id : '', nombre: E.nombre, grupos: E.grupos, retos_lab: retosLab, retos_elegidos: elegidos,
       duracion: E.duracion, margen: E.margen, plazas: E.plazas, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
       n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada })
-      .then(function (r) { aviso(d ? 'Defensa guardada.' : 'Defensa creada. Ya puedes generar las propuestas.'); DEF_SEL = r.def_id; pintar(); }, function () { guardar.disabled = false; });
+      .then(function (r) {
+        var mov = r.recolocadas || (r.sin_hueco && r.sin_hueco.length) ? ' Citas pasadas a las horas nuevas: ' + (r.recolocadas || 0) + '.' +
+          (r.sin_hueco && r.sin_hueco.length ? ' Sin hueco (quedan sin cita): ' + r.sin_hueco.length + '.' : '') : '';
+        aviso((d ? 'Defensa guardada.' : 'Defensa creada. Ya puedes generar las propuestas.') + mov); DEF_SEL = r.def_id; pintar();
+      }, function () { guardar.disabled = false; });
   } });
   t.appendChild(el('div', { clase: 'fila', style: 'margin-top:10px' }, [guardar]));
   return t;

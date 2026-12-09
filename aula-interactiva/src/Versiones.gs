@@ -34,7 +34,8 @@ var VERSIONES = {
     { v: '1.15.2.23', fecha: '2026-12-09', cambios: 'Guardar es más rápido y ya no salta el error de «tiempo de espera del bloqueo» al guardar las defensas: cada guardado retiene el aula mucho menos tiempo y, si aun así está muy ocupada, sale un aviso claro para volver a pulsar.' },
     { v: '1.16.0.24', fecha: '2026-12-09', cambios: 'Defensas con varios alumnos a la vez: el profesor elige cuántos defienden en cada hueco, y las reservas, las citas de oficio y el calendario lo tienen en cuenta.' },
     { v: '1.16.1.25', fecha: '2026-12-09', cambios: 'Las defensas no se ven fuera de clase: botón «Cerrar las en curso» en «Defensas de hoy», una cita olvidada en curso se cierra sola una hora después de su fin y el modo defensa libre de los labs queda solo para el profesor.' },
-    { v: '1.17.0.26', fecha: '2026-12-09', cambios: 'Al puntuar una defensa, el profesor ve la solución de referencia de cada reto y, debajo de cada pregunta, lo que el alumno debería contestar.' }
+    { v: '1.17.0.26', fecha: '2026-12-09', cambios: 'Al puntuar una defensa, el profesor ve la solución de referencia de cada reto y, debajo de cada pregunta, lo que el alumno debería contestar.' },
+    { v: '1.17.1.27', fecha: '2026-12-09', cambios: 'Al cambiar las franjas de una defensa, las citas ya reservadas pasan solas a las horas nuevas (y quien no cabe queda sin cita para elegir otra).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

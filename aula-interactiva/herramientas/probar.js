@@ -1448,6 +1448,29 @@ function ronda() {
     h.moverCitaDefensa(id1, AL.ana, A); h.moverCitaDefensa(id1, AL.bea, B);
     igual(h.moverCitaDefensa(id1, AL.ana, B).intercambio, AL.bea);
   });
+  prueba('38. Cambiar las franjas de una defensa con citas: los huecos son los nuevos y las citas pasan a ellos', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    ['A-CCCC1', 'A-CCCC2', 'A-CCCC3'].forEach((id, i) => f('ALUMNADO', ['alu_id'], { alu_id: id, grupo_id: 'G1', correo: 'c' + i + '@g.educaand.es', nombre: 'C' + i, activo: 'sí' }));
+    const base = { nombre: 'D', grupos: ['G1'], retos_lab: { linux: 1 }, duracion: 10, margen: 0, plazas: 1, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '09:30' }] };
+    const id = h.guardarDefensa(base).def_id;
+    igual(h.asignarCitasDeOficio(id).asignadas.length, 3);
+    /* La primera hora sigue valiendo; las otras dos pasan a la franja nueva del día 11 */
+    const r = h.guardarDefensa(Object.assign({ def_id: id }, base, { franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '09:10' }, { fecha: '2026-12-11', inicio: '12:00', fin: '12:20' }] }));
+    igual([r.recolocadas, r.sin_hueco], [2, []]);
+    const C = h.citasDefensa(id);
+    igual([C.huecos.map(x => x.hueco), C.fuera.length, C.sin_cita.length], [['2026-12-10T09:00', '2026-12-11T12:00', '2026-12-11T12:10'], 0, 0]);
+    /* Menos huecos que citas: la que no cabe se anula y queda sin cita */
+    const r2 = h.guardarDefensa(Object.assign({ def_id: id }, base, { franjas: [{ fecha: '2026-12-11', inicio: '12:00', fin: '12:20' }] }));
+    igual(r2.sin_hueco.length, 1);
+    igual(h.citasDefensa(id).sin_cita.length, 1);
+    /* Sin cambiar los huecos no se toca nada */
+    igual(h.guardarDefensa(Object.assign({ def_id: id }, base, { nombre: 'Otro', franjas: [{ fecha: '2026-12-11', inicio: '12:00', fin: '12:20' }] })).recolocadas, undefined);
+  });
   prueba('37. Guía para puntuar: una solución por reto, una respuesta por «¿Y si…?» y guía de las plantillas', () => {
     ['linux', 'python', 'vonneumann'].forEach(l => igual(g.SOLUCIONES_DEFENSA[l].length, g.CATALOGO[l].retos, 'soluciones de ' + l));
     ['linux', 'python'].forEach(l => igual(g.RESPUESTAS_YSI[l].length, g.PREGUNTAS_YSI[l].length, 'respuestas de ' + l));
