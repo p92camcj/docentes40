@@ -43,17 +43,20 @@ function defensaEnDirecto(defId, aluId) {
   /* Las estrellas van una por pregunta, en el orden guardado (las de cada reto seguidas y después las sueltas) */
   var preguntas = json_(fila.preguntas, []).map(String), k = 0;
   var cuadra = r.retos.reduce(function (s, t) { return s + t.preguntas.length; }, 0) + r.preguntas.length === preguntas.length;
+  /* Ayuda para puntuar (DefensasGuia.gs): solución de referencia de cada reto y lo esperado en cada pregunta */
+  var guias = preguntas.map(function () { return ''; });
   var retos = r.retos.map(function (t) {
     var desde = k; k += t.preguntas.length;
+    if (cuadra) t.preguntas.forEach(function (p, j) { guias[desde + j] = guiaPregunta_(t.reto, t.titulo, preguntas[desde + j]); });
     return { reto: t.reto, lab: t.lab, lab_titulo: CATALOGO[t.lab].titulo, numero: t.i + 1, titulo: t.titulo, gemelo: t.gemelo,
-      preguntas: cuadra ? t.preguntas.map(function (p, j) { return desde + j; }) : [] };
+      solucion: solucionDefensa_(t.reto), preguntas: cuadra ? t.preguntas.map(function (p, j) { return desde + j; }) : [] };
   });
   return {
     def_id: d.def_id, defensa: d.nombre, alu_id: a.alu_id, nombre: a.nombre, estado: c.estado,
     inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
     empezada_ms: msDe_(c.empezada), duracion: d.duracion, ahora_ms: ahoraMs_(),
     peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, estrellas_max: ESTRELLAS_MAX, rubrica: RUBRICA_ESTRELLAS,
-    retos: retos, preguntas: preguntas,
+    retos: retos, preguntas: preguntas, guias: guias,
     resultado_lab: resultadoLabCache_(d.def_id, a.alu_id),
     guardado: { estrellas: json_(fila.estrellas, []), resultado_retos: json_(fila.resultado_retos, []), comentario: fila.comentario || '',
       nota_defensa: fila.nota_defensa || '', nota: fila.nota || '', practica: fila.practica || '' }

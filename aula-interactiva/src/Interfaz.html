@@ -1186,7 +1186,11 @@ function tarjetaDirecto(X, alTerminar) {
     pintarE();
     return caja;
   }
-  function pregunta(i) { return el('div', { style: 'margin-top:6px' }, [el('div', { texto: (i + 1) + '. ' + X.preguntas[i] }), estrellasDe(i)]); }
+  function pregunta(i) {
+    var g = X.guias && X.guias[i];
+    return el('div', { style: 'margin-top:6px' }, [el('div', { texto: (i + 1) + '. ' + X.preguntas[i] }),
+      g ? el('div', { clase: 'suave', style: 'margin:2px 0 0 18px;font-size:.9em', texto: '💡 ' + g }) : null, estrellasDe(i)]);
+  }
   var usadas = {};
   if (!X.retos.length && !X.preguntas.length) t.appendChild(el('p', { texto: 'No tiene retos ni preguntas: prepárale la propuesta en la pestaña «Defensas».' }));
   X.retos.forEach(function (r, i) {
@@ -1196,7 +1200,9 @@ function tarjetaDirecto(X, alTerminar) {
     RESULTADO_RETO.forEach(function (o) { var op = el('option', { value: o[0], texto: o[1] }); if (o[0] === E.ret[i]) op.selected = true; s.appendChild(op); });
     var b = el('div', { clase: 'bloque' }, [
       el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + r.lab_titulo }), el('b', { texto: (i + 1) + '. ' + r.titulo }),
-        el('small', { clase: 'suave', texto: ' · reto ' + r.numero + (r.gemelo ? ' (♊ gemelo)' : '') })]), s]), est]);
+        el('small', { clase: 'suave', texto: ' · reto ' + r.numero + (r.gemelo ? ' (♊ gemelo)' : '') })]), s]), est,
+      r.solucion ? el('details', { style: 'margin-top:4px' }, [el('summary', { clase: 'suave', texto: '💡 Solución de referencia' }),
+        el('pre', { style: 'white-space:pre-wrap;margin:4px 0;padding:6px 8px;background:var(--fondo);border-radius:6px;font-size:.9em', texto: r.solucion })]) : null]);
     r.preguntas.forEach(function (k) { usadas[k] = true; b.appendChild(pregunta(k)); });
     t.appendChild(b);
   });

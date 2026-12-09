@@ -1134,6 +1134,8 @@ function ronda() {
     const X = h.defensaEnDirecto(id, 'DOCENTE');
     igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas, X.estrellas_max, X.rubrica.length, X.resultado_lab, X.peso_retos, X.peso_preguntas],
       ['en_curso', [['linux:1', [0, 1]], ['python:0', [2]]], ['¿Qué hace mkdir -p?', '¿Y sin -p?', '¿Qué hace print?'], 5, 6, {}, 0.6, 0.4]);
+    /* Ayuda para puntuar: solución de cada reto y nada en las preguntas escritas a mano; nunca al alumno */
+    igual([X.retos.map(r => r.solucion.split('\n')[0]), X.guias], [['mkdir -p clase/apuntes   (o mkdir clase y mkdir clase/apuntes)', 'print("Python mola")'], ['', '', '']]);
     /* El alumno ficticio resuelve en el lab; el docente lo ve en directo desde la caché, sin leer la hoja */
     h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir -p ~/clase/apuntes' });
     let n = 0; const leer = h.leer_; h.leer_ = x => { if (x === 'DEF_ALUMNO') n++; return leer(x); };
@@ -1445,6 +1447,17 @@ function ronda() {
     const id1 = h.guardarDefensa(Object.assign({}, base, { nombre: 'Una', plazas: 1 })).def_id;
     h.moverCitaDefensa(id1, AL.ana, A); h.moverCitaDefensa(id1, AL.bea, B);
     igual(h.moverCitaDefensa(id1, AL.ana, B).intercambio, AL.bea);
+  });
+  prueba('37. Guía para puntuar: una solución por reto, una respuesta por «¿Y si…?» y guía de las plantillas', () => {
+    ['linux', 'python', 'vonneumann'].forEach(l => igual(g.SOLUCIONES_DEFENSA[l].length, g.CATALOGO[l].retos, 'soluciones de ' + l));
+    ['linux', 'python'].forEach(l => igual(g.RESPUESTAS_YSI[l].length, g.PREGUNTAS_YSI[l].length, 'respuestas de ' + l));
+    const t = g.versionDefensa_('linux:2').titulo_defensa;
+    const pr = g.preguntasReto_('linux', 2, t, 'fuerte', 4);
+    igual(pr.map(q => g.guiaPregunta_('linux:2', t, q) !== ''), [true, true, true, true]);
+    igual(g.guiaPregunta_('linux:2', t, pr[1]), g.RESPUESTAS_YSI.linux[2]);
+    igual(g.guiaPregunta_('linux:2', t, 'Otra pregunta'), '');
+    const tv = g.versionDefensa_('vonneumann:0').titulo_defensa;
+    igual(g.preguntasReto_('vonneumann', 0, tv, 'debil', 4).map(q => g.guiaPregunta_('vonneumann:0', tv, q) !== ''), [true, true, true, true]);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
