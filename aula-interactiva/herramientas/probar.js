@@ -1396,6 +1396,41 @@ function ronda() {
     falla(() => g.conBloqueo_(() => { throw new Error('no debía entrar'); }), 'muy ocupada');
     est.ocupado = false;
   });
+  prueba('36. Varios alumnos a la vez: plazas por hueco al reservar, de oficio, mover y en curso a la vez', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    const AL = { ana: 'A-BBBB1', bea: 'A-BBBB2', carlos: 'A-BBBB3', dani: 'A-BBBB4', eva: 'A-BBBB5' };
+    Object.keys(AL).forEach(n => f('ALUMNADO', ['alu_id'], { alu_id: AL[n], grupo_id: 'G1', correo: n + '@g.educaand.es', nombre: n, activo: 'sí' }));
+    const como = c => { e.activo = c.indexOf('@') > 0 ? c : c + '@g.educaand.es'; };
+    const base = { nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 1 }, duracion: 10, margen: 2, plazas: 2, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '09:22' }] };
+    falla(() => h.guardarDefensa(Object.assign({}, base, { plazas: 11 })), 'de 1 a 10');
+    const id = h.guardarDefensa(base).def_id;
+    igual(h.defensa_(id).plazas, 2);
+    igual(h.guardarDefensa(Object.assign({ def_id: id }, base, { plazas: '' })).def_id, id);
+    igual(h.defensa_(id).plazas, 2, 'sin plazas, se conservan');
+    const A = '2026-12-10T09:00', B = '2026-12-10T09:12';
+    como('ana'); h.aulaReservarCita(id, A);
+    como('bea'); let v = h.aulaReservarCita(id, A);
+    igual(v[0].libres.map(x => x.hueco), [B], 'el de las 9:00 ya está completo');
+    como('carlos'); falla(() => h.aulaReservarCita(id, A), 'ocupado');
+    como(DOCENTE);
+    let C = h.citasDefensa(id);
+    igual([C.defensa.plazas, C.huecos.map(x => [x.citas.map(c => c.alu_id), x.libres])], [2, [[[AL.ana, AL.bea], 0], [[], 2]]]);
+    igual(h.asignarCitasDeOficio(id).asignadas.map(x => x.hueco), [B, B]);
+    igual(h.asignarCitasDeOficio(id).sin_hueco.length, 1, 'cinco alumnos y cuatro plazas');
+    falla(() => h.moverCitaDefensa(id, AL.ana, B), 'completo');
+    /* Dos en curso a la vez */
+    h.estadoCitaDefensa(id, AL.ana, 'en_curso'); h.estadoCitaDefensa(id, AL.bea, 'en_curso');
+    igual(h.leer_('DEF_CITAS').filter(c => c.estado === 'en_curso').length, 2);
+    /* Con una plaza, como antes: mover a un hueco ocupado intercambia */
+    const id1 = h.guardarDefensa(Object.assign({}, base, { nombre: 'Una', plazas: 1 })).def_id;
+    h.moverCitaDefensa(id1, AL.ana, A); h.moverCitaDefensa(id1, AL.bea, B);
+    igual(h.moverCitaDefensa(id1, AL.ana, B).intercambio, AL.bea);
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

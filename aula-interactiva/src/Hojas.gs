@@ -21,9 +21,9 @@ var ESQUEMA = {
     'respuestas', 'version', 'actualizado', 'visto_alumno', 'respuesta_alumno', 'issue', 'issue_sync'],
   /* Notas por criterio de las defensas (DefensasNotas.gs): una fila por alumno, def_id y criterio; detalle = el cálculo */
   NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado'],
-  /* Defensas orales (Defensas.gs); resultados_publicados: { grupo_id: fecha } (DefensasNotas.gs) */
+  /* Defensas orales (Defensas.gs); resultados_publicados: { grupo_id: fecha } (DefensasNotas.gs); plazas: alumnos a la vez en cada hueco */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
-    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados'],
+    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas'],
   /* empezada: cuándo se pulsó «Iniciar» (para avisar si se pasa del tiempo) */
   DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado', 'empezada'],
   /* nota_defensa: 10 × validación (0 si no se presentó) */

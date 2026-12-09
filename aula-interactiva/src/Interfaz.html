@@ -799,7 +799,7 @@ function pintarDefensas(v) {
 function formDefensa(d, DD) {
   var E = {
     nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
-    duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
+    duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, plazas: d ? d.plazas : 1, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
     n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 3,
     franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
   };
@@ -865,12 +865,14 @@ function formDefensa(d, DD) {
   var capacidad = el('p', { style: 'margin:6px 0 0' }), franjasCaja = el('div', {});
   function alumnosElegidos() { return D.grupos.filter(function (g) { return E.grupos.indexOf(g.grupo_id) >= 0; }).reduce(function (s, g) { return s + g.alumnos + (g.es_taller ? 1 : 0); }, 0); }
   function pintarCapacidad() {
-    var n = huecosFranjas(E.franjas, E.duracion, E.margen), a = alumnosElegidos();
+    var pl = Math.max(1, Math.round(Number(E.plazas)) || 1), n = huecosFranjas(E.franjas, E.duracion, E.margen) * pl, a = alumnosElegidos();
     capacidad.textContent = 'Caben ' + n + (n === 1 ? ' cita' : ' citas') + (E.grupos.length ? ' para ' + a + (a === 1 ? ' alumno' : ' alumnos') + (n < a ? ': faltan ' + (a - n) + '.' : '. ✓') : '.');
     capacidad.className = n < a ? 'aviso-def' : 'suave';
   }
   t.appendChild(filaDef('Cada cita:', [campoDef('number', E, 'duracion', 'Duración de cada cita en minutos', pintarCapacidad, { min: '1', max: '120', step: '1', style: 'width:5em' }), el('span', { texto: 'min y' }),
     campoDef('number', E, 'margen', 'Margen entre citas en minutos', pintarCapacidad, { min: '0', max: '60', step: '1', style: 'width:5em' }), el('span', { texto: 'min de margen para cambiar de alumno' })]));
+  t.appendChild(filaDef('A la vez:', [campoDef('number', E, 'plazas', 'Alumnos que defienden a la vez en cada hueco', pintarCapacidad, { min: '1', max: '10', step: '1', style: 'width:5em' }),
+    el('span', { texto: 'alumnos en cada hueco (1 = uno detrás de otro)' })]));
   function pintarFranjas() {
     vaciar(franjasCaja);
     if (!E.franjas.length) franjasCaja.appendChild(el('p', { clase: 'suave', texto: 'Aún no hay días. Añade uno con su franja y sus pausas (por ejemplo, el recreo).' }));
@@ -935,7 +937,7 @@ function formDefensa(d, DD) {
     if (String(E.pr).trim() === '' || isNaN(pr) || pr < 0 || pr > 100) { aviso('El peso de los retos va de 0 a 100.'); return; }
     guardar.disabled = true;
     srv('guardarDefensa', { def_id: d ? d.def_id : '', nombre: E.nombre, grupos: E.grupos, retos_lab: retosLab, retos_elegidos: elegidos,
-      duracion: E.duracion, margen: E.margen, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
+      duracion: E.duracion, margen: E.margen, plazas: E.plazas, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
       n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada })
       .then(function (r) { aviso(d ? 'Defensa guardada.' : 'Defensa creada. Ya puedes generar las propuestas.'); DEF_SEL = r.def_id; pintar(); }, function () { guardar.disabled = false; });
   } });
@@ -960,9 +962,10 @@ function seccionCitas(d) {
   function pintarC(C) {
     vaciar(cuerpo);
     var conCita = 0, libres = 0;
-    C.huecos.forEach(function (h) { if (h.cita) conCita++; else if (!h.choca && !h.pasado) libres++; });
+    var varias = C.defensa.plazas > 1;
+    C.huecos.forEach(function (h) { conCita += h.citas.length; if (!h.pasado) libres += h.libres; });
     conCita += C.fuera.length;
-    cuerpo.appendChild(el('p', { clase: C.sin_cita.length ? 'aviso-def' : 'suave', texto: conCita + ' con cita · ' + C.sin_cita.length + ' sin cita · ' + libres + ' huecos libres' +
+    cuerpo.appendChild(el('p', { clase: C.sin_cita.length ? 'aviso-def' : 'suave', texto: conCita + ' con cita · ' + C.sin_cita.length + ' sin cita · ' + libres + (varias ? ' plazas libres (' + C.defensa.plazas + ' a la vez)' : ' huecos libres') +
       (C.defensa.publicada ? ' · reservas abiertas' : ' · reservas cerradas (ábrelas en la configuración)') }));
     if (!C.huecos.length) { cuerpo.appendChild(el('p', { texto: 'Añade días y franjas en la configuración para que haya huecos.' })); }
     function etiquetaHueco(h) { return h.fecha.slice(8) + '/' + h.fecha.slice(5, 7) + ' ' + h.inicio; }
@@ -970,8 +973,9 @@ function seccionCitas(d) {
       var s = el('select', { 'aria-label': 'Mover la cita de ' + a.nombre, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, a.alu_id, s.value)); } });
       s.appendChild(el('option', { value: '', texto: 'Mover a…' }));
       C.huecos.forEach(function (h) {
-        if (h.hueco === actual || h.choca) return;
-        s.appendChild(el('option', { value: h.hueco, texto: etiquetaHueco(h) + (h.cita ? ' ⇄ ' + h.cita.nombre : ' (libre)') + (h.pasado ? ' · ya pasó' : '') }));
+        if (h.hueco === actual || h.choca || (varias && !h.libres)) return;
+        var cual = varias ? ' (' + h.libres + (h.libres === 1 ? ' plaza)' : ' plazas)') : h.cita ? ' ⇄ ' + h.cita.nombre : ' (libre)';
+        s.appendChild(el('option', { value: h.hueco, texto: etiquetaHueco(h) + cual + (h.pasado ? ' · ya pasó' : '') }));
       });
       return s;
     }
@@ -1000,11 +1004,21 @@ function seccionCitas(d) {
         dia = h.fecha; tabla = el('div', {});
         cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { style: 'text-transform:capitalize', texto: fechaLarga(dia) }), tabla]));
       }
-      var fila = el('div', { clase: 'fila', style: 'padding:3px 0;border-bottom:1px solid var(--linea)' + (h.pasado ? ';opacity:.6' : '') }, [el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: h.inicio + '–' + h.fin })]);
-      if (h.cita) { fila.appendChild(quien(h.cita)); var bc = botonCita(h.cita); if (bc) fila.appendChild(bc); fila.appendChild(selectorEstado(h.cita)); fila.appendChild(selectorMover(h.cita, h.hueco)); }
-      else if (h.choca) fila.appendChild(el('span', { clase: 'crece suave', texto: 'Ocupado: se solapa con la cita de ' + h.choca.nombre }));
-      else {
-        fila.appendChild(el('span', { clase: 'crece suave', texto: h.pasado ? 'Libre (ya pasó)' : 'Libre' }));
+      /* Una fila por alumno del hueco (con varias plazas, varios a la vez) y otra si aún queda sitio */
+      var primera = true;
+      function nuevaFila() {
+        var f = el('div', { clase: 'fila', style: 'padding:3px 0;border-bottom:1px solid var(--linea)' + (h.pasado ? ';opacity:.6' : '') },
+          [el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: primera ? h.inicio + '–' + h.fin : '' })]);
+        primera = false; tabla.appendChild(f); return f;
+      }
+      h.citas.forEach(function (c) {
+        var fc = nuevaFila(); fc.appendChild(quien(c)); var bc = botonCita(c); if (bc) fc.appendChild(bc); fc.appendChild(selectorEstado(c)); fc.appendChild(selectorMover(c, h.hueco));
+      });
+      if (h.choca) nuevaFila().appendChild(el('span', { clase: 'crece suave', texto: 'Ocupado: se solapa con la cita de ' + h.choca.nombre }));
+      else if (h.libres > 0) {
+        var fila = nuevaFila();
+        var queda = varias ? (h.libres === 1 ? '1 plaza libre' : h.libres + ' plazas libres') : 'Libre';
+        fila.appendChild(el('span', { clase: 'crece suave', texto: h.pasado ? queda + ' (ya pasó)' : queda }));
         if (C.sin_cita.length) {
           var s = el('select', { 'aria-label': 'Poner a alguien a las ' + h.inicio, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, s.value, h.hueco)); } });
           s.appendChild(el('option', { value: '', texto: 'Poner a…' }));
@@ -1012,7 +1026,6 @@ function seccionCitas(d) {
           fila.appendChild(s);
         }
       }
-      tabla.appendChild(fila);
     });
     if (C.fuera.length) {
       var f = el('div', { clase: 'bloque' }, [el('b', { texto: 'Citas a otra hora (fuera de los huecos)' })]);

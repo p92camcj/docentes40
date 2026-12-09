@@ -29,27 +29,34 @@ function citasActivas_(d) {
   return leer_('DEF_CITAS').filter(function (c) { return c.def_id === d.def_id && c.estado !== 'anulada'; });
 }
 
-/** La cita (de otro alumno) que choca con [ini, fin) contando el margen, o null. */
+/**
+ * Si [ini, fin) ya está completo (contando el margen): ya hay tantas citas de otros alumnos que lo pisan como
+ * plazas tiene la defensa. Devuelve la primera de ellas, o null si aún cabe.
+ */
 function chocaCita_(d, citas, aluId, ini, fin) {
   var m = d.margen * 60000;
-  return citas.filter(function (x) {
+  var pisan = citas.filter(function (x) {
     if (x.def_id !== d.def_id || x.alu_id === aluId || x.estado === 'anulada') return false;
     return ini < new Date(x.fin).getTime() + m && new Date(x.inicio).getTime() < fin + m;
-  })[0] || null;
+  });
+  return pisan.length >= (d.plazas || 1) ? pisan[0] : null;
 }
 
 /**
  * Huecos de la defensa con su estado: { hueco, fecha, inicio, fin, ini_ms, fin_ms, iso_inicio, iso_fin, pasado,
- * cita (la que empieza en ese hueco), choca (otra cita que lo pisa) }.
+ * citas (las que empiezan en ese hueco), cita (la primera), lleno (no cabe nadie más), libres (plazas que quedan),
+ * choca (otra cita que lo pisa sin empezar en él y lo deja lleno) }.
  */
 function huecosEstado_(d, citas) {
   var ahora = ahoraMs_();
   return huecosDefensa_(d).map(function (h) {
     var ini = msLocal_(h.fecha, h.inicio), fin = msLocal_(h.fecha, h.fin);
-    var cita = citas.filter(function (c) { return new Date(c.inicio).getTime() === ini; })[0] || null;
+    var aqui = citas.filter(function (c) { return new Date(c.inicio).getTime() === ini; });
+    var lleno = !!chocaCita_(d, citas, '', ini, fin);
     return { hueco: idHueco_(h.fecha, h.inicio), fecha: h.fecha, inicio: h.inicio, fin: h.fin, ini_ms: ini, fin_ms: fin,
       iso_inicio: new Date(ini).toISOString(), iso_fin: new Date(fin).toISOString(), pasado: ini <= ahora,
-      cita: cita, choca: cita ? null : chocaCita_(d, citas, '', ini, fin) };
+      citas: aqui, cita: aqui[0] || null, lleno: lleno, libres: lleno ? 0 : Math.max(0, d.plazas - aqui.length),
+      choca: !aqui.length && lleno ? chocaCita_(d, citas, '', ini, fin) : null };
   });
 }
 
@@ -93,7 +100,7 @@ function vistaAlumnoDefensa_(d, aluId, citas) {
   }
   return {
     def_id: d.def_id, nombre: d.nombre, duracion: d.duracion, seudonimo: aluId, cita: cita,
-    libres: huecos.filter(function (h) { return !h.pasado && !h.cita && !h.choca; })
+    libres: huecos.filter(function (h) { return !h.pasado && !h.lleno && !h.citas.some(function (c) { return c.alu_id === aluId; }); })
       .map(function (h) { return { hueco: h.hueco, fecha: h.fecha, inicio: h.inicio, fin: h.fin }; })
   };
 }
@@ -169,24 +176,25 @@ function citasDefensa(defId) {
   };
   var huecos = huecosEstado_(d, citas), enHueco = {};
   var lista = huecos.map(function (h) {
-    if (h.cita) enHueco[h.cita.alu_id] = true;
-    return { hueco: h.hueco, fecha: h.fecha, inicio: h.inicio, fin: h.fin, pasado: h.pasado,
-      cita: h.cita ? quien(h.cita) : null, choca: h.choca ? quien(h.choca) : null };
+    h.citas.forEach(function (c) { enHueco[c.alu_id] = true; });
+    return { hueco: h.hueco, fecha: h.fecha, inicio: h.inicio, fin: h.fin, pasado: h.pasado, citas: h.citas.map(quien),
+      cita: h.cita ? quien(h.cita) : null, libres: h.libres, choca: h.choca ? quien(h.choca) : null };
   });
   var fuera = citas.filter(function (c) { return !enHueco[c.alu_id]; }).map(function (c) {
     var l = localDe_(c.inicio), q = quien(c); q.fecha = l.fecha; q.inicio = l.hora; q.fin = localDe_(c.fin).hora; return q;
   });
   var conCita = {}; citas.forEach(function (c) { conCita[c.alu_id] = true; });
   return {
-    defensa: { def_id: d.def_id, nombre: d.nombre, duracion: d.duracion, margen: d.margen, publicada: d.publicada },
+    defensa: { def_id: d.def_id, nombre: d.nombre, duracion: d.duracion, margen: d.margen, plazas: d.plazas, publicada: d.publicada },
     huecos: lista, fuera: fuera,
     sin_cita: alumnado.filter(function (a) { return !conCita[a.alu_id]; }).map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre }; })
   };
 }
 
 /**
- * Mueve la cita de un alumno a un hueco. Si en ese hueco está otro alumno, se intercambian: el otro pasa a la hora
- * que tenía el primero (si el primero no tenía cita, no se puede: hay que elegir un hueco libre).
+ * Mueve la cita de un alumno a un hueco. Si el hueco tiene sitio, entra. Con una plaza por hueco y otro alumno en él, se
+ * intercambian: el otro pasa a la hora que tenía el primero (si el primero no tenía cita, no se puede: hay que elegir
+ * un hueco libre). Con varias plazas y el hueco completo, no se mueve.
  * Las citas movidas por el docente quedan «de oficio».
  */
 function moverCitaDefensa(defId, aluId, hueco) {
@@ -195,10 +203,10 @@ function moverCitaDefensa(defId, aluId, hueco) {
   return conBloqueo_(function () {
     var citas = citasActivas_(d), huecos = huecosEstado_(d, citas), h = huecoDe_(huecos, hueco);
     var mia = citas.filter(function (c) { return c.alu_id === a.alu_id; })[0];
-    if (h.cita && h.cita.alu_id === a.alu_id) return { movida: false };
-    var otro = h.cita;
+    if (h.citas.some(function (c) { return c.alu_id === a.alu_id; })) return { movida: false };
+    var otro = d.plazas === 1 && h.lleno ? h.cita : null;
     var resto = citas.filter(function (c) { return c.alu_id !== a.alu_id && (!otro || c.alu_id !== otro.alu_id); });
-    if (chocaCita_(d, resto, a.alu_id, h.ini_ms, h.fin_ms)) throw new Error('Ese hueco se solapa con otra cita.');
+    if (chocaCita_(d, resto, a.alu_id, h.ini_ms, h.fin_ms)) throw new Error(d.plazas > 1 ? 'Ese hueco está completo.' : 'Ese hueco se solapa con otra cita.');
     if (otro) {
       if (!mia) throw new Error('Ese hueco ya lo tiene otro alumno. Elige un hueco libre.');
       var ini = new Date(mia.inicio).getTime(), fin = new Date(mia.fin).getTime();
@@ -261,12 +269,15 @@ function asignarCitasDeOficio(defId) {
   return conBloqueo_(function () {
     var citas = citasActivas_(d), conCita = {};
     citas.forEach(function (c) { conCita[c.alu_id] = true; });
-    var libres = huecosEstado_(d, citas).filter(function (h) { return !h.pasado && !h.cita && !h.choca; });
+    var libres = huecosEstado_(d, citas).filter(function (h) { return !h.pasado && !h.lleno; });
     var asignadas = [], sinHueco = [], filas = [];
     alumnado.filter(function (a) { return !conCita[a.alu_id]; }).forEach(function (a) {
-      var h = libres.shift();
+      /* El primer hueco en que aún cabe (con varias plazas, se llena antes de pasar al siguiente) */
+      var h = libres.filter(function (x) { return !chocaCita_(d, citas, a.alu_id, x.ini_ms, x.fin_ms); })[0];
       if (!h) { sinHueco.push(a.alu_id); return; }
-      filas.push(filaCita_(d, a.alu_id, h, true));
+      var f = filaCita_(d, a.alu_id, h, true);
+      citas.push(f);
+      filas.push(f);
       asignadas.push({ alu_id: a.alu_id, hueco: h.hueco });
     });
     guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], filas);
