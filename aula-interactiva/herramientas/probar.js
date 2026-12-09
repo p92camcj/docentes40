@@ -1426,6 +1426,21 @@ function ronda() {
     /* Dos en curso a la vez */
     h.estadoCitaDefensa(id, AL.ana, 'en_curso'); h.estadoCitaDefensa(id, AL.bea, 'en_curso');
     igual(h.leer_('DEF_CITAS').filter(c => c.estado === 'en_curso').length, 2);
+    /* Cerrar: el alumno deja de verla; y una cita olvidada «en curso» deja de verse sola una hora después de su fin */
+    como('ana'); if (!h.aulaDefensaEnCurso()) throw new Error('ana debía ver su defensa');
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:20:00Z');
+    if (h.aulaDefensaEnCurso()) throw new Error('una hora después del fin ya no se ve');
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
+    como(DOCENTE);
+    igual(h.cerrarDefensasEnCurso().cerradas, 2);
+    como('bea'); igual(h.aulaDefensaEnCurso(), null);
+    /* El modo defensa libre (&defensa=1) solo para el docente: al alumno no le enseña los gemelos */
+    como(DOCENTE);
+    if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('"defensa":true') < 0) throw new Error('el docente debía tener el modo defensa');
+    como('bea');
+    const pb = h.doGet({ parameter: { r: 'linux', defensa: '1' } });
+    if ((pb.html || '').indexOf('"defensa":true') >= 0) throw new Error('el alumno no debía tener el modo defensa');
+    como(DOCENTE);
     /* Con una plaza, como antes: mover a un hueco ocupado intercambia */
     const id1 = h.guardarDefensa(Object.assign({}, base, { nombre: 'Una', plazas: 1 })).def_id;
     h.moverCitaDefensa(id1, AL.ana, A); h.moverCitaDefensa(id1, AL.bea, B);

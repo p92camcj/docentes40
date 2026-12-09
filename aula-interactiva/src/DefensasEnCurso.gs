@@ -12,7 +12,19 @@
  * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
  */
-var RESPUESTA_DEFENSA_MAX = 2500;
+var RESPUESTA_DEFENSA_MAX = 2500, HORAS_EN_CURSO_MAX = 1;
+
+/** Cierra (como «hecha») todas las citas que sigan en curso: el alumnado deja de ver su defensa. Devuelve cuántas. */
+function cerrarDefensasEnCurso() {
+  exigirDocente_();
+  return conBloqueo_(function () {
+    var abiertas = leer_('DEF_CITAS').filter(function (c) { return c.estado === 'en_curso'; });
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], abiertas.map(function (c) {
+      return { def_id: c.def_id, alu_id: c.alu_id, estado: 'hecha', actualizado: ahora_() };
+    }));
+    return { cerradas: abiertas.length };
+  });
+}
 
 /** Retos de la defensa de un alumno (propuesta o sorteo): { retos: [{ reto, lab, i, titulo, gemelo, preguntas }], preguntas }. */
 function retosDefensaAlumno_(d, aluId) {
@@ -47,7 +59,11 @@ function defensaEnCurso_(yo, defId) {
   var filas = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
   if (!filas.length) return null;
   var defensas = leer_('DEFENSAS');
-  var citas = leer_('DEF_CITAS').filter(function (c) { return c.estado === 'en_curso' && (!defId || c.def_id === defId); });
+  /* Una cita que se quedó «en curso» deja de verse sola HORAS_EN_CURSO_MAX horas después de su hora de fin */
+  var limite = ahoraMs_() - HORAS_EN_CURSO_MAX * 3600000;
+  var citas = leer_('DEF_CITAS').filter(function (c) {
+    return c.estado === 'en_curso' && (!defId || c.def_id === defId) && !(new Date(c.fin).getTime() < limite);
+  });
   for (var i = 0; i < citas.length; i++) {
     var c = citas[i], f = filas.filter(function (x) { return x.alu_id === c.alu_id; })[0];
     var fd = defensas.filter(function (x) { return x.def_id === c.def_id; })[0];
