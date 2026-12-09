@@ -271,16 +271,17 @@ function retosHechos_(aluId, rec) {
 function sortearRetosDefensa(defId, aluId, nuevo) {
   exigirDocente_();
   var d = defensa_(defId), a = alumnoDeDefensa_(d, aluId);
+  /* El sorteo (lee PROGRESO) va antes del bloqueo */
+  var retos = [];
+  Object.keys(d.retos_lab).forEach(function (lab) {
+    var hechos = retosHechos_(a.alu_id, lab).slice();
+    for (var i = hechos.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = hechos[i]; hechos[i] = hechos[j]; hechos[j] = t; }
+    hechos.slice(0, d.retos_lab[lab]).sort(function (x, y) { return x - y; }).forEach(function (n) { retos.push(lab + ':' + n); });
+  });
   return conBloqueo_(function () {
-    var previa = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.alu_id === a.alu_id; })[0];
+    var previa = buscarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id });
     var ya = previa ? json_(previa.retos, []) : [];
     if (ya.length && nuevo !== true) return { retos: ya };
-    var retos = [];
-    Object.keys(d.retos_lab).forEach(function (lab) {
-      var hechos = retosHechos_(a.alu_id, lab).slice();
-      for (var i = hechos.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = hechos[i]; hechos[i] = hechos[j]; hechos[j] = t; }
-      hechos.slice(0, d.retos_lab[lab]).sort(function (x, y) { return x - y; }).forEach(function (n) { retos.push(lab + ':' + n); });
-    });
     /* El sorteo sustituye a la propuesta (DefensasPropuesta.gs), si la había */
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
       resultado_retos: JSON.stringify(retos.map(function () { return ''; })), propuesta: '', actualizado: ahora_() });
@@ -324,7 +325,7 @@ function guardarDefensaAlumno(r) {
 
 /** Error si la cita no está iniciada (dentro del bloqueo, con DEF_CITAS recién leída). Devuelve la cita. */
 function citaPuntuable_(d, aluId) {
-  var c = leer_('DEF_CITAS').filter(function (x) { return x.def_id === d.def_id && x.alu_id === aluId; })[0];
+  var c = buscarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: aluId });
   if (!c) throw new Error('Este alumno no tiene cita: no se puede puntuar su defensa.');
   if (c.estado === 'ausente') throw new Error('No se presentó: su defensa vale 0. Para puntuarla, iníciala antes.');
   if (CITA_PUNTUABLE.indexOf(c.estado) < 0) throw new Error('La defensa no ha empezado: pulsa «Iniciar» antes de puntuarla.');
@@ -359,12 +360,12 @@ function puntuarDefensa_(d, a, r, terminar) {
   var practica = practicaDefensa_(d, a.alu_id);
   var evaluada = resultados.length || estrellas.length, val = evaluada ? validacionDefensa_(d, resultados, estrellas) : 0;
   var nota = evaluada ? notaConSuelo_(practica, val, f.suelo) : null, notaDef = evaluada ? redondeo1_(10 * val) : null;
-  var hecha = false;
+  var hecha = false, comentario = textoSeguro_(r.comentario, 300);
   conBloqueo_(function () {
     hecha = citaPuntuable_(d, a.alu_id).estado === 'hecha';
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, retos: JSON.stringify(retos),
       preguntas: JSON.stringify(preguntas), estrellas: JSON.stringify(estrellas), resultado_retos: JSON.stringify(resultados),
-      practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: textoSeguro_(r.comentario, 300), actualizado: ahora_(),
+      practica: coma_(practica), nota: nota === null ? '' : coma_(nota), comentario: comentario, actualizado: ahora_(),
       nota_defensa: notaDef === null ? '' : coma_(notaDef) });
     if (terminar) guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: d.def_id, alu_id: a.alu_id, estado: 'hecha', actualizado: ahora_() });
   });

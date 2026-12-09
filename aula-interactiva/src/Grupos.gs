@@ -50,23 +50,23 @@ function sincronizarAlumnado(grupoId) {
     token = r.nextPageToken;
   } while (token);
   return conBloqueo_(function () {
-    var previos = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId; });
-    var usados = leer_('ALUMNADO').map(function (a) { return a.alu_id; });
-    var altas = 0, bajas = 0;
+    var todos = leer_('ALUMNADO'), previos = todos.filter(function (a) { return a.grupo_id === grupoId; });
+    var usados = todos.map(function (a) { return a.alu_id; });
+    var altas = 0, bajas = 0, filas = [];
     lista.forEach(function (s) {
       var p = previos.filter(function (a) { return a.correo === s.correo; })[0];
       var id = p ? p.alu_id : '';
       while (!id || usados.indexOf(id) >= 0 && !p) id = 'A-' + aleatorio_(5);
       if (!p) { usados.push(id); altas++; }
-      guardarFila_('ALUMNADO', ['alu_id'], { alu_id: id, grupo_id: grupoId, correo: s.correo,
-        nombre: textoSeguro_(s.nombre, 80), activo: 'sí', actualizado: ahora_() });
+      filas.push({ alu_id: id, grupo_id: grupoId, correo: s.correo, nombre: textoSeguro_(s.nombre, 80), activo: 'sí', actualizado: ahora_() });
     });
     previos.forEach(function (a) {
       if (a.activo !== 'no' && !lista.some(function (s) { return s.correo === a.correo; })) {
-        guardarFila_('ALUMNADO', ['alu_id'], { alu_id: a.alu_id, activo: 'no', actualizado: ahora_() });
+        filas.push({ alu_id: a.alu_id, activo: 'no', actualizado: ahora_() });
         bajas++;
       }
     });
+    guardarFilas_('ALUMNADO', ['alu_id'], filas);
     return { alumnos: lista.length, altas: altas, bajas: bajas };
   });
 }

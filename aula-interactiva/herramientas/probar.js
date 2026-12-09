@@ -49,7 +49,7 @@ function entorno() {
     CacheService: { getScriptCache: () => ({ get: k => (Object.prototype.hasOwnProperty.call(est.cache, k) ? est.cache[k] : null), put: (k, v) => { est.cache[k] = String(v); } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; } }) },
     /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
-    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, releaseLock() { est.bloqueos--; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
     DriveApp: {
       getFileById: id => archivo(id), getFolderById: () => carpeta,
@@ -1378,6 +1378,23 @@ function ronda() {
     ["'guardarDefensa'", "'proponerRetosDefensaTodos'", "'aulaReservarCita'", "'aulaAnularCita'", "'asignarCitasDeOficio'", "'estadoCitaDefensa'",
       'function urlDefensa(', "'defensaEnDirecto'", "'terminarDefensa'", "'publicarResultadosDefensa'", 'function tarjetaResultadoDefensa(']
       .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no tiene ' + t); });
+  });
+  prueba('35. Bloqueo corto: guardar varias filas de una vez, un bloqueo dentro de otro y mensaje claro si está ocupado', () => {
+    /* guardarFilas_: actualiza las que ya están, añade las nuevas juntas y une las repetidas */
+    g.conBloqueo_(() => g.guardarFilas_('RETO_CRITERIOS', ['reto', 'criterio'], [{ reto: 'x:1', criterio: 'C1', ligado: 'sí' }, { reto: 'x:2', criterio: 'C1', ligado: 'no' }]));
+    g.conBloqueo_(() => g.guardarFilas_('RETO_CRITERIOS', ['reto', 'criterio'], [{ reto: 'x:2', criterio: 'C1', ligado: 'sí' },
+      { reto: 'x:3', criterio: 'C2', ligado: 'no' }, { reto: 'x:3', criterio: 'C2', actualizado: 't' }, { reto: 'x:1', criterio: 'C1', actualizado: 'u' }]));
+    const filas = g.leer_('RETO_CRITERIOS').filter(f => f.reto.indexOf('x:') === 0).map(f => [f.reto, f.criterio, f.ligado, f.actualizado]);
+    igual(filas, [['x:1', 'C1', 'sí', 'u'], ['x:2', 'C1', 'sí', ''], ['x:3', 'C2', 'no', 't']]);
+    igual(g.buscarFila_('RETO_CRITERIOS', ['reto', 'criterio'], { reto: 'x:3', criterio: 'C2' }).ligado, 'no');
+    igual(g.buscarFila_('RETO_CRITERIOS', ['reto', 'criterio'], { reto: 'x:9', criterio: 'C2' }), null);
+    /* Un bloqueo dentro de otro no suelta el de fuera */
+    g.conBloqueo_(() => { g.conBloqueo_(() => 1); if (!est.bloqueos) throw new Error('soltó el bloqueo de fuera'); });
+    igual(est.bloqueos, 0);
+    /* Ocupado: mensaje claro y nada a medias */
+    est.ocupado = true;
+    falla(() => g.conBloqueo_(() => { throw new Error('no debía entrar'); }), 'muy ocupada');
+    est.ocupado = false;
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

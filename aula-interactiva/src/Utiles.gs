@@ -51,10 +51,20 @@ function grupoTaller_() {
   return t ? t.grupo_id : '';
 }
 
+/**
+ * Bloqueo de escritura (uno para todo el script: alumnado y docente comparten la cola). Dentro, solo leer lo justo y
+ * escribir; lo lento (cálculos, Classroom, Drive, GitHub) va antes. Espera hasta ESPERA_BLOQUEO_MS y, si no llega,
+ * da un mensaje claro. Un conBloqueo_ dentro de otro no vuelve a pedirlo (antes lo soltaba al acabar el de dentro).
+ */
+var ESPERA_BLOQUEO_MS = 30000, bloqueoTomado_ = false;
+var MENSAJE_OCUPADO = 'El aula está muy ocupada ahora mismo (muchos guardando a la vez) y no se ha podido guardar. ' +
+  'Espera unos segundos y vuelve a pulsar: lo que ya estaba guardado no se ha perdido.';
 function conBloqueo_(fn) {
+  if (bloqueoTomado_) return fn();
   var l = LockService.getScriptLock();
-  l.waitLock(20000);
-  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); }
+  if (!l.tryLock(ESPERA_BLOQUEO_MS)) throw new Error(MENSAJE_OCUPADO);
+  bloqueoTomado_ = true;
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { bloqueoTomado_ = false; l.releaseLock(); }
 }
 
 /** Texto plano, sin caracteres de control, corto y que no empiece como una fórmula. */

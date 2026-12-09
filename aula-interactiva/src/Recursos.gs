@@ -12,7 +12,7 @@ function recursoAbierto_(grupoId, rec) {
   return sesionesAbiertas_(grupoId).some(function (s) { return s.recursos.split(',').indexOf(rec) >= 0; });
 }
 function progresoDe_(aluId, rec) {
-  return leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId && p.rec_id === rec; })[0] || null;
+  return buscarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: rec });
 }
 
 /**
