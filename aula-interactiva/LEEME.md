@@ -25,6 +25,10 @@ La primera vez, tras desplegar, el docente abre la URL: Google le pide los permi
 - En la interfaz, siempre `textContent`; nunca `innerHTML` ni «//» dentro de `<script>`.
 - Escrituras dentro de `LockService` con `SpreadsheetApp.flush()`; todas idempotentes.
 
+## Cuadros del panel docente (plegables)
+
+Todo cuadro del panel docente es un `.tarjeta` y se puede plegar solo: `vigilarPlegables()` (`src/Interfaz.html`) vigila `#vista` y a cada `.tarjeta` nueva le pone el botón ▾/▸; plegada, solo se ve su **primer elemento** (el título). El estado se recuerda en el navegador (`localStorage` `aula_plegadas`, por pestaña y título; los números del título no cuentan). **Cuadros nuevos:** basta con usar `el('div', { clase: 'tarjeta' }, [título, …])` con el título (un `h3` o una fila con el título y sus botones) como primer hijo; no hay que añadir nada. Las `<details class="tarjeta">` ya se pliegan por sí mismas y no llevan botón; para un cuadro que no deba plegarse, `data-fija`.
+
 ## Versiones de los laboratorios
 
 Cada herramienta del aula se llama **Laboratorio** («Lab») en la interfaz (en el código sigue siendo «recurso»). Cada lab (y el aula) tiene su versión `X.Y.Z.C` en `src/Versiones.gs`: mayor, menor, corrección y compilación (cuenta todas las versiones de ese recurso y nunca vuelve atrás). **Cada cambio que se publique añade una línea al final de su historial.** Si arregla avisos del alumnado, sus ids (`AV-…`) van en `avisos: [...]`: al desplegar, esos avisos pasan solos a «Resuelto» y el alumno recibe «Arreglado en la versión …» en «Mis avisos».
