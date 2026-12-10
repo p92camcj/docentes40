@@ -71,7 +71,7 @@ function entregasLista() {
     return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.retos || 0,
       alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo: g ? g.nombre : '',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
-      retos_app: p ? Number(p.retos) || 0 : 0,
+      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: esReflexion_(x.rec_id) ? reflexionParaDocente_(p) : null,
       capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
 }
@@ -84,7 +84,7 @@ function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
   var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
-  if (!cfg || RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('Laboratorio no válido.');
+  if (!cfg || (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0 && !esReflexion_(rec))) throw new Error('Laboratorio no válido.');
   if (!cfg.retos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
   var retos = cfg.retos ? enteroEn_(d.retos, 0, cfg.retos) : '';
   var nota = cfg.retos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;

@@ -34,11 +34,14 @@ var CATALOGO = {
     retos: 16, ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
       'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'],
     nombres: ['Hola, mundo', 'Saludo personal', 'El doble', 'Área del rectángulo', 'Par o impar', 'El mayor de dos', 'Calificación', 'Entrada de cine',
-      'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz'] }
+      'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz'] },
+  /* Reflexión escrita: el docente la lee en «Capturas» y pone la nota (Reflexion.gs) */
+  talentland: { titulo: 'Reflexión Talent Land 2026', archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
 };
 
 /** Qué funciones del recurso llama la página y a qué acción del servidor van. */
 var METODOS_RECURSO = {
   aulaEstado: 'estado', aulaGuardar: 'guardar',
-  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista'
+  estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista',
+  estadoReflexion: 'estadoReflexion', guardarReflexion: 'guardarReflexion'
 };

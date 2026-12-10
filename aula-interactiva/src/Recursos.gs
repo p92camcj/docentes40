@@ -119,6 +119,10 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   var grupo = g ? g.nombre : '', correo = yo.docente ? correoDocente_() : correoActivo_();
   var p = progresoDe_(yo.alu_id, rec), datos = json_(p && p.datos_json, {});
 
+  if (accion === 'estadoReflexion' || accion === 'guardarReflexion') {
+    if (!esReflexion_(rec)) throw new Error('Llamada no válida.');
+    return accionReflexion_(accion, yo, rec, args);
+  }
   if (accion === 'estado') return { correo: correo, nombre: yo.nombre, grupo: grupo, hechos: hechosLista_(datos.hechos, cfg), pistas: datos.pistas || {} };
   if (accion === 'estadoPython') {
     return { correo: correo, alumno: { nombre: yo.nombre, grupo: grupo }, hechos: datos.hechos || {}, codigos: datos.codigos || {}, pistas: datos.pistas || {} };

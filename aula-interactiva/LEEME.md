@@ -6,6 +6,8 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 - **Alumnado**: entra con su cuenta educaand y ve solo las sesiones abiertas en su grupo. Quien no está en ningún grupo recibe un texto plano.
 - **Recursos** (terminal Linux, von Neumann, binario-ASCII y Python básico): son las mismas páginas que las webapps sueltas, servidas con `?r=<recurso>`. Un «puente» guarda su progreso en el servidor (para seguir en otro dispositivo) y redirige sus llamadas al libro común, con el seudónimo del alumno.
 
+- **Reflexión Talent Land 2026** (`talentland`, `src/Reflexion.gs`, página `recursos/talent-land/`): lab de reflexión escrita sin retos. El alumno elige materia (TIC o Creación Digital) y si fue o no a la excursión y contesta dos preguntas (15 palabras y 8 distintas como mínimo). Se guarda en PROGRESO (`datos_json.reflexion`) y deja una entrega pendiente en ENTREGAS; el docente la lee en «Capturas y reflexiones» con indicios de IA (trampa oculta en el enunciado, texto pegado, rapidez, conectores; solo pistas, nunca acusación) y pone la nota con `completarEntrega`. Sin IA.
+
 ## Comandos
 
 ```bash

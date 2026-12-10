@@ -22,7 +22,8 @@ const RECURSOS = {
   R_linux: '../recursos/linux-terminal/index.html',
   R_vonneumann: '../recursos/von-neumann/index.html',
   R_binario: '../recursos/binario-ascii/index.html',
-  R_python: '../recursos/python-basico/apps-script/Index.html'
+  R_python: '../recursos/python-basico/apps-script/Index.html',
+  R_talentland: '../recursos/talent-land/index.html'
 };
 
 function clasp(args) {
