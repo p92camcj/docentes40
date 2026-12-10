@@ -1432,6 +1432,10 @@ function ronda() {
     como('ana'); if (!h.aulaDefensaEnCurso()) throw new Error('ana debía ver su defensa');
     h.ahoraMs_ = () => Date.parse('2026-12-10T09:20:00Z');
     if (h.aulaDefensaEnCurso()) throw new Error('una hora después del fin ya no se ve');
+    /* Empezada con retraso: cuenta desde que se inició */
+    como(DOCENTE); h.estadoCitaDefensa(id, AL.ana, 'reservada'); h.estadoCitaDefensa(id, AL.ana, 'en_curso');
+    h.ahoraMs_ = () => Date.parse('2026-12-10T10:00:00Z');
+    como('ana'); if (!h.aulaDefensaEnCurso()) throw new Error('empezada tarde, debía verse');
     h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
     como(DOCENTE);
     igual(h.cerrarDefensasEnCurso().cerradas, 2);
