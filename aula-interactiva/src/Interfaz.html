@@ -142,7 +142,7 @@ function pintarAlumno(datos) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
           r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
-          r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : null]),
+          r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.id === 'talentland' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
@@ -324,7 +324,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -598,7 +598,7 @@ function pintarPistasCoste(v) {
 }
 
 function pintarCapturas(v) {
-  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes. Pon hasta dónde llegó y márcalo como completado: la nota pasa a Progreso.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes, y reflexiones escritas (Talent Land). Pon la nota y márcalo como completado: la nota pasa a Progreso. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('entregasLista').then(function (lista) {
@@ -610,6 +610,7 @@ function pintarCapturas(v) {
         el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' })]),
         el('p', { clase: 'suave', texto: (x.grupo ? x.grupo + ' · ' : '') + new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
         x.texto ? el('p', { texto: x.texto }) : null,
+        x.reflexion ? pintarReflexion(x.reflexion) : null,
         el('div', { clase: 'fila' }, x.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); }))
       ]);
       var campo;
@@ -623,6 +624,7 @@ function pintarCapturas(v) {
       } else {
         campo = el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de 0 a 10', placeholder: 'Nota (0-10)', style: 'width:8em' });
         if (x.nota) campo.value = String(x.nota).replace(',', '.');
+        else if (x.reflexion && x.reflexion.sugerida) campo.value = x.reflexion.sugerida;
       }
       var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
         srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function () { aviso('Guardado.'); recargar(); });
@@ -633,6 +635,16 @@ function pintarCapturas(v) {
       caja.appendChild(t);
     });
   });
+}
+
+function pintarReflexion(r) {
+  var c = el('div', {}, [
+    el('p', { clase: 'suave', texto: r.palabras + ' palabras' + (r.asistio ? '' : ' · tema: ' + r.tema) }),
+    el('p', {}, [el('b', { texto: 'Respuesta 1: ' }), r.r1]),
+    el('p', {}, [el('b', { texto: 'Respuesta 2: ' }), r.r2])
+  ]);
+  c.appendChild(el('p', { clase: 'suave', texto: r.indicios.length ? '⚠️ Indicios para revisar: ' + r.indicios.join(' · ') : '✓ Sin indicios de IA' }));
+  return c;
 }
 
 /* ---------- Validar: práctica × validación oral, con varias fórmulas ---------- */

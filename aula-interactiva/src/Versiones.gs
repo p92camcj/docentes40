@@ -37,7 +37,8 @@ var VERSIONES = {
     { v: '1.17.0.26', fecha: '2026-12-09', cambios: 'Al puntuar una defensa, el profesor ve la solución de referencia de cada reto y, debajo de cada pregunta, lo que el alumno debería contestar.' },
     { v: '1.17.1.27', fecha: '2026-12-09', cambios: 'Al cambiar las franjas de una defensa, las citas ya reservadas pasan solas a las horas nuevas (y quien no cabe queda sin cita para elegir otra).' },
     { v: '1.17.2.28', fecha: '2026-12-10', cambios: 'Una defensa que empieza con retraso sigue viéndose: el cierre automático cuenta desde que el profesor la inicia.' },
-    { v: '1.18.0.29', fecha: '2026-12-10', cambios: 'Botón «Iniciar todas a su hora» en «Defensas de hoy»: cada defensa empieza sola a su hora. El alumno la ve durante el tiempo de la cita (más el margen) desde que empieza, también si el profesor la inicia antes.' }
+    { v: '1.18.0.29', fecha: '2026-12-10', cambios: 'Botón «Iniciar todas a su hora» en «Defensas de hoy»: cada defensa empieza sola a su hora. El alumno la ve durante el tiempo de la cita (más el margen) desde que empieza, también si el profesor la inicia antes.' },
+    { v: '1.19.0.30', fecha: '2026-12-10', cambios: 'Nuevo lab «Reflexión Talent Land 2026»: el profesor lee las reflexiones en «Capturas», con indicios de IA para revisar, y pone la nota.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -86,6 +87,9 @@ var VERSIONES = {
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
     { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' }
+  ] },
+  talentland: { historial: [
+    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }
   ] }
 };
 

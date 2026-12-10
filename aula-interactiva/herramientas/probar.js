@@ -347,7 +347,7 @@ function ronda() {
     a = g.avisosLista().filter(x => x.aviso_id === s.aviso_id)[0];
     igual([a.estado, a.version, a.respuestas.slice(-1)[0].texto], ['resuelto', '9.0.0.99', '¡Muchas gracias por tu idea! Ya está incorporada en la versión 9.0.0.99 de Terminal Linux. Gracias a aportes como el tuyo, Terminal Linux mejora para toda la clase. Recarga la página para tenerla.']);
     h.pop(); delete est.props.VERSIONES_APLICADAS;
-    igual(g.panelDatos().versiones.map(x => x.id), ['aula', 'linux', 'vonneumann', 'binario', 'python']);
+    igual(g.panelDatos().versiones.map(x => x.id), ['aula', 'linux', 'vonneumann', 'binario', 'python', 'talentland']);
     /* El antiguo «visto» se ve como «En revisión» */
     igual(g.estadoAviso_('visto'), 'revision');
     g.cambiarAviso(r.aviso_id, 'planificado');
@@ -1517,6 +1517,36 @@ function ronda() {
     igual(g.guiaPregunta_('linux:2', t, 'Otra pregunta'), '');
     const tv = g.versionDefensa_('vonneumann:0').titulo_defensa;
     igual(g.preguntasReto_('vonneumann', 0, tv, 'debil', 4).map(q => g.guiaPregunta_('vonneumann:0', tv, q) !== ''), [true, true, true, true]);
+  });
+  prueba('40. Reflexión Talent Land: el alumno la envía y la mejora, el docente ve indicios y pone la nota', () => {
+    const frase = 'Estuve en la charla de ciberseguridad y vi cómo las empresas usan la inteligencia artificial para detectar ataques en sus servidores';
+    como(DOCENTE);
+    const ses = g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Talent Land', recursos: ['talentland'] });
+    como('ana@g.educaand.es');
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'TIC', r1: frase, r2: frase }]), 'no está abierto');
+    como(DOCENTE); g.abrirSesion('G777', ses); como('ana@g.educaand.es');
+    igual(g.aulaRecurso('talentland', 'estadoReflexion', []).estado, '');
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'X', r1: frase, r2: frase }]), 'materia');
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'TIC', r1: 'corta', r2: frase }]), '15 palabras');
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'TIC', r1: 'hola '.repeat(20), r2: frase }]), '15 palabras');
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'CD', asistio: false, tema: '', r1: frase, r2: frase }]), 'ponencia');
+    falla(() => g.aulaRecurso('vonneumann', 'guardarReflexion', [{}]), 'no válida');
+    igual(g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'TIC', r1: frase, r2: frase + ' con sinergia cuántica', pegado: 300, pegados: 1, segundos: 5 }]).estado, 'pendiente');
+    igual(g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'CD', asistio: false, tema: 'IA generativa', r1: frase, r2: frase + ' y algo más' }]).reflexion.tema, 'IA generativa');
+    const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
+    como(DOCENTE);
+    const x = g.entregasLista().filter(e => e.rec_id === 'talentland')[0];
+    igual([x.estado, x.capturas.length, x.reflexion.materia, x.reflexion.asistio, x.reflexion.indicios, x.reflexion.sugerida], ['pendiente', 0, 'Creación Digital', false, [], '10']);
+    if (!/No fue/.test(x.texto)) throw new Error('sin resumen');
+    igual(g.indiciosReflexion_({ r1: frase, r2: 'sinergia cuántica', pegado: 300, pegados: 1, segundos: 5 }).length, 2);
+    g.completarEntrega({ alu_id: ana, rec_id: 'talentland', nota: '9,5' });
+    igual(g.progresoDe_(ana, 'talentland').nota, '9,5');
+    como('ana@g.educaand.es');
+    const e = g.aulaRecurso('talentland', 'estadoReflexion', []);
+    igual([e.estado, e.nota, e.reflexion.materia], ['completado', '9,5', 'CD']);
+    falla(() => g.aulaRecurso('talentland', 'guardarReflexion', [{ materia: 'TIC', r1: frase, r2: frase }]), 'ya ha corregido');
+    if (g.paginaRecurso_('talentland', false, g.alumnoActual_()).getContent().indexOf('talent-land-') < 0) throw new Error('sin puente');
+    como(DOCENTE);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
