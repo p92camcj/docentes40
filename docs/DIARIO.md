@@ -506,3 +506,8 @@ aula-interactiva/LEEME.md               |   4 +-
 ## 2026-12-10 08:50 · Defensas empezadas con retraso (aula 1.17.2.28)
 - Hecho por: hilo de Claude (proyecto Aula interactiva)
 > El cierre automático de una cita «en curso» (1 h, aula 1.16.1.25) contaba solo desde la hora de fin de la cita: una defensa iniciada más de una hora tarde no se le habría mostrado al alumno. Ahora cuenta desde la hora de fin o desde «empezada», lo que sea más tarde (`defensaEnCurso_`). Prueba 36 ampliada; `probar.js` 78/78. Julio preguntó además si las citas se activan solas: no, solo con «▶ Iniciar»; iniciar antes de hora está permitido.
+
+## 2026-12-10 09:10 · Iniciar las defensas a su hora (aula 1.18.0.29)
+- Hecho por: hilo de Claude (proyecto Aula interactiva)
+> Julio pidió un botón para que las citas empiecen solas a su hora y que, si él inicia antes, la defensa acabe pasado el tiempo de la cita. Nueva columna `auto` al final de DEF_CITAS; `iniciarCitasASuHora(activar)` marca las reservadas de hoy (y prepara antes la propuesta de quien no la tenga, en contexto de docente). `activarCitasAuto_` (sin disparadores: se llama al leer la defensa del alumno, que el aula consulta cada 30 s, y en «Defensas de hoy») las pasa a «en curso» con `empezada` = su hora de inicio. Ventana del alumno: desde `empezada` durante duración + margen (`dentroDelTiempo_`), en vez de «1 h después del fin»; la cita sigue «en curso» para puntuarla. Botón «⏱ Iniciar todas a su hora» / «✕ Quitar el inicio automático» y etiqueta «⏱ a su hora». Prueba 39 nueva y 36 ajustada; `probar.js` 80/80.
+**Decisiones**: ¿cuánto ve el alumno su defensa? → duración + margen desde que empieza, se inicie a mano o sola (Julio pidió que acabe pasado el tiempo por defecto).

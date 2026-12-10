@@ -36,7 +36,8 @@ var VERSIONES = {
     { v: '1.16.1.25', fecha: '2026-12-09', cambios: 'Las defensas no se ven fuera de clase: botón «Cerrar las en curso» en «Defensas de hoy», una cita olvidada en curso se cierra sola una hora después de su fin y el modo defensa libre de los labs queda solo para el profesor.' },
     { v: '1.17.0.26', fecha: '2026-12-09', cambios: 'Al puntuar una defensa, el profesor ve la solución de referencia de cada reto y, debajo de cada pregunta, lo que el alumno debería contestar.' },
     { v: '1.17.1.27', fecha: '2026-12-09', cambios: 'Al cambiar las franjas de una defensa, las citas ya reservadas pasan solas a las horas nuevas (y quien no cabe queda sin cita para elegir otra).' },
-    { v: '1.17.2.28', fecha: '2026-12-10', cambios: 'Una defensa que empieza con retraso sigue viéndose: el cierre automático cuenta desde que el profesor la inicia.' }
+    { v: '1.17.2.28', fecha: '2026-12-10', cambios: 'Una defensa que empieza con retraso sigue viéndose: el cierre automático cuenta desde que el profesor la inicia.' },
+    { v: '1.18.0.29', fecha: '2026-12-10', cambios: 'Botón «Iniciar todas a su hora» en «Defensas de hoy»: cada defensa empieza sola a su hora. El alumno la ve durante el tiempo de la cita (más el margen) desde que empieza, también si el profesor la inicia antes.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

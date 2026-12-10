@@ -22,7 +22,7 @@ var FUNCIONES_GLOBALES = [
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
-  'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso',
+  'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso', 'iniciarCitasASuHora',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */
   'resultadosDefensa', 'publicarResultadosDefensa', 'aulaResultadosDefensa',
   /* retos y criterios (docente) */
