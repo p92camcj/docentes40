@@ -502,3 +502,7 @@ aula-interactiva/LEEME.md               |   4 +-
 
 ## 2026-12-09 14:50 · Aula interactiva desplegada (aula 1.17.1.27)
 > `node desplegar.js` desde main (ae90cc5), pruebas 78/78, despliegue @36 en la misma URL. Lleva las mejoras de las defensas de esta mañana (bloqueos cortos, plazas por hueco, cerrar las en curso, guía de respuestas, cambio de franjas). Aviso nuevo AV-MXFY6NXW-8LBC (#74): en revisión, pedido al alumno que lo explique mejor.
+
+## 2026-12-10 08:50 · Defensas empezadas con retraso (aula 1.17.2.28)
+- Hecho por: hilo de Claude (proyecto Aula interactiva)
+> El cierre automático de una cita «en curso» (1 h, aula 1.16.1.25) contaba solo desde la hora de fin de la cita: una defensa iniciada más de una hora tarde no se le habría mostrado al alumno. Ahora cuenta desde la hora de fin o desde «empezada», lo que sea más tarde (`defensaEnCurso_`). Prueba 36 ampliada; `probar.js` 78/78. Julio preguntó además si las citas se activan solas: no, solo con «▶ Iniciar»; iniciar antes de hora está permitido.

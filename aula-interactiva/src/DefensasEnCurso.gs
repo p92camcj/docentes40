@@ -59,10 +59,12 @@ function defensaEnCurso_(yo, defId) {
   var filas = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
   if (!filas.length) return null;
   var defensas = leer_('DEFENSAS');
-  /* Una cita que se quedó «en curso» deja de verse sola HORAS_EN_CURSO_MAX horas después de su hora de fin */
+  /* Una cita que se quedó «en curso» deja de verse sola HORAS_EN_CURSO_MAX horas después de su fin (o de su inicio real) */
   var limite = ahoraMs_() - HORAS_EN_CURSO_MAX * 3600000;
   var citas = leer_('DEF_CITAS').filter(function (c) {
-    return c.estado === 'en_curso' && (!defId || c.def_id === defId) && !(new Date(c.fin).getTime() < limite);
+    /* Cuenta desde la hora de fin o desde que se pulsó «Iniciar», lo que sea más tarde (por si se empezó con retraso) */
+    var hasta = Math.max(new Date(c.fin).getTime() || 0, new Date(c.empezada).getTime() || 0);
+    return c.estado === 'en_curso' && (!defId || c.def_id === defId) && !(hasta < limite);
   });
   for (var i = 0; i < citas.length; i++) {
     var c = citas[i], f = filas.filter(function (x) { return x.alu_id === c.alu_id; })[0];
