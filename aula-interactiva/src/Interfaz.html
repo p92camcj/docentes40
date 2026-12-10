@@ -1097,7 +1097,7 @@ function notaDefensaDe(pr, pp, retos, estrellas, max) {
 }
 function pintarDefensasHoy(v) {
   pararHoy();
-  v.appendChild(el('p', { clase: 'suave', texto: 'Las citas de hoy de todas las defensas, por hora. «▶ Iniciar» abre la defensa al alumno; mientras dura ves cómo le van los retos en los labs (se actualiza solo cada 5 s), pones las estrellas de cada pregunta y «Terminar» guarda la nota. «No presentado» deja su defensa en 0.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Las citas de hoy de todas las defensas, por hora. «▶ Iniciar» abre la defensa al alumno en ese momento; «⏱ Iniciar todas a su hora» hace que cada una empiece sola a su hora. El alumno la ve durante la duración de la cita más el margen, contando desde que empieza. Mientras dura ves cómo le van los retos en los labs (se actualiza solo cada 5 s), pones las estrellas de cada pregunta y «Terminar» guarda la nota. «No presentado» deja su defensa en 0.' }));
   var cola = el('div', { clase: 'tarjeta' }, [el('p', { clase: 'suave', texto: 'Cargando las citas de hoy…' })]);
   var panel = el('div', {});
   v.appendChild(cola); v.appendChild(panel);
@@ -1115,7 +1115,16 @@ function pintarDefensasHoy(v) {
       cerrarTodas.disabled = true;
       hacer(srv('cerrarDefensasEnCurso').then(function (r) { aviso('Cerradas: ' + r.cerradas + '. El alumnado ya no ve su defensa.'); }));
     } }) : null;
-    cola.appendChild(el('div', { clase: 'fila' }, [el('p', { clase: 'suave crece', style: 'margin:0 0 4px', texto: hechas + ' de ' + H.citas.length + ' terminadas.' }), cerrarTodas]));
+    /* Inicio automático: las reservadas de hoy empiezan solas a su hora (y se dejan de ver al acabar su tiempo) */
+    var reservadas = H.citas.filter(function (c) { return c.estado === 'reservada'; }), todasAuto = reservadas.length && reservadas.every(function (c) { return c.auto; });
+    var aSuHora = reservadas.length ? el('button', { clase: todasAuto ? '' : 'principal', texto: todasAuto ? '✕ Quitar el inicio automático' : '⏱ Iniciar todas a su hora',
+      title: todasAuto ? 'Volverás a iniciarlas tú con «▶ Iniciar»' : 'Cada alumno verá su defensa justo a su hora de inicio, sin pulsar nada; deja de verla al acabar su tiempo', onclick: function () {
+        aSuHora.disabled = true;
+        hacer(srv('iniciarCitasASuHora', !todasAuto).then(function (r) {
+          aviso((todasAuto ? 'Inicio automático quitado.' : 'Las ' + r.citas + ' citas de hoy empezarán solas a su hora.') + (r.avisos.length ? ' ⚠ ' + r.avisos.join(' · ') : ''));
+        }));
+      } }) : null;
+    cola.appendChild(el('div', { clase: 'fila' }, [el('p', { clase: 'suave crece', style: 'margin:0 0 4px', texto: hechas + ' de ' + H.citas.length + ' terminadas.' }), aSuHora, cerrarTodas]));
     var enCurso = H.citas.filter(function (c) { return c.estado === 'en_curso'; })[0];
     if (!H.citas.some(function (c) { return c.def_id + '|' + c.alu_id === HOY_SEL; })) HOY_SEL = enCurso ? enCurso.def_id + '|' + enCurso.alu_id : '';
     H.citas.forEach(function (c) {
@@ -1124,7 +1133,7 @@ function pintarDefensasHoy(v) {
         el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: c.inicio + '–' + c.fin }),
         el('span', { clase: 'crece' }, [el('b', { texto: c.nombre }), ' ', el('span', { clase: 'version', texto: c.alu_id }), varias ? el('span', { clase: 'suave', texto: ' · ' + c.defensa }) : null]),
         el('span', { clase: 'pildora ' + (c.estado === 'en_curso' ? 'rol-docente' : c.estado === 'hecha' ? 'rol-fuerte' : c.estado === 'ausente' ? 'rol-debil' : 'original'),
-          texto: (ESTADO_HOY[c.estado] || c.estado) + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') })]);
+          texto: (ESTADO_HOY[c.estado] || c.estado) + (c.estado === 'reservada' && c.auto ? ' · ⏱ a su hora' : '') + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') })]);
       if (c.estado === 'reservada' || c.estado === 'ausente') fila.appendChild(el('button', { clase: c.estado === 'reservada' ? 'principal' : '', texto: '▶ Iniciar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
         ev.target.disabled = true; HOY_SEL = clave;
         hacer(srv('estadoCitaDefensa', c.def_id, c.alu_id, 'en_curso').then(function (r) { aviso(r.aviso ? '⚠ ' + r.aviso : 'Defensa de ' + c.nombre + ' en curso.'); }));

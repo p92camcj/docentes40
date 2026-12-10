@@ -21,13 +21,13 @@ function defensasHoy() {
   leer_('DEFENSAS').forEach(function (x) { defs[x.def_id] = defensaObjeto_(x); });
   leer_('ALUMNADO').forEach(function (a) { nombres[a.alu_id] = a.nombre; });
   leer_('DEF_ALUMNO').forEach(function (r) { res[r.def_id + '|' + r.alu_id] = r; });
-  var citas = leer_('DEF_CITAS').filter(function (c) {
+  var citas = activarCitasAuto_().filter(function (c) {
     return defs[c.def_id] && c.estado !== 'anulada' && msDe_(c.inicio) !== null && localDe_(c.inicio).fecha === hoy;
   }).map(function (c) {
     var d = defs[c.def_id], r = res[c.def_id + '|' + c.alu_id] || {};
     return { def_id: c.def_id, defensa: d.nombre, alu_id: c.alu_id, nombre: nombres[c.alu_id] || c.alu_id,
       inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
-      estado: c.estado, empezada_ms: c.estado === 'en_curso' ? msDe_(c.empezada) : null, duracion: d.duracion,
+      estado: c.estado, auto: c.auto === 'sí', empezada_ms: c.estado === 'en_curso' ? msDe_(c.empezada) : null, duracion: d.duracion,
       nota_defensa: r.nota_defensa || '', nota: r.nota || '' };
   }).sort(function (x, y) { return x.ini_ms - y.ini_ms; });
   return { fecha: hoy, ahora_ms: ahoraMs_(), citas: citas };

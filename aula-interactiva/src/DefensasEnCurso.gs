@@ -12,7 +12,59 @@
  * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
  */
-var RESPUESTA_DEFENSA_MAX = 2500, HORAS_EN_CURSO_MAX = 1;
+var RESPUESTA_DEFENSA_MAX = 2500;
+
+/**
+ * El alumno ve su defensa desde que empieza (al pulsar «Iniciar» o, si va «a su hora», a su hora de inicio) durante
+ * la duración de la cita más el margen. Después deja de verla aunque siga «en curso» (el docente puede puntuarla igual).
+ */
+function dentroDelTiempo_(d, c) {
+  var desde = new Date(c.empezada || c.inicio).getTime();
+  if (isNaN(desde)) desde = new Date(c.inicio).getTime();
+  return ahoraMs_() < desde + (d.duracion + d.margen) * 60000;
+}
+
+/**
+ * Citas «a su hora» (auto = sí) que ya han llegado a su hora de inicio y aún no han acabado: pasan a «en curso» con
+ * empezada = su hora de inicio. Devuelve DEF_CITAS al día. Solo escribe (con bloqueo) si hay alguna que activar.
+ */
+function activarCitasAuto_() {
+  var ahora = ahoraMs_();
+  var toca = function (c) {
+    return c.estado === 'reservada' && c.auto === 'sí' && new Date(c.inicio).getTime() <= ahora && ahora < new Date(c.fin).getTime();
+  };
+  var citas = leer_('DEF_CITAS');
+  if (!citas.some(toca)) return citas;
+  conBloqueo_(function () {
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], leer_('DEF_CITAS').filter(toca).map(function (c) {
+      return { def_id: c.def_id, alu_id: c.alu_id, estado: 'en_curso', empezada: new Date(new Date(c.inicio).getTime()).toISOString(), actualizado: ahora_() };
+    }));
+  });
+  return leer_('DEF_CITAS');
+}
+
+/**
+ * «Iniciar todas a su hora» (activar = false: quitarlo): las citas reservadas de hoy empiezan solas a su hora. Antes se
+ * prepara la propuesta de retos de quien aún no la tenga. Devuelve { citas, avisos }.
+ */
+function iniciarCitasASuHora(activar) {
+  exigirDocente_();
+  var hoy = hoyLocal_(), si = activar !== false;
+  var deHoy = function (c) { return c.estado === 'reservada' && localDe_(c.inicio).fecha === hoy; };
+  var avisos = [];
+  if (si) leer_('DEF_CITAS').filter(deHoy).forEach(function (c) {
+    try {
+      var d = defensa_(c.def_id);
+      if (!retosDefensaAlumno_(d, c.alu_id).retos.length) proponerRetosDefensa(d.def_id, c.alu_id);
+    } catch (e) { avisos.push(c.alu_id + ': ' + e.message); }
+  });
+  var n = conBloqueo_(function () {
+    var l = leer_('DEF_CITAS').filter(deHoy);
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], l.map(function (c) { return { def_id: c.def_id, alu_id: c.alu_id, auto: si ? 'sí' : '', actualizado: ahora_() }; }));
+    return l.length;
+  });
+  return { citas: n, avisos: avisos };
+}
 
 /** Cierra (como «hecha») todas las citas que sigan en curso: el alumnado deja de ver su defensa. Devuelve cuántas. */
 function cerrarDefensasEnCurso() {
@@ -59,19 +111,13 @@ function defensaEnCurso_(yo, defId) {
   var filas = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
   if (!filas.length) return null;
   var defensas = leer_('DEFENSAS');
-  /* Una cita que se quedó «en curso» deja de verse sola HORAS_EN_CURSO_MAX horas después de su fin (o de su inicio real) */
-  var limite = ahoraMs_() - HORAS_EN_CURSO_MAX * 3600000;
-  var citas = leer_('DEF_CITAS').filter(function (c) {
-    /* Cuenta desde la hora de fin o desde que se pulsó «Iniciar», lo que sea más tarde (por si se empezó con retraso) */
-    var hasta = Math.max(new Date(c.fin).getTime() || 0, new Date(c.empezada).getTime() || 0);
-    return c.estado === 'en_curso' && (!defId || c.def_id === defId) && !(hasta < limite);
-  });
+  var citas = activarCitasAuto_().filter(function (c) { return c.estado === 'en_curso' && (!defId || c.def_id === defId); });
   for (var i = 0; i < citas.length; i++) {
     var c = citas[i], f = filas.filter(function (x) { return x.alu_id === c.alu_id; })[0];
     var fd = defensas.filter(function (x) { return x.def_id === c.def_id; })[0];
     if (!f || !fd || !f.grupo_id) continue;
     var d = defensaObjeto_(fd);
-    if (d.grupos.indexOf(f.grupo_id) >= 0) return { d: d, alu_id: c.alu_id, cita: c };
+    if (d.grupos.indexOf(f.grupo_id) >= 0 && dentroDelTiempo_(d, c)) return { d: d, alu_id: c.alu_id, cita: c };
   }
   return null;
 }

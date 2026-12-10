@@ -1428,13 +1428,16 @@ function ronda() {
     /* Dos en curso a la vez */
     h.estadoCitaDefensa(id, AL.ana, 'en_curso'); h.estadoCitaDefensa(id, AL.bea, 'en_curso');
     igual(h.leer_('DEF_CITAS').filter(c => c.estado === 'en_curso').length, 2);
-    /* Cerrar: el alumno deja de verla; y una cita olvidada «en curso» deja de verse sola una hora después de su fin */
+    /* Cerrar: el alumno deja de verla; y deja de verse sola al acabar su tiempo (duración + margen desde que empezó) */
     como('ana'); if (!h.aulaDefensaEnCurso()) throw new Error('ana debía ver su defensa');
-    h.ahoraMs_ = () => Date.parse('2026-12-10T09:20:00Z');
-    if (h.aulaDefensaEnCurso()) throw new Error('una hora después del fin ya no se ve');
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:11:00Z');
+    if (!h.aulaDefensaEnCurso()) throw new Error('a los 11 min aún se ve');
+    h.ahoraMs_ = () => Date.parse('2026-12-08T10:12:00Z');
+    if (h.aulaDefensaEnCurso()) throw new Error('pasados duración + margen ya no se ve');
     /* Empezada con retraso: cuenta desde que se inició */
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:20:00Z');
     como(DOCENTE); h.estadoCitaDefensa(id, AL.ana, 'reservada'); h.estadoCitaDefensa(id, AL.ana, 'en_curso');
-    h.ahoraMs_ = () => Date.parse('2026-12-10T10:00:00Z');
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:31:00Z');
     como('ana'); if (!h.aulaDefensaEnCurso()) throw new Error('empezada tarde, debía verse');
     h.ahoraMs_ = () => Date.parse('2026-12-08T10:00:00Z');
     como(DOCENTE);
@@ -1474,6 +1477,35 @@ function ronda() {
     igual(h.citasDefensa(id).sin_cita.length, 1);
     /* Sin cambiar los huecos no se toca nada */
     igual(h.guardarDefensa(Object.assign({ def_id: id }, base, { nombre: 'Otro', franjas: [{ fecha: '2026-12-11', inicio: '12:00', fin: '12:20' }] })).recolocadas, undefined);
+  });
+  prueba('39. Iniciar todas a su hora: empiezan solas a su hora, con su propuesta, y se dejan de ver al acabar su tiempo', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-10T07:00:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-DDDD1', grupo_id: 'G1', correo: 'd1@g.educaand.es', nombre: 'D1', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-DDDD2', grupo_id: 'G1', correo: 'd2@g.educaand.es', nombre: 'D2', activo: 'sí' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'A-DDDD1', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2] }), retos: '3' });
+    const id = h.guardarDefensa({ nombre: 'D', grupos: ['G1'], retos_lab: { linux: 1 }, duracion: 10, margen: 2, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '09:24' }] }).def_id;
+    h.asignarCitasDeOficio(id);
+    const r = h.iniciarCitasASuHora(true);
+    igual(r.citas, 2);
+    igual(h.defensasHoy().citas.map(c => [c.estado, c.auto]), [['reservada', true], ['reservada', true]]);
+    if (!h.retosDefensaAlumno_(h.defensa_(id), 'A-DDDD1').retos.length) throw new Error('debía tener ya su propuesta');
+    const como = c => { e.activo = c; };
+    /* Antes de su hora no ve nada; a su hora (9:00 en Madrid = 8:00Z) la ve sin que nadie pulse */
+    como('d1@g.educaand.es'); reloj('2026-12-10T07:59:00Z'); igual(h.aulaDefensaEnCurso(), null);
+    reloj('2026-12-10T08:00:00Z'); if (!h.aulaDefensaEnCurso()) throw new Error('a su hora debía verla');
+    igual(h.leer_('DEF_CITAS').filter(c => c.alu_id === 'A-DDDD1').map(c => [c.estado, c.empezada]), [['en_curso', '2026-12-10T08:00:00.000Z']]);
+    /* La segunda (9:12) aún no; y la primera se deja de ver a las 9:12 (10 min + 2 de margen) */
+    como(DOCENTE); igual(h.defensasHoy().citas.map(c => c.estado), ['en_curso', 'reservada']);
+    como('d1@g.educaand.es'); reloj('2026-12-10T08:12:00Z'); igual(h.aulaDefensaEnCurso(), null);
+    como(DOCENTE); igual(h.defensasHoy().citas.map(c => c.estado), ['en_curso', 'en_curso']);
+    /* Quitarlo: las que quedan reservadas ya no empiezan solas */
+    igual(h.iniciarCitasASuHora(false).citas, 0);
   });
   prueba('37. Guía para puntuar: una solución por reto, una respuesta por «¿Y si…?» y guía de las plantillas', () => {
     ['linux', 'python', 'vonneumann'].forEach(l => igual(g.SOLUCIONES_DEFENSA[l].length, g.CATALOGO[l].retos, 'soluciones de ' + l));
