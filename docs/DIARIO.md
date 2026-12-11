@@ -685,3 +685,33 @@ aula-interactiva/LEEME.md                    |   2 +
  4 files changed, 605 insertions(+), 4 deletions(-)
 ```
 </details>
+
+## 2026-12-11 09:05 · Crear banco de preguntas de von Neumann (oral y escrito) a partir de los apuntes
+
+- Hecho por: Dukas (tarea t0442ee16839b) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> ## Resumen
+>
+> El banco de preguntas de von Neumann está hecho, pero **la tarea no está terminada del todo: no he podido ejecutar `probar.js`**. `node` pide una aprobación que nadie puede dar, igual que en la tarea del banco de Python. Ni la prueba 47 nueva ni la función común que he cambiado se han ejecutado todavía.
+>
+> **Qué hice** (commit `29576b1` en la rama `orq/t0442ee16839b`, sin push ni despliegue):
+> - **`aula-interactiva/src/BancoPreguntasVonNeumann.gs`**: tiene el mismo formato que los bancos de Linux y Python. Hay un elemento por cada uno de los 10 retos del lab. Este lab no tiene retos gemelos. Cada reto tiene de 3 a 4 preguntas orales y de 3 a 4 escritas, 63 en total. Cada pregunta lleva su respuesta de referencia, los criterios de corrección y el apartado en que se basa. El apartado es una de las tres tarjetas de teoría del lab, que es todo lo que tienen sus apuntes: «La idea de von Neumann», «Cómo se codifica una instrucción» y «El ciclo de cada instrucción».
+> - **Retos «sin pregunta»**: un reto así lleva un campo `sinPregunta` con el motivo y ninguna pregunta, y la prueba lo acepta. **Ningún reto lo necesita**: los 10 se apoyan en la teoría. En «La máscara AND» solo pregunto lo que dicen los apuntes: el código 0100 y que una celda son solo bits. No pregunto cómo funciona AND bit a bit porque eso no está en la teoría, solo en la pista del reto.
+> - **`probar.js`**: hay una prueba nueva, la **47**. Lee del HTML del lab los títulos de los retos y los de las tarjetas de t…
+
+**Decisiones**
+- ¿Qué son «los 3 labs» que tiene que cubrir la prueba del banco? → Linux (prueba 41), Python (46) y von Neumann (nueva 47), los tres labs que tienen retos en las defensas, todos comprobados con la misma función comprobarBanco. (decidió Claude)
+- ¿Cómo se marca un reto «sin pregunta»? → Campo sinPregunta con el motivo y oral/escrita vacías; comprobarBanco lo acepta y exige el motivo. Ningún reto de von Neumann lo necesita: los 10 se apoyan en las tres tarjetas de teoría y su tabla d… (decidió Claude)
+- ¿De dónde lee la prueba 47 los retos y los apartados? → Títulos de RETOS y los <h2> de la sección v-teoria de recursos/von-neumann/index.html; sin gemelos. (decidió Claude)
+- ¿Versión para el banco de von Neumann? → Aula 1.20.4.35, como se hizo con Linux y Python. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                        |   2 +
+ aula-interactiva/herramientas/probar.js          |  16 +-
+ aula-interactiva/src/BancoPreguntasVonNeumann.gs | 318 +++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs                |   3 +-
+ 4 files changed, 337 insertions(+), 2 deletions(-)
+```
+</details>
