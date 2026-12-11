@@ -11,7 +11,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (70/70: dos rondas de 35)
+node herramientas/probar.js            # pruebas en local (todas correctas; se ejecutan dos rondas)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -52,6 +52,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 **Nota por criterio y publicación** (`src/DefensasNotas.gs`): nota de cada criterio = práctica de sus retos ligados de los labs de la defensa (10 × media aritmética, como `practicaCriterio_`) × (suelo + (1 − suelo) × nota_defensa / 10); «No presentado» cuenta defensa 0. Criterios de la defensa: los de algún reto de sus labs (automáticos o a mano); si se les han quitado todos los retos, salen «sin retos» y no dan nota. Se guarda en NOTAS (columnas nuevas `def_id`, `detalle` con el cálculo y `actualizado`; `calculada` «sí», `enviada_classroom` y `enviada_seneca` «no»: no se envía nada) al terminar o corregir una defensa, al marcar «No presentado» y al publicar. En «Defensas» → «Notas por criterio y publicación», «📣 Publicar resultados» por grupo (`publicarResultadosDefensa`, guarda la fecha en `DEFENSAS.resultados_publicados`) recalcula el grupo; hasta entonces el alumno no ve nada. Después ve en el aula (`aulaResultadosDefensa`, también `alumnoDatos().resultados_defensa`) su cálculo paso a paso (práctica → factor → nota por criterio) y el comentario, solo si su defensa está cerrada. «Retirar» lo oculta. El docente ve la tabla con `resultadosDefensa`.
 
 **Recorrido completo en el Taller** (prueba 34 de `probar.js`; para repetirlo a mano tras desplegar): en «Defensas», crear una defensa con el Taller, un lab, una franja de hoy y «Abrir las reservas»; «✨ Generar propuestas»; en «Ver como alumno», reservar una hora y anularla; en «Citas», «📌 Asignar de oficio»; en «Defensas de hoy», «▶ Iniciar»; en «Ver como alumno», «Abrir en el lab» (al docente se le abre en otra pestaña para no perder el panel) y resolver un gemelo; volver a «Defensas de hoy», poner las estrellas y «Terminar y guardar»; en «Defensas» → «Notas por criterio y publicación», «📣 Publicar resultados» del Taller; y en «Ver como alumno», el desglose. Para que salga alguna nota por criterio, algún reto del lab tiene que tener criterios (de las sesiones o puestos a mano).
+
+**Banco de preguntas de Linux** (`src/BancoPreguntasLinux.gs`, solo datos): por cada reto del lab Linux (vale para el original y su gemelo), de 3 a 4 variantes de pregunta oral corta y de 3 a 4 preguntas escritas de teoría, cada una con respuesta de referencia, criterios de corrección y el apartado (título de la diapositiva de la Teoría del lab) en que se basa. Las erratas se corrigen ahí mismo; la prueba 41 comprueba que ningún reto se queda sin variantes, respuesta, criterios ni apartado existente. Aún no lo usa ninguna pantalla.
 
 ## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
 
