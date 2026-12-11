@@ -909,7 +909,7 @@ function formDefensa(d, DD) {
   var E = {
     nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
     duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, plazas: d ? d.plazas : 1, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
-    n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 3,
+    n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 1,
     franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
   };
   DD.labs.forEach(function (l) {
@@ -967,8 +967,8 @@ function formDefensa(d, DD) {
   /* Cuántos retos y preguntas */
   var num = function (k, etiqueta, min, max) { return campoDef('number', E, k, etiqueta, null, { min: String(min), max: String(max), step: '1', style: 'width:4.5em' }); };
   t.appendChild(filaDef('Propuesta:', [num('n_fuertes', 'Retos fuertes', 0, 5), el('span', { texto: 'fuertes +' }), num('n_debiles', 'Retos débiles', 0, 5), el('span', { texto: 'débiles, con' }),
-    num('preguntas_reto', 'Preguntas por reto', 2, 4), el('span', { texto: 'preguntas por reto' })],
-    'Fuerte: un reto que le salió bien; débil: uno que le costó. De 1 a 5 retos en total y de 2 a 4 preguntas por reto.'));
+    num('preguntas_reto', 'Preguntas por reto', 1, 4), el('span', { texto: 'preguntas por reto' })],
+    'Fuerte: un reto que le salió bien; débil: uno que le costó. De 1 a 5 retos en total y de 1 a 4 preguntas por reto, sacadas del banco oral y distintas entre alumnos.'));
 
   /* Duración, margen, días y franjas con pausas */
   var capacidad = el('p', { style: 'margin:6px 0 0' }), franjasCaja = el('div', {});
