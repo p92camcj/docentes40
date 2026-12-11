@@ -1646,6 +1646,72 @@ function ronda() {
     g.guardarAjustesTareas({ hora_cierre: '23:59', hora_informe: '15:00' });
     igual(g.leer_('AJUSTES').length, 2, 'una fila por ajuste');
   });
+  prueba('46. Panel: criterios o saberes de cada reto de un lab (de la SdA de sus sesiones), se guardan, se recargan y nunca se repiten', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    igual(h.FUNCIONES_GLOBALES.filter(x => /RetosCriteriosTareas|retosCriteriosTareas/.test(x)), ['retosCriteriosTareas', 'guardarRetosCriteriosTareas']);
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Linux', materia_key: 'tic', criterios: 'TICO.1.2.1.' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'TICO.1.2.1.,S.A.1' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A2', criterios: 'TICO.1.3.1.' });
+    f('SDA', ['sda_id'], { sda_id: 'OTRA', titulo: 'Otra', criterios: 'TICO.9.9.9.' });
+    f('CRITERIOS', ['codigo'], { materia_key: 'tic', codigo: 'TICO.1.2.1.', texto: 'Describir el hardware' });
+    f('CRITERIOS', ['codigo'], { materia_key: 'tic', codigo: 'TICO.1.3.1.', texto: 'Usar el sistema operativo' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    f('SESIONES', ['ses_id'], { ses_id: 'O-A1-S1', sda_id: 'OTRA', act: 'A1', recursos: 'python' });
+    /* Opciones: las de la SdA de las sesiones del lab (y de todas sus actividades), sin repetir; el saber, sin texto */
+    let d = h.retosCriteriosTareas('linux');
+    igual([d.lab, d.labs.map(l => l.id), d.retos.length], ['linux', ['linux', 'vonneumann', 'python'], 16]);
+    igual(d.opciones.map(o => [o.codigo, o.tipo, o.texto]), [['TICO.1.2.1.', 'criterio', 'Describir el hardware'], ['S.A.1', 'saber', ''], ['TICO.1.3.1.', 'criterio', 'Usar el sistema operativo']]);
+    igual(d.retos.every(r => r.criterios.length === 0), true, 'al principio, nada');
+    igual(h.retosCriteriosTareas('vonneumann').opciones, [], 'lab sin sesiones: sin opciones');
+    igual(h.retosCriteriosTareas().lab, 'linux', 'sin lab, el primero');
+    /* Guardar: uno o varios, y los repetidos se guardan una vez */
+    igual(h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['TICO.1.2.1.', 'S.A.1', 'TICO.1.2.1.', 'S.A.1'] }).criterios, ['TICO.1.2.1.', 'S.A.1']);
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: '3', criterios: ['TICO.1.3.1.'] });
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['S.A.1', 'TICO.1.2.1.'] });
+    /* Recargar: lo guardado vuelve tal cual */
+    d = h.retosCriteriosTareas('linux');
+    igual([d.retos[0].criterios, d.retos[3].criterios, d.retos[1].criterios], [['TICO.1.2.1.', 'S.A.1'], ['TICO.1.3.1.'], []]);
+    igual(h.retosCriteriosDe_('linux'), { 0: ['TICO.1.2.1.', 'S.A.1'], 3: ['TICO.1.3.1.'] });
+    /* Quitar uno, quitarlos todos y volver a poner: las filas vacías se reutilizan */
+    igual(h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['S.A.1'] }).criterios, ['S.A.1']);
+    igual(h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 3, criterios: [] }).criterios, []);
+    igual(h.retosCriteriosDe_('linux'), { 0: ['S.A.1'] });
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 5, criterios: ['TICO.1.3.1.', 'TICO.1.2.1.'] });
+    igual(h.leer_('RETOS_CRITERIOS').length, 3, 'sin filas de más');
+    /* Aunque la hoja traiga un repetido (escrito a mano), al guardar ese reto queda una sola vez */
+    const hoja = Object.values(e.libros)[0].getSheetByName('RETOS_CRITERIOS');
+    hoja.d.push(['linux', '7', 'S.A.1'], ['linux', '7', 'S.A.1']);
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 7, criterios: ['S.A.1', 'S.A.1'] });
+    /* Ningún reto tiene criterios repetidos en la hoja */
+    const vistos = {};
+    h.leer_('RETOS_CRITERIOS').filter(x => x.criterio).forEach(x => {
+      const k = x.rec_id + ':' + x.reto + ':' + x.criterio;
+      if (vistos[k]) throw new Error('criterio repetido en un reto: ' + k); vistos[k] = 1;
+    });
+    igual(h.retosCriteriosTareas('linux').retos[7].criterios, ['S.A.1']);
+    /* Lo que no vale */
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['TICO.9.9.9.'] }), 'No es un criterio');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'binario', reto: 0, criterios: [] }), 'Lab no válido');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 16, criterios: [] }), 'Reto no válido');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: '', criterios: [] }), 'Reto no válido');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0 }), 'Faltan');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['=HYPERLINK(1)'] }), 'Identificador');
+    falla(() => h.retosCriteriosTareas('malo'), 'Lab no válido');
+    igual(h.retosCriteriosDe_('linux')[0], ['S.A.1'], 'un error no cambia nada');
+    igual(h.cabecera_('RETOS_CRITERIOS').filter(c => /peso/.test(c)), [], 'sin pesos');
+    /* La interfaz: script válido, usa las dos funciones y nada fuera de la lista blanca */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    const llamadas = (script.match(/srv\('(\w+)'/g) || []).map(x => x.slice(5, -1));
+    ['retosCriteriosTareas', 'guardarRetosCriteriosTareas'].forEach(n => { if (llamadas.indexOf(n) < 0) throw new Error('la interfaz no usa ' + n); });
+    llamadas.forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('la interfaz llama a ' + n + ', que no está en la lista blanca'); });
+    /* El alumnado no puede */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.retosCriteriosTareas('linux'), 'Solo para el docente');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: [] }), 'Solo para el docente');
+  });
   prueba('44. Historial de entregas: solo se añaden filas, sin repetir; retos → criterios o saberes sin pesos', () => {
     const h = () => g.leer_('HISTORIAL_ENTREGAS').map(f => [f.alu_id, f.tarea_id, f.estado, f.fecha, f.origen]);
     const base = h().length;
