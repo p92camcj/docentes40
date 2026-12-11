@@ -455,6 +455,69 @@ function pintarSdA(v) {
     });
     v.appendChild(t);
   });
+  v.appendChild(tarjetaRetosCriteriosTareas());
+}
+
+/* Criterios o saberes de cada reto de un lab en las tareas (RETOS_CRITERIOS, sin pesos): una pantalla por lab */
+var LAB_CRITERIOS = '';
+function tarjetaRetosCriteriosTareas() {
+  var selLab = el('select', { 'aria-label': 'Lab' });
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  selLab.addEventListener('change', function () { LAB_CRITERIOS = selLab.value; cargar(); });
+  function cargar() {
+    srv('retosCriteriosTareas', LAB_CRITERIOS || null).then(function (R) {
+      LAB_CRITERIOS = R.lab;
+      vaciar(selLab);
+      R.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + l.retos + ' retos)' }); if (l.id === R.lab) o.selected = true; selLab.appendChild(o); });
+      pintarRetosCriterios(cuerpo, R);
+    }, function () { vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar los retos.' })); });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto (tareas)' }), selLab]),
+    el('p', { clase: 'suave', texto: 'Marca en cada reto los criterios o saberes que evalúa. Salen de la SdA y las actividades de las sesiones que usan este lab. Sin pesos: la nota de un criterio es la media de todas sus notas.' }),
+    cuerpo
+  ]);
+}
+function pintarRetosCriterios(cuerpo, R) {
+  vaciar(cuerpo);
+  var nombres = {}, codigos = R.opciones.map(function (o) { nombres[o.codigo] = o; return o.codigo; });
+  R.retos.forEach(function (r) { r.criterios.forEach(function (c) { if (codigos.indexOf(c) < 0) codigos.push(c); }); });
+  if (!R.opciones.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Ninguna sesión usa este lab, o su SdA no tiene criterios: marca el lab en alguna sesión de arriba.' }));
+  if (R.opciones.length) {
+    var ley = el('div', { clase: 'suave', style: 'margin-bottom:8px' });
+    R.opciones.forEach(function (o) { ley.appendChild(el('div', { texto: o.codigo + ' · ' + (o.texto || 'saber u otro código') + ' (' + o.sda + ')' })); });
+    cuerpo.appendChild(el('details', {}, [el('summary', { texto: 'Qué es cada código (' + R.opciones.length + ')' }), ley]));
+  }
+  R.retos.forEach(function (r) { cuerpo.appendChild(filaRetoCriteriosTareas(R.lab, r, codigos, nombres)); });
+}
+function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
+  var estado = el('span', { clase: 'suave' });
+  var marcas = codigos.map(function (c) {
+    var o = nombres[c], m = el('input', { type: 'checkbox', value: c });
+    m.checked = r.criterios.indexOf(c) >= 0;
+    m.addEventListener('change', guardarR);
+    return el('label', { clase: 'recurso', title: o ? (o.texto || 'Saber u otro código de la SdA') : 'Ya no está en la SdA de este lab: si lo quitas, no podrás volver a marcarlo.' }, [m, c + (o ? '' : ' ⚠')]);
+  });
+  function cajas() { return marcas.map(function (l) { return l.firstChild; }); }
+  function guardarR() {
+    var elegidos = cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; });
+    cajas().forEach(function (m) { m.disabled = true; });
+    estado.textContent = 'Guardando…';
+    srv('guardarRetosCriteriosTareas', { rec_id: lab, reto: r.reto, criterios: elegidos }).then(function (x) {
+      r.criterios = x.criterios;
+      cajas().forEach(function (m) { m.checked = x.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      estado.textContent = x.criterios.length ? 'Guardado' : 'Guardado · sin criterios';
+    }, function () {
+      cajas().forEach(function (m) { m.checked = r.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      estado.textContent = 'No se ha guardado';
+    });
+  }
+  if (!r.criterios.length) estado.textContent = 'Sin criterios';
+  return el('div', { clase: 'bloque' }, [
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado]),
+    el('div', {}, marcas)
+  ]);
 }
 function filaSesion(sdaId, a, n) {
   var ses = D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === a.act && Number(x.n) === n; })[0];
