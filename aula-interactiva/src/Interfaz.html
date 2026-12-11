@@ -329,7 +329,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -346,6 +346,7 @@ function pintar() {
   if (PESTANA === 'grupos') pintarGrupos(v);
   else if (PESTANA === 'sda') pintarSdA(v);
   else if (PESTANA === 'abrir') pintarAbrir(v);
+  else if (PESTANA === 'tareas') pintarTareas(v);
   else if (PESTANA === 'progreso') pintarProgreso(v);
   else if (PESTANA === 'avisos') pintarAvisos(v);
   else if (PESTANA === 'capturas') pintarCapturas(v);
@@ -545,6 +546,106 @@ function pintarAbrir(v) {
         srv(abierta ? 'cerrarSesion' : 'abrirSesion', GRUPO_SEL, s.ses_id).then(recargar); } })
     ]));
   });
+}
+
+/* Tareas de Classroom sobre retos de un lab: grupo, lab, retos (sin repetir en el grupo), criterios que salen, fecha y publicar */
+var TAREA_GRUPO = '', TAREA_LAB = '';
+function pintarTareas(v) {
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('tareasPanel', TAREA_GRUPO || null, TAREA_LAB || null).then(function (T) { pintarTareasDatos(caja, T); },
+    function () { vaciar(caja).appendChild(el('p', { texto: 'No se han podido cargar las tareas.' })); });
+}
+function pintarTareasDatos(caja, T) {
+  vaciar(caja);
+  if (!T.grupos.length) { caja.appendChild(el('p', { texto: 'Primero añade el Taller o algún grupo desde Classroom (pestaña «Grupos»).' })); return; }
+  TAREA_GRUPO = T.grupo_id; TAREA_LAB = T.lab;
+  var recargarT = function () { pintarTareas(vaciar(caja.parentNode)); };
+  var selG = el('select', { 'aria-label': 'Grupo', onchange: function () { TAREA_GRUPO = selG.value; recargarT(); } });
+  T.grupos.forEach(function (g) { var o = el('option', { value: g.grupo_id, texto: g.nombre + (g.es_taller ? ' (Taller)' : '') }); if (g.grupo_id === T.grupo_id) o.selected = true; selG.appendChild(o); });
+  var selL = el('select', { 'aria-label': 'Lab', onchange: function () { TAREA_LAB = selL.value; recargarT(); } });
+  T.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + l.retos + ' retos)' }); if (l.id === T.lab) o.selected = true; selL.appendChild(o); });
+  var textos = {}; T.opciones.forEach(function (o) { textos[o.codigo] = o.texto; });
+  var tituloLab = (T.labs.filter(function (l) { return l.id === T.lab; })[0] || {}).titulo || T.lab;
+
+  var marcas = T.retos.map(function (r) {
+    var m = el('input', { type: 'checkbox', value: String(r.reto) });
+    if (r.ocupado) m.disabled = true;
+    m.addEventListener('change', actualizar);
+    var extra = r.ocupado ? ' · ya está en otra tarea' : (r.criterios.length ? ' · ' + r.criterios.join(', ') : ' · sin criterios');
+    return el('label', { clase: 'bloque', style: 'display:block' + (r.ocupado ? ';opacity:.55' : '') }, [m, ' ' + r.n + '. ' + r.titulo, el('span', { clase: 'suave', texto: extra })]);
+  });
+  var libres = T.retos.filter(function (r) { return !r.ocupado; }).length;
+  var derivados = el('div', {});
+  var fecha = el('input', { type: 'datetime-local', value: T.vencimiento, 'aria-label': 'Fecha de entrega' });
+  var titulo = el('input', { type: 'text', size: '50', 'aria-label': 'Título de la tarea' });
+  var instr = el('textarea', { rows: '7', style: 'width:100%', 'aria-label': 'Instrucciones' });
+  var editado = { titulo: false, instr: false };
+  titulo.addEventListener('input', function () { editado.titulo = true; });
+  instr.addEventListener('input', function () { editado.instr = true; });
+  var publicar = el('button', { clase: 'principal', texto: '📣 Publicar en Classroom', disabled: 'disabled' });
+  var msg = el('p', { clase: 'suave' });
+
+  function elegidos() { return marcas.map(function (l) { return l.firstChild; }).filter(function (m) { return m.checked; }).map(function (m) { return Number(m.value); }); }
+  function lista(ns) { return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : String(ns[0]); }
+  function actualizar() {
+    var rs = elegidos(), cr = [], pos = {}, sin = 0;
+    rs.forEach(function (i) {
+      var r = T.retos[i];
+      if (!r.criterios.length) sin++;
+      r.criterios.forEach(function (c) { if (!pos.hasOwnProperty(c)) { pos[c] = cr.length; cr.push({ codigo: c, n: 0 }); } cr[pos[c]].n++; });
+    });
+    vaciar(derivados);
+    if (!rs.length) derivados.appendChild(el('p', { clase: 'suave', texto: 'Marca los retos de la tarea para ver los criterios o saberes que evalúa.' }));
+    else {
+      derivados.appendChild(el('p', { texto: 'Criterios o saberes que evalúa (cada reto pesa lo mismo en la media de cada uno):' }));
+      if (!cr.length) derivados.appendChild(el('p', { clase: 'aviso-def', texto: 'Ninguno: estos retos no tienen criterios. Asígnalos en «SdA y sesiones» → «Criterios o saberes de cada reto (tareas)».' }));
+      cr.forEach(function (c) { derivados.appendChild(el('div', {}, [el('b', { texto: c.codigo }), ' ' + (textos[c.codigo] || 'saber u otro código'), el('span', { clase: 'suave', texto: ' · ' + c.n + (c.n > 1 ? ' retos' : ' reto') })])); });
+      if (sin && cr.length) derivados.appendChild(el('p', { clase: 'aviso-def', texto: sin + (sin > 1 ? ' retos elegidos no tienen' : ' reto elegido no tiene') + ' criterios: no contará en ninguna nota.' }));
+    }
+    var ns = rs.map(function (i) { return i + 1; });
+    if (!editado.titulo) titulo.value = rs.length ? tituloLab + ': ' + (rs.length > 1 ? 'retos ' : 'reto ') + lista(ns) : '';
+    if (!editado.instr) instr.value = rs.length ? ['Haz en el lab «' + tituloLab + '» estos retos:'].concat(rs.map(function (i) { return (i + 1) + '. ' + T.retos[i].titulo; }))
+      .concat(['', 'Entra por el enlace de la tarea con tu cuenta educaand: tu progreso se guarda solo.']).join('\n') : '';
+    publicar.disabled = !rs.length;
+  }
+  publicar.addEventListener('click', function () {
+    var rs = elegidos();
+    if (!rs.length) return;
+    if (!fecha.value) { msg.textContent = 'Pon la fecha de entrega.'; return; }
+    if (!confirm('¿Publicar la tarea «' + titulo.value + '» en Classroom? La verá todo el alumnado del grupo.')) return;
+    publicar.disabled = true; msg.textContent = 'Publicando en Classroom…';
+    srv('crearTareaClassroom', { grupo_id: T.grupo_id, rec_id: T.lab, retos: rs, vencimiento: fecha.value, titulo: titulo.value, instrucciones: instr.value })
+      .then(function (r) { aviso('Tarea publicada en Classroom'); TAREA_GRUPO = T.grupo_id; recargarT(); },
+        function () { publicar.disabled = false; msg.textContent = 'No se ha publicado.'; });
+  });
+  actualizar();
+
+  caja.appendChild(el('div', { clase: 'tarjeta' }, [
+    el('h3', { texto: 'Nueva tarea de Classroom' }),
+    el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selG, el('span', { texto: 'Lab:' }), selL]),
+    el('p', { clase: 'suave', texto: 'Un lab puede tener varias tareas en un grupo, pero cada reto solo entra en una. ' + (libres ? libres + ' retos libres.' : 'Todos los retos de este lab ya están en alguna tarea de este grupo.') }),
+    T.lab_abierto ? null : el('p', { clase: 'aviso-def', texto: 'Este lab no está abierto en ninguna sesión de este grupo: el alumnado no podrá entrar por el enlace de la tarea hasta que lo abras en «Abrir sesiones».' }),
+    el('div', {}, marcas),
+    derivados,
+    el('div', { clase: 'fila', style: 'margin-top:10px' }, [el('label', {}, ['Fecha de entrega: ', fecha]),
+      el('span', { clase: 'suave', texto: 'Por defecto, el segundo domingo a las ' + T.hora_cierre + '.' })]),
+    el('div', { clase: 'fila' }, [el('label', { clase: 'crece' }, ['Título: ', titulo])]),
+    el('label', {}, ['Instrucciones (el enlace al lab va aparte, en la tarea):', instr]),
+    el('div', { clase: 'fila' }, [publicar, msg])
+  ]));
+
+  var lt = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Tareas de este grupo (' + T.tareas.length + ')' })]);
+  if (!T.tareas.length) lt.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay ninguna.' }));
+  T.tareas.slice().reverse().forEach(function (t) {
+    lt.appendChild(el('div', { clase: 'bloque fila' }, [
+      el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
+        el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
+          (t.vencimiento ? new Date(t.vencimiento).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha') + ' · ' + (t.estado || '') })]),
+      t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+    ]));
+  });
+  caja.appendChild(lt);
 }
 
 function pintarProgreso(v) {
