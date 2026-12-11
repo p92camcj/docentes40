@@ -1690,7 +1690,16 @@ function ronda() {
     const titGemelos = gemelos.map(i => gem.filter(m => m[0] === ids[i])[0][1]);
     comprobarBanco('python', g.BANCO_PREGUNTAS_PYTHON, base.map(m => m[1]), gemelos, titGemelos, apartados);
   });
-  /* Estructura común de los bancos de preguntas de las defensas (pruebas 41 y 46). */
+  prueba('47. Banco de preguntas de von Neumann: cada reto con 3-4 orales y 3-4 escritas (o «sin pregunta»), con respuesta, criterios y apartado de la teoría', () => {
+    const vn = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'von-neumann', 'index.html'), 'utf8');
+    const tit = (t, re) => { const o = []; let m; while ((m = re.exec(t))) o.push(m[1]); return o; };
+    const originales = tit(vn.slice(vn.indexOf('const RETOS = ['), vn.indexOf('const MEDALLAS')), /^  \{ titulo: '([^']*)'/gm);
+    const apartados = tit(vn.slice(vn.indexOf('id="v-teoria"'), vn.indexOf('id="v-sim"')), /<h2>([^<]*)<\/h2>/g);
+    if (originales.length < 10 || apartados.length < 3) throw new Error('no se leen los retos o la teoría del lab');
+    comprobarBanco('vonneumann', g.BANCO_PREGUNTAS_VONNEUMANN, originales, [], [], apartados);
+  });
+  /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
+     Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */
   function comprobarBanco(rec, B, originales, gemelos, titGemelos, apartados) {
     igual(B.map(b => b.reto), originales.map((_, i) => i), 'un elemento por reto, en orden:');
     igual(B.map(b => b.original), originales, 'títulos de los originales:');
@@ -1699,6 +1708,11 @@ function ronda() {
     const fallos = [], texto = x => typeof x === 'string' && x.trim() !== '';
     B.forEach(b => ['oral', 'escrita'].forEach(k => {
       const l = b[k], donde = rec + ':' + b.reto + ' ' + k;
+      if (b.sinPregunta !== undefined) {
+        if (!texto(b.sinPregunta)) fallos.push(donde + ': «sinPregunta» tiene que decir el motivo');
+        if (!Array.isArray(l) || l.length) fallos.push(donde + ': un reto «sin pregunta» no lleva preguntas');
+        return;
+      }
       if (!Array.isArray(l) || l.length < 3 || l.length > 4) { fallos.push(donde + ': tiene que tener de 3 a 4 preguntas'); return; }
       if (new Set(l.map(q => q.pregunta)).size !== l.length) fallos.push(donde + ': preguntas repetidas');
       l.forEach((q, j) => {
