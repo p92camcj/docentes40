@@ -28,7 +28,9 @@ var FUNCIONES_GLOBALES = [
   /* retos y criterios (docente) */
   'retosCriteriosDatos', 'guardarRetoCriterio', 'practicaCriterio',
   /* puntos fuertes y débiles por reto (docente) */
-  'puntosFuertesDebiles', 'puntosFuertesDebilesGrupo'
+  'puntosFuertesDebiles', 'puntosFuertesDebilesGrupo',
+  /* horas de cierre y de informes (docente, Tareas.gs) */
+  'ajustesTareas', 'guardarAjustesTareas'
 ];
 
 function doGet(e) {

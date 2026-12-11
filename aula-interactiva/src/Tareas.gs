@@ -7,7 +7,7 @@
  */
 
 /** Ajustes y sus valores por defecto. hora_cierre: a qué hora vence una tarea; hora_informe: la del informe automático. */
-var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '07:30' };
+var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '15:00' };
 var RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 var ORIGENES_ENTREGA = ['classroom', 'aula', 'docente'];
 
@@ -19,14 +19,37 @@ function ajuste_(clave) {
   return RE_HORA.test(v) ? v : AJUSTES_POR_DEFECTO[clave];
 }
 
-/** Guarda un ajuste (las dos son horas «HH:MM»). */
-function guardarAjuste_(clave, valor) {
+/** Valida y normaliza un ajuste («HH:MM»; «7:05» pasa a «07:05»). Lanza error si no es válido. */
+function validarAjuste_(clave, valor) {
   if (!AJUSTES_POR_DEFECTO.hasOwnProperty(clave)) throw new Error('Ajuste desconocido: ' + clave);
   var v = String(valor == null ? '' : valor).trim();
   if (/^\d:\d\d$/.test(v)) v = '0' + v;
   if (!RE_HORA.test(v)) throw new Error('Hora no válida (HH:MM): ' + valor);
+  return v;
+}
+
+/** Guarda un ajuste (las dos son horas «HH:MM»). */
+function guardarAjuste_(clave, valor) {
+  var v = validarAjuste_(clave, valor);
   conBloqueo_(function () { guardarFila_('AJUSTES', ['clave'], { clave: clave, valor: v, actualizado: ahora_() }); });
   return v;
+}
+
+/** Panel docente: horas de cierre de las tareas y del envío automático de informes (el disparador que las usa, aparte). */
+function ajustesTareas() {
+  exigirDocente_();
+  return { hora_cierre: ajuste_('hora_cierre'), hora_informe: ajuste_('hora_informe'),
+    por_defecto: { hora_cierre: AJUSTES_POR_DEFECTO.hora_cierre, hora_informe: AJUSTES_POR_DEFECTO.hora_informe } };
+}
+
+/** Guarda las dos horas del panel; si alguna no es válida no se guarda ninguna. Devuelve lo guardado. */
+function guardarAjustesTareas(d) {
+  exigirDocente_();
+  d = d || {};
+  var claves = ['hora_cierre', 'hora_informe'], validos = {};
+  claves.forEach(function (k) { validos[k] = validarAjuste_(k, d[k]); });
+  claves.forEach(function (k) { guardarAjuste_(k, validos[k]); });
+  return validos;
 }
 
 /**
