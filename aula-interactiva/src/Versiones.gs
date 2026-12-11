@@ -42,7 +42,8 @@ var VERSIONES = {
     { v: '1.20.0.31', fecha: '2026-12-10', cambios: 'Todos los cuadros del panel del profesor se pueden plegar y desplegar (▾/▸), y el navegador recuerda cuáles quedaron plegados.' },
     { v: '1.20.1.32', fecha: '2026-12-11', cambios: 'Preparado, todavía sin usarse en pantalla, un banco de preguntas de Linux (orales y escritas, con sus respuestas) para las defensas.' },
     { v: '1.20.2.33', fecha: '2026-12-11', cambios: 'El aula se prepara para las tareas con fecha de entrega (aún no se ve nada nuevo).' },
-    { v: '1.21.0.34', fecha: '2026-12-11', cambios: 'El profesor puede elegir qué criterios o saberes evalúa cada reto de los laboratorios.' }
+    { v: '1.20.3.34', fecha: '2026-12-11', cambios: 'Preparado, todavía sin usarse en pantalla, un banco de preguntas de Python (orales y escritas, con sus respuestas) para las defensas.' },
+    { v: '1.21.0.35', fecha: '2026-12-11', cambios: 'El profesor puede elegir qué criterios o saberes evalúa cada reto de los laboratorios.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

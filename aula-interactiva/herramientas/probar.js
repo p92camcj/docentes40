@@ -1741,14 +1741,30 @@ function ronda() {
     const titGemelos = tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  \d+: \{ titulo: '([^']*)'/gm);
     const apartados = tit(lin.slice(lin.indexOf('const TEORIA = ['), lin.indexOf('let diapo')), /\bt: '([^']*)'/g);
     if (originales.length < 16 || apartados.length < 20) throw new Error('no se leen los retos o la teoría del lab');
-    const B = g.BANCO_PREGUNTAS_LINUX;
+    comprobarBanco('linux', g.BANCO_PREGUNTAS_LINUX, originales, gemelos, titGemelos, apartados);
+  });
+  prueba('46. Banco de preguntas de Python: cada reto (original y gemelo) con 3-4 orales y 3-4 escritas, con respuesta, criterios y apartado de la teoría', () => {
+    const py = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'index.html'), 'utf8');
+    const tit = (t, re) => { const o = []; let m; while ((m = re.exec(t))) o.push(m.slice(1)); return o; };
+    const base = tit(py.slice(py.indexOf('const RETOS_BASE = ['), py.indexOf('const GEMELOS = {')), /^  \{ id: '([^']*)', s: \d+, t: '([^']*)'/gm);
+    const gem = tit(py.slice(py.indexOf('const GEMELOS = {'), py.indexOf('const RETOS = RETOS_BASE')), /^  (\w+): \{ t: '([^']*)'/gm);
+    const apartados = tit(py.slice(py.indexOf('const TEORIA = ['), py.indexOf('let diapo')), /^  \{ s: \d+, t: '([^']*)'/gm).map(m => m[0]);
+    const ids = base.map(m => m[0]);
+    if (base.length < 16 || gem.length < 16 || apartados.length < 20) throw new Error('no se leen los retos, los gemelos o la teoría del lab');
+    if (gem.some(m => ids.indexOf(m[0]) < 0)) throw new Error('gemelo de un reto que no existe');
+    const gemelos = gem.map(m => ids.indexOf(m[0])).sort((a, b) => a - b);
+    const titGemelos = gemelos.map(i => gem.filter(m => m[0] === ids[i])[0][1]);
+    comprobarBanco('python', g.BANCO_PREGUNTAS_PYTHON, base.map(m => m[1]), gemelos, titGemelos, apartados);
+  });
+  /* Estructura común de los bancos de preguntas de las defensas (pruebas 41 y 46). */
+  function comprobarBanco(rec, B, originales, gemelos, titGemelos, apartados) {
     igual(B.map(b => b.reto), originales.map((_, i) => i), 'un elemento por reto, en orden:');
     igual(B.map(b => b.original), originales, 'títulos de los originales:');
     igual(B.filter(b => b.gemelo).map(b => b.reto), gemelos, 'retos con gemelo:');
     igual(B.filter(b => b.gemelo).map(b => b.gemelo), titGemelos, 'títulos de los gemelos:');
     const fallos = [], texto = x => typeof x === 'string' && x.trim() !== '';
     B.forEach(b => ['oral', 'escrita'].forEach(k => {
-      const l = b[k], donde = 'linux:' + b.reto + ' ' + k;
+      const l = b[k], donde = rec + ':' + b.reto + ' ' + k;
       if (!Array.isArray(l) || l.length < 3 || l.length > 4) { fallos.push(donde + ': tiene que tener de 3 a 4 preguntas'); return; }
       if (new Set(l.map(q => q.pregunta)).size !== l.length) fallos.push(donde + ': preguntas repetidas');
       l.forEach((q, j) => {
@@ -1758,7 +1774,7 @@ function ronda() {
       });
     }));
     igual(fallos, []);
-  });
+  }
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
