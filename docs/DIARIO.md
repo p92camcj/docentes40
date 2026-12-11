@@ -620,3 +620,34 @@ aula-interactiva/LEEME.md                   |   4 +-
  4 files changed, 597 insertions(+), 2 deletions(-)
 ```
 </details>
+
+## 2026-12-11 08:28 · Añadir al panel la configuración de horas de cierre y de informes
+
+- Hecho por: Dukas (tarea t920e85e4d801) · Hito: Integración con classroom (para el 2026-12-10)
+
+> Añadí al panel los dos campos de horas, pero **no pude ejecutar `probar.js`**: el entorno pidió aprobación para `node` y no había nadie para darla. Antes de dar la tarea por terminada, ejecuta `node aula-interactiva/herramientas/probar.js` (dos rondas). La prueba 45 es nueva y no se ha ejecutado nunca. Tampoco abrí la interfaz.
+>
+> **Qué hice** (commit `1d7b2ba`):
+> - **Servidor** (`src/Tareas.gs`):
+>   - `validarAjuste_` comprueba que la hora sea `HH:MM` y convierte `7:05` en `07:05`.
+>   - `ajustesTareas()` devuelve las horas guardadas y las de por defecto.
+>   - `guardarAjustesTareas({hora_cierre, hora_informe})` valida las dos antes de guardar. Si una falla, no se guarda ninguna.
+>   - Ambas están en la lista blanca de `Panel.gs` y empiezan con `exigirDocente_()`.
+> - **Panel** (`Interfaz.html`): nueva tarjeta «Horas de cierre y de informes» en la pestaña «Grupos». Tiene dos campos de hora, un botón «Guardar» y un mensaje de validación. Al abrir la pestaña lee los valores del servidor. Es una `.tarjeta` con `h3`, así que se pliega sola.
+> - **Valor por defecto**: `hora_informe` pasa de 07:30 a 15:00, como pedía la tarea. Cambié `LEEME.md` y la prueba 43 para que lo reflejen.
+> - **Pruebas** (`probar.js`): la prueba 45 comprueba la lista blanca y los valores por defecto. También comprueba que los valores guardados se recargan y que el plazo usa la hora guardada. Prueba además ocho horas inválidas en cada campo y que un fallo no cambia la otra hora.
+>
+> **Decisiones**
+> - Pongo la tarjeta en «Gru…
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  2 +-
+ aula-interactiva/herramientas/probar.js | 22 ++++++++++++++++++++--
+ aula-interactiva/src/Interfaz.html      | 29 +++++++++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs           |  4 +++-
+ aula-interactiva/src/Tareas.gs          | 29 ++++++++++++++++++++++++++---
+ 5 files changed, 79 insertions(+), 7 deletions(-)
+```
+</details>
