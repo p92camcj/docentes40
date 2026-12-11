@@ -561,3 +561,40 @@ aula-interactiva/LEEME.md                          |   4 +
  6 files changed, 440 insertions(+)
 ```
 </details>
+
+## 2026-12-11 08:25 · Crear banco de preguntas de Linux (oral y escrito) a partir de los apuntes
+
+- Hecho por: Dukas (tarea td92dad5b2cca) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He creado el banco de preguntas de Linux y la prueba que lo comprueba, pero **no he podido ejecutar las pruebas**. Aquí cada orden de `node` pide una aprobación que nadie da (ya pasó en la tarea anterior). Antes de fusionar hay que ejecutar `node aula-interactiva/herramientas/probar.js` y ver que pasan todas, incluida la nueva prueba 41.
+>
+> **Qué hice** (commit en la rama `orq/td92dad5b2cca`):
+> - **Banco nuevo**: `aula-interactiva/src/BancoPreguntasLinux.gs`. Es un archivo propio, solo con datos y sin lógica, para corregir erratas fácilmente. Cubre los 16 retos, y cada uno vale para el reto original y para su gemelo. En total hay 64 preguntas orales (4 por reto) y 50 escritas (3 por reto, y 4 en los retos de rutas y de permisos).
+>   - Cada pregunta lleva su respuesta de referencia, unos criterios breves de corrección y el apartado en que se basa.
+>   - El apartado es el título exacto de una diapositiva de la Teoría del lab.
+>   - Todo sale de las diapositivas de `recursos/linux-terminal/index.html`.
+> - **Prueba 41 en `probar.js`**: lee el HTML del lab y comprueba lo siguiente:
+>   - hay un elemento por reto, en orden, con los títulos del original y del gemelo iguales a los del lab;
+>   - cada reto tiene de 3 a 4 preguntas orales y de 3 a 4 escritas, sin repetir;
+>   - ninguna pregunta se queda sin enunciado, respuesta o criterios;
+>   - cada apartado existe en la Teoría.
+> - **Versión del aula 1.20.1.32** en `Versiones.gs`, porque no cambia nada visible.
+> - **`LEEME.md`**: un párrafo sobre el b…
+
+**Decisiones**
+- ¿Preguntas distintas para el reto original y para su gemelo, o las mismas? → Las mismas para los dos: un elemento por reto con los títulos del original y del gemelo (decidió Claude)
+- ¿Dónde va el banco y con qué formato? → aula-interactiva/src/BancoPreguntasLinux.gs, solo una variable BANCO_PREGUNTAS_LINUX con campos legibles (pregunta, respuesta, criterios, apartado) (decidió Claude)
+- ¿Cómo se indica el apartado de los apuntes? → Con el título exacto de la diapositiva de la Teoría del lab (el mismo que usan las pistas 1) (decidió Claude)
+- ¿Se conecta ya el banco a la propuesta de preguntas de las defensas? → No: solo el banco y su prueba (decidió Claude)
+- ¿Qué versión lleva el cambio? → aula 1.20.1.32 (corrección: no cambia nada visible) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                   |   4 +-
+ aula-interactiva/herramientas/probar.js     |  26 ++
+ aula-interactiva/src/BancoPreguntasLinux.gs | 566 ++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs           |   3 +-
+ 4 files changed, 597 insertions(+), 2 deletions(-)
+```
+</details>

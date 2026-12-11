@@ -1548,6 +1548,32 @@ function ronda() {
     if (g.paginaRecurso_('talentland', false, g.alumnoActual_()).getContent().indexOf('talent-land-') < 0) throw new Error('sin puente');
     como(DOCENTE);
   });
+  prueba('41. Banco de preguntas de Linux: cada reto (original y gemelo) con 3-4 orales y 3-4 escritas, con respuesta, criterios y apartado de la teoría', () => {
+    const lin = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const tit = (t, re) => { const o = []; let m; while ((m = re.exec(t))) o.push(m[1]); return o; };
+    const originales = tit(lin.slice(lin.indexOf('const RETOS_BASE = ['), lin.indexOf('const GEMELOS = {')), /^  \{ s: \d+, titulo: '([^']*)'/gm);
+    const gemelos = tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  (\d+): \{ titulo: '/gm).map(Number);
+    const titGemelos = tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  \d+: \{ titulo: '([^']*)'/gm);
+    const apartados = tit(lin.slice(lin.indexOf('const TEORIA = ['), lin.indexOf('let diapo')), /\bt: '([^']*)'/g);
+    if (originales.length < 16 || apartados.length < 20) throw new Error('no se leen los retos o la teoría del lab');
+    const B = g.BANCO_PREGUNTAS_LINUX;
+    igual(B.map(b => b.reto), originales.map((_, i) => i), 'un elemento por reto, en orden:');
+    igual(B.map(b => b.original), originales, 'títulos de los originales:');
+    igual(B.filter(b => b.gemelo).map(b => b.reto), gemelos, 'retos con gemelo:');
+    igual(B.filter(b => b.gemelo).map(b => b.gemelo), titGemelos, 'títulos de los gemelos:');
+    const fallos = [], texto = x => typeof x === 'string' && x.trim() !== '';
+    B.forEach(b => ['oral', 'escrita'].forEach(k => {
+      const l = b[k], donde = 'linux:' + b.reto + ' ' + k;
+      if (!Array.isArray(l) || l.length < 3 || l.length > 4) { fallos.push(donde + ': tiene que tener de 3 a 4 preguntas'); return; }
+      if (new Set(l.map(q => q.pregunta)).size !== l.length) fallos.push(donde + ': preguntas repetidas');
+      l.forEach((q, j) => {
+        ['pregunta', 'respuesta', 'apartado'].forEach(c => { if (!texto(q[c])) fallos.push(donde + ' ' + (j + 1) + ': sin ' + c); });
+        if (!Array.isArray(q.criterios) || !q.criterios.length || !q.criterios.every(texto)) fallos.push(donde + ' ' + (j + 1) + ': sin criterios');
+        if (texto(q.apartado) && apartados.indexOf(q.apartado) < 0) fallos.push(donde + ' ' + (j + 1) + ': el apartado «' + q.apartado + '» no está en la teoría');
+      });
+    }));
+    igual(fallos, []);
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
