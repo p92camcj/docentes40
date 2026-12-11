@@ -735,3 +735,28 @@ aula-interactiva/LEEME.md                        |   2 +
  4 files changed, 337 insertions(+), 2 deletions(-)
 ```
 </details>
+
+## 2026-12-11 10:45 · Calcular la nota de cada criterio de un alumno con su desglose de origen
+
+- Hecho por: Dukas (tarea t0c4cc5213514) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> ## Resumen He escrito el cálculo de la nota de cada criterio de un alumno con su desglose, pero **la tarea no está terminada del todo: no he podido ejecutar `probar.js`**. `node` pide una aprobación que nadie puede dar, igual que en las tareas anteriores. La prueba 48 nueva no se ha ejecutado nunca. **Qué hice** (commit `91f8204` en `orq/t0c4cc5213514`, sin push ni despliegue): - **`src/NotasCriterio.gs`** (solo servidor, sin función global): `notasCriteriosAlumno_(aluId)`. Para cada criterio devuelve la nota (media aritmética de un decimal, o «sin nota» si no hay aportaciones que cuenten). C…
+
+**Decisiones**
+- ¿La validación oral de un lab (VALIDACIONES) sustituye también a la práctica de ese lab en sus criterios, como hace la defensa? → A Sí: en cada criterio del lab, la nota de la validación sustituye a los retos (o a la entrega) de ese lab (decidió Julio)
+- En un lab con retos en el que el alumno ha trabajado, ¿cuentan como 0 los retos ligados al criterio que no ha hecho? → A Sí, como en la práctica de las defensas; un lab que no ha abierto nunca no cuenta (decidió Julio)
+- Hay dos mapas reto → criterio (el automático de las defensas por actividad/SdA con sus excepciones, y RETOS_CRITERIOS de las tareas). ¿Cuál manda en la nota por criterio? → RETOS_CRITERIOS manda reto a reto: si un reto tiene algún código ahí, se usan esos; si no, los del mapa automático (mapaRetosCriterios_). (decidió Claude)
+- ¿Cuenta aparte la entrega con capturas de un lab con retos (von Neumann)? → No: solo cuentan como «entrega» las de labs sin retos (binario, reflexión). (decidió Claude)
+- ¿Qué criterios salen en la lista de un alumno, incluidos los «sin nota»? → Los de las sesiones abiertas alguna vez en sus grupos (APERTURAS: actividad o, si no tiene, su SdA) más los que tengan alguna aportación. (decidió Claude)
+- ¿Con qué notas se hace la media? → Con las notas de cada aportación tal como se enseñan (un decimal); la media se redondea a un decimal. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  73 +++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 160 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 4 files changed, 239 insertions(+), 1 deletion(-)
+```
+</details>
