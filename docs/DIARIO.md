@@ -651,3 +651,37 @@ aula-interactiva/LEEME.md               |  2 +-
  5 files changed, 79 insertions(+), 7 deletions(-)
 ```
 </details>
+
+## 2026-12-11 08:37 · Crear banco de preguntas de Python (oral y escrito) a partir de los apuntes
+
+- Hecho por: Dukas (tarea tec7dcfdfd887) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> ## Resumen
+>
+> El banco de preguntas de Python está hecho, pero **la tarea no está terminada: no he podido ejecutar `probar.js`**. Aquí `node` pide una aprobación que nadie puede dar, como en tareas anteriores. También probé con `cscript` y pidió lo mismo. Las pruebas nuevas no se han ejecutado nunca, ni la 46 ni la 41 cambiada.
+>
+> **Qué hice** (commit `033af22` en la rama `orq/tec7dcfdfd887`, sin push ni despliegue):
+> - **`aula-interactiva/src/BancoPreguntasPython.gs`**: el banco tiene el mismo formato que el de Linux. Hay un elemento por cada uno de los 16 retos, que sirve para el original y para su gemelo; por ejemplo «Hola, mundo» / «Python mola». Cada reto tiene 4 preguntas orales y de 3 a 4 escritas, 118 en total. Cada pregunta lleva su respuesta de referencia, los criterios de corrección y el apartado: el título exacto de la diapositiva de la Teoría de `recursos/python-basico`.
+> - **`probar.js`**:
+>   - La comprobación que ya hacía la prueba 41 (Linux) ahora está en una función, `comprobarBanco`, que se usa también para Python.
+>   - La prueba nueva de Python es la **46**, porque la 45 ya existía (es la del panel de horas). Lee del HTML del lab los retos, los gemelos y los títulos de la Teoría. En Python los gemelos se enlazan con su reto por el nombre interno del reto, no por su número de orden.
+> - **`LEEME.md`**: he añadido el apartado del banco de Python. **`Versiones.gs`**: el aula pasa a la versión 1.20.3.34.
+>
+> **Cómo lo comprobé** (a mano, sin ejecutar nada):
+> - He buscado lo…
+
+**Decisiones**
+- ¿Cómo se comprueba el banco de Python sin duplicar la prueba 41 de Linux? → Se saca la parte común a una función comprobarBanco en probar.js, que usan la prueba 41 (Linux) y la nueva 46 (Python); la 46 lee ids, títulos, gemelos (por id) y la Teoría del HTML de python-basico. (decidió Claude)
+- ¿Qué número lleva la prueba nueva? → 46, porque la 45 ya es la del panel de horas de cierre y de informes. (decidió Claude)
+- ¿Se anota versión por el banco de Python? → Sí, en el aula: 1.20.3.34, igual que se hizo con el banco de Linux (1.20.1.32). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                    |   2 +
+ aula-interactiva/herramientas/probar.js      |  22 +-
+ aula-interactiva/src/BancoPreguntasPython.gs | 582 +++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs            |   3 +-
+ 4 files changed, 605 insertions(+), 4 deletions(-)
+```
+</details>
