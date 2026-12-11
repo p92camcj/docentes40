@@ -1548,6 +1548,107 @@ function ronda() {
     if (g.paginaRecurso_('talentland', false, g.alumnoActual_()).getContent().indexOf('talent-land-') < 0) throw new Error('sin puente');
     como(DOCENTE);
   });
+  prueba('41. Migración: un libro de la versión anterior gana TAREAS, RETOS_CRITERIOS, HISTORIAL_ENTREGAS y AJUSTES; columnas nuevas al final y sin perder datos', () => {
+    /* Libro ya iniciado con el esquema anterior: sin las hojas nuevas y con una TAREAS a medias con una columna propia */
+    const { ctx: m, est: e } = entorno();
+    const l = m.SpreadsheetApp.create('Aula interactiva (datos)');
+    l.getSheets()[0].setName('GRUPOS');
+    l.getSheets()[0].d = [m.ESQUEMA.GRUPOS.slice(), ['G1', 'TIC I A', 'TIC I', '777', 'no', '', '', '2026-12-01']];
+    const vieja = l.insertSheet('TAREAS');
+    vieja.d = [['tarea_id', 'grupo_id', 'rec_id', 'mi_nota'], ['T1', 'G1', 'linux', 'ojo']];
+    const rc = l.insertSheet('RETO_CRITERIOS');
+    rc.d = [m.ESQUEMA.RETO_CRITERIOS.slice(), ['linux:0', 'TICO.1.2.1.', 'sí', '2026-12-05']];
+    Object.assign(e.props, { ID_LIBRO: l.getId(), INICIADO: 'sí' });
+    const antes = l.hojas.length;
+    m.doGet({ parameter: {} });
+    igual(l.hojas.map(h => h.nombre).sort(), Object.keys(m.ESQUEMA).sort(), 'todas las hojas');
+    if (l.hojas.length <= antes) throw new Error('no ha creado hojas');
+    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta'], 'columnas nuevas al final');
+    igual(vieja.d[1], ['T1', 'G1', 'linux', 'ojo'], 'datos de TAREAS');
+    igual(l.getSheetByName('GRUPOS').d[1][1], 'TIC I A');
+    igual(rc.d.length, 2, 'RETO_CRITERIOS intacta');
+    igual(l.getSheetByName('RETOS_CRITERIOS').d, [['rec_id', 'reto', 'criterio']]);
+    igual(l.getSheetByName('HISTORIAL_ENTREGAS').d, [['alu_id', 'tarea_id', 'estado', 'fecha', 'origen']]);
+    igual(e.props.ESQUEMA_FIRMA, m.firmaEsquema_());
+    /* La fila vieja se lee con las columnas nuevas vacías y se puede completar sin mover nada */
+    const t = m.leer_('TAREAS')[0];
+    igual([t.tarea_id, t.mi_nota, t.vencimiento], ['T1', 'ojo', '']);
+    m.conBloqueo_(() => m.guardarFila_('TAREAS', ['tarea_id'], { tarea_id: 'T1', vencimiento: m.plazoPorDefecto_('2026-12-10T09:00:00Z'), estado: 'abierta' }));
+    igual(vieja.d[1].slice(0, 4), ['T1', 'G1', 'linux', 'ojo']);
+    igual(m.leer_('TAREAS')[0].vencimiento, '2026-12-20T22:59:00.000Z');
+    /* Otra visita con el mismo esquema no vuelve a migrar; un esquema distinto sí */
+    const n = l.hojas.length; m.doGet({ parameter: {} }); igual(l.hojas.length, n);
+    l.deleteSheet(l.getSheetByName('AJUSTES')); m.doGet({ parameter: {} });
+    if (l.getSheetByName('AJUSTES')) throw new Error('migró sin cambiar el esquema');
+    e.props.ESQUEMA_FIRMA = 'vieja'; m.hojasListas_ = {}; m.doGet({ parameter: {} });
+    if (!l.getSheetByName('AJUSTES')) throw new Error('no migró con un esquema nuevo');
+    igual(vieja.d[0].length, 10, 'sin columnas repetidas');
+  });
+  prueba('42. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
+    const p = a => g.plazoPorDefecto_(a);
+    igual(g.ajuste_('hora_cierre'), '23:59');
+    igual(g.ajuste_('hora_informe'), '07:30');
+    /* Diciembre: Madrid en UTC+1, 23:59 = 22:59Z */
+    igual(p('2026-12-10T09:00:00Z'), '2026-12-20T22:59:00.000Z', 'jueves');
+    igual(p('2026-12-12T18:00:00Z'), '2026-12-20T22:59:00.000Z', 'sábado');
+    igual(p('2026-12-13T11:00:00Z'), '2026-12-27T22:59:00.000Z', 'domingo: el siguiente no cuenta el mismo día');
+    igual(p('2026-12-14T07:00:00Z'), '2026-12-27T22:59:00.000Z', 'lunes');
+    igual(p(new Date('2026-12-10T09:00:00Z')), p(Date.parse('2026-12-10T09:00:00Z')), 'Date, ISO y milisegundos');
+    /* El día es el local: sábado 23:30 en UTC ya es domingo 00:30 en Madrid */
+    igual(p('2026-12-12T23:30:00Z'), '2026-12-27T22:59:00.000Z', 'medianoche local');
+    igual(p('2026-12-12T22:30:00Z'), '2026-12-20T22:59:00.000Z', 'sábado 23:30 local');
+    /* Fin de mes y de año */
+    igual(p('2026-12-24T10:00:00Z'), '2027-01-03T22:59:00.000Z', 'fin de año');
+    igual(p('2027-02-26T10:00:00Z'), '2027-03-07T22:59:00.000Z', 'fin de febrero');
+    igual(p('2027-06-30T08:00:00Z'), '2027-07-11T21:59:00.000Z', 'fin de junio (verano, UTC+2)');
+    igual(p('2027-01-29T10:00:00Z'), '2027-02-07T22:59:00.000Z', 'fin de enero');
+    /* Cambio de hora: vence el mismo domingo del cambio (28-03-2027 y 31-10-2027) o lo cruza */
+    igual(p('2027-03-18T10:00:00Z'), '2027-03-28T21:59:00.000Z', 'vence el día que se adelanta la hora');
+    igual(p('2027-03-25T10:00:00Z'), '2027-04-04T21:59:00.000Z', 'abre en invierno, vence en verano');
+    igual(p('2027-03-28T01:30:00Z'), '2027-04-11T21:59:00.000Z', 'abre justo tras adelantar la hora');
+    igual(p('2027-10-21T09:00:00Z'), '2027-10-31T22:59:00.000Z', 'vence el día que se retrasa la hora');
+    igual(p('2027-10-24T21:00:00Z'), '2027-11-07T22:59:00.000Z', 'abre un domingo de verano a las 23:00');
+    igual(p('2027-10-31T00:30:00Z'), '2027-11-14T22:59:00.000Z', 'abre la noche del cambio');
+    /* Siempre es domingo a las 23:59 en Madrid y al menos 7 días después */
+    for (let d = 0; d < 400; d += 3) {
+      const a = Date.UTC(2026, 11, 1, 6 + (d % 18)) + d * 86400000, v = p(a);
+      igual(g.Utilities.formatDate(new Date(v), 'Europe/Madrid', 'yyyy-MM-dd HH:mm').slice(11), '23:59');
+      if (new Date(g.localDe_(v).fecha + 'T12:00:00Z').getUTCDay() !== 0) throw new Error('no es domingo: ' + v);
+      const dias = (Date.parse(v) - a) / 86400000;
+      if (dias < 7 || dias > 15) throw new Error('plazo raro: ' + dias + ' días desde ' + new Date(a).toISOString());
+    }
+    /* Ajustes: otra hora de cierre mueve el plazo; las horas mal escritas no se guardan */
+    igual(g.guardarAjuste_('hora_cierre', '14:00'), '14:00');
+    igual(p('2026-12-10T09:00:00Z'), '2026-12-20T13:00:00.000Z');
+    igual(g.guardarAjuste_('hora_informe', '7:05'), '07:05');
+    igual(g.ajuste_('hora_informe'), '07:05');
+    falla(() => g.guardarAjuste_('hora_cierre', '24:00'), 'Hora no válida');
+    falla(() => g.guardarAjuste_('color', '10:00'), 'desconocido');
+    igual(g.ajuste_('hora_cierre'), '14:00');
+    g.guardarAjuste_('hora_cierre', '23:59'); g.guardarAjuste_('hora_informe', '07:30');
+    igual(g.leer_('AJUSTES').length, 2, 'una fila por ajuste');
+  });
+  prueba('43. Historial de entregas: solo se añaden filas, sin repetir; retos → criterios o saberes sin pesos', () => {
+    const h = () => g.leer_('HISTORIAL_ENTREGAS').map(f => [f.alu_id, f.tarea_id, f.estado, f.fecha, f.origen]);
+    const base = h().length;
+    igual(g.anotarEntrega_({ alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'TURNED_IN', fecha: '2026-12-11T10:00:00Z', origen: 'classroom' }), 1);
+    igual(g.anotarEntrega_([
+      { alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'TURNED_IN', fecha: '2026-12-11T10:00:00.000Z', origen: 'classroom' },
+      { alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'RECLAIMED_BY_STUDENT', fecha: '2026-12-11T10:05:00Z', origen: 'classroom' },
+      { alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'TURNED_IN', fecha: '2026-12-11T10:09:00Z', origen: 'classroom' }
+    ]), 2, 'el repetido no entra');
+    const antes = h();
+    igual(antes.slice(base).map(f => f[2]), ['TURNED_IN', 'RECLAIMED_BY_STUDENT', 'TURNED_IN']);
+    igual(g.anotarEntrega_({ alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'RETURNED', fecha: '2026-12-12T08:00:00Z', origen: 'docente' }), 1);
+    igual(h().slice(0, antes.length), antes, 'las filas anteriores no cambian');
+    falla(() => g.anotarEntrega_({ alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'X', origen: 'otro' }), 'Origen');
+    falla(() => g.anotarEntrega_({ alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'X', fecha: 'ayer', origen: 'aula' }), 'Fecha');
+    g.conBloqueo_(() => g.guardarFilas_('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [
+      { rec_id: 'linux', reto: '0', criterio: 'TICO.1.2.1.' }, { rec_id: 'linux', reto: '0', criterio: 'S.A.1' },
+      { rec_id: 'linux', reto: '3', criterio: 'TICO.1.2.1.' }, { rec_id: 'python', reto: '0', criterio: 'TICO.1.2.1.' }]));
+    igual(g.retosCriteriosDe_('linux'), { 0: ['TICO.1.2.1.', 'S.A.1'], 3: ['TICO.1.2.1.'] });
+    igual(g.cabecera_('RETOS_CRITERIOS').filter(c => /peso/.test(c)), [], 'sin pesos');
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

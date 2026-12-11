@@ -39,7 +39,8 @@ var VERSIONES = {
     { v: '1.17.2.28', fecha: '2026-12-10', cambios: 'Una defensa que empieza con retraso sigue viéndose: el cierre automático cuenta desde que el profesor la inicia.' },
     { v: '1.18.0.29', fecha: '2026-12-10', cambios: 'Botón «Iniciar todas a su hora» en «Defensas de hoy»: cada defensa empieza sola a su hora. El alumno la ve durante el tiempo de la cita (más el margen) desde que empieza, también si el profesor la inicia antes.' },
     { v: '1.19.0.30', fecha: '2026-12-10', cambios: 'Nuevo lab «Reflexión Talent Land 2026»: el profesor lee las reflexiones en «Capturas», con indicios de IA para revisar, y pone la nota.' },
-    { v: '1.20.0.31', fecha: '2026-12-10', cambios: 'Todos los cuadros del panel del profesor se pueden plegar y desplegar (▾/▸), y el navegador recuerda cuáles quedaron plegados.' }
+    { v: '1.20.0.31', fecha: '2026-12-10', cambios: 'Todos los cuadros del panel del profesor se pueden plegar y desplegar (▾/▸), y el navegador recuerda cuáles quedaron plegados.' },
+    { v: '1.20.1.32', fecha: '2026-12-11', cambios: 'El aula se prepara para las tareas con fecha de entrega (aún no se ve nada nuevo).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

@@ -30,8 +30,35 @@ var ESQUEMA = {
   DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado',
     'propuesta', 'resultado_lab', 'nota_defensa'],
   /* Excepciones del mapa reto → criterios (RetosCriterios.gs): ligado «sí» añade, «no» quita, vacío = automático */
-  RETO_CRITERIOS: ['reto', 'criterio', 'ligado', 'actualizado']
+  RETO_CRITERIOS: ['reto', 'criterio', 'ligado', 'actualizado'],
+  /*
+   * Tareas con plazo (Tareas.gs). Una fila por tarea de un grupo sobre un lab. retos: JSON con los índices de los retos
+   * que entran ([] = todos); coursework_id: la tarea de Classroom, si se crea; apertura y vencimiento en ISO
+   * (vencimiento por defecto: plazoPorDefecto_); estado: borrador | abierta | cerrada; devuelta: fecha ISO en que se
+   * devolvió (vacía si no).
+   */
+  TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta'],
+  /*
+   * Mapa reto → criterios o saberes de las tareas: una fila por lab, reto (índice desde 0) y código (criterio o saber).
+   * Sin pesos: la nota de un criterio es siempre la media aritmética de sus notas, cada reto pesa lo mismo.
+   */
+  RETOS_CRITERIOS: ['rec_id', 'reto', 'criterio'],
+  /*
+   * Historial de entregas: solo se añaden filas (anotarEntrega_), nunca se cambian ni se borran. estado: el de la
+   * entrega (NEW, CREATED, TURNED_IN, RECLAIMED_BY_STUDENT, RETURNED de Classroom, o los del aula); fecha en ISO;
+   * origen: classroom | aula | docente.
+   */
+  HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen'],
+  /* Ajustes del docente (clave → valor), con sus valores por defecto en AJUSTES_POR_DEFECTO (Tareas.gs) */
+  AJUSTES: ['clave', 'valor', 'actualizado']
 };
+
+/** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
+function firmaEsquema_() {
+  var t = Object.keys(ESQUEMA).map(function (k) { return k + ':' + ESQUEMA[k].join(','); }).join('|'), h = 0;
+  for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 2147483647;
+  return Object.keys(ESQUEMA).length + '-' + h;
+}
 
 var libroCache_ = null;
 

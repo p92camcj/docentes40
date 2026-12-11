@@ -11,7 +11,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (70/70: dos rondas de 35)
+node herramientas/probar.js            # pruebas en local (88/88: dos rondas de 44)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -64,6 +64,10 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 ## Tareas y notas en Classroom (en estudio, sin código en el aula)
 
 Qué permite la API de Classroom (crear tareas, leer entregas, notas, devolver, enlaces por alumno) y la prueba aparte en el Taller (`pruebas-classroom/`, proyecto de Apps Script independiente que no se despliega con el aula): [docs/CLASSROOM.md](docs/CLASSROOM.md).
+
+## Tareas con plazo (hojas y cálculos, sin interfaz todavía)
+
+`src/Tareas.gs` y las hojas nuevas de `Hojas.gs`: **TAREAS** (`tarea_id`, `grupo_id`, `rec_id`, `retos` en JSON, `coursework_id`, `apertura` y `vencimiento` en ISO, `estado` borrador/abierta/cerrada, `devuelta`), **RETOS_CRITERIOS** (`rec_id`, `reto`, `criterio`: código de criterio o saber, sin pesos; cada criterio es la media aritmética de sus notas), **HISTORIAL_ENTREGAS** (`alu_id`, `tarea_id`, `estado`, `fecha`, `origen` classroom/aula/docente; solo se añaden filas con `anotarEntrega_`, sin repetir el mismo cambio) y **AJUSTES** (`clave`, `valor`): `hora_cierre` (23:59) y `hora_informe` (07:30), con `ajuste_` y `guardarAjuste_`. RETOS_CRITERIOS es aparte de RETO_CRITERIOS (las excepciones del mapa automático de las defensas). Plazo por defecto (`plazoPorDefecto_`): el segundo domingo siguiente a la apertura (el primer domingo posterior al día de apertura, más una semana) a la hora de cierre, contado en hora local. **Migración**: `inicializar_` guarda la firma del esquema (`ESQUEMA_FIRMA`); al desplegar un esquema nuevo, la primera visita del docente crea las hojas que falten y añade las columnas nuevas al final. Pruebas 41-43.
 
 ## Avisos en GitHub (Dukas)
 
