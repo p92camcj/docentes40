@@ -651,3 +651,30 @@ aula-interactiva/LEEME.md               |  2 +-
  5 files changed, 79 insertions(+), 7 deletions(-)
 ```
 </details>
+
+## 2026-12-11 08:38 · Asociar en el panel cada reto de un lab a criterios o saberes de la SdA
+
+- Hecho por: Dukas (tarea t8244cfb763e2) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen He añadido una pantalla en el panel para marcar en cada reto de un lab sus criterios o saberes. Se guardan en RETOS_CRITERIOS, sin pesos. Está en el commit `ae093d7`, pero **no he podido ejecutar `probar.js`**: el entorno pide aprobación para `node` y no había nadie para darla. Tampoco he abierto la interfaz ni la he probado en el Taller. **Qué hice** - **Servidor** (`src/Tareas.gs`, las dos funciones nuevas están en la lista blanca de `Panel.gs` y empiezan con `exigirDocente_()`): - `retosCriteriosTareas(lab)` devuelve los retos del lab con lo guardado y los códigos que se pueden …
+
+**Decisiones**
+- ¿Dónde va la pantalla para asociar retos a criterios o saberes de las tareas? → A Un cuadro plegable al final de «SdA y sesiones», con un desplegable para elegir el lab (decidió Julio)
+- ¿Cómo se marcan los criterios de cada reto? → A Una fila por reto con una casilla por código; cada cambio se guarda al momento (sin botón) (decidió Julio)
+- ¿Qué códigos se ofrecen en cada reto de un lab? → Los de SDA.criterios y ACTIVIDADES.criterios de las SdA de todas las sesiones que usan el lab (todas sus actividades), sin repetir; el texto sale de CRITERIOS y los códigos que no están ahí (saberes)… (decidió Claude)
+- ¿Cómo se quita una asociación si la hoja no tiene columna de estado y no hay borrado de filas? → Se vacía la fila (rec_id, reto y criterio en blanco) y las filas vacías se reutilizan al guardar otra; retosCriteriosDe_ ya ignora las vacías. (decidió Claude)
+- ¿Qué pasa con un código guardado que ya no está en la SdA del lab? → Se muestra con ⚠ y se puede conservar o quitar, pero no volver a añadir. (decidió Claude)
+- ¿Qué versión lleva el cambio? → aula 1.21.0.34 (menor: algo nuevo en el panel del docente). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  2 +-
+ aula-interactiva/herramientas/probar.js | 66 +++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      | 63 ++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs           |  4 +-
+ aula-interactiva/src/Tareas.gs          | 93 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 6 files changed, 228 insertions(+), 3 deletions(-)
+```
+</details>
