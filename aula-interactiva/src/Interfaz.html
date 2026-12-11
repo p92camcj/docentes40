@@ -396,6 +396,35 @@ function pintarGrupos(v) {
     });
   } }));
   v.appendChild(caja);
+  v.appendChild(tarjetaAjustesTareas());
+}
+
+/* Horas de cierre de las tareas y del envío automático de informes (se leen del servidor y se validan allí) */
+function tarjetaAjustesTareas() {
+  var RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
+  var cierre = el('input', { type: 'time', step: '60', 'aria-label': 'Hora de cierre por defecto' });
+  var informe = el('input', { type: 'time', step: '60', 'aria-label': 'Hora del envío automático de informes' });
+  var msg = el('p', { clase: 'suave', texto: 'Cargando…' });
+  var guardar = el('button', { clase: 'principal', texto: 'Guardar', disabled: 'disabled', onclick: function () {
+    var c = cierre.value.trim(), i = informe.value.trim();
+    if (!RE.test(c)) { msg.textContent = 'La hora de cierre no es válida: escribe HH:MM (por ejemplo, 23:59).'; return; }
+    if (!RE.test(i)) { msg.textContent = 'La hora de los informes no es válida: escribe HH:MM (por ejemplo, 15:00).'; return; }
+    guardar.disabled = true;
+    srv('guardarAjustesTareas', { hora_cierre: c, hora_informe: i }).then(function (r) {
+      cierre.value = r.hora_cierre; informe.value = r.hora_informe; guardar.disabled = false;
+      msg.textContent = 'Guardado.'; aviso('Horas guardadas');
+    }, function () { guardar.disabled = false; msg.textContent = 'No se ha guardado: revisa las horas.'; });
+  } });
+  srv('ajustesTareas').then(function (a) {
+    cierre.value = a.hora_cierre; informe.value = a.hora_informe; guardar.disabled = false;
+    msg.textContent = 'Por defecto: cierre a las ' + a.por_defecto.hora_cierre + ' e informes a las ' + a.por_defecto.hora_informe + '.';
+  }, function () { msg.textContent = 'No se han podido cargar las horas.'; });
+  return el('div', { clase: 'tarjeta' }, [
+    el('h3', { texto: 'Horas de cierre y de informes' }),
+    el('div', { clase: 'fila' }, [el('label', {}, ['Plazo por defecto: domingo a las ', cierre]),
+      el('label', {}, ['Informes automáticos: el viernes siguiente al cierre, a las ', informe]), guardar]),
+    msg
+  ]);
 }
 
 function pintarSdA(v) {

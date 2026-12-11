@@ -1587,7 +1587,7 @@ function ronda() {
   prueba('43. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
     const p = a => g.plazoPorDefecto_(a);
     igual(g.ajuste_('hora_cierre'), '23:59');
-    igual(g.ajuste_('hora_informe'), '07:30');
+    igual(g.ajuste_('hora_informe'), '15:00');
     /* Diciembre: Madrid en UTC+1, 23:59 = 22:59Z */
     igual(p('2026-12-10T09:00:00Z'), '2026-12-20T22:59:00.000Z', 'jueves');
     igual(p('2026-12-12T18:00:00Z'), '2026-12-20T22:59:00.000Z', 'sábado');
@@ -1625,7 +1625,25 @@ function ronda() {
     falla(() => g.guardarAjuste_('hora_cierre', '24:00'), 'Hora no válida');
     falla(() => g.guardarAjuste_('color', '10:00'), 'desconocido');
     igual(g.ajuste_('hora_cierre'), '14:00');
-    g.guardarAjuste_('hora_cierre', '23:59'); g.guardarAjuste_('hora_informe', '07:30');
+    g.guardarAjuste_('hora_cierre', '23:59'); g.guardarAjuste_('hora_informe', '15:00');
+    igual(g.leer_('AJUSTES').length, 2, 'una fila por ajuste');
+  });
+  prueba('45. Panel: horas de cierre y de informes se guardan, se recargan y se validan (sin guardar nada si una falla)', () => {
+    igual(g.FUNCIONES_GLOBALES.filter(f => /AjustesTareas|ajustesTareas/.test(f)), ['ajustesTareas', 'guardarAjustesTareas']);
+    const a = g.ajustesTareas();
+    igual([a.hora_cierre, a.hora_informe], ['23:59', '15:00'], 'valores por defecto');
+    igual(g.guardarAjustesTareas({ hora_cierre: '22:30', hora_informe: '9:05' }), { hora_cierre: '22:30', hora_informe: '09:05' });
+    const b = g.ajustesTareas();
+    igual([b.hora_cierre, b.hora_informe], ['22:30', '09:05'], 'al recargar siguen');
+    igual(g.plazoPorDefecto_('2026-12-10T09:00:00Z'), '2026-12-20T21:30:00.000Z', 'el plazo usa la hora guardada');
+    ['24:00', '23:60', '', 'abc', '12:5', '12h', null, '99:99'].forEach(x => {
+      falla(() => g.guardarAjustesTareas({ hora_cierre: x, hora_informe: '10:00' }), 'Hora no válida');
+      falla(() => g.guardarAjustesTareas({ hora_cierre: '10:00', hora_informe: x }), 'Hora no válida');
+    });
+    falla(() => g.guardarAjustesTareas({}), 'Hora no válida');
+    const c = g.ajustesTareas();
+    igual([c.hora_cierre, c.hora_informe], ['22:30', '09:05'], 'una hora mala no cambia la otra');
+    g.guardarAjustesTareas({ hora_cierre: '23:59', hora_informe: '15:00' });
     igual(g.leer_('AJUSTES').length, 2, 'una fila por ajuste');
   });
   prueba('44. Historial de entregas: solo se añaden filas, sin repetir; retos → criterios o saberes sin pesos', () => {
