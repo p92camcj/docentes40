@@ -44,9 +44,13 @@ Cloud por defecto, así que:
 3. Complementos de Classroom (add-ons): enlaces y notas por alumno integrados, pero piden publicarlos en Workspace
    Marketplace y la licencia Education Plus. Descartado por coste y trabajo.
 
-### Qué supondría llevarlo al aula (cuando se haga la interfaz)
+### Llevarlo al aula
 
-- Añadir `classroom.coursework.students` a `oauthScopes` de `src/appsscript.json`. Al desplegar, Google pedirá otra vez
+**Hecho (2026-12-11): crear tareas.** Pestaña «Tareas» del panel (`src/TareasClassroom.gs`, ver `LEEME.md`): un
+courseWork por tarea, a todo el curso, con un solo enlace al lab en el aula (opción 1 de arriba). Leer entregas, poner
+notas y devolver, todavía no.
+
+- `classroom.coursework.students` ya está en `oauthScopes` de `src/appsscript.json`. Al desplegar, Google pide otra vez
   permiso **solo al docente** (la webapp se ejecuta como quien la despliega; el alumnado no ve nada nuevo).
 - Las fechas de entrega van en UTC: convertir desde `Europe/Madrid` (en invierno, 23:59 es 22:59 UTC).
 - La nota que llega a Classroom sería la nota del aula; si va por criterios, cada criterio sigue siendo la media
