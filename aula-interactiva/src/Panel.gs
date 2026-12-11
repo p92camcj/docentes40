@@ -63,11 +63,14 @@ function urlApp_() {
 /**
  * Se ejecuta solo la primera vez que el docente abre la URL (Google le pide entonces los permisos,
  * Classroom incluido): crea el libro con todas las hojas. Nadie tiene que ejecutar nada en el editor.
+ * Tras desplegar un esquema nuevo (firmaEsquema_ distinta), la primera visita migra el libro: crea las hojas que
+ * falten y añade al final las columnas nuevas, sin tocar los datos.
  */
 function inicializar_() {
-  var p = PropertiesService.getScriptProperties();
-  if (p.getProperty('INICIADO') === 'sí' && p.getProperty(PROPIEDAD_LIBRO)) return;
+  var p = PropertiesService.getScriptProperties(), firma = firmaEsquema_();
+  if (p.getProperty('INICIADO') === 'sí' && p.getProperty(PROPIEDAD_LIBRO) && p.getProperty('ESQUEMA_FIRMA') === firma) return;
   conBloqueo_(function () { asegurarTodas_(); });
+  p.setProperty('ESQUEMA_FIRMA', firma);
   var l = libro_();
   var sobra = l.getSheetByName('Hoja 1') || l.getSheetByName('Sheet1');
   if (sobra && l.getSheets().length > 1) l.deleteSheet(sobra);

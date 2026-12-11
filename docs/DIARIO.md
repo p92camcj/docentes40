@@ -562,6 +562,21 @@ aula-interactiva/LEEME.md                          |   4 +
 ```
 </details>
 
+## 2026-12-11 08:25 · Diseñar las hojas de tareas, historial de entregas, retos-criterios y ajustes
+
+- Hecho por: Dukas (tarea t10af6e442d72) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He creado las hojas y el cálculo del plazo, pero **no he podido ejecutar las pruebas**: aquí cada comando `node` pide una aprobación que nadie puede dar, así que `probar.js` no se ha ejecutado. Antes de fusionar hay que ejecutar `node aula-interactiva/herramientas/probar.js` y debería dar 88/88. Solo he repasado las pruebas a mano; así encontré una expectativa mal calculada y la corregí. **Qué hice** (commit `00e7d18`, rama `orq/t10af6e442d72`): - **`src/Hojas.gs`**, cuatro hojas nuevas: - **TAREAS**: `tarea_id`, `grupo_id`, `rec_id`, `retos`, `coursework_id`, `apertura`, `vencimiento`, `esta…
+
+**Decisiones**
+- Si una tarea se abre en domingo, ¿cuál es «el segundo domingo siguiente»? → A El día de apertura no cuenta (decidió Julio)
+- ¿Nueva hoja RETOS_CRITERIOS o reutilizar RETO_CRITERIOS (ya existente)? → Hoja nueva RETOS_CRITERIOS (rec_id, reto, criterio) como pide la tarea; RETO_CRITERIOS sigue igual (decidió Claude)
+- ¿Dónde se guardan los ajustes de hora de cierre y del informe? → Hoja AJUSTES (clave, valor, actualizado) con valores por defecto en el código (decidió Claude)
+- ¿Hora por defecto del informe automático? → 07:30 (decidió Claude)
+- ¿Cómo se migra un libro ya creado? → inicializar_ guarda una firma del esquema (propiedad ESQUEMA_FIRMA); si cambia, la primera visita del docente ejecuta asegurarTodas_ (decidió Claude)
+- Formato de las columnas: retos, fechas, estados → retos en JSON con índices ([] = todos); apertura, vencimiento, devuelta y fecha en ISO UTC; estado de TAREAS borrador/abierta/cerrada; estado del historial con los nombres de Classroom (TURNED_IN…) u… (decidió Claude)
+- ¿El historial de entregas acepta el mismo cambio dos veces? → No: anotarEntrega_ no añade una fila con el mismo alumno, tarea, estado y fecha; nunca modifica ni borra filas (decidió Claude)
+- ¿Versión del aula para este cambio? → 1.20.1.32 (corrección, sin anuncio) (decidió Claude)
 ## 2026-12-11 08:25 · Crear banco de preguntas de Linux (oral y escrito) a partir de los apuntes
 
 - Hecho por: Dukas (tarea td92dad5b2cca) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
@@ -591,6 +606,13 @@ aula-interactiva/LEEME.md                          |   4 +
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/herramientas/probar.js | 101 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs           |  29 ++++++++-
+ aula-interactiva/src/Panel.gs           |   7 ++-
+ aula-interactiva/src/Tareas.gs          |  85 +++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 6 files changed, 226 insertions(+), 5 deletions(-)
 aula-interactiva/LEEME.md                   |   4 +-
  aula-interactiva/herramientas/probar.js     |  26 ++
  aula-interactiva/src/BancoPreguntasLinux.gs | 566 ++++++++++++++++++++++++++++
