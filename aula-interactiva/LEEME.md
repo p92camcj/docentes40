@@ -11,7 +11,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ## Comandos
 
 ```bash
-node herramientas/probar.js            # pruebas en local (88/88: dos rondas de 44)
+node herramientas/probar.js            # pruebas en local (todas correctas; se ejecutan dos rondas)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -53,6 +53,8 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 
 **Recorrido completo en el Taller** (prueba 34 de `probar.js`; para repetirlo a mano tras desplegar): en «Defensas», crear una defensa con el Taller, un lab, una franja de hoy y «Abrir las reservas»; «✨ Generar propuestas»; en «Ver como alumno», reservar una hora y anularla; en «Citas», «📌 Asignar de oficio»; en «Defensas de hoy», «▶ Iniciar»; en «Ver como alumno», «Abrir en el lab» (al docente se le abre en otra pestaña para no perder el panel) y resolver un gemelo; volver a «Defensas de hoy», poner las estrellas y «Terminar y guardar»; en «Defensas» → «Notas por criterio y publicación», «📣 Publicar resultados» del Taller; y en «Ver como alumno», el desglose. Para que salga alguna nota por criterio, algún reto del lab tiene que tener criterios (de las sesiones o puestos a mano).
 
+**Banco de preguntas de Linux** (`src/BancoPreguntasLinux.gs`, solo datos): por cada reto del lab Linux (vale para el original y su gemelo), de 3 a 4 variantes de pregunta oral corta y de 3 a 4 preguntas escritas de teoría, cada una con respuesta de referencia, criterios de corrección y el apartado (título de la diapositiva de la Teoría del lab) en que se basa. Las erratas se corrigen ahí mismo; la prueba 41 comprueba que ningún reto se queda sin variantes, respuesta, criterios ni apartado existente. Aún no lo usa ninguna pantalla.
+
 ## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
 
 `src/RetosCriterios.gs`, solo docente. Cada reto (`lab:índice`, desde 0) hereda los criterios de las actividades en cuyas sesiones se usa su lab (`SESIONES.recursos` → `ACTIVIDADES.criterios`; si la actividad no tiene, los de su SdA). La hoja RETO_CRITERIOS guarda las excepciones reto a reto (`ligado` «sí» añade, «no» quita, vacío vuelve a lo automático); la excepción siempre manda. Práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados (1 superado, 1 − coste si usó la pista 2, 0 sin hacer); cada reto pesa lo mismo y un criterio sin retos no da nota. Globales: `retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`.
@@ -67,7 +69,7 @@ Qué permite la API de Classroom (crear tareas, leer entregas, notas, devolver, 
 
 ## Tareas con plazo (hojas y cálculos, sin interfaz todavía)
 
-`src/Tareas.gs` y las hojas nuevas de `Hojas.gs`: **TAREAS** (`tarea_id`, `grupo_id`, `rec_id`, `retos` en JSON, `coursework_id`, `apertura` y `vencimiento` en ISO, `estado` borrador/abierta/cerrada, `devuelta`), **RETOS_CRITERIOS** (`rec_id`, `reto`, `criterio`: código de criterio o saber, sin pesos; cada criterio es la media aritmética de sus notas), **HISTORIAL_ENTREGAS** (`alu_id`, `tarea_id`, `estado`, `fecha`, `origen` classroom/aula/docente; solo se añaden filas con `anotarEntrega_`, sin repetir el mismo cambio) y **AJUSTES** (`clave`, `valor`): `hora_cierre` (23:59) y `hora_informe` (07:30), con `ajuste_` y `guardarAjuste_`. RETOS_CRITERIOS es aparte de RETO_CRITERIOS (las excepciones del mapa automático de las defensas). Plazo por defecto (`plazoPorDefecto_`): el segundo domingo siguiente a la apertura (el primer domingo posterior al día de apertura, más una semana) a la hora de cierre, contado en hora local. **Migración**: `inicializar_` guarda la firma del esquema (`ESQUEMA_FIRMA`); al desplegar un esquema nuevo, la primera visita del docente crea las hojas que falten y añade las columnas nuevas al final. Pruebas 41-43.
+`src/Tareas.gs` y las hojas nuevas de `Hojas.gs`: **TAREAS** (`tarea_id`, `grupo_id`, `rec_id`, `retos` en JSON, `coursework_id`, `apertura` y `vencimiento` en ISO, `estado` borrador/abierta/cerrada, `devuelta`), **RETOS_CRITERIOS** (`rec_id`, `reto`, `criterio`: código de criterio o saber, sin pesos; cada criterio es la media aritmética de sus notas), **HISTORIAL_ENTREGAS** (`alu_id`, `tarea_id`, `estado`, `fecha`, `origen` classroom/aula/docente; solo se añaden filas con `anotarEntrega_`, sin repetir el mismo cambio) y **AJUSTES** (`clave`, `valor`): `hora_cierre` (23:59) y `hora_informe` (07:30), con `ajuste_` y `guardarAjuste_`. RETOS_CRITERIOS es aparte de RETO_CRITERIOS (las excepciones del mapa automático de las defensas). Plazo por defecto (`plazoPorDefecto_`): el segundo domingo siguiente a la apertura (el primer domingo posterior al día de apertura, más una semana) a la hora de cierre, contado en hora local. **Migración**: `inicializar_` guarda la firma del esquema (`ESQUEMA_FIRMA`); al desplegar un esquema nuevo, la primera visita del docente crea las hojas que falten y añade las columnas nuevas al final. Pruebas 42-44.
 
 ## Avisos en GitHub (Dukas)
 

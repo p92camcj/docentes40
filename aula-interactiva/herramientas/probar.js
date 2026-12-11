@@ -1548,7 +1548,7 @@ function ronda() {
     if (g.paginaRecurso_('talentland', false, g.alumnoActual_()).getContent().indexOf('talent-land-') < 0) throw new Error('sin puente');
     como(DOCENTE);
   });
-  prueba('41. Migración: un libro de la versión anterior gana TAREAS, RETOS_CRITERIOS, HISTORIAL_ENTREGAS y AJUSTES; columnas nuevas al final y sin perder datos', () => {
+  prueba('42. Migración: un libro de la versión anterior gana TAREAS, RETOS_CRITERIOS, HISTORIAL_ENTREGAS y AJUSTES; columnas nuevas al final y sin perder datos', () => {
     /* Libro ya iniciado con el esquema anterior: sin las hojas nuevas y con una TAREAS a medias con una columna propia */
     const { ctx: m, est: e } = entorno();
     const l = m.SpreadsheetApp.create('Aula interactiva (datos)');
@@ -1584,7 +1584,7 @@ function ronda() {
     if (!l.getSheetByName('AJUSTES')) throw new Error('no migró con un esquema nuevo');
     igual(vieja.d[0].length, 10, 'sin columnas repetidas');
   });
-  prueba('42. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
+  prueba('43. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
     const p = a => g.plazoPorDefecto_(a);
     igual(g.ajuste_('hora_cierre'), '23:59');
     igual(g.ajuste_('hora_informe'), '07:30');
@@ -1628,7 +1628,7 @@ function ronda() {
     g.guardarAjuste_('hora_cierre', '23:59'); g.guardarAjuste_('hora_informe', '07:30');
     igual(g.leer_('AJUSTES').length, 2, 'una fila por ajuste');
   });
-  prueba('43. Historial de entregas: solo se añaden filas, sin repetir; retos → criterios o saberes sin pesos', () => {
+  prueba('44. Historial de entregas: solo se añaden filas, sin repetir; retos → criterios o saberes sin pesos', () => {
     const h = () => g.leer_('HISTORIAL_ENTREGAS').map(f => [f.alu_id, f.tarea_id, f.estado, f.fecha, f.origen]);
     const base = h().length;
     igual(g.anotarEntrega_({ alu_id: 'A-PRUEB', tarea_id: 'T9', estado: 'TURNED_IN', fecha: '2026-12-11T10:00:00Z', origen: 'classroom' }), 1);
@@ -1648,6 +1648,32 @@ function ronda() {
       { rec_id: 'linux', reto: '3', criterio: 'TICO.1.2.1.' }, { rec_id: 'python', reto: '0', criterio: 'TICO.1.2.1.' }]));
     igual(g.retosCriteriosDe_('linux'), { 0: ['TICO.1.2.1.', 'S.A.1'], 3: ['TICO.1.2.1.'] });
     igual(g.cabecera_('RETOS_CRITERIOS').filter(c => /peso/.test(c)), [], 'sin pesos');
+  });
+  prueba('41. Banco de preguntas de Linux: cada reto (original y gemelo) con 3-4 orales y 3-4 escritas, con respuesta, criterios y apartado de la teoría', () => {
+    const lin = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const tit = (t, re) => { const o = []; let m; while ((m = re.exec(t))) o.push(m[1]); return o; };
+    const originales = tit(lin.slice(lin.indexOf('const RETOS_BASE = ['), lin.indexOf('const GEMELOS = {')), /^  \{ s: \d+, titulo: '([^']*)'/gm);
+    const gemelos = tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  (\d+): \{ titulo: '/gm).map(Number);
+    const titGemelos = tit(lin.slice(lin.indexOf('const GEMELOS = {'), lin.indexOf('const RETOS = RETOS_BASE')), /^  \d+: \{ titulo: '([^']*)'/gm);
+    const apartados = tit(lin.slice(lin.indexOf('const TEORIA = ['), lin.indexOf('let diapo')), /\bt: '([^']*)'/g);
+    if (originales.length < 16 || apartados.length < 20) throw new Error('no se leen los retos o la teoría del lab');
+    const B = g.BANCO_PREGUNTAS_LINUX;
+    igual(B.map(b => b.reto), originales.map((_, i) => i), 'un elemento por reto, en orden:');
+    igual(B.map(b => b.original), originales, 'títulos de los originales:');
+    igual(B.filter(b => b.gemelo).map(b => b.reto), gemelos, 'retos con gemelo:');
+    igual(B.filter(b => b.gemelo).map(b => b.gemelo), titGemelos, 'títulos de los gemelos:');
+    const fallos = [], texto = x => typeof x === 'string' && x.trim() !== '';
+    B.forEach(b => ['oral', 'escrita'].forEach(k => {
+      const l = b[k], donde = 'linux:' + b.reto + ' ' + k;
+      if (!Array.isArray(l) || l.length < 3 || l.length > 4) { fallos.push(donde + ': tiene que tener de 3 a 4 preguntas'); return; }
+      if (new Set(l.map(q => q.pregunta)).size !== l.length) fallos.push(donde + ': preguntas repetidas');
+      l.forEach((q, j) => {
+        ['pregunta', 'respuesta', 'apartado'].forEach(c => { if (!texto(q[c])) fallos.push(donde + ' ' + (j + 1) + ': sin ' + c); });
+        if (!Array.isArray(q.criterios) || !q.criterios.length || !q.criterios.every(texto)) fallos.push(donde + ' ' + (j + 1) + ': sin criterios');
+        if (texto(q.apartado) && apartados.indexOf(q.apartado) < 0) fallos.push(donde + ' ' + (j + 1) + ': el apartado «' + q.apartado + '» no está en la teoría');
+      });
+    }));
+    igual(fallos, []);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
