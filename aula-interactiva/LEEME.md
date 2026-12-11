@@ -61,6 +61,10 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 
 `src/RetosCoste.gs`, solo docente. Ordena los retos elegidos de un alumno (`lab:índice`) del que más le costó al que menos, con el motivo en texto («3 intentos y pista 2»). Usa PROGRESO (superado y pistas; la nota del lab solo desempata), INTENTOS (número y puntos; el reto va en `rec_id` «lab:índice» o en `respuesta` como JSON `{"reto": …}`) y ENTREGAS (retos hechos con capturas). Coste 0-1: sin superar = 1; superado = 0,4 con la pista 2 (0,15 solo la 1) + 0,1 por intento de más (hasta 3) + 0,2 × (1 − media de puntos), como mucho 0,9. Fuerte: superado con coste < 0,2; débil: coste ≥ 0,5. Globales: `puntosFuertesDebiles(aluId, retos?)` (sin retos, todos los de sus labs con progreso) y `puntosFuertesDebilesGrupo(grupoId)` (resumen por seudónimo; en el Taller incluye las pruebas del docente). Un alumno sin datos no da error: sus retos salen «sin hacer».
 
+## Tareas y notas en Classroom (en estudio, sin código en el aula)
+
+Qué permite la API de Classroom (crear tareas, leer entregas, notas, devolver, enlaces por alumno) y la prueba aparte en el Taller (`pruebas-classroom/`, proyecto de Apps Script independiente que no se despliega con el aula): [docs/CLASSROOM.md](docs/CLASSROOM.md).
+
 ## Avisos en GitHub (Dukas)
 
 `src/Github.gs`: cada hora (disparador `sincronizarAvisos`, se crea solo al abrir el docente la URL) cada aviso abierto se publica como issue en `p92camcj/docentes40` con la etiqueta `aviso`, con el seudónimo, los nombres y correos tapados y sin capturas, y los cambios van y vienen entre la issue y el aula. Necesita la propiedad del script `GITHUB_TOKEN` (token de grano fino solo para este repositorio, permiso Issues: lectura y escritura); sin ella no hace nada. El resultado de la última vuelta queda en la propiedad `GH_AVISOS_ULTIMA`. Convenciones para Dukas en [DUKAS.md](DUKAS.md).

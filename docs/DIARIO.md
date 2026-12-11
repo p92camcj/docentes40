@@ -522,3 +522,42 @@ aula-interactiva/LEEME.md               |   4 +-
 - Hecho por: hilo de Claude (proyecto Aula interactiva)
 > Julio pidió que todos los cuadros que ve como profe se puedan plegar, los de ahora y los futuros. Mecanismo genérico en `src/Interfaz.html`: `vigilarPlegables()` (solo en el panel docente) observa `#vista` con un `MutationObserver` y pone a cada `.tarjeta` el botón ▾/▸ (`hacerPlegable`); plegada, solo se ve su primer elemento. Estado en `localStorage` (`aula_plegadas`, clave pestaña + título sin números). Las `<details class="tarjeta">` se dejan como están; `data-fija` excluye un cuadro. Nota para los cuadros nuevos en `LEEME.md`. `probar.js` 82/82; comprobado en Chromium con una página simulada (plegar, recordar tras repintar).
 **Decisiones**: ¿dónde se recuerda lo plegado? → en el navegador de cada equipo, no en el servidor (Claude).
+
+## 2026-12-11 04:09 · Comprobar en Taller qué permite la API de Classroom desde Apps Script
+
+- Hecho por: Dukas (tarea t88311bf83d34) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen
+>
+> **La tarea no está cerrada del todo.** `aula-interactiva/docs/CLASSROOM.md` ya recoge qué funciona y qué no, pero según la documentación de la API, no por una prueba real. Desde aquí no tengo acceso a Google, y tampoco he podido ejecutar `node`: el entorno pide aprobación para cada comando y no hay nadie que la dé. La prueba en el Taller está lista para que la ejecutes tú.
+>
+> **Qué hice** (commit `6125843`, rama `orq/t88311bf83d34`):
+> - **`aula-interactiva/pruebas-classroom/`**: un proyecto de Apps Script aparte, con `.claspignore`. No lo usan `desplegar.js` ni `probar.js` y no toca la webapp ni el libro de producción. Pasos que se ejecutan a mano desde el editor:
+>   - comprobar los permisos;
+>   - crear una tarea con fecha y enlace, asignada solo al alumno ficticio;
+>   - adjuntar un enlace a su entrega (`modifyAttachments`);
+>   - leer `state` y el historial de la entrega (entregar, anular, volver a entregar);
+>   - poner la nota en borrador (`draftGrade`) y la definitiva (`assignedGrade`) y devolver la tarea;
+>   - intentar entregar y anular en nombre del alumno (debería fallar);
+>   - opcional: intentar calificar una tarea creada a mano en Classroom;
+>   - `informe()` saca una tabla en Markdown sin nombres, correos ni ids, y `limpiar()` borra la tarea de prueba.
+> - **`simular.js`**: ejecuta el script con un Classroom falso para revisarlo sin Google. No se ha llegado a ejecutar.
+> - **`docs/CLASSROOM.md`**: lo que dice la documentación, los pasos para ti y el hueco para pegar los …
+
+**Decisiones**
+- ¿Dónde va el código de la prueba de la API de Classroom? → Proyecto de Apps Script aparte en aula-interactiva/pruebas-classroom/ (con .claspignore), que Julio sube y ejecuta a mano desde el editor (decidió Claude)
+- ¿A quién se asigna la tarea de prueba? → Solo al alumno ficticio (INDIVIDUAL_STUDENTS), localizado por el correo de la propiedad ALUMNO_PRUEBA, que no va al repositorio (decidió Claude)
+- Alternativa si el profesor no puede adjuntar un enlace por alumno → Recomendar un único enlace al aula para todos (el aula ya identifica al alumno por su cuenta) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   4 +
+ aula-interactiva/docs/CLASSROOM.md                 |  95 ++++++++
+ aula-interactiva/pruebas-classroom/.claspignore    |   3 +
+ .../pruebas-classroom/PruebaClassroom.gs           | 255 +++++++++++++++++++++
+ aula-interactiva/pruebas-classroom/appsscript.json |  16 ++
+ aula-interactiva/pruebas-classroom/simular.js      |  67 ++++++
+ 6 files changed, 440 insertions(+)
+```
+</details>

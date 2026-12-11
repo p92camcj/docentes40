@@ -1,0 +1,95 @@
+# La API de Classroom desde Apps Script (prueba en el Taller)
+
+Qué se puede hacer con las tareas de Classroom desde el Aula interactiva: crear una tarea, saber si el alumno la ha
+entregado o anulado, ponerle nota y devolverla, y darle a cada alumno su propio enlace. Aquí no hay interfaz.
+
+> **Estado (2026-12-11):** la prueba está **preparada y aún no se ha ejecutado contra Classroom**. Dukas no tiene
+> acceso a Google, así que la columna «Según la documentación» recoge lo que dice la documentación de la API de
+> Classroom v1, **sin confirmar**. Cuando Julio ejecute la prueba, se pega aquí la salida de `informe()` (abajo,
+> «Resultados en el Taller») y se rellena la columna «En el Taller».
+
+## Resumen
+
+| Qué | Según la documentación | En el Taller |
+|---|---|---|
+| Permiso necesario | `https://www.googleapis.com/auth/classroom.coursework.students` para crear tareas, leer las entregas de todo el alumnado, poner notas y devolver. Para solo leer basta `classroom.coursework.students.readonly`. El aula de producción **no** lo tiene todavía. | pendiente |
+| Crear tarea con fecha y enlace | ✅ `Courses.CourseWork.create`: `workType: 'ASSIGNMENT'`, `state: 'PUBLISHED'` (o `DRAFT`, o programada con `scheduledTime`), `maxPoints`, `materials: [{ link: { url } }]` (Classroom pone el título de la página), `dueDate` y `dueTime` **en UTC** (las dos o ninguna). Se puede asignar a todo el curso o a unos alumnos (`assigneeMode: 'INDIVIDUAL_STUDENTS'`). | pendiente |
+| Leer el estado de la entrega | ✅ `StudentSubmissions.list`: `state` (`NEW`, `CREATED`, `TURNED_IN`, `RETURNED`, `RECLAIMED_BY_STUDENT`), `late`, adjuntos del alumno y `submissionHistory`: cada elemento es un `stateHistory` (estado, `stateTimestamp`, quién) o un `gradeHistory` (puntos, fecha, quién, tipo de cambio). Entregar y anular la entrega quedan en el historial (`TURNED_IN` → `RECLAIMED_BY_STUDENT` → `TURNED_IN`). Se puede filtrar por alumno (`userId`), por estado (`states`) y por retraso (`late`). | pendiente |
+| Nota en borrador y nota asignada | ✅ `StudentSubmissions.patch` con `updateMask: 'draftGrade'` y/o `'assignedGrade'`. El borrador solo lo ve el profesor; la asignada la ve el alumno cuando se devuelve. Se puede pasar de `maxPoints`. | pendiente |
+| Devolver (return) | ✅ `StudentSubmissions.return` (en Apps Script puede aparecer como `return_`): la entrega pasa a `RETURNED` y el alumno ve la nota asignada. No hace falta que el alumno haya entregado. | pendiente |
+| Entregar o anular por el alumno | ❌ `turnIn` y `reclaim` solo los puede llamar el propio alumno: el profesor no puede entregar ni anular por él. | pendiente (paso 6) |
+| Enlace propio en la entrega de cada alumno | Probable ✅: `StudentSubmissions.modifyAttachments` (con `addAttachments: [{ link: { url } }]`) admite el permiso del profesor (`coursework.students`); solo en tareas `ASSIGNMENT` creadas por el mismo proyecto. La documentación no deja claro si el profesor puede hacerlo en una entrega ya entregada o devuelta: la prueba lo hace antes de que el alumno entregue. | pendiente (paso 3) |
+| Comentarios privados al alumno | ❌ La API no tiene comentarios (ni privados ni de clase). | — |
+| Tareas creadas a mano en Classroom | Se leen, pero **no** se les puede poner nota, devolver, adjuntar ni borrar desde la API: error `@ProjectPermissionDenied`. | pendiente (paso 7) |
+
+### La limitación importante: el «proyecto» que crea la tarea
+
+Classroom solo deja modificar una tarea y sus entregas (notas, devolver, adjuntos, borrar) **al mismo proyecto de
+Google Cloud que la creó** (`associatedWithDeveloper: true`). Cada proyecto de Apps Script tiene su propio proyecto de
+Cloud por defecto, así que:
+
+- Las tareas que cree el Aula interactiva solo las podrá calificar el Aula interactiva (no esta prueba, ni otro script,
+  ni al revés).
+- Las tareas creadas a mano en Classroom no se pueden calificar desde el aula. **El aula tendría que crear ella misma
+  las tareas que luego quiera calificar.**
+- Si algún día se cambia el proyecto de Cloud del script del aula, las tareas creadas antes dejarían de poder
+  modificarse.
+
+### Si no se puede adjuntar un enlace por alumno
+
+1. **Un solo enlace para todos** a la URL del aula (o del lab): el aula ya sabe quién entra por su cuenta educaand, así
+   que el enlace no necesita ser personal. Es lo más sencillo y no depende de `modifyAttachments`. *Recomendada.*
+2. Una tarea por alumno (`INDIVIDUAL_STUDENTS` con un solo alumno) con su enlace en `materials`: funciona seguro, pero
+   llena el tablón de Classroom (una tarea por alumno).
+3. Complementos de Classroom (add-ons): enlaces y notas por alumno integrados, pero piden publicarlos en Workspace
+   Marketplace y la licencia Education Plus. Descartado por coste y trabajo.
+
+### Qué supondría llevarlo al aula (cuando se haga la interfaz)
+
+- Añadir `classroom.coursework.students` a `oauthScopes` de `src/appsscript.json`. Al desplegar, Google pedirá otra vez
+  permiso **solo al docente** (la webapp se ejecuta como quien la despliega; el alumnado no ve nada nuevo).
+- Las fechas de entrega van en UTC: convertir desde `Europe/Madrid` (en invierno, 23:59 es 22:59 UTC).
+- La nota que llega a Classroom sería la nota del aula; si va por criterios, cada criterio sigue siendo la media
+  aritmética de sus notas (mismo peso siempre), y en Classroom solo se envía el resultado.
+
+## La prueba (`aula-interactiva/pruebas-classroom/`)
+
+Proyecto de Apps Script **aparte** (no se despliega con `desplegar.js` ni lo lee `probar.js`): no toca el libro ni la
+webapp de producción. Todo lo que crea va asignado **solo al alumno ficticio** del Taller y se borra con `limpiar()`.
+
+- `PruebaClassroom.gs` y `appsscript.json` (servicio avanzado Classroom y los permisos de arriba).
+- `simular.js`: lo ejecuta en Node con un Classroom falso, para revisar el guion sin Google
+  (`node aula-interactiva/pruebas-classroom/simular.js`). No dice nada de la API real.
+
+Hace falta una **cuenta de alumno ficticio matriculada como alumno en el Taller** (el docente no puede ser alumno de
+su propia clase en Classroom; el «alumno ficticio» `DOCENTE` del aula no sirve aquí). Una segunda cuenta educaand o
+de prueba invitada al Taller como alumno.
+
+### Pasos (Julio, en su PC)
+
+1. Crear el proyecto aparte y subirlo (no es el del aula):
+   ```bash
+   cd aula-interactiva/pruebas-classroom
+   clasp --user educaand create --type standalone --title "Prueba API Classroom (Taller)" --rootDir .
+   git checkout appsscript.json        # clasp create lo sobrescribe
+   clasp --user educaand push --force
+   clasp --user educaand open
+   ```
+   (O, a mano: script.google.com → proyecto nuevo, pegar los dos archivos y activar el servicio avanzado Classroom.)
+2. En el editor: Configuración del proyecto → Propiedades del script → `ALUMNO_PRUEBA` = correo del alumno ficticio.
+   Opcional: `ENLACE_PRUEBA` (por defecto `https://example.com/…`) y `TAREA_MANUAL` (id de una tarea del Taller creada
+   a mano, para el paso 7).
+3. Ejecutar `paso1_permisos` (pide los permisos), `paso2_crearTarea` y `paso3_adjuntarEnlace`.
+4. Con la cuenta del alumno ficticio, en Classroom: abrir la tarea (comprobar fecha, enlace de la tarea y enlace de su
+   entrega), **Entregar**, **Anular la entrega** y **Entregar** otra vez.
+5. Ejecutar `paso4_leerEntrega`, `paso5_calificarYDevolver` y `paso6_entregarPorElAlumno` (debería fallar).
+   Con el alumno ficticio: ver la nota devuelta (y que el borrador no se veía antes de devolver).
+6. Opcional: `paso7_tareaManual`.
+7. `informe()` → copiar la tabla del registro en «Resultados en el Taller» y rellenar la columna «En el Taller».
+8. `limpiar()` borra la tarea de prueba.
+
+Los resultados no llevan nombres, correos ni ids de usuario (el autor de cada cambio sale como «alumno» u «otro»).
+
+## Resultados en el Taller
+
+Pendiente de ejecutar.
