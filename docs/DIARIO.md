@@ -1469,3 +1469,35 @@ aula-interactiva/LEEME.md               |  4 +-
  7 files changed, 207 insertions(+), 7 deletions(-)
 ```
 </details>
+
+## 2026-12-13 00:58 · Documentar el cálculo de las notas por criterio
+
+- Hecho por: Dukas (tarea tf5b0024a8c96, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> Ya he escrito el documento y lo he commiteado. Aquí va el resumen.
+>
+> **Qué hice**
+> - Creé `aula-interactiva/docs/NOTAS.md` con el cálculo de las notas, y añadí un enlace desde la sección de notas de `aula-interactiva/LEEME.md`. El documento cubre:
+>   - **Fuentes:** laboratorio, entrega (solo de labs sin retos), validación y defensa, con la fórmula de la nota de un criterio en la defensa.
+>   - **Sustitución:** la defensa sustituye a lab y entrega de sus labs, y la validación a las de su lab. Lo sustituido se sigue viendo, pero no cuenta.
+>   - **Medias:** criterio → competencia → final, todas aritméticas con un decimal. Explica cómo se deduce la competencia del código del criterio.
+>   - **«Sin nota»:** los criterios y competencias sin nota no cuentan, y los códigos sin competencia se enseñan aparte.
+>   - **Materias y publicación:** separación por grupo. Publicar o retirar cambia `GRUPOS.alumnos_ven_notas`. Las notas se calculan al pedirlas, así que siempre están al día.
+>   - **Classroom:** queda para después. Las notas viven solo en el aula y las entregas se devuelven sin nota.
+>
+> **Cómo lo comprobé**
+> Contrasté cada afirmación con `NotasCriterio.gs` y `DefensasNotas.gs`, y con las entradas del diario de 12 y 13 de diciembre. No ejecuté `probar.js`, porque solo he tocado documentación.
+>
+> **Decisiones**
+> - **Dónde va el documento:** en `docs/NOTAS.md` en vez de alargar LEEME, que ya tiene muchas líneas largas. Es una decisión menor, tomada por mí.
+>
+> **Pendiente:** nada de código. No hay push…
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md      |  2 ++
+ aula-interactiva/docs/NOTAS.md | 71 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 73 insertions(+)
+```
+</details>
