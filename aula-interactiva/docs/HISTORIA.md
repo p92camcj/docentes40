@@ -91,6 +91,21 @@ Hito «Defensas de validación», para usarlas desde el 10 de diciembre. Detalle
 - Estas tareas se hicieron sin poder ejecutar `node` (pedía una aprobación que nadie daba): según el diario, al menos las
   pruebas 31 a 34 no se han ejecutado nunca. Antes de desplegar hay que pasar `probar.js` entero.
 
+### 9 – 12 dic 2026 · Tareas de Classroom, notas por criterio, informes y devolución (aula 1.16.0.24 – 1.34.1.53)
+Hitos «Integración con classroom» y «Publicar y actualizar las notas por criterios». Decisiones de Julio del 12-12
+en `DUKAS.md`: Classroom **sin puntuación**, se devuelve sin nota con un anuncio y la nota es la de los criterios en
+el aula. Detalle de cada pieza en `LEEME.md` y `docs/CLASSROOM.md`.
+- Defensas más cómodas (1.16 – 1.18, 1.23.0.39) y bancos de preguntas de Linux, Python y von Neumann.
+- Criterios de cada reto (1.21.0.35, 1.25.0.42) y crear tareas de Classroom desde «Tareas» (1.22.0.37).
+- Entregas leídas de Classroom (1.23.1.40), retos bloqueados al entregar y nota congelada (1.24.0.41), cierre por
+  plazo y prórrogas (1.27.0.44).
+- Notas por criterio (1.22.1.38, 1.29.0.47) y tabla para Séneca; se quita «Validar» (1.26.0.43).
+- Telemetría de los retos (1.28), indicadores e informe técnico para el docente (1.30, 1.31), informe formativo del
+  alumno (1.32), PDF con permisos restringidos (1.33) y devolución en Classroom a mano y sola el viernes (1.34.0.52).
+- 1.34.1.53: el circuito completo con el alumno ficticio pasa a ser la prueba 60 de `probar.js` (62 pruebas, 124/124);
+  al recorrerlo salió que las tareas aún se creaban con 10 puntos y ahora se crean sin puntos. La lista de
+  comprobación en el Taller real está en `docs/CLASSROOM.md`: pendiente de hacer tras desplegar y volver a autorizar.
+
 ## 3. Estado actual (a 2026-12-04)
 
 Versiones en `src/Versiones.gs`: **aula 1.8.2.14**, **Linux 1.4.0.7**, **von Neumann 1.1.1.3**,
@@ -129,8 +144,9 @@ notificaciones de versiones y sincronización con issues de GitHub.
 
 ## 5. Cómo se publica y se prueba
 
-- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 35 pruebas en dos rondas,
-  70/70 esperadas a 2026-12-08; la 34 es el recorrido completo de una defensa en el Taller). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
+- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 62 pruebas en dos rondas,
+  124/124 a 2026-12-12; la 34 es el recorrido completo de una defensa en el Taller y la 60 el de una tarea de
+  Classroom, de crearla a devolverla). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
 - **Publicar**: solo Julio, en su PC: `cd aula-interactiva && node desplegar.js`. Copia las páginas de los Labs de
   `recursos/` a `src/R_*.html`, hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID
   (guardado en `despliegue.local.json`, que no está en el repositorio), así que la URL no cambia.

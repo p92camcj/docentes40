@@ -123,6 +123,42 @@ Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. C�
   que se puede volver a abrir.
 - En el aula, en cada sesión (de la SdA) con un lab de retos, una línea con lo mismo bajo sus labs.
 
+## Circuito completo en el Taller (aula desplegada): lista de comprobación
+
+Lo mismo que la prueba 60 de `probar.js` (que lo recorre con Classroom simulado), pero con Google de verdad. Se hace
+**fuera de clase, tras desplegar** (`cd aula-interactiva && node desplegar.js`) y **volver a autorizar** la app al
+abrirla como docente (permisos `classroom.coursework.students` y `classroom.announcements`). Hace falta la cuenta de
+alumno ficticio matriculada en el Taller (ver abajo). Marca cada punto y anota la fecha y la versión en
+«Resultados en el Taller».
+
+1. [ ] **Crear la tarea**: «Tareas» → Taller, Linux, tres retos, plazo por defecto → «📣 Publicar en Classroom». En
+   Classroom: la tarea sale **sin puntos** («Sin calificar»), con la fecha bien (hora de Madrid) y el enlace al aula.
+2. [ ] **Hacer los retos**: con el alumno ficticio, abrir el enlace de la tarea (entra por el aula). Hacer un reto
+   mirando la teoría y otro **pegando texto** en la terminal y pidiendo **las dos pistas**. Arriba sale el aviso de la
+   telemetría. Dejar un reto sin hacer.
+3. [ ] **Entregar** en Classroom y volver al lab → «↻ Comprobar»: «Tarea entregada», retos de la tarea en modo práctica
+   (se comprueban sin guardar).
+4. [ ] **Anular** la entrega en Classroom → «↻ Comprobar»: se desbloquean. Hacer el reto que faltaba: sale «Entregar en
+   Classroom».
+5. [ ] **Volver a entregar** → «↻ Comprobar»: bloqueada otra vez. En «Tareas de este grupo», «📊 Informe técnico»: la
+   entrega, la nota orientativa nueva, el historial (entregada, anulada, entregada), el indicio de **pegado** con su
+   texto y «🎤 Pedir validación oral».
+6. [ ] **Cierre por plazo**: otra tarea del Taller (otros retos) con plazo de pocos minutos; hacer un reto sin
+   entregar. Al pasar el plazo, «↻ Comprobar»: «Plazo terminado». Ejecutar `cerrarTareasVencidas` en el editor (o
+   esperar a la hora siguiente): la tarea sale `cerrada` y «1 cerradas por plazo».
+7. [ ] **Informes**: antes de devolver, el alumno ficticio no ve ningún informe en la portada del aula.
+8. [ ] **Devolver a mano** la primera tarea: «📣 Devolver y publicar informes». En Classroom la entrega sale
+   **devuelta sin nota** y hay **un anuncio** en la clase con el enlace al aula. En el aula, el alumno ve «📝 Mis
+   informes de tareas» (criterios explicados, lo que hizo bien, recomendaciones, nota orientativa) **sin** indicios
+   ni texto pegado, y «📄 Abrir el informe en PDF» se abre con su cuenta y **pide acceso** con otra cuenta del centro.
+9. [ ] **Devolución sola** de la tarea cerrada por plazo: poner la hora de informes («Grupos») para dentro de poco un
+   viernes, o ejecutar `devolverInformesPendientes` en el editor tras esa hora del viernes siguiente al cierre: segundo
+   anuncio y su informe en el aula. En el panel, «devuelta» con origen automático.
+10. [ ] **Sin duplicados**: volver a pulsar el botón (sale «↻ Completar la devolución» solo si quedó algo) o ejecutar
+    `devolverInformesPendientes` otra vez no repite devoluciones ni anuncios.
+11. [ ] **Limpiar**: borrar en Classroom las dos tareas y el anuncio de prueba (en el aula, las tareas del Taller no
+    cuentan para ningún grupo real).
+
 ## La prueba (`aula-interactiva/pruebas-classroom/`)
 
 Proyecto de Apps Script **aparte** (no se despliega con `desplegar.js` ni lo lee `probar.js`): no toca el libro ni la
@@ -163,4 +199,6 @@ Los resultados no llevan nombres, correos ni ids de usuario (el autor de cada ca
 
 ## Resultados en el Taller
 
-Pendiente de ejecutar.
+- Prueba de la API (`pruebas-classroom/`): pendiente de ejecutar.
+- Circuito completo del aula (lista de arriba): pendiente; en local, la prueba 60 de `probar.js` pasa (aula 1.34.1.53,
+  12-12-2026). Lo hace Julio tras desplegar y volver a autorizar.

@@ -2005,7 +2005,7 @@ function ronda() {
     const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [2, 0, '0'], vencimiento: p.vencimiento });
     igual(e.coursework.length, 1, 'una tarea en Classroom');
     const cw = e.coursework[0];
-    igual([cw.courseId, cw.title, cw.workType, cw.state, cw.maxPoints], ['551655425723', lab + ': retos 1 y 3', 'ASSIGNMENT', 'PUBLISHED', 10]);
+    igual([cw.courseId, cw.title, cw.workType, cw.state, 'maxPoints' in cw], ['551655425723', lab + ': retos 1 y 3', 'ASSIGNMENT', 'PUBLISHED', false], 'sin puntos (Classroom sin puntuación)');
     igual([cw.dueDate, cw.dueTime], [{ year: 2026, month: 12, day: 20 }, { hours: 22, minutes: 59, seconds: 0, nanos: 0 }], 'fecha de entrega en UTC (23:59 en Madrid, invierno)');
     igual(cw.materials, [{ link: { url: 'https://script.google.com/a/macros/g.educaand.es/s/X/exec?r=linux&g=' + TALLER } }], 'enlace al lab del grupo');
     igual(cw.description.split('\n').slice(0, 3), ['Haz en el lab «' + lab + '» estos retos:', '1. ' + h.nombreReto_('linux', 0), '3. ' + h.nombreReto_('linux', 2)]);
@@ -2990,6 +2990,113 @@ function ronda() {
     e.anuncioFalla = false;
     const r3b = h.publicarInformesTarea({ tarea_id: t3.tarea_id });
     igual([r3b.devolucion.anuncio, r3b.devolucion.completa, r3b.devolucion.intentos, e.anuncios.length], ['publicado', true, 0, 3]);
+  });
+  prueba('60. Circuito completo en el Taller con el alumno ficticio: tarea sin puntos, retos pegando texto y con pistas, entregar, anular, volver a entregar, cierre por plazo, informe técnico y formativo, PDF y devolución a mano y sola', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const correos = ['ficticio', 'b'].map(x => x + '@g.educaand.es'), [cF, cB] = correos;
+    e.alumnos['551655425723'] = correos;
+    h.anadirGrupo('551655425723', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); e.ahoraClassroom = Date.parse(iso); };
+    reloj('2026-12-14T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const [FIC, B] = correos.map(alu);
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    const st = (s, ts) => ({ stateHistory: { state: s, stateTimestamp: ts } });
+    const hist = (id, a) => h.leer_('HISTORIAL_ENTREGAS').filter(x => x.tarea_id === id && x.alu_id === a).map(x => [x.estado, x.nota]);
+    const ver = c => { como(c); const r = h.aulaInformesTareas(); como(DOCENTE); return r; };
+    const devs = cw => (e.devoluciones || []).filter(x => x.indexOf(cw + ':') === 0).sort();
+    const tareaLab = (id, c) => { como(c); const r = h.aulaTareasLab('linux'); como(DOCENTE); return [r.tareas.filter(t => t.tarea_id === id)[0], r]; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    /* 1. Crear la tarea en «Tareas»: Linux, retos 1 a 3, sin puntos en Classroom y con el enlace al lab del Taller */
+    igual(h.tareasPanel(TALLER, 'linux').lab_abierto, true);
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1, 2], vencimiento: '2026-12-20T23:59' });
+    const cw1 = e.coursework[0];
+    igual(['maxPoints' in cw1, cw1.materials[0].link.url.split('?')[1], t1.criterios.map(c => [c.codigo, c.retos])], [false, 'r=linux&g=' + TALLER, [['C.1', [0, 1, 2]]]]);
+    /* 2. El ficticio abre el lab desde el aula, hace el reto 1 con la teoría y el 2 pegando texto y con las dos pistas */
+    como(cF);
+    const pag = h.doGet({ parameter: { r: 'linux' } }).html;
+    if (pag.indexOf('__aulaTel') < 0 || pag.indexOf('__aulaTareasJs') < 0) throw new Error('el lab no lleva la telemetría o las tareas');
+    h.aulaTelemetria('linux', { id: 'circuito-1', retos: { 0: { activo: 240, teclas: 90, teoria_veces: 1, teoria_seg: 40 }, 1: { activo: 25, teclas: 5, pegados: 1, pegado_car: 200, textos: ['TEXTO-PEGADO-CIRCUITO'] } },
+      intentos: [{ n: 1, reto: 0, ok: true, fecha: '2026-12-14T09:05:00Z' }, { n: 2, reto: 1, ok: false, fecha: '2026-12-14T09:10:00Z' }, { n: 3, reto: 1, ok: true, fecha: '2026-12-14T09:11:00Z' }] });
+    h.aulaRecurso('linux', 'aulaPista', [1, 1]); h.aulaRecurso('linux', 'aulaPista', [1, 2]);
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1] }]).hechos, [0, 1]);
+    como(cB); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2] }]); como(DOCENTE);
+    igual(tareaLab(t1.tarea_id, cF)[0].entrega, 'sin_entregar');
+    /* 3. Entrega en Classroom con 2 de 3 retos: «↻ Comprobar» lo bloquea y congela 10 × (1 + 0,75 + 0) / 3 */
+    e.entregas[cw1.id] = [{ userId: 'U-ficticio', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:00:00Z')] },
+      { userId: 'U-b', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:05:00Z')] }];
+    reloj('2026-12-14T10:06:00Z');
+    let [tl, lab] = tareaLab(t1.tarea_id, cF);
+    igual([tl.entrega, tl.bloqueada, Object.keys(lab.bloqueados)], ['entregada', true, ['0', '1', '2']]);
+    como(cF); igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [2] }]).rechazados, [2], 'entregada: no entra'); como(DOCENTE);
+    const n1 = hist(t1.tarea_id, FIC)[0][1];
+    igual([hist(t1.tarea_id, FIC).map(x => x[0]), Number(String(n1).replace(',', '.'))], [['TURNED_IN'], 5.8]);
+    /* 4. Anula a tiempo: se desbloquea, hace el reto 3 y vuelve a entregar: 10 × (1 + 0,75 + 1) / 3 */
+    e.entregas[cw1.id][0].submissionHistory.push(st('RECLAIMED_BY_STUDENT', '2026-12-15T08:00:00Z'));
+    reloj('2026-12-15T08:01:00Z');
+    [tl] = tareaLab(t1.tarea_id, cF);
+    igual([tl.entrega, tl.bloqueada], ['anulada', false]);
+    como(cF); igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [2] }]).rechazados, []); como(DOCENTE);
+    e.entregas[cw1.id][0].submissionHistory.push(st('TURNED_IN', '2026-12-15T08:30:00Z'));
+    reloj('2026-12-15T08:31:00Z');
+    [tl] = tareaLab(t1.tarea_id, cF);
+    igual([tl.entrega, tl.bloqueada], ['entregada', true]);
+    igual(hist(t1.tarea_id, FIC).map(x => [x[0], Number(String(x[1]).replace(',', '.'))]), [['TURNED_IN', 5.8], ['RECLAIMED_BY_STUDENT', 0], ['TURNED_IN', 9.2]]);
+    /* 5. Cierre por plazo: otra tarea (retos 4 y 5) que vence en media hora; el ficticio hace el 4 sin entregar */
+    const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [3, 4], vencimiento: '2026-12-15T10:00' });
+    const cw2 = e.coursework[1];
+    e.entregas[cw2.id] = [];
+    como(cF); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [3] }]); como(DOCENTE);
+    reloj('2026-12-15T09:01:00Z');
+    [tl] = tareaLab(t2.tarea_id, cF);
+    igual([tl.entrega, tl.bloqueada], ['cerrada_plazo', true], 'sin esperar al disparador');
+    if (h.tareasJs_().indexOf('Plazo terminado') < 0) throw new Error('el lab no explica el cierre por plazo');
+    reloj('2026-12-15T09:30:00Z');
+    const rc = h.cerrarTareasVencidas();
+    igual([rc.alumnos, rc.cerradas], [2, 1]);
+    igual([hist(t2.tarea_id, FIC), hist(t2.tarea_id, B)], [[['CERRADA_POR_PLAZO', '5']], [['CERRADA_POR_PLAZO', '0']]]);
+    let panel = h.tareasPanel(TALLER, 'linux');
+    const pt = id => panel.tareas.filter(x => x.tarea_id === id)[0];
+    igual([pt(t2.tarea_id).estado, pt(t2.tarea_id).cerradas_plazo, pt(t1.tarea_id).estado], ['cerrada', 2, 'abierta']);
+    /* 6. Informe técnico: el pegado sale como indicio con su texto; se pide la validación oral */
+    const vf = h.analisisTarea(t1.tarea_id).alumnos.filter(a => a.alu_id === FIC)[0];
+    igual([vf.entrega, vf.historial.map(x => x.estado), vf.retos[1].indicios.map(x => x.clave).indexOf('pegado') >= 0, vf.retos[1].texto_pegado.map(x => x.t)],
+      ['entregada', ['TURNED_IN', 'RECLAIMED_BY_STUDENT', 'TURNED_IN'], true, ['TEXTO-PEGADO-CIRCUITO']]);
+    igual(h.pedirValidacionOral({ tarea_id: t1.tarea_id, alu_id: FIC }).retos.indexOf(1) >= 0, true);
+    /* 7. Sin devolver, el alumno no ve informes */
+    igual([ver(cF), ver(cB)], [[], []]);
+    /* 8. Devolver a mano: en Classroom devueltas sin nota, un anuncio, PDF solo para su alumno e informe en el aula */
+    const pub = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    igual([pub.devolucion.devueltas, pub.devolucion.completa, pub.devolucion.anuncio, devs(cw1.id), e.anuncios.length, pub.pdf.generados],
+      [2, true, 'publicado', [cw1.id + ':U-b', cw1.id + ':U-ficticio'], 1, 2]);
+    igual(h.leer_('NOTAS').filter(n => n.tarea_id === t1.tarea_id).every(n => n.enviada_classroom === 'sí'), true);
+    const pdfF = h.leer_('INFORMES_PDF').filter(r => r.alu_id === FIC && r.tarea_id === t1.tarea_id)[0].archivo_id;
+    igual([e.drive[pdfF].acceso, e.drive[pdfF].lectores, e.drive[pdfF].editores], ['PRIVATE', [cF], []]);
+    const inf = ver(cF)[0].informes[0];
+    igual([inf.tarea_id, inf.nota, inf.criterios[0].calculo, inf.pdf], [t1.tarea_id, '9,2', '10 × (1 + 0,75 + 1) / 3 = 9,2', 'https://drive.google.com/file/d/' + pdfF + '/view']);
+    ['TEXTO-PEGADO-CIRCUITO', 'indicio', 'pegad', 'validacion_oral', FIC].forEach(x => { if (JSON.stringify(ver(cF)).indexOf(x) >= 0 || String(e.drive[pdfF].contenido).indexOf(x) >= 0) throw new Error('el informe del alumno lleva «' + x + '»'); });
+    /* El RETURNED que llega de Classroom no duplica nada */
+    h.sincronizarEntregas();
+    igual([devs(cw1.id).length, e.anuncios.length, ver(cF)[0].informes.length], [2, 1, 1]);
+    /* 9. Devolución sola de la tarea cerrada por plazo: el viernes siguiente a las 15:00 (nadie la entregó en Classroom) */
+    igual(h.fechaDevolucionAuto_(h.leer_('TAREAS').filter(x => x.tarea_id === t2.tarea_id)[0]), '2026-12-18T14:00:00.000Z');
+    reloj('2026-12-18T13:59:00Z');
+    igual(h.devolverInformesPendientes().automaticas, 0);
+    reloj('2026-12-18T14:00:00Z');
+    igual(h.devolverInformesPendientes(), { automaticas: 1, completadas: 0, pendientes: 0, errores: [] });
+    igual([ver(cF)[0].informes.map(x => [x.tarea_id, x.entrega]), e.anuncios.length, e.anuncios[1].text.indexOf(t2.titulo) >= 0],
+      [[[t2.tarea_id, 'cerrada_plazo'], [t1.tarea_id, 'entregada']], 2, true]);
+    /* 10. Repetirlo no duplica nada y el panel lo enseña */
+    igual(h.devolverInformesPendientes(), { automaticas: 0, completadas: 0, pendientes: 0, errores: [] });
+    igual([devs(cw1.id).length, devs(cw2.id).length, e.anuncios.length], [2, 0, 2]);
+    panel = h.tareasPanel(TALLER, 'linux');
+    igual([pt(t1.tarea_id).anunciada, pt(t2.tarea_id).anunciada, pt(t2.tarea_id).devolucion.origen, pt(t1.tarea_id).devolucion.origen], [true, true, 'auto', 'docente']);
+    if (e.coursework.some(x => 'maxPoints' in x || x.assignedGrade !== undefined)) throw new Error('puntos o nota en Classroom');
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

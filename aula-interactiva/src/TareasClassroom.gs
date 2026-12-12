@@ -8,9 +8,6 @@
  * Necesita el permiso classroom.coursework.students (appsscript.json).
  */
 
-/** Puntos de la tarea en Classroom (la nota del aula va de 0 a 10). */
-var PUNTOS_TAREA = 10;
-
 /** Retos de una fila de TAREAS (índices desde 0). [] = todos los retos del lab. */
 function retosDeTarea_(t) {
   var r = json_(t.retos, []);
@@ -168,8 +165,8 @@ function tareasPanel(grupoId, recId) {
 
 /**
  * Publica una tarea en Classroom: { grupo_id, rec_id, retos: [índices], vencimiento («AAAA-MM-DDTHH:MM» local),
- * titulo?, instrucciones? }. Crea el courseWork (publicado, PUNTOS_TAREA puntos, fecha de entrega en UTC, enlace al
- * lab) y lo guarda en TAREAS (estado «abierta»). Ningún reto puede estar ya en otra tarea del mismo grupo y lab.
+ * titulo?, instrucciones? }. Crea el courseWork (publicado, sin puntos —decisión de Julio: Classroom sin puntuación, la
+ * nota es la de los criterios en el aula—, fecha de entrega en UTC, enlace al lab) y lo guarda en TAREAS (estado «abierta»). Ningún reto puede estar ya en otra tarea del mismo grupo y lab.
  * Devuelve la tarea guardada con sus criterios.
  */
 function crearTareaClassroom(d) {
@@ -191,7 +188,7 @@ function crearTareaClassroom(d) {
     }
     var v = new Date(vence);
     var cw = Classroom.Courses.CourseWork.create({
-      title: titulo, description: instrucciones, workType: 'ASSIGNMENT', state: 'PUBLISHED', maxPoints: PUNTOS_TAREA,
+      title: titulo, description: instrucciones, workType: 'ASSIGNMENT', state: 'PUBLISHED',
       materials: [{ link: { url: enlace } }],
       dueDate: { year: v.getUTCFullYear(), month: v.getUTCMonth() + 1, day: v.getUTCDate() },
       dueTime: { hours: v.getUTCHours(), minutes: v.getUTCMinutes(), seconds: 0, nanos: 0 }
