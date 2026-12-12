@@ -12,6 +12,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 
 ```bash
 node herramientas/probar.js            # pruebas en local (todas correctas; se ejecutan dos rondas)
+node herramientas/telemetria-python-chromium.js   # sesión del lab de Python en Chrome sin interfaz: recuentos de telemetría (necesita red para Pyodide)
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -96,7 +97,7 @@ Una sola pantalla y una sola fuente (1.25.0.42): `criteriosFinalesLab_` (Tareas.
 **Cierre en el Taller (a mano, tras desplegar)**: crear en «Tareas» una tarea del Taller con plazo de pocos minutos; con el alumno ficticio, hacer un reto sin entregar; al pasar el plazo, «↻ Comprobar» en el lab: «Plazo terminado» y retos en modo práctica; en la hora siguiente (o ejecutando `cerrarTareasVencidas` en el editor) la tarea sale `cerrada` y con «1 cerradas por plazo» en «Tareas de este grupo».
 ## Telemetría de los retos (sin informe todavía)
 
-`src/Telemetria.gs`: hoja TELEMETRIA (una fila por alumno, lab y reto con inicio, intentos, pistas 1 y 2, teoría, teclas, pegados, texto pegado limitado, tiempo activo y días distintos) y cada intento en INTENTOS. El puente de Linux, von Neumann y Python lleva el recolector `window.__aulaTel` (`telemetriaJs_`, nunca en defensa), que agrupa en el navegador y manda lotes con `aulaTelemetria`; el servidor no suma dos veces el mismo lote. Las pistas las anota `aulaRecurso`. El texto pegado solo lo lee el docente (`telemetriaAlumno`). Aviso en el lab y en cada sesión con labs de retos. Los labs aún tienen que llamar a `reto`, `intento` y `teoria`. Formato completo en [docs/CLASSROOM.md](docs/CLASSROOM.md#telemetría-de-los-retos-formato-común). Prueba 54.
+`src/Telemetria.gs`: hoja TELEMETRIA (una fila por alumno, lab y reto con inicio, intentos, pistas 1 y 2, teoría, teclas, pegados, texto pegado limitado, tiempo activo y días distintos) y cada intento en INTENTOS. El puente de Linux, von Neumann y Python lleva el recolector `window.__aulaTel` (`telemetriaJs_`, nunca en defensa), que agrupa en el navegador y manda lotes con `aulaTelemetria`; el servidor no suma dos veces el mismo lote. Las pistas las anota `aulaRecurso`. El texto pegado solo lo lee el docente (`telemetriaAlumno`). Aviso en el lab y en cada sesión con labs de retos. Teclas y pegados solo cuentan en campos donde se escribe (input, textarea, editable). Python ya llama a `reto`, `intento` y `teoria` (1.13.0.23; se comprueba en Chrome con `node herramientas/telemetria-python-chromium.js`); Linux y von Neumann, aún no. Formato completo en [docs/CLASSROOM.md](docs/CLASSROOM.md#telemetría-de-los-retos-formato-común). Prueba 54.
 
 ## Tareas y notas en Classroom (estudio de la API)
 

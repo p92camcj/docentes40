@@ -73,8 +73,8 @@ Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. C�
 | `intentos` | Cuántas veces pulsó «Comprobar». Cada intento va además en **INTENTOS** (se reutiliza la hoja): `intento_id` `T-<sesión>.<n>`, `rec_id` `lab:índice`, `fecha`, `respuesta` (500 caracteres como mucho), `puntos` (1 bien, 0 mal, o de 0 a 1 si el lab lo da), `corregido_por` `lab`. RetosCoste.gs ya los lee. | navegador |
 | `pista1`, `pista2` | Cuándo abrió por primera vez cada pista (ISO). | **servidor**, al dar la pista (`aulaRecurso`) |
 | `teoria_veces`, `teoria_seg` | Cuántas veces abrió la teoría con el reto abierto y cuántos segundos activos la tuvo abierta. | navegador |
-| `teclas` | Teclas de escritura pulsadas (una letra, cifra o signo, o Intro; sin Ctrl, Alt ni Cmd). | navegador |
-| `pegados`, `pegado_car` | Veces que pegó y caracteres pegados en total (todos, aunque el texto se recorte). | navegador |
+| `teclas` | Teclas de escritura pulsadas (una letra, cifra o signo, o Intro; sin Ctrl, Alt ni Cmd) en un campo donde se escribe (input, textarea o editable). | navegador |
+| `pegados`, `pegado_car` | Veces que pegó en un campo donde se escribe y caracteres pegados en total (todos, aunque el texto se recorte). | navegador |
 | `texto_pegado` | JSON `[{ f, t, recortado? }]`: lo pegado, **300 caracteres por trozo y 2000 por alumno y reto** como mucho; lo que no cabe se recorta (`recortado: true`) y deja de guardarse, pero se sigue contando en `pegado_car`. **Solo lo ve el docente.** | navegador |
 | `activo_seg` | Segundos con la página a la vista y algo hecho (tecla, clic, rueda, toque) en el último minuto, de 5 en 5. | navegador |
 | `dias` | JSON con los días distintos (`AAAA-MM-DD`, hora local) en que trabajó el reto; como mucho 60. | navegador y servidor |
@@ -87,7 +87,10 @@ Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. C�
   `reto(clave)` al abrir un reto (`null` al salir), `intento(clave, ok, respuesta, puntos?)` en cada «Comprobar» y
   `teoria(true | false)` al abrir o cerrar la teoría. `clave` es el número del reto (Linux, von Neumann) o su id (Python).
   Teclas, pegados, tiempo activo y días los cuenta solo para el reto abierto. **Cada lab tiene que llamar a estas tres
-  funciones** (tareas «Registrar la telemetría en el lab de Python» y «… en los labs de Linux y von Neumann»).
+  funciones**. Python ya lo hace (1.13.0.23): el reto abierto es el de la pestaña de retos y sigue abierto si desde ahí
+  se va a la teoría (que cuenta como consultada); en la práctica libre y en «Mi nota» no hay reto abierto. Cada
+  «Comprobar» es un intento con `puntos` = parte de las pruebas que pasa (0 si falta una instrucción obligatoria).
+  Linux y von Neumann, pendientes (tarea «… en los labs de Linux y von Neumann»).
 - Cada minuto, y al ocultar o cerrar la página, si hay algo nuevo, el navegador cierra un lote
   `{ id: '<sesión>-<n>', retos: { <clave>: { inicio, dias, activo, teoria_veces, teoria_seg, teclas, pegados, pegado_car, textos } }, intentos: [{ n, reto, ok, puntos, respuesta, fecha }] }`,
   lo guarda en el localStorage (`aula-tel-<lab>-…`) y lo manda con `aulaTelemetria(lab, lote, grupo)`. Si no llega la

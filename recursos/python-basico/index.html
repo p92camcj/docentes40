@@ -871,7 +871,19 @@ function mostrar(v) {
     pintarRetos(s);
   }
   if (v === 'nota') pintarNota();
+  telVista();
 }
+/* Telemetría del aula (solo dentro del aula y nunca en defensa): el recolector del puente cuenta teclas, pegados y
+   tiempo del reto abierto; aquí se le dice cuál es, si se mira la teoría y cada «Comprobar». Las pistas las anota el
+   servidor. El reto sigue abierto en la teoría si se llega desde él; en la práctica libre y en «Mi nota», no. */
+function tel() { return DEFENSA ? null : window.__aulaTel || null; }
+function telVista() {
+  const t = tel(); if (!t) return;
+  if (vista === 's1' || vista === 's2') { t.teoria(false); t.reto(actual); }
+  else if (vista === 'teoria') t.teoria(true);
+  else { t.teoria(false); t.reto(null); }
+}
+function telIntento(id, ok, cod, puntos) { const t = tel(); if (t) t.intento(id, ok, cod, puntos); }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.vista)));
 
 function pintarRetos(s) {
@@ -885,7 +897,7 @@ function pintarRetos(s) {
     const n = document.createElement('span'); n.className = 'n'; n.textContent = hechos[r.id] ? '✓' : RETOS.indexOf(r) + 1;
     const t = document.createElement('span'); t.textContent = r.t;
     const sm = document.createElement('small'); sm.textContent = (hechos[r.id] ? 'Superado' : 'Pendiente') + (bloqueado(r.id) ? ' · 📌 entregado (práctica)' : ''); t.appendChild(sm);
-    b.append(n, t); b.addEventListener('click', () => { guardarCodigoActual(); actual = r.id; guardar('actual', actual); pintarRetos(s); });
+    b.append(n, t); b.addEventListener('click', () => { guardarCodigoActual(); actual = r.id; guardar('actual', actual); pintarRetos(s); telVista(); });
     caja.appendChild(b);
   });
   pintarReto();
@@ -974,13 +986,15 @@ $('comprobar-reto').addEventListener('click', () => {
   const r = retoActual(), cod = $('ed-reto').value;
   const sinCom = cod.replace(/#.*$/gm, '');
   const falta = (r.req || []).filter(k => !new RegExp('\\b' + k + '\\b').test(sinCom));
-  if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); informarDefensa(r.id, false, cod); return; }
+  if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); informarDefensa(r.id, false, cod); telIntento(r.id, false, cod, 0); return; }
   let pasadas = 0, fallo = null;
   for (const p of r.pr) {
     const res = ejecutar(cod, p.e, 'reto');
     if (!res.err && p.ok(res.out, res)) { pasadas++; continue; }
     if (!fallo) fallo = { p, res };
   }
+  /* Puntos del intento: parte de las pruebas que pasa (1 si las pasa todas) */
+  telIntento(r.id, !fallo, cod, r.pr.length ? Math.round(pasadas / r.pr.length * 100) / 100 : (fallo ? 0 : 1));
   if (!fallo) {
     pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
     if (bloqueado(r.id)) { mensaje('ok', '✓ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota ni el código entregado.'); return; }
