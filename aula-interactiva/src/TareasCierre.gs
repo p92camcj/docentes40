@@ -108,6 +108,7 @@ function cerrarTarea_(t, grupo, ahora) {
   var nuevas = cambios.length ? anotarEntrega_(cambios) : 0;
   /* Notas por criterio de la tarea y de su SdA (NotasCriterio.gs): los retos sin hacer ya cuentan 0 */
   if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
+  if (nuevas) recalcularAnalisisSeguro_([t.tarea_id]);
   if (!quedan) conBloqueo_(function () { guardarFila_('TAREAS', ['tarea_id'], { tarea_id: t.tarea_id, estado: 'cerrada' }); });
   return { alumnos: nuevas, cerrada: !quedan };
 }
@@ -159,5 +160,6 @@ function prorrogaTarea(d) {
   });
   /* Con la prórroga, un cierre por plazo anterior deja de contar: sus notas por criterio se quitan hasta el nuevo cierre */
   recalcularNotasTareas_([alu]);
+  recalcularAnalisisSeguro_([id]);
   return res;
 }

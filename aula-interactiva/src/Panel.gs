@@ -40,7 +40,9 @@ var FUNCIONES_GLOBALES = [
   /* cierre de las tareas al vencer: disparador cada hora y prórrogas individuales (docente, TareasCierre.gs) */
   'cerrarTareasVencidas', 'prorrogaTarea',
   /* telemetría de los retos: lotes desde los labs (alumnado) y lectura con el texto pegado (docente, Telemetria.gs) */
-  'aulaTelemetria', 'telemetriaAlumno'
+  'aulaTelemetria', 'telemetriaAlumno',
+  /* indicadores objetivos al entregar e indicios con umbrales configurables (docente, Analisis.gs) */
+  'analisisTarea', 'umbralesAnalisis', 'guardarUmbralesAnalisis'
 ];
 
 function doGet(e) {
