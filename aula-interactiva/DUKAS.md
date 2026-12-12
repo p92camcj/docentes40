@@ -92,10 +92,14 @@ teoría a la nota en Séneca» (hilo de Claude, 12-12-2026).
   Cuando exista, la pestaña «Mi nota» de los labs dentro del aula se queda en progreso y medallas, sin nota.
 - **Separar por materia.** Hay alumnos en dos materias con aula (TIC y CDyPC) que se lían. La portada, «Mis notas» y las
   tareas se agrupan por materia (o grupo), cada una con sus labs, sus criterios y sus notas, sin mezclarlas.
-- **Classroom: nota orientativa e informe** (Julio, tarjeta). Al devolver, la tarea lleva la nota orientativa (sobre
-  10, que no entra en ninguna media) y el informe formativo. La nota que cuenta es la de los criterios, validada en la
-  defensa.
-- La nota de práctica por criterio es **provisional** hasta la defensa; se muestra así al alumno («Provisional» /
-  «Validada»).
-- Pendiente de decidir con Julio: retirar «Validar» (se solapa con las defensas) y el formato de la exportación a
-  Séneca (falta preguntarle cómo mete hoy las notas).
+- **Classroom: sin puntuación, solo el informe** (Julio, 12-12 12:42, sustituye a lo elegido antes en la tarjeta). Las
+  tareas se crean sin puntos. No se devuelven, salvo que Classroom lo exija para que el alumno vea su informe; el informe
+  formativo se ve en el aula. La nota que cuenta es la de los criterios.
+- **Nota provisional y validada, muy clara.** En «Mis notas», cada criterio muestra la nota **validada hasta ahora**
+  (media de lo ya defendido) y la **previsible** si se valida lo pendiente. Ejemplo de Julio: tareas de 10 y 6
+  validadas → 8 validado; una tercera de 5 sin validar → «previsiblemente 7» ((10 + 6 + 5) / 3). Así el alumno sabe
+  que, si aún está en plazo, puede mejorar la tarea pendiente antes de la defensa.
+- **«Validar» retirado** (aula 1.26.0.43): hacía lo mismo que las defensas. «Menos es más»: nada de opciones
+  duplicadas. Las validaciones antiguas siguen contando en las notas.
+- **Séneca:** por ahora basta la tabla del grupo en «Progreso» → «Notas por criterio (para Séneca)», con «Apellidos,
+  Nombre» y los criterios con dos decimales (aula 1.26.0.43). La exportación directa queda aparcada.

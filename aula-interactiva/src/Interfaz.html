@@ -329,7 +329,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -350,7 +350,6 @@ function pintar() {
   else if (PESTANA === 'progreso') pintarProgreso(v);
   else if (PESTANA === 'avisos') pintarAvisos(v);
   else if (PESTANA === 'capturas') pintarCapturas(v);
-  else if (PESTANA === 'validar') pintarValidar(v);
   else if (PESTANA === 'hoy') pintarDefensasHoy(v);
   else if (PESTANA === 'defensas') pintarDefensas(v);
   else if (PESTANA === 'pistas') pintarPistasCoste(v);
@@ -662,6 +661,7 @@ function pintarProgreso(v) {
   var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
   v.appendChild(caja);
+  v.appendChild(tarjetaSeneca());
   srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
     vaciar(caja);
     var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) { return el('th', { texto: c.titulo }); })));
@@ -677,6 +677,32 @@ function pintarProgreso(v) {
     });
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
   });
+}
+
+/* Tabla para Séneca: alumnado («Apellidos, Nombre») × criterios de las sesiones de este grupo, nota con dos decimales */
+function tarjetaSeneca() {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargada = false;
+  var t = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: '📋 Notas por criterio (para Séneca)' })]), cuerpo]);
+  t.addEventListener('toggle', function () {
+    if (!t.open || cargada) return;
+    cargada = true;
+    srv('tablaNotasGrupo', GRUPO_SEL).then(function (T) {
+      vaciar(cuerpo);
+      if (!T.filas.length || !T.criterios.length) { cuerpo.appendChild(el('p', { texto: T.filas.length ? 'Este grupo aún no tiene criterios: abre alguna sesión de una SdA.' : 'Este grupo aún no tiene alumnado.' })); return; }
+      var nota = function (f, c) { return f.notas[c] == null ? '' : coma(f.notas[c]); };
+      var tsv = [['Alumno'].concat(T.criterios).join('\t')].concat(T.filas.map(function (f) {
+        return [f.nombre].concat(T.criterios.map(function (c) { return nota(f, c); })).join('\t');
+      })).join('\n');
+      var copiar = el('button', { clase: 'principal', texto: 'Copiar tabla', onclick: function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(function () { aviso('Tabla copiada: pégala en una hoja de cálculo.'); }, function () { aviso('No se pudo copiar: selecciona la tabla a mano.'); });
+      } });
+      cuerpo.appendChild(el('div', { clase: 'fila' }, [copiar, el('span', { clase: 'suave', texto: 'Nota de cada criterio con lo que hay hasta hoy (hueco = sin nota).' })]));
+      var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' })].concat(T.criterios.map(function (c) { return el('th', { texto: c }); })))]);
+      T.filas.forEach(function (f) { tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(T.criterios.map(function (c) { return el('td', { texto: nota(f, c) }); })))); });
+      cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+    });
+  });
+  return t;
 }
 
 var FILTRO_AV = 'pendientes';
@@ -854,102 +880,14 @@ function pintarReflexion(r) {
   return c;
 }
 
-/* ---------- Validar: práctica × validación oral, con varias fórmulas ---------- */
-var EVAL_SEL = '';
-var NIVELES = [[1, 'Lo resuelve solo'], [0.8, 'Con una pista'], [0.6, 'Con ayuda'], [0.4, 'Le cuesta mucho'], [0.2, 'No lo entiende'], [0, 'No lo intenta']];
+/* ---------- Fórmulas de la nota (las usan las defensas) ---------- */
 function notaFormula(p, v, suelo) { return Math.round(p * (suelo + (1 - suelo) * v) * 10) / 10; }
 function coma(x) { return String(x).replace('.', ','); }
-function pintarValidar(v) {
-  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
-  v.appendChild(caja);
-  srv('validacionesDatos').then(function (VD) {
-    vaciar(caja);
-    caja.appendChild(el('p', { clase: 'suave', texto: 'Nota final = práctica × (suelo + (1 − suelo) × validación). La validación (0 a 1) es lo que ves en directo con un mini reto. El suelo dice cuánto conserva la práctica aunque la validación sea 0: 0 es la estricta y 0,5 la suave. Al alumnado no le llega nada de esto.' }));
-    /* Evaluación */
-    var selEv = el('select', { 'aria-label': 'Evaluación', onchange: function () { EVAL_SEL = selEv.value; pintar(); } });
-    selEv.appendChild(el('option', { value: '', texto: 'Elige una evaluación…' }));
-    VD.evaluaciones.forEach(function (e) { var o = el('option', { value: e.eval_id, texto: e.nombre }); if (e.eval_id === EVAL_SEL) o.selected = true; selEv.appendChild(o); });
-    var nueva = el('details', {}, [el('summary', { texto: 'Nueva evaluación' })]);
-    var nNombre = el('input', { type: 'text', placeholder: 'Nombre (p. ej. Python básico · S1)', 'aria-label': 'Nombre de la evaluación' });
-    var nRec = el('select', { 'aria-label': 'De dónde sale la nota de práctica' });
-    nRec.appendChild(el('option', { value: '', texto: 'Práctica: la escribo yo' }));
-    D.catalogo.forEach(function (c) { nRec.appendChild(el('option', { value: c.id, texto: 'Práctica: nota de ' + c.titulo })); });
-    var nFor = selectorFormula(VD.formulas, 'suave');
-    nueva.appendChild(el('div', { clase: 'fila' }, [nNombre, nRec, nFor, el('button', { clase: 'principal', texto: 'Crear', onclick: function () {
-      srv('guardarEvaluacion', { nombre: nNombre.value, rec_id: nRec.value, formula_id: nFor.value }).then(function (r) { EVAL_SEL = r.eval_id; pintar(); });
-    } })]));
-    caja.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('b', { texto: 'Evaluación:' }), selEv]), nueva]));
-    /* Fórmulas */
-    var lista = el('ul', {}, VD.formulas.map(function (f) { return el('li', { texto: f.nombre + ' · suelo ' + coma(f.suelo) + ' · ejemplo: práctica 8 y validación 0,5 → ' + coma(notaFormula(8, 0.5, f.suelo)) }); }));
-    var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
-    var fSuelo = el('input', { type: 'number', min: '0', max: '1', step: '0.05', placeholder: 'Suelo 0-1', inputmode: 'decimal', 'aria-label': 'Suelo de 0 a 1', style: 'width:7em' });
-    caja.appendChild(el('details', { clase: 'tarjeta' }, [el('summary', { texto: 'Fórmulas (' + VD.formulas.length + ')' }), lista,
-      el('div', { clase: 'fila' }, [fNombre, fSuelo, el('button', { texto: 'Añadir fórmula', onclick: function () {
-        srv('guardarFormula', { nombre: fNombre.value, suelo: fSuelo.value }).then(function () { aviso('Fórmula añadida.'); pintar(); });
-      } })])]));
-    var ev = VD.evaluaciones.filter(function (e) { return e.eval_id === EVAL_SEL; })[0];
-    if (!ev) return;
-    var porDefecto = selectorFormula(VD.formulas, ev.formula_id, function () {
-      srv('guardarEvaluacion', { eval_id: ev.eval_id, nombre: ev.nombre, rec_id: ev.rec_id, formula_id: porDefecto.value }).then(pintar);
-    });
-    caja.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Fórmula de esta evaluación:' }), porDefecto, el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
-    var filas = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando alumnado…' })]);
-    caja.appendChild(filas);
-    srv('validacionGrupo', ev.eval_id, GRUPO_SEL).then(function (al) {
-      vaciar(filas);
-      if (!al.length) { filas.appendChild(el('p', { texto: 'Este grupo aún no tiene alumnado.' })); return; }
-      al.forEach(function (a) { filas.appendChild(tarjetaValidar(a, ev, VD.formulas)); });
-    });
-  });
-}
 function selectorFormula(formulas, elegida, alCambiar) {
   var s = el('select', { 'aria-label': 'Fórmula', onchange: alCambiar || null });
   formulas.forEach(function (f) { var o = el('option', { value: f.formula_id, texto: f.nombre + ' (suelo ' + coma(f.suelo) + ')' }); if (f.formula_id === elegida) o.selected = true; s.appendChild(o); });
   return s;
 }
-function tarjetaValidar(a, ev, formulas) {
-  var est = { v: a.validacion, f: a.formula_id };
-  var practica = a.practica_auto
-    ? el('span', { texto: 'Práctica: ' + (a.practica == null ? 'sin nota (cuenta 0)' : coma(a.practica)) })
-    : el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de práctica', placeholder: 'Práctica 0-10', style: 'width:8em', value: a.practica == null ? null : String(a.practica), oninput: function () { pintarNotas(); } });
-  var niveles = el('div', { clase: 'fila' });
-  var otro = el('input', { type: 'number', min: '0', max: '1', step: '0.05', inputmode: 'decimal', 'aria-label': 'Validación de 0 a 1', placeholder: 'Otra', style: 'width:5.5em',
-    oninput: function () { var n = Number(String(otro.value).replace(',', '.')); if (otro.value !== '' && n >= 0 && n <= 1) { est.v = n; pintarNotas(); } } });
-  var notas = el('div', { clase: 'fila' });
-  var final = el('span', { clase: 'grande' });
-  var guardado = el('span', { clase: 'suave', texto: a.nota ? 'Guardada: ' + a.nota : 'Sin guardar' });
-  var coment = el('input', { type: 'text', placeholder: 'Nota para ti (opcional)', 'aria-label': 'Comentario', value: a.comentario || null, clase: 'crece' });
-  function p() { return a.practica_auto ? (a.practica || 0) : Number(String(practica.value).replace(',', '.')); }
-  function pintarNotas() {
-    vaciar(niveles);
-    NIVELES.forEach(function (n) {
-      niveles.appendChild(el('button', { clase: 'chip' + (est.v === n[0] ? ' elegida' : ''), title: n[1], texto: coma(n[0]) + ' · ' + n[1], onclick: function () { est.v = n[0]; otro.value = ''; pintarNotas(); } }));
-    });
-    niveles.appendChild(otro);
-    vaciar(notas);
-    var pv = p(), listo = est.v != null && !isNaN(pv) && pv >= 0 && pv <= 10;
-    formulas.forEach(function (f) {
-      notas.appendChild(el('button', { clase: 'chip' + (f.formula_id === est.f ? ' elegida' : ''), title: 'Usar esta fórmula para este alumno',
-        texto: f.nombre + ': ' + (listo ? coma(notaFormula(pv, est.v, f.suelo)) : '—'), onclick: function () { est.f = f.formula_id; pintarNotas(); } }));
-    });
-    var fe = formulas.filter(function (f) { return f.formula_id === est.f; })[0];
-    final.textContent = listo && fe ? coma(notaFormula(pv, est.v, fe.suelo)) : '—';
-  }
-  pintarNotas();
-  return el('div', { clase: 'tarjeta' }, [
-    el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: a.nombre }), guardado]),
-    el('div', { clase: 'fila' }, [practica, el('span', { clase: 'suave', texto: 'Validación:' })]),
-    niveles,
-    el('p', { clase: 'suave', style: 'margin:8px 0 4px', texto: 'Nota con cada fórmula (pulsa la que quieres usar):' }),
-    notas,
-    el('div', { clase: 'fila', style: 'margin-top:8px' }, [el('span', { texto: 'Nota final:' }), final, coment,
-      el('button', { clase: 'principal', texto: 'Guardar', onclick: function () {
-        srv('guardarValidacion', { eval_id: ev.eval_id, alu_id: a.alu_id, practica: a.practica_auto ? null : practica.value, validacion: est.v, formula_id: est.f, comentario: coment.value })
-          .then(function (r) { guardado.textContent = 'Guardada: ' + r.nota; aviso('Guardado.'); });
-      } })])
-  ]);
-}
-
 /* ---------- Defensas: configuración, propuesta de cada alumno y criterios de cada reto ---------- */
 var DEF_SEL = '';
 var ROL_DEF = { fuerte: '💪 Punto fuerte', debil: '🎯 Punto débil', docente: '✍ Añadido a mano' };
@@ -1140,6 +1078,14 @@ function formDefensa(d, DD) {
     'Nota = práctica × (suelo + (1 − suelo) × validación); validación = peso de los retos × media de los retos + peso de las preguntas × media de estrellas / 5 (de 0 a 5 estrellas por pregunta).'));
   t.lastChild.appendChild(ejemplo);
   pintarEjemplo();
+  /* Fórmulas: antes estaban en «Validar», que se quitó (12-12-2026) porque hacía lo mismo que las defensas */
+  var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
+  var fSuelo = el('input', { type: 'number', min: '0', max: '1', step: '0.05', placeholder: 'Suelo 0-1', inputmode: 'decimal', 'aria-label': 'Suelo de 0 a 1', style: 'width:7em' });
+  t.appendChild(el('details', { clase: 'bloque' }, [el('summary', { texto: 'Fórmulas (' + DD.formulas.length + ')' }),
+    el('ul', {}, DD.formulas.map(function (f) { return el('li', { texto: f.nombre + ' · suelo ' + coma(f.suelo) + ' · ejemplo: práctica 8 y validación 0,5 → ' + coma(notaFormula(8, 0.5, f.suelo)) }); })),
+    el('div', { clase: 'fila' }, [fNombre, fSuelo, el('button', { texto: 'Añadir fórmula', onclick: function () {
+      srv('guardarFormula', { nombre: fNombre.value, suelo: fSuelo.value }).then(function () { aviso('Fórmula añadida.'); pintar(); });
+    } })])]));
 
   /* Guardar */
   var guardar = el('button', { clase: 'principal', texto: d ? 'Guardar cambios' : 'Crear defensa', onclick: function () {

@@ -45,7 +45,9 @@ function sincronizarAlumnado(grupoId) {
     var r = Classroom.Courses.Students.list(g.classroom_id, { pageSize: 100, pageToken: token });
     (r.students || []).forEach(function (s) {
       var correo = String((s.profile && s.profile.emailAddress) || '').toLowerCase();
-      if (correo) lista.push({ correo: correo, nombre: String((s.profile.name && s.profile.name.fullName) || '') });
+      var n = (s.profile && s.profile.name) || {};
+      var ap = [String(n.familyName || '').trim(), String(n.givenName || '').trim()].filter(String).join(', ');
+      if (correo) lista.push({ correo: correo, nombre: String(n.fullName || ''), apellidos_nombre: ap });
     });
     token = r.nextPageToken;
   } while (token);
@@ -58,7 +60,8 @@ function sincronizarAlumnado(grupoId) {
       var id = p ? p.alu_id : '';
       while (!id || usados.indexOf(id) >= 0 && !p) id = 'A-' + aleatorio_(5);
       if (!p) { usados.push(id); altas++; }
-      filas.push({ alu_id: id, grupo_id: grupoId, correo: s.correo, nombre: textoSeguro_(s.nombre, 80), activo: 'sí', actualizado: ahora_() });
+      filas.push({ alu_id: id, grupo_id: grupoId, correo: s.correo, nombre: textoSeguro_(s.nombre, 80), activo: 'sí', actualizado: ahora_(),
+        apellidos_nombre: textoSeguro_(s.apellidos_nombre, 80) });
     });
     previos.forEach(function (a) {
       if (a.activo !== 'no' && !lista.some(function (s) { return s.correo === a.correo; })) {
