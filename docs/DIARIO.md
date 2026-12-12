@@ -1003,3 +1003,42 @@ aula-interactiva/LEEME.md               |   4 +
  10 files changed, 468 insertions(+), 5 deletions(-)
 ```
 </details>
+
+## 2026-12-12 14:18 · Registrar la telemetría en el lab de Python
+
+- Hecho por: Dukas (tarea t467865214706, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He conectado el lab de Python a la telemetría del aula y he comprobado una sesión real en Chrome: 13 de 13 comprobaciones correctas. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → **112/112**). Todo está en el commit `3ca9032` de la rama; no he hecho push ni despliegue.
+>
+> **Qué hace ahora**
+> - El aula ya traía un recolector común que cuenta teclas, pegados con su texto y tiempo activo. Python ahora le dice qué reto tiene abierto: el de la pestaña de retos. Si el alumno pasa de ahí a la teoría, el reto sigue abierto y la teoría cuenta como consultada. En la práctica libre y en «Mi nota» no hay reto abierto, así que lo que se escribe ahí no cuenta.
+> - Cada «Comprobar» cuenta como un intento, con el código y una puntuación: la parte de las pruebas que pasa, que es 1 si las pasa todas y 0 si falta una instrucción obligatoria (`if`, `for`…).
+> - Las pistas ya las anotaba el servidor; no he tenido que cambiar nada.
+> - He tocado también el recolector común: ahora solo cuenta teclas y pegados en un editor o casilla. Antes, el espacio para pasar diapositivas de la teoría contaba como tecla.
+> - Versiones: Python 1.13.0.23 y aula 1.28.1.46. He actualizado `LEEME.md` y `docs/CLASSROOM.md`.
+>
+> **Cómo lo he comprobado**
+> - **Prueba 54 ampliada:** comprueba que una tecla o un pegado fuera de un editor no cuenta. También mira que el lab llama al recolector y que sus dos copias (`index.html` y `apps-script/Index.html`) son iguales.
+> - **Script nuevo `aula-interactiva/herramientas/t…
+
+**Decisiones**
+- ¿Cuándo está «abierto» un reto de Python para la telemetría? → En la pestaña de retos (sesión 1 o 2); sigue abierto si desde ahí se va a la teoría (cuenta como consultada). En la práctica libre y en «Mi nota» no hay reto abierto. (decidió Claude)
+- ¿Qué puntos lleva cada intento de Python? → La parte de las pruebas que pasa (redondeada a centésimas): 1 si las pasa todas; 0 si falta una instrucción obligatoria (if, for…). (decidió Claude)
+- ¿Se cuentan teclas y pegados fuera de los campos de escritura? → No: el recolector común (Telemetria.gs) solo los cuenta si el evento viene de un input, textarea o elemento editable. Versión del aula 1.28.1.46. (decidió Claude)
+- ¿Cómo se comprueba en Chromium? → Script nuevo herramientas/telemetria-python-chromium.js: abre el lab real con el puente y el recolector en Chrome sin interfaz por el protocolo DevTools (sin dependencias), con google.script.run fals… (decidió Claude)
+- Versión del lab → Python 1.13.0.23 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   3 +-
+ aula-interactiva/docs/CLASSROOM.md                 |   9 +-
+ aula-interactiva/herramientas/probar.js            |  11 +-
+ .../herramientas/telemetria-python-chromium.js     | 174 +++++++++++++++++++++
+ aula-interactiva/src/Telemetria.gs                 |   9 +-
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ recursos/python-basico/apps-script/Index.html      |  18 ++-
+ recursos/python-basico/index.html                  |  18 ++-
+ 8 files changed, 234 insertions(+), 14 deletions(-)
+```
+</details>
