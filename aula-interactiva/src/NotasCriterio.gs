@@ -158,3 +158,61 @@ function notasCriteriosAlumno_(aluId) {
       cuentan: cuentan.length, aportaciones: lista };
   }) };
 }
+
+/**
+ * Competencia específica de un criterio: el número que va antes del último punto (1.5 → 1; CYR.1.2.1. → 2; se ignora
+ * el punto final de los códigos de Séneca). Un código con un solo número (C.1) o que no acaba en números (saberes) no da
+ * competencia por sí mismo: entonces vale la columna ce de CRITERIOS, si la tiene. Si las dos dicen algo distinto, manda
+ * el código y se avisa. Devuelve { ce: número | null, aviso: '' | texto }.
+ */
+function competenciaDeCriterio_(codigo, ceHoja) {
+  var partes = String(codigo || '').trim().replace(/\.+$/, '').split('.'), nums = [];
+  for (var i = partes.length - 1; i >= 0 && /^\d+$/.test(partes[i].trim()); i--) nums.unshift(Number(partes[i]));
+  var deCodigo = nums.length >= 2 ? nums[nums.length - 2] : null;
+  var h = String(ceHoja === undefined || ceHoja === null ? '' : ceHoja).trim().replace(/^CE\s*/i, '');
+  var deHoja = /^\d+$/.test(h) ? Number(h) : null;
+  if (deCodigo === null) return { ce: deHoja, aviso: '' };
+  return { ce: deCodigo, aviso: deHoja !== null && deHoja !== deCodigo
+    ? 'El código dice CE' + deCodigo + ' pero CRITERIOS dice CE' + deHoja + ': cuenta en CE' + deCodigo + '.' : '' };
+}
+
+/** Media aritmética con un decimal de las notas que no son null; null si no hay ninguna. */
+function mediaNotas_(notas) {
+  var l = notas.filter(function (n) { return n !== null && n !== undefined; });
+  return l.length ? redondeo1_(l.reduce(function (s, n) { return s + n; }, 0) / l.length) : null;
+}
+
+/**
+ * Nota final de un alumno con toda la estructura: final → competencias → criterios → aportaciones.
+ * Nota de una competencia = media aritmética de las notas (las que se ven, con un decimal) de sus criterios con nota; los
+ * «sin nota» no cuentan. Una competencia sin ningún criterio con nota sale «sin nota» y no cuenta en la final.
+ * Nota final = media aritmética de las competencias con nota. Cada criterio pesa lo mismo en su competencia y cada
+ * competencia lo mismo en la final. Los códigos sin competencia (saberes y otros) se enseñan aparte y no cuentan.
+ * { alu_id, nota, nota_texto, cuentan (competencias con nota),
+ *   competencias: [{ competencia: 'CE1', ce: 1, nota, nota_texto, cuentan (criterios con nota), criterios: [los de
+ *   notasCriteriosAlumno_, con competencia y aviso] }],
+ *   sin_competencia: [criterios] }
+ */
+function notaFinalAlumno_(aluId) {
+  var base = notasCriteriosAlumno_(aluId), ceHoja = {};
+  leer_('CRITERIOS').forEach(function (c) {
+    if (c.codigo && String(c.ce || '').trim() !== '' && !(c.codigo in ceHoja)) ceHoja[c.codigo] = c.ce;
+  });
+  var porCe = {}, sinCe = [];
+  base.criterios.forEach(function (c) {
+    var r = competenciaDeCriterio_(c.criterio, ceHoja[c.criterio]);
+    c.competencia = r.ce === null ? '' : 'CE' + r.ce;
+    c.aviso = r.aviso;
+    if (r.ce === null) { sinCe.push(c); return; }
+    (porCe[r.ce] = porCe[r.ce] || []).push(c);
+  });
+  var competencias = Object.keys(porCe).map(Number).sort(function (a, b) { return a - b; }).map(function (ce) {
+    var crits = porCe[ce], nota = mediaNotas_(crits.map(function (c) { return c.nota; }));
+    return { competencia: 'CE' + ce, ce: ce, nota: nota, nota_texto: nota === null ? 'sin nota' : coma_(nota),
+      cuentan: crits.filter(function (c) { return c.nota !== null; }).length, criterios: crits };
+  });
+  var final = mediaNotas_(competencias.map(function (c) { return c.nota; }));
+  return { alu_id: base.alu_id, nota: final, nota_texto: final === null ? 'sin nota' : coma_(final),
+    cuentan: competencias.filter(function (c) { return c.nota !== null; }).length,
+    competencias: competencias, sin_competencia: sinCe };
+}

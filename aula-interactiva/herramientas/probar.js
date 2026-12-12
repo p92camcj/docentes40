@@ -2095,6 +2095,67 @@ function ronda() {
     e.activo = DOCENTE; e.classroomFalla = false;
     sinDuplicados();
   });
+  prueba('52. Nota por competencia y nota final: media de los criterios con nota; sin nota no cuenta; competencia vacía fuera de la final', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    /* Competencia de cada código: número antes del último punto; si no lo da el código, la columna ce de CRITERIOS */
+    igual(h.competenciaDeCriterio_('1.5'), { ce: 1, aviso: '' });
+    igual(h.competenciaDeCriterio_('CYR.1.2.1.'), { ce: 2, aviso: '' });
+    igual(h.competenciaDeCriterio_('TICO.1.10.3.', 10), { ce: 10, aviso: '' });
+    igual(h.competenciaDeCriterio_('C.9'), { ce: null, aviso: '' });
+    igual(h.competenciaDeCriterio_('C.7', '2'), { ce: 2, aviso: '' });
+    igual(h.competenciaDeCriterio_('SAB.A', 'CE3'), { ce: 3, aviso: '' });
+    igual(h.competenciaDeCriterio_('1.3', 5), { ce: 1, aviso: 'El código dice CE1 pero CRITERIOS dice CE5: cuenta en CE1.' });
+
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA', B = 'A-BBBBB';
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí' }, { alu_id: B, grupo_id: 'G1', activo: 'sí' }]);
+    /* Criterios que salen sin nota: los de una sesión abierta en su grupo sin nada que los evalúe */
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: 'CYR.1.2.2.,3.1,3.2' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', recursos: '' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: 'G1', ses_id: 'S1', estado: 'abierta' }]);
+    f('CRITERIOS', ['codigo'], [{ codigo: '1.3', ce: '5', texto: 'Tres' }, { codigo: 'C.7', ce: '2', texto: 'Siete' }, { codigo: '1.1', ce: '1', texto: 'Uno' }]);
+    /* Notas por criterio (de defensas cerradas: una aportación cada una) */
+    const n = (alu, criterio, nota) => ({ alu_id: alu, def_id: 'D1', criterio, nota, calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' });
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [
+      n(A, '1.1', '8'), n(A, '1.2', '6'), n(A, '1.3', '7'),   /* CE1: 3 criterios → 7 */
+      n(A, 'CYR.1.2.1.', '5'), n(A, 'C.7', '8'),              /* CE2: 5 y 8 (C.7 por CRITERIOS.ce) + CYR.1.2.2. sin nota → 6,5 */
+      n(A, '4.1', '9'), n(A, '4.2', '8,5'),                   /* CE4: 2 criterios → 8,75 → 8,8 */
+      n(A, 'C.9', '2'), n(A, 'SAB.A', '10'),                  /* sin competencia: se ven pero no cuentan */
+      n(B, '4.1', '3')]);
+
+    const r = h.notaFinalAlumno_(A);
+    igual(r.competencias.map(c => [c.competencia, c.nota, c.nota_texto, c.cuentan, c.criterios.map(x => [x.criterio, x.nota_texto])]), [
+      ['CE1', 7, '7', 3, [['1.1', '8'], ['1.2', '6'], ['1.3', '7']]],
+      ['CE2', 6.5, '6,5', 2, [['C.7', '8'], ['CYR.1.2.1.', '5'], ['CYR.1.2.2.', 'sin nota']]],
+      ['CE3', null, 'sin nota', 0, [['3.1', 'sin nota'], ['3.2', 'sin nota']]],
+      ['CE4', 8.8, '8,8', 2, [['4.1', '9'], ['4.2', '8,5']]]]);
+    /* Final: (7 + 6,5 + 8,8) / 3 = 7,43; CE3 (vacía) no cuenta como 0 ni los códigos sin competencia */
+    igual([r.alu_id, r.nota, r.nota_texto, r.cuentan], [A, 7.4, '7,4', 3]);
+    igual(r.sin_competencia.map(c => [c.criterio, c.nota, c.competencia]), [['C.9', 2, ''], ['SAB.A', 10, '']]);
+    /* Estructura completa: final → competencias → criterios → aportaciones; el aviso si CRITERIOS no coincide */
+    const c13 = r.competencias[0].criterios[2];
+    igual([c13.competencia, c13.texto, c13.aviso], ['CE1', 'Tres', 'El código dice CE1 pero CRITERIOS dice CE5: cuenta en CE1.']);
+    igual(c13.aportaciones.map(a => [a.origen, a.nota, a.sustituida]), [['defensa', 7, '']]);
+    igual(r.competencias[0].criterios[0].aviso, '');
+    /* Cada media sale de las notas que se ven */
+    r.competencias.filter(c => c.cuentan).forEach(c => {
+      const l = c.criterios.filter(x => x.nota !== null);
+      igual(c.nota, Math.round(l.reduce((s, x) => s + x.nota, 0) / l.length * 10) / 10, c.competencia);
+    });
+    /* Otro alumno: solo CE4 con nota; final = CE4 */
+    const b = h.notaFinalAlumno_(B);
+    igual(b.competencias.map(c => [c.competencia, c.nota_texto]), [['CE2', 'sin nota'], ['CE3', 'sin nota'], ['CE4', '3']]);
+    igual([b.nota_texto, b.cuentan], ['3', 1]);
+    /* Sin ninguna nota: final «sin nota» */
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: 'A-CCCCC', grupo_id: 'G1', activo: 'sí' }]);
+    const c = h.notaFinalAlumno_('A-CCCCC');
+    igual([c.nota, c.nota_texto, c.cuentan, c.competencias.map(x => x.competencia)], [null, 'sin nota', 0, ['CE2', 'CE3']]);
+    falla(() => h.notaFinalAlumno_('A-X; y'), 'Identificador');
+    igual(typeof h.notaFinalAlumno, 'undefined', 'solo servidor: sin función global');
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });
