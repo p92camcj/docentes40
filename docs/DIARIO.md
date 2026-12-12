@@ -1426,3 +1426,46 @@ aula-interactiva/LEEME.md               |   6 +-
  7 files changed, 266 insertions(+), 29 deletions(-)
 ```
 </details>
+
+## 2026-12-13 00:58 · Mostrar al alumno su nota por competencias y criterios con su origen
+
+- Hecho por: Dukas (tarea td12dabaed0a2, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> No he tenido que cambiar código: Julio ha elegido la opción que ya estaba hecha en la rama, la «A» con su texto completo. La tarea queda terminada en el commit `106de62` (aula **1.36.0.56**), sin push ni despliegue.
+>
+> **Qué hace la tarjeta**
+> - «📊 Mis notas por criterio» sale en la portada del alumno solo para los grupos publicados, una por materia.
+> - Muestra la nota final y cada competencia con su media, plegada. Al abrirla salen sus criterios: código, texto corto y nota o «sin nota».
+> - Cada criterio lista de dónde sale su nota (lab, entrega, validación o defensa) y la cuenta de la media, por ejemplo «(10 + 0 + 8) / 3 = 6».
+> - En cada criterio con algo pendiente añade «✅ Validada hasta ahora: 8 · ⏳ previsiblemente 7 si se valida lo pendiente». Cuenta como validado la defensa, la validación o la entrega corregida por el docente. Los retos de los labs quedan como pendientes.
+> - Hay dos pequeñas diferencias con el texto que eligió Julio:
+>   - Cuando hay más de una nota validada, también sale su cuenta entre paréntesis.
+>   - Si en un criterio no hay nada validado todavía, sale «⏳ Previsible: 6. Aún no se ha validado (en una defensa) y, si estás en plazo, puedes mejorarla.», para no enseñar «Validada hasta ahora: sin nota».
+> - Se calcula al abrir el aula, siempre con el alumno que ha entrado; nunca con un alumno que llegue de fuera.
+>
+> **Cómo lo he comprobado**
+> - Acabo de volver a pasar `node herramientas/probar.js`: **130/130 pruebas correctas**. La prueba 63, nueva, cubre las cuentas,…
+
+**Decisiones**
+- ¿La tarjeta enseña también la nota «validada hasta ahora» frente a la «previsible» en cada criterio (decisión de Julio en DUKAS.md)? → A Sí, en cada criterio con algo pendiente: «✅ Validada hasta ahora: 8 · ⏳ previsiblemente 7 si se valida lo pendiente»; validado = defensa, validación o entrega corregida por el docente; pendiente = … (decidió Julio)
+- ¿Cómo se ve la tarjeta en el móvil? → A Nota final arriba y competencias plegadas (decidió Julio)
+- ¿Función global nueva para la tarjeta del alumno o dentro de alumnoDatos? → Dentro de alumnoDatos (notas: notasAlumno_(yo)), sin global nueva (decidió Claude)
+- Alumno en dos grupos con un seudónimo distinto en cada uno: ¿qué notas se juntan? → Todas las filas activas de ALUMNADO de su cuenta (alumnosActuales_), notasPublicadasAlumno_ de cada seudónimo y una entrada por grupo sin repetir (decidió Claude)
+- ¿Qué campos llegan al navegador del alumno? → Solo los que pinta la tarjeta: sin aviso de configuración de CRITERIOS, alu_id, rec_id, def_id ni nota2 (decidió Claude)
+- ¿Cuánto mide el «texto corto» del criterio? → 110 caracteres como mucho, cortado en palabra y con «…» (decidió Claude)
+- ¿Dónde va la tarjeta en la portada? → Tras la defensa en curso y los resultados de defensa, antes de «Mis informes de tareas» (decidió Claude)
+- Versión → aula 1.36.0.56 (menor: algo nuevo para el alumnado) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  4 +-
+ aula-interactiva/docs/HISTORIA.md       |  7 ++-
+ aula-interactiva/herramientas/probar.js | 97 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      | 41 ++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 60 +++++++++++++++++++-
+ aula-interactiva/src/Sesiones.gs        |  2 +-
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 7 files changed, 207 insertions(+), 7 deletions(-)
+```
+</details>
