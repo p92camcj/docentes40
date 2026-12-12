@@ -144,8 +144,8 @@ notificaciones de versiones y sincronización con issues de GitHub.
 
 ## 5. Cómo se publica y se prueba
 
-- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 62 pruebas en dos rondas,
-  124/124 a 2026-12-12; la 34 es el recorrido completo de una defensa en el Taller y la 60 el de una tarea de
+- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 64 pruebas en dos rondas,
+  128/128 a 2026-12-12; la 34 es el recorrido completo de una defensa en el Taller y la 60 el de una tarea de
   Classroom, de crearla a devolverla). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
 - **Publicar**: solo Julio, en su PC: `cd aula-interactiva && node desplegar.js`. Copia las páginas de los Labs de
   `recursos/` a `src/R_*.html`, hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID

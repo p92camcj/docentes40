@@ -62,7 +62,8 @@ var VERSIONES = {
     { v: '1.33.0.51', fecha: '2026-12-12', cambios: 'Tu informe de cada tarea revisada también está en PDF: solo puedes abrirlo tú, con tu cuenta.' },
     { v: '1.34.0.52', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, Classroom te la devuelve y te avisa con un anuncio: tu informe está en el aula.' },
     { v: '1.34.1.53', fecha: '2026-12-12', cambios: 'Las tareas nuevas de Classroom ya no tienen puntos: tu nota es la de los criterios, en el aula.' },
-    { v: '1.34.2.54', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' }
+    { v: '1.34.2.54', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' },
+    { v: '1.35.0.55', fecha: '2026-12-12', cambios: 'Tu profesor ve tus notas por competencias y criterios, separadas por materia, y puede publicarlas para tu grupo; pronto las verás en tu portada del aula.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

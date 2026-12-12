@@ -2204,6 +2204,80 @@ function ronda() {
     falla(() => h.notaFinalAlumno_('A-X; y'), 'Identificador');
     igual(typeof h.notaFinalAlumno, 'undefined', 'solo servidor: sin función global');
   });
+  prueba('62. Notas por competencias del grupo en el panel: alumno × competencias con desglose, sin mezclar materias; publicar y retirar por grupo y el alumno las recibe al día', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA', B = 'A-BBBBB';
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no', alumnos_ven_notas: 'no' },
+      { grupo_id: 'G2', nombre: 'CDyPC A', es_taller: 'no', alumnos_ven_notas: 'no' },
+      { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí', alumnos_ven_notas: 'no' }]);
+    /* A está en las dos materias; B solo en TIC */
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí', correo: 'a@g.educaand.es', apellidos_nombre: 'Zapata, Ana' },
+      { alu_id: A, grupo_id: 'G2', activo: 'sí', correo: 'a@g.educaand.es', apellidos_nombre: 'Zapata, Ana' },
+      { alu_id: B, grupo_id: 'G1', activo: 'sí', correo: 'b@g.educaand.es', apellidos_nombre: 'Abad, Bea' },
+      { alu_id: 'A-CCCCC', grupo_id: 'G1', activo: 'no', apellidos_nombre: 'Baja, Carlos' }]);
+    f('SDA', ['sda_id'], [{ sda_id: 'S1', criterios: '' }, { sda_id: 'S2', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S1', act: 'A1', criterios: '1.1,1.2,2.1' }, { sda_id: 'S2', act: 'A1', criterios: 'SAB.CD' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S1', act: 'A1', recursos: '' }, { ses_id: 'S2', sda_id: 'S2', act: 'A1', recursos: '' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: 'G1', ses_id: 'S1', estado: 'abierta' }, { grupo_id: 'G2', ses_id: 'S2', estado: 'abierta' },
+      { grupo_id: 'GT', ses_id: 'S1', estado: 'abierta' }]);
+    f('CRITERIOS', ['codigo'], [{ codigo: '1.1', ce: '1', texto: 'Uno uno' }]);
+    /* Defensa de TIC (G1) y otra de CDyPC (G2): cada una solo cuenta en su grupo */
+    f('DEFENSAS', ['def_id'], [{ def_id: 'DT', nombre: 'Defensa TIC', grupos: 'G1' }, { def_id: 'DC', nombre: 'Defensa CD', grupos: 'G2' }]);
+    const n = (alu, def, criterio, nota) => ({ alu_id: alu, def_id: def, criterio, nota, calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' });
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [n(A, 'DT', '1.1', '8'), n(A, 'DT', '1.2', '6'), n(A, 'DT', '4.1', '5'),
+      n(A, 'DC', 'SAB.CD', '9'), n(A, 'DC', '7.1', '2'), n(B, 'DT', '2.1', '4')]);
+
+    /* Panel de TIC: Ana sin SAB.CD ni 7.1 (son de CDyPC), con 4.1 de su defensa de TIC; la baja no sale */
+    let T = h.notasCompetenciasGrupo('G1');
+    igual([T.grupo_id, T.grupo, T.publicado, T.competencias], ['G1', 'TIC I A', false, ['CE1', 'CE2', 'CE4']]);
+    igual(T.filas.map(x => [x.nombre, x.nota_texto, x.competencias.map(c => c.competencia + ' ' + c.nota_texto)]), [
+      ['Abad, Bea', '4', ['CE1 sin nota', 'CE2 4']],
+      ['Zapata, Ana', '6', ['CE1 7', 'CE2 sin nota', 'CE4 5']]]);
+    const ana = T.filas[1], c11 = ana.competencias[0].criterios[0];
+    igual([c11.criterio, c11.texto, c11.nota_texto, c11.aportaciones.map(a => [a.origen_texto, a.nombre, a.nota, a.def_id])],
+      ['1.1', 'Uno uno', '8', [['Defensa', 'Defensa TIC', 8, 'DT']]]);
+    igual(ana.competencias[1].criterios.map(c => [c.criterio, c.nota_texto, c.aportaciones.length]), [['2.1', 'sin nota', 0]]);
+    /* Panel de CDyPC: solo lo suyo (SAB.CD es un saber, sin competencia: se ve aparte y no cuenta) */
+    T = h.notasCompetenciasGrupo('G2');
+    igual(T.filas.map(x => [x.nombre, x.nota_texto, x.competencias.map(c => c.competencia + ' ' + c.nota_texto), x.sin_competencia.map(c => c.criterio + ' ' + c.nota_texto)]),
+      [['Zapata, Ana', '2', ['CE7 2'], ['SAB.CD 9']]]);
+    /* La tabla para Séneca tampoco mezcla las defensas de otra materia */
+    igual(h.tablaNotasGrupo('G1').criterios, ['1.1', '1.2', '2.1', '4.1']);
+    igual(h.tablaNotasGrupo('G2').criterios, ['7.1', 'SAB.CD']);
+    /* Taller: sale el alumno ficticio del docente */
+    igual(h.notasCompetenciasGrupo('GT').filas.map(x => [x.alu_id, x.nombre]), [['DOCENTE', 'Docente (prueba)']]);
+
+    /* Publicar y retirar por grupo (GRUPOS.alumnos_ven_notas con cambiarGrupo) */
+    igual(h.notasPublicadasAlumno_(A), []);
+    h.cambiarGrupo('G1', { alumnos_ven_notas: true });
+    igual(h.notasCompetenciasGrupo('G1').publicado, true);
+    igual(h.notasCompetenciasGrupo('G2').publicado, false);
+    let p = h.notasPublicadasAlumno_(A);
+    igual(p.map(x => [x.grupo_id, x.grupo, x.nota_texto, x.competencias.map(c => c.competencia)]), [['G1', 'TIC I A', '6', ['CE1', 'CE2', 'CE4']]]);
+    igual(h.notasPublicadasAlumno_('A-CCCCC'), [], 'la baja no ve nada');
+    /* Siempre al día: una nota nueva se ve sin volver a publicar */
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [n(A, 'DT', '2.1', '10')]);
+    p = h.notasPublicadasAlumno_(A);
+    igual([p[0].nota_texto, p[0].competencias[1].nota_texto], ['7,3', '10']);
+    h.cambiarGrupo('G2', { alumnos_ven_notas: true });
+    igual(h.notasPublicadasAlumno_(A).map(x => x.grupo_id), ['G1', 'G2']);
+    h.cambiarGrupo('G1', { alumnos_ven_notas: false });
+    igual(h.notasPublicadasAlumno_(A).map(x => x.grupo_id), ['G2']);
+    igual(h.notasPublicadasAlumno_(B), []);
+
+    /* Solo el docente; grupo desconocido; la interfaz solo llama a globales de la lista blanca */
+    falla(() => h.notasCompetenciasGrupo('G9'), 'Grupo desconocido');
+    falla(() => h.notasCompetenciasGrupo('G1; x'), 'Identificador');
+    e.activo = 'a@g.educaand.es';
+    falla(() => h.notasCompetenciasGrupo('G1'), 'Solo para el docente');
+    falla(() => h.cambiarGrupo('G1', { alumnos_ven_notas: true }), 'Solo para el docente');
+    e.activo = DOCENTE;
+    igual(h.FUNCIONES_GLOBALES.indexOf('notasCompetenciasGrupo') >= 0, true);
+    const html = fs.readFileSync(path.join(SRC, 'Interfaz.html'), 'utf8');
+    igual([/srv\('notasCompetenciasGrupo'/.test(html), /alumnos_ven_notas: !T\.publicado/.test(html), /El alumnado ve sus notas/.test(html)], [true, true, false]);
+  });
   prueba('52. Tarea entregada: el servidor rechaza los cambios en sus retos y congela la nota; anular a tiempo los desbloquea y fuera de plazo queda anotado y siguen bloqueados (ciclo en el Taller)', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });

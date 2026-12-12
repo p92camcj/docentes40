@@ -1,7 +1,8 @@
 /**
  * NotasCriterio.gs — Nota de cada criterio (o saber) de un alumno en todo el curso, con el desglose de dónde sale.
- * Solo servidor (sin interfaz todavía): notasCriteriosAlumno_(aluId). El docente saca la tabla del grupo para Séneca
- * con tablaNotasGrupo (pestaña Progreso).
+ * notasCriteriosAlumno_(aluId) y notaFinalAlumno_(aluId, grupo?). El docente saca la tabla del grupo para Séneca con
+ * tablaNotasGrupo y las notas por competencias con su desglose con notasCompetenciasGrupo (pestaña Progreso); las
+ * publica por grupo (GRUPOS.alumnos_ven_notas) y el alumno las recibe al día con notasPublicadasAlumno_.
  *
  * Aportaciones (cada una pesa lo mismo; la nota del criterio es la media aritmética de las que cuentan, un decimal):
  *   - lab:        cada reto ligado al criterio de un lab en el que el alumno tiene progreso (PROGRESO):
@@ -129,7 +130,7 @@ function notasCriteriosAlumno_(aluId) {
     if (n.alu_id !== aluId || !n.def_id || !n.criterio || nota === null) return;
     var d = defs[n.def_id], nombre = d ? d.nombre : n.def_id;
     defensas.push({ criterio: n.criterio, nombre: nombre, labs: d ? Object.keys(d.retos_lab) : [] });
-    anadir(n.criterio, { origen: 'defensa', rec_id: '', nombre: nombre, nota: nota, fecha: n.actualizado });
+    anadir(n.criterio, { origen: 'defensa', rec_id: '', def_id: n.def_id, nombre: nombre, nota: nota, fecha: n.actualizado });
   });
 
   /* Sustituciones: la defensa primero (manda sobre la validación), luego la validación */
@@ -146,7 +147,7 @@ function notasCriteriosAlumno_(aluId) {
   orden.sort(function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); });
   return { alu_id: aluId, criterios: orden.map(function (c) {
     var lista = porCriterio[c].map(function (a) {
-      return { origen: a.origen, origen_texto: ORIGENES_NOTA[a.origen], rec_id: a.rec_id, nombre: a.nombre, nota: a.nota,
+      return { origen: a.origen, origen_texto: ORIGENES_NOTA[a.origen], rec_id: a.rec_id, def_id: a.def_id || '', nombre: a.nombre, nota: a.nota,
         fecha: a.fecha || '', sustituida: a.sustituida || '' };
     });
     var cuentan = lista.filter(function (a) { return !a.sustituida; });
@@ -187,13 +188,19 @@ function mediaNotas_(notas) {
  * «sin nota» no cuentan. Una competencia sin ningún criterio con nota sale «sin nota» y no cuenta en la final.
  * Nota final = media aritmética de las competencias con nota. Cada criterio pesa lo mismo en su competencia y cada
  * competencia lo mismo en la final. Los códigos sin competencia (saberes y otros) se enseñan aparte y no cuentan.
+ * Con grupoId, solo los criterios de ese grupo (criterioDelGrupo_; ambito = ambitoNotasGrupo_ ya calculado, opcional).
  * { alu_id, nota, nota_texto, cuentan (competencias con nota),
  *   competencias: [{ competencia: 'CE1', ce: 1, nota, nota_texto, cuentan (criterios con nota), criterios: [los de
  *   notasCriteriosAlumno_, con competencia y aviso] }],
  *   sin_competencia: [criterios] }
  */
-function notaFinalAlumno_(aluId) {
+function notaFinalAlumno_(aluId, grupoId, ambito) {
   var base = notasCriteriosAlumno_(aluId), ceHoja = {};
+  /* Con grupo: solo lo de ese grupo (materia), para no mezclar las notas de quien está en dos */
+  if (grupoId) {
+    ambito = ambito || ambitoNotasGrupo_(grupoId);
+    base.criterios = base.criterios.filter(function (c) { return criterioDelGrupo_(c, ambito); });
+  }
   leer_('CRITERIOS').forEach(function (c) {
     if (c.codigo && String(c.ce || '').trim() !== '' && !(c.codigo in ceHoja)) ceHoja[c.codigo] = c.ce;
   });
@@ -398,24 +405,11 @@ function tablaNotasGrupo(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
   return conLecturaGuardada_(function () {
-    var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === grupoId; })[0];
-    if (!g) throw new Error('Grupo desconocido.');
-    var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), crits = [], recs = [];
-    leer_('APERTURAS').forEach(function (ap) {
-      if (ap.grupo_id !== grupoId) return;
-      var s = sesiones.filter(function (x) { return x.ses_id === ap.ses_id; })[0];
-      if (!s) return;
-      criteriosSesion_(s, acts, sdas).forEach(function (c) { if (crits.indexOf(c) < 0) crits.push(c); });
-      s.recursos.split(',').filter(String).forEach(function (r) { if (recs.indexOf(r) < 0) recs.push(r); });
-    });
+    var g = grupoNotas_(grupoId), amb = ambitoNotasGrupo_(grupoId), crits = amb.crits.slice();
     var filas = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
       var notas = {};
       notasCriteriosAlumno_(a.alu_id).criterios.forEach(function (c) {
-        /* También los criterios marcados a mano en los retos de los labs de este grupo, y los de sus defensas */
-        var deAqui = crits.indexOf(c.criterio) >= 0 || c.aportaciones.some(function (x) {
-          return !x.sustituida && (x.origen === 'defensa' || recs.indexOf(x.rec_id) >= 0);
-        });
-        if (!deAqui) return;
+        if (!criterioDelGrupo_(c, amb)) return;
         if (crits.indexOf(c.criterio) < 0) crits.push(c.criterio);
         if (c.nota2 !== null) notas[c.criterio] = c.nota2;
       });
@@ -423,5 +417,87 @@ function tablaNotasGrupo(grupoId) {
     }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
     crits.sort(function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); });
     return { grupo: g.nombre, criterios: crits, filas: filas };
+  });
+}
+
+function grupoNotas_(grupoId) {
+  var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === grupoId; })[0];
+  if (!g) throw new Error('Grupo desconocido.');
+  return g;
+}
+
+/** Lo que es de un grupo (su materia): los criterios de las sesiones abiertas en él y los labs de esas sesiones. */
+function ambitoNotasGrupo_(grupoId) {
+  var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), crits = [], recs = [];
+  leer_('APERTURAS').forEach(function (ap) {
+    if (ap.grupo_id !== grupoId) return;
+    var s = sesiones.filter(function (x) { return x.ses_id === ap.ses_id; })[0];
+    if (!s) return;
+    criteriosSesion_(s, acts, sdas).forEach(function (c) { if (crits.indexOf(c) < 0) crits.push(c); });
+    listaCodigos_(s.recursos).forEach(function (r) { if (recs.indexOf(r) < 0) recs.push(r); });
+  });
+  /* Defensas de otros grupos (las que no lo incluyen); las que no dicen grupo o ya no existen valen en todos */
+  var ajenas = {};
+  leer_('DEFENSAS').forEach(function (d) {
+    var gs = listaCodigos_(d.grupos);
+    if (gs.length && gs.indexOf(grupoId) < 0) ajenas[d.def_id] = true;
+  });
+  return { crits: crits, recs: recs, defensas_ajenas: ajenas };
+}
+
+/** Un criterio de notasCriteriosAlumno_ es del grupo si sale en sus sesiones o lo evalúan sus labs o sus defensas. */
+function criterioDelGrupo_(c, amb) {
+  return amb.crits.indexOf(c.criterio) >= 0 || c.aportaciones.some(function (x) {
+    return !x.sustituida && (x.origen === 'defensa' ? !amb.defensas_ajenas[x.def_id] : amb.recs.indexOf(x.rec_id) >= 0);
+  });
+}
+
+/** Alumnado activo de un grupo para las notas; en el Taller, también el alumno ficticio del docente. */
+function alumnadoNotasGrupo_(g) {
+  var l = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === g.grupo_id && a.activo !== 'no'; }).map(function (a) {
+    return { alu_id: a.alu_id, nombre: a.apellidos_nombre || a.nombre || a.alu_id };
+  }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+  if (g.es_taller === 'sí') l.push({ alu_id: 'DOCENTE', nombre: 'Docente (prueba)' });
+  return l;
+}
+
+/**
+ * Notas por competencias de un grupo para el panel docente (pestaña Progreso → «Notas por competencias»): por alumno,
+ * la nota final, la de cada competencia y el desglose completo (notaFinalAlumno_ con solo lo de ese grupo). Se calcula
+ * al pedirlo: siempre al día. publicado = GRUPOS.alumnos_ven_notas («📣 Publicar» / «Retirar», con cambiarGrupo).
+ * { grupo_id, grupo, publicado, competencias: ['CE1', …], filas: [{ alu_id, nombre, nota, nota_texto, cuentan,
+ *   competencias: [...], sin_competencia: [...] }] }
+ */
+function notasCompetenciasGrupo(grupoId) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId);
+  return conLecturaGuardada_(function () {
+    var g = grupoNotas_(grupoId), amb = ambitoNotasGrupo_(grupoId), ces = {};
+    var filas = alumnadoNotasGrupo_(g).map(function (a) {
+      var r = notaFinalAlumno_(a.alu_id, grupoId, amb);
+      r.competencias.forEach(function (c) { ces[c.ce] = true; });
+      return { alu_id: a.alu_id, nombre: a.nombre, nota: r.nota, nota_texto: r.nota_texto, cuentan: r.cuentan,
+        competencias: r.competencias, sin_competencia: r.sin_competencia };
+    });
+    return { grupo_id: grupoId, grupo: g.nombre, publicado: g.alumnos_ven_notas === 'sí',
+      competencias: Object.keys(ces).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return 'CE' + n; }),
+      filas: filas };
+  });
+}
+
+/**
+ * Notas publicadas de un alumno, una entrada por cada grupo suyo con las notas publicadas (sin mezclar materias),
+ * calculadas al pedirlas (siempre al día): [{ grupo_id, grupo, nota, nota_texto, cuentan, competencias, sin_competencia }].
+ * Sin publicar en ningún grupo, []. Para la tarjeta del alumno «Mis notas por criterio».
+ */
+function notasPublicadasAlumno_(aluId) {
+  aluId = idSeguro_(aluId);
+  var mios = leer_('ALUMNADO').filter(function (a) { return a.alu_id === aluId && a.activo !== 'no'; }).map(function (a) { return a.grupo_id; });
+  return leer_('GRUPOS').filter(function (g) {
+    return g.alumnos_ven_notas === 'sí' && (mios.indexOf(g.grupo_id) >= 0 || (aluId === 'DOCENTE' && g.es_taller === 'sí'));
+  }).map(function (g) {
+    var r = notaFinalAlumno_(aluId, g.grupo_id);
+    return { grupo_id: g.grupo_id, grupo: g.nombre, nota: r.nota, nota_texto: r.nota_texto, cuentan: r.cuentan,
+      competencias: r.competencias, sin_competencia: r.sin_competencia };
   });
 }
