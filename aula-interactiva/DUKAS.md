@@ -79,3 +79,23 @@ horario de clase si se puede (antes de las 8:15, en el recreo o por la tarde).
 - Si la sincronización falla (por ejemplo, token caducado), Julio lo ve en la propiedad `GH_AVISOS_ULTIMA` del script
   y los avisos siguen llegando a su panel del aula. Avisa a Julio si llevas más de un día sin issues nuevas y él dice
   que hay avisos.
+
+## Decisiones de Julio para los hitos del aula (12-12-2026)
+
+Léelas antes de cualquier tarea de los hitos «Publicar y actualizar las notas por criterios», «Integración con
+classroom» o «Las defensas deben ser más ágiles». Explicación completa del proceso: documento «Aula interactiva: de la
+teoría a la nota en Séneca» (hilo de Claude, 12-12-2026).
+
+- **El alumnado entra siempre por el aula**, nunca con el enlace de un lab suelto. Ya no hay códigos de entrega
+  (LNX-…, PY…) ni «Zona del profesor» en los labs (Linux 1.8.2.13, Python 1.12.2.22).
+- **Las notas se ven en el aula, no en el lab.** La tarjeta «Mis notas por criterio» va en la portada del alumno.
+  Cuando exista, la pestaña «Mi nota» de los labs dentro del aula se queda en progreso y medallas, sin nota.
+- **Separar por materia.** Hay alumnos en dos materias con aula (TIC y CDyPC) que se lían. La portada, «Mis notas» y las
+  tareas se agrupan por materia (o grupo), cada una con sus labs, sus criterios y sus notas, sin mezclarlas.
+- **Classroom: nota orientativa e informe** (Julio, tarjeta). Al devolver, la tarea lleva la nota orientativa (sobre
+  10, que no entra en ninguna media) y el informe formativo. La nota que cuenta es la de los criterios, validada en la
+  defensa.
+- La nota de práctica por criterio es **provisional** hasta la defensa; se muestra así al alumno («Provisional» /
+  «Validada»).
+- Pendiente de decidir con Julio: retirar «Validar» (se solapa con las defensas) y el formato de la exportación a
+  Séneca (falta preguntarle cómo mete hoy las notas).
