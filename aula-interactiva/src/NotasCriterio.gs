@@ -1,6 +1,7 @@
 /**
  * NotasCriterio.gs — Nota de cada criterio (o saber) de un alumno en todo el curso, con el desglose de dónde sale.
- * Solo servidor (sin interfaz todavía): notasCriteriosAlumno_(aluId).
+ * Solo servidor (sin interfaz todavía): notasCriteriosAlumno_(aluId). El docente saca la tabla del grupo para Séneca
+ * con tablaNotasGrupo (pestaña Progreso).
  *
  * Aportaciones (cada una pesa lo mismo; la nota del criterio es la media aritmética de las que cuentan, un decimal):
  *   - lab:        cada reto ligado al criterio de un lab en el que el alumno tiene progreso (PROGRESO):
@@ -149,8 +150,48 @@ function notasCriteriosAlumno_(aluId) {
         fecha: a.fecha || '', sustituida: a.sustituida || '' };
     });
     var cuentan = lista.filter(function (a) { return !a.sustituida; });
-    var nota = cuentan.length ? redondeo1_(cuentan.reduce(function (s, a) { return s + a.nota; }, 0) / cuentan.length) : null;
+    var suma = cuentan.reduce(function (s, a) { return s + a.nota; }, 0);
+    var nota = cuentan.length ? redondeo1_(suma / cuentan.length) : null;
     return { criterio: c, texto: textos[c] || '', nota: nota, nota_texto: nota === null ? 'sin nota' : coma_(nota),
+      nota2: cuentan.length ? Math.round(suma / cuentan.length * 100) / 100 : null,
       cuentan: cuentan.length, aportaciones: lista };
   }) };
+}
+
+/**
+ * Tabla de notas de un grupo para pasarlas a Séneca (solo el docente): filas = alumnado activo («Apellidos, Nombre»,
+ * por orden alfabético), columnas = criterios de las sesiones abiertas alguna vez en ESE grupo (así no se mezclan las
+ * materias de quien está en dos), nota con hasta dos decimales o '' sin nota.
+ * { grupo, criterios: ['TICO.1.3.2', …], filas: [{ nombre, notas: { 'TICO.1.3.2': 7.25 } }] }
+ */
+function tablaNotasGrupo(grupoId) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId);
+  return conLecturaGuardada_(function () {
+    var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === grupoId; })[0];
+    if (!g) throw new Error('Grupo desconocido.');
+    var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), crits = [], recs = [];
+    leer_('APERTURAS').forEach(function (ap) {
+      if (ap.grupo_id !== grupoId) return;
+      var s = sesiones.filter(function (x) { return x.ses_id === ap.ses_id; })[0];
+      if (!s) return;
+      criteriosSesion_(s, acts, sdas).forEach(function (c) { if (crits.indexOf(c) < 0) crits.push(c); });
+      s.recursos.split(',').filter(String).forEach(function (r) { if (recs.indexOf(r) < 0) recs.push(r); });
+    });
+    var filas = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
+      var notas = {};
+      notasCriteriosAlumno_(a.alu_id).criterios.forEach(function (c) {
+        /* También los criterios marcados a mano en los retos de los labs de este grupo, y los de sus defensas */
+        var deAqui = crits.indexOf(c.criterio) >= 0 || c.aportaciones.some(function (x) {
+          return !x.sustituida && (x.origen === 'defensa' || recs.indexOf(x.rec_id) >= 0);
+        });
+        if (!deAqui) return;
+        if (crits.indexOf(c.criterio) < 0) crits.push(c.criterio);
+        if (c.nota2 !== null) notas[c.criterio] = c.nota2;
+      });
+      return { nombre: a.apellidos_nombre || a.nombre, notas: notas };
+    }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+    crits.sort(function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); });
+    return { grupo: g.nombre, criterios: crits, filas: filas };
+  });
 }

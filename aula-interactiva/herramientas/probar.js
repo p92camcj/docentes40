@@ -435,33 +435,16 @@ function ronda() {
     como(DOCENTE); g.reabrirEntrega(ana, 'binario');
     igual(g.panelDatos().entregas_pendientes, 1);
   });
-  prueba('19. Validación: fórmulas con suelo, evaluación por recurso o a mano, nota con la fórmula elegida', () => {
+  prueba('19. Fórmulas de la nota (para las defensas): las cuatro iniciales, suelo de 0 a 1 y solo el docente añade; «Validar» ya no existe', () => {
     como(DOCENTE);
-    const vd = g.validacionesDatos();
-    igual(vd.formulas.map(f => [f.formula_id, f.suelo]), [['estricta', 0], ['suave', 0.5], ['muy-suave', 0.7], ['sin-validacion', 1]]);
-    igual(g.validacionesDatos().formulas.length, 4);
+    igual(g.formulas_().map(f => [f.formula_id, f.suelo]), [['estricta', 0], ['suave', 0.5], ['muy-suave', 0.7], ['sin-validacion', 1]]);
     falla(() => g.guardarFormula({ nombre: 'Rara', suelo: '1,5' }), 'de 0 a 1');
     const fx = g.guardarFormula({ nombre: 'Tres cuartos', suelo: '0,25' }).formula_id;
-    falla(() => g.guardarEvaluacion({ nombre: 'X', rec_id: 'python', formula_id: 'nada' }), 'Fórmula desconocida');
-    const ev = g.guardarEvaluacion({ nombre: 'Von Neumann', rec_id: 'vonneumann', formula_id: 'suave' }).eval_id;
-    const evMano = g.guardarEvaluacion({ nombre: 'Diagramas', rec_id: '', formula_id: 'estricta' }).eval_id;
-    const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
-    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'vonneumann', nota: '8' });
-    const fila = g.validacionGrupo(ev, 'G777').filter(a => a.alu_id === ana)[0];
-    igual([fila.practica, fila.practica_auto, fila.formula_id, fila.validacion], [8, true, 'suave', null]);
-    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 0.5, formula_id: 'suave', practica: '10' }).nota, '6');
-    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: '0,5', formula_id: 'estricta' }).nota, '4');
-    igual(g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 0.5, formula_id: fx }).nota, '5');
-    falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 2, formula_id: 'suave' }), 'de 0 a 1');
-    falla(() => g.guardarValidacion({ eval_id: evMano, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'práctica');
-    igual(g.guardarValidacion({ eval_id: evMano, alu_id: ana, practica: '7,5', validacion: 0.8, formula_id: 'estricta', comentario: '=mal' }).nota, '6');
-    const m = g.validacionGrupo(evMano, 'G777').filter(a => a.alu_id === ana)[0];
-    igual([m.practica, m.validacion, m.nota, m.comentario], [7.5, 0.8, '6', "'=mal"]);
-    const pr = g.progresoGrupo('G777').filter(f => f.nombre.indexOf('ana') >= 0)[0];
-    igual(pr.validadas.vonneumann.nota, '5');
+    igual(g.formulas_().filter(f => f.formula_id === fx)[0].suelo, 0.25);
+    igual(g.notaConSuelo_(8, 0.5, 0.25), 5);
+    ['validacionesDatos', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion'].forEach(n => igual(typeof g[n], 'undefined'));
     como('ana@g.educaand.es');
-    falla(() => g.validacionesDatos(), 'Solo para el docente');
-    falla(() => g.guardarValidacion({ eval_id: ev, alu_id: ana, validacion: 1, formula_id: 'suave' }), 'Solo para el docente');
+    falla(() => g.guardarFormula({ nombre: 'X', suelo: 0 }), 'Solo para el docente');
     como(DOCENTE);
   });
   prueba('24. Defensas: el docente crea y lee una defensa, cita, sortea y puntúa; el alumno no puede', () => {
@@ -1846,7 +1829,7 @@ function ronda() {
     const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
     const A = 'A-AAAAA';
     f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no' }]);
-    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí' }, { alu_id: 'A-BBBBB', grupo_id: 'G1', activo: 'sí' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí', nombre: 'Ana Zamora', apellidos_nombre: 'Zamora, Ana' }, { alu_id: 'A-BBBBB', grupo_id: 'G1', activo: 'sí', nombre: 'Bea Alba' }, { alu_id: 'A-CCCCC', grupo_id: 'G1', activo: 'no', nombre: 'Baja' }]);
     /* SdA sin criterios; A1 (linux) sin criterios → linux solo por RETOS_CRITERIOS; A2 (binario y reflexión) → C.2;
        A3 (python) → C.3 en sus 16 retos (automático); A4 → C.9 (sin nada que la evalúe) */
     f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
@@ -1912,6 +1895,11 @@ function ronda() {
     igual(b.criterios.map(c => [c.criterio, c.nota_texto]), [['C.1', '10'], ['C.2', '10'], ['C.3', '2'], ['C.9', 'sin nota']]);
     falla(() => h.notasCriteriosAlumno_('A-X; y'), 'Identificador');
     igual(typeof h.notasCriteriosAlumno, 'undefined', 'solo servidor: sin función global');
+    /* Tabla para Séneca: «Apellidos, Nombre» (o el nombre si Classroom no los dio), sin bajas, dos decimales, hueco sin nota */
+    const t = h.tablaNotasGrupo('G1');
+    igual(t.criterios, ['C.1', 'C.2', 'C.3', 'C.9']);
+    igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 1.09 } }]);
+    falla(() => h.tablaNotasGrupo('G9'), 'Grupo desconocido');
   });
   /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
      Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */

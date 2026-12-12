@@ -925,3 +925,9 @@ aula-interactiva/LEEME.md                     |   6 +
 **Decisiones**: en `aula-interactiva/DUKAS.md`, sección «Decisiones de Julio para los hitos del aula»: notas en la portada del aula y no en el lab, separar por materia (TIC y CDyPC), Classroom con nota orientativa e informe (Julio, tarjeta).
 **Pendiente**: retirar «Validar» y el formato de la exportación a Séneca, por decidir con Julio.
 > Desplegado a las 12:20 desde main 6fbe8f6: pruebas 108/108, despliegue @46 (con el visto bueno de Julio, tarjeta).
+
+## 2026-12-12 13:05 · Fuera «Validar» y tabla de notas por criterio para Séneca (aula 1.26.0.43)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: «Validar» y las defensas hacían lo mismo, así que fuera la pestaña. Las fórmulas se gestionan ahora en «Defensas». Las validaciones guardadas siguen contando en las notas. Se quitan `validacionesDatos`, `guardarEvaluacion`, `validacionGrupo` y `guardarValidacion`. Nueva tarjeta en «Progreso», «Notas por criterio (para Séneca)», con `tablaNotasGrupo`: «Apellidos, Nombre» (columna nueva `ALUMNADO.apellidos_nombre`, que rellena la sincronización con Classroom) × criterios del grupo, dos decimales y «Copiar tabla» para pegar en una hoja de cálculo. Prueba 19 rehecha (fórmulas) y prueba 49 con la tabla. 108/108.
+**Decisiones**: Julio (12:42): tareas de Classroom sin puntuación y sin devolver (salvo que haga falta para ver el informe); en «Mis notas», nota validada y nota previsible por criterio; menos es más. Todo apuntado en `aula-interactiva/DUKAS.md`.
+**Pendiente**: la columna «Apellidos, Nombre» se rellena en la próxima sincronización del alumnado (diaria, o con «Sincronizar» en Grupos). Mientras tanto sale el nombre completo.

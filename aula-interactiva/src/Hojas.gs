@@ -4,7 +4,7 @@
  */
 var ESQUEMA = {
   GRUPOS: ['grupo_id', 'nombre', 'curso', 'classroom_id', 'es_taller', 'nivel', 'alumnos_ven_notas', 'creado'],
-  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas'],
+  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas', 'apellidos_nombre'],
   SDA: ['sda_id', 'titulo', 'curso', 'materia_key', 'materia', 'file_id', 'criterios', 'importada'],
   ACTIVIDADES: ['sda_id', 'act', 'titulo', 'tipo', 'sesiones', 'criterios', 'instrumentos'],
   CRITERIOS: ['materia_key', 'curso', 'codigo', 'ce', 'texto'],
@@ -119,10 +119,19 @@ function cabecera_(nombre) { asegurarHoja_(nombre); return hojasListas_[nombre].
 function asegurarTodas_() { Object.keys(ESQUEMA).forEach(asegurarHoja_); }
 
 /** Todas las filas de una hoja como objetos (las hojas de esta app son pequeñas). */
+/* Solo en lecturas largas que no escriben (conLecturaGuardada_): cada hoja se lee una vez */
+var LECTURAS_GUARDADAS_ = null;
 function leer_(nombre) {
+  if (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_[nombre]) return LECTURAS_GUARDADAS_[nombre].map(function (o) { return Object.assign({}, o); });
   var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1;
-  if (n < 1) return [];
-  return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  var filas = n < 1 ? [] : h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  if (LECTURAS_GUARDADAS_) { LECTURAS_GUARDADAS_[nombre] = filas; return filas.map(function (o) { return Object.assign({}, o); }); }
+  return filas;
+}
+function conLecturaGuardada_(fn) {
+  var antes = LECTURAS_GUARDADAS_;
+  LECTURAS_GUARDADAS_ = antes || {};
+  try { return fn(); } finally { LECTURAS_GUARDADAS_ = antes; }
 }
 function filaObjeto_(cab, v, fila) {
   var o = { _fila: fila };
