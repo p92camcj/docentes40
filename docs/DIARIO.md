@@ -1042,3 +1042,41 @@ aula-interactiva/LEEME.md                          |   3 +-
  8 files changed, 234 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-12 14:24 · Registrar la telemetría en los labs de Linux y von Neumann
+
+- Hecho por: Dukas (tarea t3d4be5937379, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He conectado la telemetría en el lab de Linux y en el de von Neumann, y en Chrome los dos envían los datos correctos. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → 112/112). Está todo en el commit `d645f65`; no he hecho push ni despliegue.
+>
+> **Qué hace ahora**
+> - **Linux:** el reto abierto es el de la pestaña «Retos». Si desde ahí el alumno va a la teoría o a la chuleta, el reto sigue abierto y las dos cuentan como teoría consultada. En la práctica libre y en «Mi nota» no hay reto abierto, así que lo que se escribe ahí no cuenta.
+>   - Cada «Comprobar» cuenta como un intento, con 1 o 0 puntos y las últimas 40 órdenes como respuesta.
+>   - Completar con Tab no cuenta como pegado ni como tecla.
+> - **von Neumann:** el reto abierto es el elegido en «Retos», donde se leen el enunciado y las pistas, y también el que se resuelve en el simulador. Ir a la teoría desde ahí cuenta como consultada. En el simulador libre, después de «Salir del reto», no hay reto abierto.
+>   - Cuentan las teclas y lo pegado en las celdas y en «✎ Texto».
+>   - Cada «Comprobar» cuenta como un intento. Los puntos son la parte de los juegos de datos con los que funciona el programa, y la respuesta es el programa en texto. Para calcularlo, ahora se prueban todos los juegos de datos; el alumno sigue viendo el mensaje del primero que falla.
+> - Las pistas ya las anotaba el servidor; no he tenido que cambiar nada.
+> - **Versiones:** Linux 1.9.0.14 y von Neumann 1.4.0.7. El aula se queda en la misma versió…
+
+**Decisiones**
+- ¿Cuándo está «abierto» un reto de Linux para la telemetría? → En la pestaña «Retos» (el reto que se ve); sigue abierto si desde ahí se va a la teoría o a la chuleta, y las dos cuentan como teoría consultada. En la práctica libre y en «Mi nota» no hay reto abier… (decidió Claude)
+- ¿Cuándo está «abierto» un reto de von Neumann para la telemetría? → El elegido en «Retos» (donde se leen el enunciado y las pistas) y el que se resuelve en el simulador; sigue abierto si desde ahí se va a la teoría. En el simulador libre (tras «Salir del reto») no ha… (decidió Claude)
+- ¿Qué puntos y qué respuesta lleva cada intento? → Linux: 1 o 0 (su comprobación es de sí o no) y las últimas 40 órdenes del reto, como en la defensa. Von Neumann: la parte de los juegos de datos con los que funciona (ahora se prueban todos; el mensa… (decidió Claude)
+- ¿Cómo se comprueba en Chromium sin duplicar el script de Python? → Script único herramientas/telemetria-chromium.js [python|linux|vonneumann] con el mismo arnés DevTools y una escena por lab. telemetria-python-chromium.js queda como atajo de dos líneas (no se pudo r… (decidió Claude)
+- Versiones → Linux 1.9.0.14 y von Neumann 1.4.0.7 (menor: algo nuevo). El aula no cambia de versión: no se toca su código. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   4 +-
+ aula-interactiva/docs/CLASSROOM.md                 |   9 +-
+ aula-interactiva/herramientas/probar.js            |   7 +
+ .../herramientas/telemetria-chromium.js            | 326 +++++++++++++++++++++
+ .../herramientas/telemetria-python-chromium.js     | 174 +----------
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ recursos/linux-terminal/index.html                 |  19 +-
+ recursos/von-neumann/index.html                    |  37 ++-
+ 8 files changed, 398 insertions(+), 184 deletions(-)
+```
+</details>

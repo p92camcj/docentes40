@@ -90,7 +90,14 @@ Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. C�
   funciones**. Python ya lo hace (1.13.0.23): el reto abierto es el de la pestaña de retos y sigue abierto si desde ahí
   se va a la teoría (que cuenta como consultada); en la práctica libre y en «Mi nota» no hay reto abierto. Cada
   «Comprobar» es un intento con `puntos` = parte de las pruebas que pasa (0 si falta una instrucción obligatoria).
-  Linux y von Neumann, pendientes (tarea «… en los labs de Linux y von Neumann»).
+  Linux (1.9.0.14): el reto abierto es el de la pestaña «Retos» y sigue abierto si desde ahí se va a la teoría o a la
+  chuleta (las dos cuentan como teoría consultada); en la práctica libre y en «Mi nota» no hay reto abierto. Cada
+  «Comprobar» es un intento con `puntos` 1 o 0 y, como respuesta, las últimas 40 órdenes del reto. Completar con Tab
+  cambia el campo sin pegar nada: no cuenta como pegado ni como tecla (Intro sí).
+  von Neumann (1.4.0.7): el reto abierto es el elegido en «Retos» (enunciado y pistas) y el que se resuelve en el
+  simulador; sigue abierto si desde ahí se va a la teoría; en el simulador libre (tras «Salir del reto») no hay reto.
+  Cuenta lo que se escribe en las celdas y en «✎ Texto». Cada «Comprobar» es un intento con `puntos` = parte de los
+  juegos de datos con los que funciona y, como respuesta, el programa en texto.
 - Cada minuto, y al ocultar o cerrar la página, si hay algo nuevo, el navegador cierra un lote
   `{ id: '<sesión>-<n>', retos: { <clave>: { inicio, dias, activo, teoria_veces, teoria_seg, teclas, pegados, pegado_car, textos } }, intentos: [{ n, reto, ok, puntos, respuesta, fecha }] }`,
   lo guarda en el localStorage (`aula-tel-<lab>-…`) y lo manda con `aulaTelemetria(lab, lote, grupo)`. Si no llega la

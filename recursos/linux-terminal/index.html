@@ -1590,9 +1590,26 @@ function abrirReto(n) {
   estadoReto(n);
   termReto.reiniciar(['Reto ' + (n + 1) + ' · ' + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
   pintarMapa();
+  telVista();
 }
+/* Telemetría del aula (solo dentro del aula y nunca en defensa): el recolector del puente cuenta teclas, pegados y
+   tiempo del reto abierto; aquí se le dice cuál es, si se mira la teoría y cada «Comprobar». Las pistas las anota el
+   servidor (aulaPista). El reto abierto es el de la pestaña «Retos»; sigue abierto si desde ahí se va a la teoría o a la
+   chuleta (cuentan como teoría consultada). En la práctica libre y en «Mi nota» no hay reto abierto. Completar con Tab
+   cambia el valor del campo sin pegar nada, así que no cuenta como pegado (ni como tecla). */
+let vistaTel = null;
+function tel() { return DEFENSA ? null : window.__aulaTel || null; }
+function telVista() {
+  const t = tel(); if (!t) return;
+  if (vistaTel === 'retos') { t.teoria(false); t.reto(retoActual); }
+  else if (vistaTel === 'teoria' || vistaTel === 'aprende') t.teoria(true);
+  else { t.teoria(false); t.reto(null); }
+}
+/* Cada «Comprobar» es un intento: superado (1) o no (0), con las últimas órdenes como respuesta */
+function telIntento(i, ok) { const t = tel(); if (t) t.intento(i, ok, (estadoReto(i).hist || []).slice(-40).join('\n'), ok ? 1 : 0); }
 $('btn-comprobar').addEventListener('click', () => {
   const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
+  telIntento(retoActual, r.ok);
   if (!r.ok) { estado('mal', '✘ ' + r.msg); informarDefensa(retoActual, false); return; }
   if (bloqueado(retoActual)) { estado('ok', '✔ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota.'); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
@@ -1693,7 +1710,7 @@ $('form-alumno').addEventListener('submit', e => {
 function irA(v) {
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + v));
   document.querySelectorAll('.pestana').forEach(x => x.classList.toggle('activa', x.dataset.vista === v));
-  guardar('vista', v);
+  guardar('vista', v); vistaTel = v; telVista();
   if (v === 'practica') termPractica.foco(); if (v === 'retos') termReto.foco(); if (v === 'nota') pintarNota();
 }
 document.querySelectorAll('.pestana').forEach(b => b.addEventListener('click', () => irA(b.dataset.vista)));
