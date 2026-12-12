@@ -47,9 +47,10 @@ var ESQUEMA = {
   /*
    * Historial de entregas: solo se añaden filas (anotarEntrega_), nunca se cambian ni se borran. estado: el de la
    * entrega (NEW, CREATED, TURNED_IN, RECLAIMED_BY_STUDENT, RETURNED de Classroom, o los del aula); fecha en ISO;
-   * origen: classroom | aula | docente.
+   * origen: classroom | aula | docente. nota y detalle (JSON { reto: valor }): la nota de la tarea congelada al
+   * entregar (TURNED_IN); ANULADA_FUERA_DE_PLAZO (origen aula): una anulación después del vencimiento.
    */
-  HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen'],
+  HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen', 'nota', 'detalle'],
   /* Ajustes del docente (clave → valor), con sus valores por defecto en AJUSTES_POR_DEFECTO (Tareas.gs) */
   AJUSTES: ['clave', 'valor', 'actualizado']
 };

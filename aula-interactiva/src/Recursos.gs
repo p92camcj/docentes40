@@ -40,11 +40,17 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   if (!defensa) sincronizarEntregasLab_(docente ? grupoTaller_() : alumno.grupo_id, rec);
   /* En modo defensa no viaja nada guardado del alumno (ni su localStorage ni su código) */
   var p = defensa ? null : progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
+  /* Tareas de Classroom de este lab: entregadas (modo práctica) o con todo hecho (enlace para entregar) */
+  var tareas = null;
+  if (!defensa) {
+    try { tareas = tareasParaLab_(docente ? 'DOCENTE' : alumno.alu_id, docente ? grupoTaller_() : alumno.grupo_id, rec, json_(p && p.datos_json, {})); } catch (e) { tareas = null; }
+  }
+  if (tareas && !tareas.tareas.length) tareas = null;
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
-    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null }) + '\n' + avisosJs_() +
-    (defensa ? '' : '\n' + entregasJs_() + (docente ? '' : '\n' + notificacionesJs_())) + '</script>';
+    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas }) + '\n' + avisosJs_() +
+    (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_())) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -79,6 +85,10 @@ function puenteJs_(datos) {
     '  window.__aulaDefensaResultado = function (reto, datos, alAcabar) { if (!AULA.cita) return; var fin = alAcabar || function () {};',
     '    real.withSuccessHandler(function (r) { fin(true, r); }).withFailureHandler(function (e) { fin(false, e && e.message ? e.message : "No se ha podido guardar."); })',
     '      .aulaDefensaResultado(AULA.cita.def_id, AULA.rec, reto, datos || {}); };',
+    /* Tareas de Classroom: retos bloqueados (modo práctica en el lab) y aviso con el enlace para entregar (tareasJs_) */
+    '  window.__aulaTareas = AULA.tareas || null;',
+    '  window.__aulaBloqueado = function (clave) { var t = window.__aulaTareas; return !!(t && t.bloqueados && Object.prototype.hasOwnProperty.call(t.bloqueados, String(clave))); };',
+    '  function trasGuardar(metodo, args, r) { try { if (window.__aulaTrasGuardar) window.__aulaTrasGuardar(metodo, args, r); } catch (e) {} }',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
     '    real.withFailureHandler(function () { sucio = true; }).aulaGuardarLocal(AULA.rec, foto(), AULA.grupo || ""); }',
@@ -95,8 +105,9 @@ function puenteJs_(datos) {
     '    if (p === "withUserObject") return function () { return corredor(ok, ko); };',
     /* En modo defensa, ninguna llamada del lab llega a aulaRecurso: así no se puede escribir en PROGRESO */
     '    if (DEF) return function () { if (ko) setTimeout(function () { ko(new Error("En la defensa no se guarda el progreso.")); }, 0); };',
-    '    return function () { var r = real; if (ok) r = r.withSuccessHandler(ok); if (ko) r = r.withFailureHandler(ko);',
-    '      r.aulaRecurso(AULA.rec, String(p), Array.prototype.slice.call(arguments), AULA.grupo || ""); };',
+    '    return function () { var r = real, args = Array.prototype.slice.call(arguments);',
+    '      r = r.withSuccessHandler(function (x) { trasGuardar(String(p), args, x); if (ok) ok(x); }); if (ko) r = r.withFailureHandler(ko);',
+    '      r.aulaRecurso(AULA.rec, String(p), args, AULA.grupo || ""); };',
     '  } }); }',
     '  try { google.script.run = corredor(null, null); } catch (e) {}',
     '  document.addEventListener("DOMContentLoaded", function () {',
@@ -131,15 +142,23 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
 
+  /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
+  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
   return conBloqueo_(function () {
     var q = progresoDe_(yo.alu_id, rec), d = json_(q && q.datos_json, {}), retos = 0;
     if (accion === 'guardar') {
-      var nuevos = (args[0] && Array.isArray(args[0].hechos)) ? args[0].hechos : [];
-      d.hechos = hechosLista_((d.hechos || []).concat(nuevos), cfg);
+      var ya = hechosLista_(d.hechos, cfg), nuevos = hechosLista_((args[0] && Array.isArray(args[0].hechos)) ? args[0].hechos : [], cfg);
+      /* Los nuevos de retos bloqueados no entran; el resto, sí (no se lanza error: el lab volvería a intentarlo sin fin) */
+      nuevos = nuevos.filter(function (n) {
+        if (ya.indexOf(n) >= 0 || !bloq.hasOwnProperty(String(n))) return true;
+        rechazados.push(n); return false;
+      });
+      d.hechos = hechosLista_(ya.concat(nuevos), cfg);
       retos = d.hechos.length;
     } else if (accion === 'retoPython') {
       var id = String(args[0]);
       if (cfg.ids.indexOf(id) < 0) throw new Error('Reto desconocido.');
+      if (bloq.hasOwnProperty(id)) throw new Error(MENSAJE_RETO_BLOQUEADO);
       d.hechos = d.hechos && typeof d.hechos === 'object' && !Array.isArray(d.hechos) ? d.hechos : {};
       d.codigos = d.codigos && typeof d.codigos === 'object' ? d.codigos : {};
       if (!d.hechos[id]) d.hechos[id] = ahora_();
@@ -148,6 +167,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
     } else if (accion === 'pista') {
       var pid = claveReto_(rec, args[0]), n = Number(args[1]);
       if (!pid || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
+      if (bloq.hasOwnProperty(pid)) throw new Error(MENSAJE_RETO_BLOQUEADO);
       d.pistas = d.pistas && typeof d.pistas === 'object' ? d.pistas : {};
       var ant = d.pistas[pid] || { n: 0, pen: false };
       /* La pista 2 solo cuenta si se abre antes de superar el reto; nunca se quita */
@@ -157,7 +177,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
       retos: String(retos), nota: cfg.retos ? String(notaRetos_(d, rec)).replace('.', ',') : '',
       actualizado: ahora_() });
-    return accion === 'guardar' ? { hechos: d.hechos } : true;
+    return accion === 'guardar' ? { hechos: d.hechos, rechazados: rechazados } : true;
   });
 }
 
@@ -181,10 +201,16 @@ function aulaGuardarLocal(rec, foto, grupoId) {
   Object.keys(foto || {}).slice(0, 50).forEach(function (k) {
     if (String(k).indexOf(cfg.prefijo) === 0 && String(k).length <= 80) limpio[k] = String(foto[k] == null ? '' : foto[k]);
   });
+  /* Retos de una tarea entregada o cerrada: en la copia se quedan como en el servidor (TareasBloqueo.gs) */
+  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
+  if (Object.keys(bloq).length) {
+    var p = progresoDe_(yo.alu_id, rec);
+    rechazados = localSinCambiosBloqueados_(rec, limpio, bloq, json_(p && p.datos_json, {}));
+  }
   var texto = JSON.stringify(limpio);
   if (texto.length > MAX_LOCAL) throw new Error('El progreso ocupa demasiado para guardarlo.');
   return conBloqueo_(function () {
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, local_json: texto, actualizado: ahora_() });
-    return true;
+    return rechazados.length ? { rechazados: rechazados } : true;
   });
 }

@@ -1272,7 +1272,11 @@ function juntarPistas(otras) {
 function costePista(i) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(i)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
 function valorConPista(i) { return String(Math.round((1 - costePista(i)) * 100) / 100).replace('.', ','); }
 function subirPista(i, n) { if (GAS) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
+/* Tarea de Classroom entregada (lo dice el aula): sus retos quedan en modo práctica, sin nota y sin guardar nada */
+function bloqueado(i) { return typeof window.__aulaBloqueado === 'function' && window.__aulaBloqueado(i); }
+const pistasPractica = {};
 function usarPista(i, n) {
+  if (bloqueado(i)) { pistasPractica[i] = Math.max(pistasPractica[i] || 0, n); return; }
   const a = pistas[i] || { n: 0, pen: false };
   if (a.n >= n) return;
   pistas[i] = { n, pen: a.pen || (n === 2 && !progreso.hechos.includes(i)) }; guardarPistas(); subirPista(i, n);
@@ -1285,7 +1289,8 @@ function irATeoria(titulo, i) {
   h.parentNode.classList.add('resaltada'); h.parentNode.scrollIntoView({ block: 'start' });
 }
 function pintarPistas(i, c) {
-  const def = RETOS[i], u = pistas[i] || { n: 0, pen: false };
+  const def = RETOS[i], pr = bloqueado(i), g = pistas[i] || { n: 0, pen: false };
+  const u = pr ? { n: Math.max(g.n || 0, pistasPractica[i] || 0), pen: !!g.pen } : g;
   c.textContent = '';
   const mk = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
   const p1 = PISTAS1[i] || ['Repasa la teoría.', []];
@@ -1305,7 +1310,7 @@ function pintarPistas(i, c) {
   ver.onclick = () => {
     d2.textContent = '';
     const hecho = progreso.hechos.includes(i), gratis = costePista(i) === 0;
-    d2.appendChild(mk('p', 'ojo', hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
+    d2.appendChild(mk('p', 'ojo', pr ? 'Modo práctica: este reto está en una tarea entregada, así que la pista 2 no cambia tu nota.' : hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
       : gratis ? 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?'
       : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(i) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?'));
     const f = mk('div', 'fila-p'), no = mk('button', 'btn', 'Mejor sigo intentándolo'), si = mk('button', 'btn', 'Sí, ver la pista 2');
@@ -1317,7 +1322,8 @@ function pintarPistas(i, c) {
 let retoSel = 0;
 try { const p = JSON.parse(localStorage.getItem(ALMACEN + 'retos') || 'null'); if (p && Array.isArray(p.hechos)) progreso = { hechos: p.hechos, intentos: p.intentos || {} }; } catch (e) { /* sin almacenamiento */ }
 function guardarProgreso() { try { localStorage.setItem(ALMACEN + 'retos', JSON.stringify(progreso)); } catch (e) { /* sin almacenamiento */ } }
-function disponible(n) { return n === 0 || progreso.hechos.includes(n - 1) || progreso.hechos.includes(n); }
+/* Un reto de una tarea entregada no se puede superar, así que no cierra el paso al siguiente */
+function disponible(n) { return n === 0 || progreso.hechos.includes(n - 1) || progreso.hechos.includes(n) || bloqueado(n) || bloqueado(n - 1); }
 function medallaDe(k) { let m = null; MEDALLAS.forEach(x => { if (k >= x.retos) m = x; }); return m; }
 
 function memDeReto(def, caso) {
@@ -1347,6 +1353,7 @@ function pintarRetos() {
     const a = document.createElement('span'); a.className = 'num'; a.textContent = n + 1;
     const t = document.createElement('span'); t.className = 'tit'; t.textContent = r.titulo;
     const s = document.createElement('span'); s.textContent = hecho ? '✓' : (abierto ? '▶' : '🔒');
+    if (bloqueado(n)) { s.textContent += ' 📌'; b.title = 'Tarea entregada: modo práctica, sin nota'; }
     b.append(a, t, s);
     b.onclick = () => { if (abierto) { retoSel = n; pintarRetos(); } };
     esc.appendChild(b);
@@ -1362,7 +1369,8 @@ function pintarRetos() {
   su.onclick = () => { pt.hidden = !pt.hidden; if (!pt.hidden) { usarPista(retoSel, 1); pintarPistas(retoSel, pt); } };
   pi.append(su, pt);
   const p2 = document.createElement('p'); p2.className = 'nota';
-  p2.textContent = 'Al comprobarlo, tu programa se ejecuta con estos datos y con otros distintos: tiene que calcular el resultado, no escribirlo. ' + (progreso.hechos.includes(retoSel) ? '✓ Este ya lo tienes.' : '');
+  p2.textContent = 'Al comprobarlo, tu programa se ejecuta con estos datos y con otros distintos: tiene que calcular el resultado, no escribirlo. ' + (progreso.hechos.includes(retoSel) ? '✓ Este ya lo tienes.' : '') +
+    (bloqueado(retoSel) ? ' 📌 Este reto está en una tarea entregada: modo práctica, no cambia tu nota.' : '');
   const bt = document.createElement('button'); bt.className = 'btn primario'; bt.textContent = 'Resolver en el simulador ▶';
   bt.onclick = () => abrirReto(retoSel);
   bt.style.alignSelf = 'flex-start';
@@ -1426,14 +1434,18 @@ function comprobarReto() {
     const b = document.createElement('button'); b.className = 'btn primario'; b.textContent = 'Seguir intentándolo'; b.onclick = () => cerrarModal('m-resultado');
     acc.appendChild(b);
   } else {
+    const practica = bloqueado(reto.n);
     const antes = medallaDe(progreso.hechos.length);
-    if (!progreso.hechos.includes(reto.n)) progreso.hechos.push(reto.n);
-    guardarProgreso();
-    sincronizar();
-    const despues = medallaDe(progreso.hechos.length);
-    $('res-titulo').textContent = '¡Reto ' + (reto.n + 1) + ' superado!';
+    if (!practica) {
+      if (!progreso.hechos.includes(reto.n)) progreso.hechos.push(reto.n);
+      guardarProgreso();
+      sincronizar();
+    }
+    const despues = practica ? antes : medallaDe(progreso.hechos.length);
+    $('res-titulo').textContent = practica ? '¡Correcto! (modo práctica)' : '¡Reto ' + (reto.n + 1) + ' superado!';
     div.className = 'resultado-ok';
-    div.textContent = (al ? al.nombre + ' (' + al.grupo + '): ' : '') + 'tu programa funciona con los ' + def.casos.length + ' juegos de datos.';
+    div.textContent = (al ? al.nombre + ' (' + al.grupo + '): ' : '') + 'tu programa funciona con los ' + def.casos.length + ' juegos de datos.' +
+      (practica ? ' Este reto está en una tarea entregada, así que no cambia tu nota.' : '');
     cuerpo.appendChild(div);
     const sig = reto.n + 1;
     const b1 = document.createElement('button'); b1.className = 'btn'; b1.textContent = 'Volver a los retos';
@@ -1457,6 +1469,8 @@ function mostrarMedalla(m) {
   abrirModal('m-medalla');
 }
 function verMiMedalla() { const m = medallaDe(progreso.hechos.length); if (m) mostrarMedalla(m); }
+/* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
+window.addEventListener('aula-tareas', () => pintarRetos());
 
 /* Nombre y grupo (si ya lo escribió en el recurso de binario, se aprovecha) */
 function leerAlumno() {

@@ -861,3 +861,40 @@ aula-interactiva/LEEME.md                 |   4 +
  7 files changed, 237 insertions(+), 11 deletions(-)
 ```
 </details>
+
+## 2026-12-12 10:29 · Bloquear los retos de una tarea entregada y desbloquearlos al anular a tiempo
+
+- Hecho por: Dukas (tarea te81b7e302b66) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen El servidor ya rechaza los cambios en los retos de una tarea entregada o cerrada, y los labs Linux, von Neumann y Python tienen el modo práctica. **Las pruebas pasan: 108/108** en las dos rondas, con la nueva prueba 52. Falta lo único que no puedo hacer aquí: **probar el ciclo en el Taller con el Classroom de verdad**, que necesita desplegar. Está en el commit `3e6c19d` de la rama `orq/te81b7e302b66`, sin push ni despliegue. **Qué hace** - **Al entregar** en Classroom, los retos de esa tarea se bloquean. La nota de la tarea se guarda en ese momento en HISTORIAL_ENTREGAS, en dos col…
+
+**Decisiones**
+- ¿Dónde y cómo se ve en el lab el aviso de las tareas de Classroom? → A Recuadro amarillo flotante arriba en el centro, que se puede ocultar (decidió Julio)
+- En modo práctica, ¿qué pasa con las pistas de un reto entregado? → A Se pueden ver las dos sin coste y no se guardan (decidió Julio)
+- En von Neumann (retos en escalera), ¿un reto entregado sin superar cierra el paso al siguiente? → A No: el reto entregado y el siguiente quedan abiertos (decidió Julio)
+- ¿Qué bloquea los retos de una tarea? → La entrega (TURNED_IN) del alumno, una anulación fuera de plazo y la tarea en estado «cerrada». RETURNED no cambia nada. Sin entregar y vencida no se bloquea (queda para la tarea de bloquear al vence… (decidió Claude)
+- ¿Dónde se congela la nota al entregar? → Columnas nuevas al final de HISTORIAL_ENTREGAS: nota (10 × media aritmética de los retos de la tarea) y detalle (valor de cada reto), en la fila TURNED_IN. (decidió Claude)
+- ¿Cómo se registra una anulación fuera de plazo? → Fila extra ANULADA_FUERA_DE_PLAZO con origen «aula» y la misma fecha que la anulación de Classroom. (decidió Claude)
+- ¿Qué hace el servidor con un reto bloqueado? → aulaGuardar lo descarta y lo devuelve en «rechazados» (sin error, para que el lab no reintente sin fin); guardarRetoPython y las pistas dan error; aulaGuardarLocal deja ese reto como en el servidor (… (decidió Claude)
+- ¿Cómo se entera el lab de que el alumno ha entregado o anulado? → Al abrir el lab (sincronización existente) y con una global nueva aulaTareasLab al volver de Classroom o con «↻ Comprobar» (como mucho cada 20 s por tarea). (decidió Claude)
+- ¿Versiones? → Aula 1.24.0.41, Linux 1.8.0.11, von Neumann 1.3.0.5, Python 1.12.0.20 (menores: algo nuevo). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                     |   6 +
+ aula-interactiva/herramientas/probar.js       |  95 ++++++++-
+ aula-interactiva/src/EntregasClassroom.gs     |  12 +-
+ aula-interactiva/src/Hojas.gs                 |   5 +-
+ aula-interactiva/src/Panel.gs                 |   2 +-
+ aula-interactiva/src/Recursos.gs              |  42 +++-
+ aula-interactiva/src/Tareas.gs                |   4 +-
+ aula-interactiva/src/TareasBloqueo.gs         | 266 ++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs             |  12 +-
+ recursos/linux-terminal/index.html            |  22 ++-
+ recursos/python-basico/apps-script/Index.html |  21 +-
+ recursos/python-basico/index.html             |  21 +-
+ recursos/von-neumann/index.html               |  34 +++-
+ 13 files changed, 495 insertions(+), 47 deletions(-)
+```
+</details>
