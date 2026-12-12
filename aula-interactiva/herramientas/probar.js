@@ -2639,9 +2639,28 @@ function ronda() {
     const vf = vista.alumnos.filter(a => a.alu_id === FIC)[0];
     igual([vista.alumnos.length, vf.retos.length, vf.tarea.validacion_oral, vf.retos[0].texto_pegado.map(x => x.t), vf.retos[0].indicios.length], [5, 3, 'sí', ['ls -la /etc', 'cat x'], 3]);
     igual(h.analisisTarea(sola.tarea_id).alumnos, [], 'la entrega anulada no sale');
+    /* Informe técnico: nota orientativa y por criterios, historial y el resto del grupo */
+    igual([vf.entrega, vf.nota, vf.criterios.map(c => [c.criterio, c.nota, c.retos]), vf.historial.map(x => [x.estado, x.texto, x.origen])],
+      ['entregada', '10', [['C.1', '10', [1, 2, 3]]], [['TURNED_IN', 'Entregada', 'classroom']]]);
+    igual([vista.retos.map(r => r.reto), vista.lab, vista.otros], [[0, 1, 2], 'Terminal Linux', []]);
+    const vs = h.analisisTarea(sola.tarea_id);
+    igual(vs.otros.map(o => [o.alu_id, o.entrega, o.historial.map(x => x.texto)]), [[ANA, 'anulada', ['Entregada', 'Anulada por el alumno']]]);
+    /* Pedir la validación oral: se guarda con los retos con indicios, sobrevive al recálculo y se puede quitar */
+    igual(vf.oral, null);
+    const pedida = h.pedirValidacionOral({ tarea_id: tarea.tarea_id, alu_id: FIC });
+    igual(pedida.retos, [0, 2]);
+    igual(h.recalcularAnalisisTareas_(), 0, 'pedirla no cambia el análisis');
+    h.guardarUmbralesAnalisis({ tiempo_min_seg: 5 });
+    igual(h.analisisTarea(tarea.tarea_id).alumnos.filter(a => a.alu_id === FIC)[0].oral.retos, [0, 2], 'el recálculo no la borra');
+    h.guardarUmbralesAnalisis({ tiempo_min_seg: 20 });
+    igual(h.peticionesValidacionOral_().map(p => [p.alu_id, p.tarea_id, p.retos]), [[FIC, tarea.tarea_id, [0, 2]]]);
+    igual(h.pedirValidacionOral({ tarea_id: tarea.tarea_id, alu_id: FIC, pedir: false }), null);
+    igual([h.analisisTarea(tarea.tarea_id).alumnos.filter(a => a.alu_id === FIC)[0].oral, h.peticionesValidacionOral_()], [null, []]);
+    falla(() => h.pedirValidacionOral({ tarea_id: sola.tarea_id, alu_id: ANA }), 'no tiene la tarea entregada');
     como('ficticio@g.educaand.es');
     falla(() => h.analisisTarea(tarea.tarea_id), 'Solo para el docente');
     falla(() => h.guardarUmbralesAnalisis({}), 'Solo para el docente');
+    falla(() => h.pedirValidacionOral({ tarea_id: tarea.tarea_id, alu_id: FIC }), 'Solo para el docente');
     como(DOCENTE);
     /* Textos de duración */
     igual([h.duracionTexto_(45), h.duracionTexto_(200), h.duracionTexto_(3900), h.mediana_([5, 1, 3, 2])], ['45 s', '3 min 20 s', '1 h 5 min', 2.5]);

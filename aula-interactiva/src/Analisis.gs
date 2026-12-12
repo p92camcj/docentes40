@@ -269,10 +269,26 @@ function guardarUmbralesAnalisis(d) {
   return u;
 }
 
+/** Texto de cada cambio de HISTORIAL_ENTREGAS para el informe del docente. */
+var TEXTOS_HISTORIAL = {
+  TURNED_IN: 'Entregada', RECLAIMED_BY_STUDENT: 'Anulada por el alumno', RETURNED: 'Devuelta en Classroom',
+  ANULADA_FUERA_DE_PLAZO: 'Anulación fuera de plazo: sigue contando la entrega', CERRADA_POR_PLAZO: 'Cerrada por plazo (cuenta como entregada)',
+  NEW: 'Creada en Classroom', CREATED: 'Creada en Classroom'
+};
+function textoHistorial_(f) {
+  if (f.estado === 'PRORROGA') return f.detalle ? 'Prórroga hasta ' + f.detalle : 'Prórroga quitada';
+  return TEXTOS_HISTORIAL[f.estado] || f.estado;
+}
+
 /**
- * Docente: el análisis guardado de una tarea, por alumno (con el nombre y el texto pegado de cada reto, de TELEMETRIA).
- * { tarea_id, titulo, rec_id, umbrales, alumnos: [{ alu_id, nombre, estado, tarea: { indicadores, indicios,
- *   validacion_oral }, retos: [{ ...indicadores, indicios, validacion_oral, texto_pegado }] }] }
+ * Docente: informe técnico de una tarea, por alumno. Lee cada hoja una sola vez.
+ * { tarea_id, titulo, rec_id, lab, grupo_id, vencimiento, retos: [{ reto, titulo }], umbrales,
+ *   alumnos: [{ alu_id, nombre, estado (el de ANALISIS), entrega, nota (orientativa, congelada),
+ *     criterios: [{ criterio, texto, nota, retos: [números de reto] }], tarea: { indicadores, indicios, validacion_oral },
+ *     retos: [{ ...indicadores, indicios, validacion_oral, texto_pegado }], historial: [{ fecha, estado, texto, origen, nota }],
+ *     oral: { fecha, retos } | null (pedida con pedirValidacionOral, Validacion.gs) }],
+ *   otros: [{ alu_id, nombre, entrega, vencimiento, historial }] (el resto del grupo: sin entrega que cuente) }
+ * «alumnos» solo tiene a quien tiene la entrega congelada (entregada, anulada tarde o cerrada por plazo).
  */
 function analisisTarea(tareaId) {
   exigirDocente_();
@@ -280,21 +296,57 @@ function analisisTarea(tareaId) {
   return conLecturaGuardada_(function () {
     var t = leer_('TAREAS').filter(function (x) { return x.tarea_id === tareaId; })[0];
     if (!t) throw new Error('Tarea desconocida.');
-    var nombres = {}, tel = {}, por = {}, orden = [];
-    leer_('ALUMNADO').forEach(function (a) { nombres[a.alu_id] = a.apellidos_nombre || a.nombre || a.alu_id; });
+    var nombres = {}, tel = {}, por = {}, orden = [], delGrupo = [];
+    var nombre = function (a) { return a === 'DOCENTE' ? 'Docente (prueba)' : nombres[a] || a; };
+    leer_('ALUMNADO').forEach(function (a) {
+      nombres[a.alu_id] = a.apellidos_nombre || a.nombre || a.alu_id;
+      if (a.grupo_id === t.grupo_id && a.activo !== 'no' && delGrupo.indexOf(a.alu_id) < 0) delGrupo.push(a.alu_id);
+    });
     leer_('TELEMETRIA').forEach(function (f) { if (f.rec_id === t.rec_id) tel[f.alu_id + '|' + f.reto] = f; });
     leer_('ANALISIS').forEach(function (f) {
       if (f.tarea_id !== tareaId || !f.estado) return;
-      if (!por[f.alu_id]) { por[f.alu_id] = { alu_id: f.alu_id, nombre: f.alu_id === 'DOCENTE' ? 'Docente (prueba)' : nombres[f.alu_id] || f.alu_id, estado: f.estado, tarea: null, retos: [] }; orden.push(f.alu_id); }
+      if (!por[f.alu_id]) { por[f.alu_id] = { alu_id: f.alu_id, nombre: nombre(f.alu_id), estado: f.estado, tarea: null, retos: [], oral: null }; orden.push(f.alu_id); }
       var x = { indicadores: json_(f.indicadores, {}), indicios: json_(f.indicios, []), validacion_oral: f.validacion_oral };
-      if (f.reto === '') { por[f.alu_id].tarea = x; return; }
+      if (f.reto === '') { por[f.alu_id].tarea = x; por[f.alu_id].oral = json_(f.oral_pedida, null); return; }
       var r = Object.assign({}, x.indicadores, { indicios: x.indicios, validacion_oral: x.validacion_oral });
       var tf = tel[f.alu_id + '|' + f.reto];
       r.texto_pegado = tf ? json_(tf.texto_pegado, []) : [];
       por[f.alu_id].retos.push(r);
     });
-    var alumnos = orden.map(function (a) { por[a].retos.sort(function (x, y) { return x.reto - y.reto; }); return por[a]; })
-      .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
-    return { tarea_id: t.tarea_id, titulo: t.titulo || '', rec_id: t.rec_id, umbrales: umbralesAnalisis_(), alumnos: alumnos };
+    /* Historial de entregas y anulaciones de cada alumno, por fecha */
+    var hist = {}, ahora = ahoraMs_();
+    leer_('HISTORIAL_ENTREGAS').forEach(function (f) {
+      if (f.tarea_id !== tareaId || !f.alu_id) return;
+      (hist[f.alu_id] = hist[f.alu_id] || []).push(f);
+    });
+    var historial = function (a) {
+      return (hist[a] || []).slice().sort(function (x, y) { return new Date(x.fecha) - new Date(y.fecha); }).map(function (f) {
+        return { fecha: f.fecha, estado: f.estado, texto: textoHistorial_(f), origen: f.origen, nota: f.nota || '' };
+      });
+    };
+    /* Notas por criterio de la tarea (NOTAS, NotasCriterio.gs) */
+    var textos = {}, notas = {};
+    opcionesCriteriosLab_(t.rec_id).forEach(function (o) { textos[o.codigo] = o.texto; });
+    leer_('NOTAS').forEach(function (n) {
+      if (n.tarea_id !== tareaId || n.def_id || n.nota === '') return;
+      var d = json_(n.detalle, {}) || {};
+      (notas[n.alu_id] = notas[n.alu_id] || []).push({ criterio: n.criterio, texto: textos[n.criterio] || '', nota: n.nota,
+        retos: Object.keys(d.retos && typeof d.retos === 'object' ? d.retos : {}).map(function (k) { return indiceDeClave_(t.rec_id, k) + 1; }).filter(function (x) { return x > 0; }) });
+    });
+    var alumnos = orden.map(function (a) {
+      var o = por[a], e = estadoEntregaTarea_(t, hist[a] || [], ahora);
+      o.retos.sort(function (x, y) { return x.reto - y.reto; });
+      o.entrega = e.estado; o.nota = e.nota || '';
+      o.criterios = (notas[a] || []).sort(function (x, y) { return x.criterio.localeCompare(y.criterio, 'es', { numeric: true }); });
+      o.historial = historial(a);
+      return o;
+    }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+    var otros = delGrupo.concat(Object.keys(hist)).filter(function (a, i, l) { return !por[a] && l.indexOf(a) === i; }).map(function (a) {
+      var e = estadoEntregaTarea_(t, hist[a] || [], ahora);
+      return { alu_id: a, nombre: nombre(a), entrega: e.estado, vencimiento: e.vencimiento || t.vencimiento, historial: historial(a) };
+    }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
+    var retos = retosDeTarea_(t).map(function (i) { return { reto: i, titulo: nombreReto_(t.rec_id, i) }; });
+    return { tarea_id: t.tarea_id, titulo: t.titulo || '', rec_id: t.rec_id, lab: CATALOGO[t.rec_id] ? CATALOGO[t.rec_id].titulo || t.rec_id : t.rec_id,
+      grupo_id: t.grupo_id, vencimiento: t.vencimiento, retos: retos, umbrales: umbralesAnalisis_(), alumnos: alumnos, otros: otros };
   });
 }

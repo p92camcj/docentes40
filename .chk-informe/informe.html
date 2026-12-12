@@ -1,0 +1,1816 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>
+  :root { --fondo:#f6f7f9; --tarjeta:#fff; --texto:#1f2328; --suave:#5f6670; --linea:#dde1e6; --acento:#1a73e8; --ok:#188038; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#15171a; --tarjeta:#1f2226; --texto:#e8eaed; --suave:#a0a6ad; --linea:#33373c; --acento:#8ab4f8; --ok:#81c995; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding-bottom:72px; }
+  header { padding:14px 16px; background:var(--tarjeta); border-bottom:1px solid var(--linea); position:sticky; top:0; z-index:2; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; color:var(--suave); font-size:13px; }
+  main { max-width:900px; margin:0 auto; padding:12px 16px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--linea); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .tarjeta h3 { margin:0 0 6px; font-size:16px; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .crece { flex:1 1 180px; min-width:0; }
+  .suave { color:var(--suave); font-size:13px; }
+  .chip { border-radius:14px; padding:4px 10px; font-size:13px; }
+  .chip.elegida { background:var(--acento); border-color:var(--acento); color:#fff; font-weight:700; }
+  .grande { font-size:22px; font-weight:700; }
+  button, .boton { font:inherit; border:1px solid var(--linea); background:var(--tarjeta); color:var(--texto); border-radius:18px; padding:7px 14px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.principal, .boton.principal { background:var(--acento); border-color:var(--acento); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  select, input[type=text], input[type=number], input[type=date], input[type=time] { font:inherit; padding:6px 8px; border:1px solid var(--linea); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+  .insignia { font-size:12px; border-radius:10px; padding:1px 8px; background:var(--acento); color:#fff; }
+  .abierta { color:var(--ok); font-weight:600; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--tarjeta); border-top:1px solid var(--linea); z-index:3; overflow-x:auto; scrollbar-width:none; }
+  nav button { flex:1 0 auto; border:0; border-radius:0; padding:12px 10px; font-size:13px; white-space:nowrap; }
+  nav button.activa { color:var(--acento); font-weight:700; }
+  @media (min-width:900px) { body { padding-bottom:0; padding-left:180px; } nav { top:0; bottom:0; right:auto; width:180px; flex-direction:column; border-top:0; border-right:1px solid var(--linea); padding-top:70px; }
+    nav button { flex:none; text-align:left; padding:12px 18px; } }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border-bottom:1px solid var(--linea); padding:6px; text-align:left; }
+  .tabla { overflow-x:auto; }
+  #aviso { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; background:#323232; color:#fff; padding:8px 14px; border-radius:8px; display:none; z-index:9; max-width:90%; }
+  #cargando { display:none; position:fixed; left:0; right:0; top:0; z-index:10; background:var(--acento); color:#fff; text-align:center; padding:8px; font-weight:600; }
+  #cargando.si { display:block; }
+  #cargando::before { content:""; display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px; border:2px solid #fff; border-right-color:transparent; border-radius:50%; animation:gira .8s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  label.recurso { display:inline-flex; gap:4px; align-items:center; margin-right:10px; }
+  .e-nuevo { --c:#1a73e8; } .e-revision { --c:#b06000; } .e-planificado { --c:#8430ce; } .e-resuelto { --c:#188038; } .e-denegado { --c:#c5221f; }
+  @media (prefers-color-scheme: dark) { .e-nuevo { --c:#8ab4f8; } .e-revision { --c:#fdd663; } .e-planificado { --c:#d7aefb; } .e-resuelto { --c:#81c995; } .e-denegado { --c:#f28b82; } }
+  .estados { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  button.estado { border:1.5px solid var(--c); color:var(--c); background:transparent; padding:6px 12px; font-size:13px; font-weight:600; }
+  button.estado.elegido { background:var(--c); color:var(--tarjeta); }
+  button.estado.marcado { box-shadow:0 0 0 3px var(--fondo), 0 0 0 5px var(--c); }
+  .tarjeta.aviso-t { border-left:5px solid var(--c); }
+  .pildora { display:inline-block; border-radius:10px; padding:1px 9px; font-size:12px; font-weight:700; background:var(--c); color:var(--tarjeta); white-space:nowrap; }
+  .version { display:inline-block; font:600 11px ui-monospace,Consolas,monospace; border:1px solid var(--linea); border-radius:8px; padding:1px 6px; color:var(--suave); white-space:nowrap; vertical-align:1px; }
+  button.version { cursor:pointer; background:transparent; padding:1px 7px; border-radius:8px; }
+  button.version:hover { border-color:var(--acento); color:var(--acento); }
+  .modal-fondo { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal { background:var(--tarjeta); color:var(--texto); width:100%; max-width:560px; max-height:86vh; overflow:auto; border-radius:14px; padding:16px 18px; }
+  .modal h2 { margin:0 0 4px; font-size:18px; }
+  .historial { list-style:none; margin:6px 0 0; padding:0; }
+  .historial li { display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--linea); font-size:14px; }
+  .historial li:first-child .version { background:var(--acento); color:var(--tarjeta); border-color:var(--acento); }
+  .lab { font-size:11px; font-weight:700; border-radius:8px; padding:1px 6px; background:var(--fondo); border:1px solid var(--linea); color:var(--suave); margin-right:4px; vertical-align:1px; }
+  .hilo { display:flex; flex-direction:column; gap:6px; margin:10px 0; }
+  .burbuja { max-width:85%; padding:7px 11px; border-radius:12px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .burbuja small { display:block; opacity:.75; font-size:11px; margin-top:2px; }
+  .burbuja.mia { align-self:flex-end; background:var(--acento); color:var(--tarjeta); border-bottom-right-radius:4px; }
+  .burbuja.otra { align-self:flex-start; background:var(--fondo); border:1px solid var(--linea); border-bottom-left-radius:4px; }
+  .burbuja.sist { align-self:center; background:transparent; border:1px dashed var(--c); color:var(--c); font-size:13px; text-align:center; }
+  textarea { font:inherit; width:100%; min-height:64px; padding:8px; border:1px solid var(--linea); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+  .filtros { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .filtros button { white-space:nowrap; font-size:13px; padding:5px 12px; }
+  .filtros button.elegido { background:var(--texto); color:var(--tarjeta); border-color:var(--texto); }
+  .gemelo { --c:#8430ce; } .original { --c:#5f6670; } .rol-fuerte { --c:#188038; } .rol-debil { --c:#b06000; } .rol-docente { --c:#1a73e8; }
+  @media (prefers-color-scheme: dark) { .gemelo { --c:#d7aefb; } .original { --c:#a0a6ad; } .rol-fuerte { --c:#81c995; } .rol-debil { --c:#fdd663; } .rol-docente { --c:#8ab4f8; } }
+  .chip.tachado { text-decoration:line-through; opacity:.65; }
+  .aviso-def { border-left:4px solid #b06000; padding:4px 10px; margin:6px 0; }
+  .bloque { border-top:1px solid var(--linea); padding:8px 0; }
+  .pizarra { position:fixed; inset:0; z-index:30; background:var(--fondo); color:var(--texto); overflow:auto; padding:20px 28px; }
+  .pizarra-dias { display:flex; flex-wrap:wrap; gap:28px; }
+  .pizarra .cita { display:flex; gap:18px; font-size:clamp(22px,3vw,38px); font-variant-numeric:tabular-nums; padding:2px 10px; border-radius:8px; }
+  .pizarra .cita.pasada { opacity:.35; }
+  .pizarra .cita.ahora { background:var(--acento); color:var(--tarjeta); }
+  .tarjeta.plegable { position:relative; padding-right:44px; }
+  button.plegar { position:absolute; top:8px; right:8px; width:30px; height:30px; padding:0; border-radius:50%; font-size:14px; line-height:1; color:var(--suave); }
+  button.plegar:hover { color:var(--acento); border-color:var(--acento); }
+  .tarjeta.plegada > :not(:first-child):not(button.plegar) { display:none !important; }
+  .tarjeta.plegada > :first-child { margin-bottom:0; }
+</style></head><body><div id="err" style="color:red"></div><main id="vista"><div class="tarjeta"><h3>Tareas de este grupo</h3><div id="caja"></div></div></main><script>window.onerror = function (m, s, l) { document.getElementById("err").textContent += " [" + m + " @" + l + "]"; };window.google = { script: { run: new Proxy({}, { get: function () { return function () { return this; }; } }) } };</script><script>
+var INICIO = { url: "x" };
+window.__aulaRun = google.script.run;
+/* Recargar tras una versión nueva: dentro del Site solo se refresca la lista (los recursos se abren en otra pestaña) */
+window.__aulaRecargar = function () { if (enSite()) { srv('alumnoDatos').then(pintarAlumno); return; } var a = document.createElement('a'); a.href = INICIO.url; a.target = '_top'; document.body.appendChild(a); a.click(); }; window.__aulaPosAviso = 'right:12px;bottom:70px';
+var D = null, PESTANA = 'grupos', GRUPO_SEL = '';
+
+function el(tag, props, hijos) {
+  var e = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (props[k] === null || props[k] === undefined) return;
+    if (k === 'texto') e.textContent = props[k];
+    else if (k === 'clase') e.className = props[k];
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  });
+  (hijos || []).forEach(function (h) { if (h) e.appendChild(typeof h === 'string' ? document.createTextNode(h) : h); });
+  return e;
+}
+function vaciar(e) { while (e.firstChild) e.removeChild(e.firstChild); return e; }
+function aviso(t) { var a = document.getElementById('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.style.display = 'none'; }, 3500); }
+var PENDIENTES = 0;
+function cargando(mas) { PENDIENTES = Math.max(0, PENDIENTES + mas); document.getElementById('cargando').className = PENDIENTES ? 'si' : ''; }
+function srv(nombre) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  cargando(1);
+  return new Promise(function (ok, ko) {
+    var r = google.script.run.withSuccessHandler(function (x) { cargando(-1); ok(x); })
+      .withFailureHandler(function (e) { cargando(-1); aviso(e && e.message ? e.message : 'Error'); ko(e); });
+    r[nombre].apply(r, args);
+  });
+}
+/* Dentro del Google Site, los recursos se abren en otra pestaña (a pantalla completa); fuera, en la misma. */
+function enSite() {
+  try { var a = location.ancestorOrigins || []; for (var i = 0; i < a.length; i++) if (/sites\.google\.com$/.test(a[i])) return true; } catch (e) {}
+  return false;
+}
+function urlRecurso(id, grupo) { return INICIO.url + '?r=' + encodeURIComponent(id) + (grupo ? '&g=' + encodeURIComponent(grupo) : ''); }
+
+/* ---------- Vista del alumno ---------- */
+function pintarAlumno(datos) {
+  document.getElementById('quien').textContent = datos.nombre + (datos.grupo ? ' · ' + datos.grupo : '');
+  window.__aulaVersion = 'Aula interactiva · v' + datos.version_aula; ponerVersionAula(datos.version_aula);
+  var v = vaciar(document.getElementById('vista'));
+  if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
+  if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
+  (datos.resultados_defensa || []).forEach(function (x) { v.appendChild(tarjetaResultadoDefensa(x)); });
+  vigilarDefensa(datos);
+  (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
+  if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
+  datos.sesiones.forEach(function (s) {
+    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), datos.varios && s.grupo ? el('p', { clase: 'suave', texto: s.grupo }) : null]);
+    s.recursos.forEach(function (r) {
+      t.appendChild(el('div', { clase: 'fila' }, [
+        el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
+          r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
+          r.id === 'vonneumann' || r.id === 'binario' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.id === 'talentland' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null]),
+        el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
+      ]));
+    });
+    if (s.recursos.some(function (r) { return r.telemetria; })) t.appendChild(el('p', { clase: 'suave', style: 'margin:6px 0 0;font-size:13px',
+      texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
+    v.appendChild(t);
+  });
+  var caja = el('div', {});
+  var n = datos.avisos_novedades || 0;
+  var abrir = el('button', { texto: n ? '⚑ Mis avisos · ' + n + (n === 1 ? ' novedad' : ' novedades') : '⚑ Mis avisos', clase: n ? 'principal' : '', onclick: function () {
+    abrir.disabled = true; srv('aulaMisAvisos').then(function (l) { abrir.remove(); pintarMisAvisos(caja, l); }, function () { abrir.disabled = false; });
+  } });
+  v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
+    el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
+  if (n) abrir.click();
+}
+/* ---------- Defensa en curso (alumnado): sus retos, sus preguntas y los labs en modo defensa ---------- */
+function urlDefensa(lab, defId) { return INICIO.url + '?r=' + encodeURIComponent(lab) + '&defensa=' + encodeURIComponent(defId); }
+function tarjetaDefensaEnCurso(x) {
+  var t = el('div', { clase: 'tarjeta', style: 'border:2px solid var(--acento)' }, [
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: '🎓 Defensa · ' + x.nombre }),
+      el('button', { texto: '↻ Actualizar', onclick: function () { srv('alumnoDatos').then(pintarAlumno); } })]),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Tu defensa está en curso (hasta las ' + x.fin + '). Abre cada reto en su lab: sale sin pistas y sin lo que tenías guardado, y lo que hagas aquí no cambia tu progreso ni tu nota del lab. Tu profesor ve si lo superas. Después contesta en voz alta las preguntas.' })]);
+  if (!x.retos.length) t.appendChild(el('p', { texto: 'Tu profesor aún no ha preparado tus retos. Espera un momento y pulsa «Actualizar».' }));
+  x.retos.forEach(function (r, i) {
+    var estado = r.superado ? '✔ Superado' : r.intentos ? 'Aún sin superar · ' + r.intentos + (r.intentos === 1 ? ' intento' : ' intentos') : 'Sin empezar';
+    t.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + r.lab_titulo }), el('b', { texto: (i + 1) + '. ' + r.titulo }),
+          el('small', { clase: 'suave', texto: ' · reto ' + r.numero + ' del lab' })]),
+        el('span', { clase: 'pildora ' + (r.superado ? 'rol-fuerte' : 'original'), texto: estado }),
+        el('a', { clase: 'boton principal', href: urlDefensa(r.lab, x.def_id), target: enSite() || INICIO.docente ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir en el lab' })]),
+      r.preguntas.length ? el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, r.preguntas.map(function (p) { return el('li', { texto: p }); })) : null]));
+  });
+  if (x.preguntas.length) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' }),
+    el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, x.preguntas.map(function (p) { return el('li', { texto: p }); }))]));
+  return t;
+}
+/* Resultado publicado de la defensa (alumnado): el cálculo paso a paso, práctica → factor de la defensa → nota por criterio */
+function tarjetaResultadoDefensa(x) {
+  var p = x.pasos, aus = x.estado === 'ausente';
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📊 Resultado de tu defensa · ' + x.nombre })]);
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '1. Tu práctica en cada criterio' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'La media de los retos de los labs ligados a ese criterio, sobre 10. Todos los retos pesan lo mismo; uno sin hacer cuenta 0.' })]));
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '2. El factor de tu defensa' }),
+    el('p', { style: 'margin:2px 0 0', texto: aus ? 'No te presentaste: tu defensa cuenta 0.' : 'Tu defensa: ' + p.defensa + ' sobre 10 (' + p.defensa_01 + ').' }),
+    el('p', { style: 'margin:2px 0 0' }, ['Factor = ' + p.suelo + ' + ' + p.resto + ' × ' + p.defensa_01 + ' = ', el('b', { texto: p.factor })]),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'Aunque la defensa saliera 0, conservas ' + p.suelo + ' de tu práctica; el resto depende de cómo la defiendas.' })]));
+  var tabla = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', { texto: 'Criterio' }), el('th', { texto: 'Práctica' }), el('th', { texto: '× Factor' }), el('th', { texto: '= Nota' })])])]);
+  var cuerpo = el('tbody', {});
+  x.criterios.forEach(function (c) {
+    cuerpo.appendChild(el('tr', {}, [el('td', {}, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null,
+        el('small', { clase: 'suave', style: 'display:block', texto: c.retos + (c.retos === 1 ? ' reto' : ' retos') })]),
+      el('td', { texto: c.practica }), el('td', { texto: '× ' + p.factor }), el('td', {}, [el('b', { texto: c.nota })])]));
+  });
+  tabla.appendChild(cuerpo);
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
+  if (x.comentario) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Comentario de tu profesor' }), el('p', { style: 'margin:2px 0 0;white-space:pre-wrap', texto: x.comentario })]));
+  return t;
+}
+/* Con una cita hoy (o en curso), se mira cada 30 s si ha empezado o ha terminado, sin la barra de «Trabajando…» */
+var RELOJ_DEFENSA = null;
+function vigilarDefensa(datos) {
+  clearInterval(RELOJ_DEFENSA); RELOJ_DEFENSA = null;
+  var hoy = hoyIso(), antes = JSON.stringify(datos.defensa_en_curso || null);
+  var hay = datos.defensa_en_curso || (datos.defensas || []).some(function (df) { return df.cita && df.cita.fecha === hoy && df.cita.estado === 'reservada'; });
+  if (!hay) return;
+  RELOJ_DEFENSA = setInterval(function () {
+    if (D && PESTANA !== 'alumno') { clearInterval(RELOJ_DEFENSA); return; }
+    google.script.run.withSuccessHandler(function (x) {
+      if (D && PESTANA !== 'alumno') return;
+      if (JSON.stringify(x || null) !== antes) srv('alumnoDatos').then(pintarAlumno);
+    }).aulaDefensaEnCurso();
+  }, 30000);
+}
+/* ---------- Cita de la defensa oral (alumnado) ---------- */
+function fechaLarga(f) {
+  try { return new Date(f + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return f; }
+}
+var ESTADO_CITA = { reservada: 'Reservada', en_curso: 'En curso', hecha: 'Hecha ✓', ausente: 'No te presentaste', anulada: 'Anulada' };
+/* Repinta la tarjeta con la lista que devuelve el servidor (todas las defensas del alumno) */
+function citaAlumnoDe(caja, defId) {
+  return function (lista) {
+    var df = (lista || []).filter(function (x) { return x.def_id === defId; })[0];
+    if (df) pintarCitaAlumno(caja, df); else caja.remove();
+  };
+}
+function pintarCitaAlumno(caja, df) {
+  vaciar(caja);
+  var refrescar = citaAlumnoDe(caja, df.def_id);
+  var recargarSiFalla = function () { srv('aulaDefensas').then(refrescar); };
+  caja.appendChild(el('h3', { texto: '🗣 Defensa oral · ' + df.nombre }));
+  var elegido = null, eligiendo = !df.cita;
+  var boton = el('button', { clase: 'principal', disabled: 'disabled', texto: df.cita ? 'Cambiar a esa hora' : 'Reservar', onclick: function () {
+    if (!elegido) return; boton.disabled = true;
+    srv('aulaReservarCita', df.def_id, elegido.hueco).then(function (l) { aviso('Cita reservada: ' + fechaLarga(elegido.fecha) + ', ' + elegido.inicio + '.'); refrescar(l); }, recargarSiFalla);
+  } });
+  var huecos = el('div', {});
+  function pintarHuecos() {
+    vaciar(huecos);
+    if (!df.libres.length) { huecos.appendChild(el('p', { clase: 'suave', texto: 'No quedan horas libres. Tu profesor te pondrá una cita.' })); return; }
+    huecos.appendChild(el('p', { style: 'margin:6px 0 2px', texto: df.cita ? 'Elige la nueva hora:' : 'Elige la hora de tu defensa (dura ' + df.duracion + ' min):' }));
+    var dia = '';
+    df.libres.forEach(function (h) {
+      if (h.fecha !== dia) { dia = h.fecha; huecos.appendChild(el('div', { clase: 'suave', style: 'margin-top:6px;text-transform:capitalize', texto: fechaLarga(dia) })); huecos.appendChild(el('div', { clase: 'fila' })); }
+      var b = el('button', { clase: 'chip' + (elegido && elegido.hueco === h.hueco ? ' elegida' : ''), texto: h.inicio, 'aria-label': fechaLarga(h.fecha) + ' a las ' + h.inicio, onclick: function () {
+        elegido = h; boton.disabled = false; boton.textContent = (df.cita ? 'Cambiar a las ' : 'Reservar las ') + h.inicio; pintarHuecos();
+      } });
+      huecos.lastChild.appendChild(b);
+    });
+    huecos.appendChild(el('div', { clase: 'fila', style: 'margin-top:8px' }, [boton, df.cita ? el('button', { texto: 'No cambiar', onclick: function () { pintarCitaAlumno(caja, df); } }) : null]));
+  }
+  if (df.cita) {
+    var c = df.cita;
+    caja.appendChild(el('p', { style: 'margin:4px 0' }, ['Tu cita: ', el('b', { style: 'text-transform:capitalize', texto: fechaLarga(c.fecha) }), ', de ', el('b', { texto: c.inicio }), ' a ' + c.fin + ' · ' + (ESTADO_CITA[c.estado] || c.estado) + (c.de_oficio ? ' (te la ha puesto tu profesor)' : '')]));
+    caja.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'En la pizarra saldrás como ' + df.seudonimo + '.' }));
+    if (c.se_puede_cambiar) {
+      var anular = el('button', { texto: 'Anular la cita', onclick: function () {
+        if (anular.dataset.seguro !== 'sí') { anular.dataset.seguro = 'sí'; anular.textContent = '¿Seguro? Pulsa otra vez para anular'; return; }
+        anular.disabled = true;
+        srv('aulaAnularCita', df.def_id).then(function (l) { aviso('Cita anulada. Elige otra hora cuando puedas.'); refrescar(l); }, recargarSiFalla);
+      } });
+      var cambiar = el('button', { texto: 'Cambiar de hora', onclick: function () { cambiar.remove(); eligiendo = true; caja.appendChild(huecos); pintarHuecos(); } });
+      caja.appendChild(el('div', { clase: 'fila', style: 'margin-top:8px' }, [cambiar, anular]));
+    }
+  }
+  if (eligiendo) { caja.appendChild(huecos); pintarHuecos(); }
+}
+/* ---------- Versiones (para todos) ---------- */
+var VERSIONES = null;
+function ponerVersionAula(v) { var b = document.getElementById('ver-aula'); b.textContent = 'v' + v; b.hidden = false; b.onclick = function () { verVersiones('aula'); }; }
+function verVersiones(foco) {
+  if (!VERSIONES) { srv('aulaVersiones').then(function (l) { VERSIONES = l; verVersiones(foco); }); return; }
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', onclick: function (e) { if (e.target === fondo) fondo.remove(); } });
+  var caja = el('div', { clase: 'modal' }, [el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Versiones y cambios' }), el('button', { texto: 'Cerrar', onclick: function () { fondo.remove(); } })]),
+    el('p', { clase: 'suave', texto: 'X.Y.Z.C: cambio grande · novedad · arreglo · número de publicación.' })]);
+  var orden = VERSIONES.filter(function (r) { return r.id === foco; }).concat(VERSIONES.filter(function (r) { return r.id !== foco; }));
+  orden.forEach(function (r) {
+    var d = el('details', { style: 'margin-top:10px' }, [el('summary', {}, [el('b', { texto: (r.id === 'aula' ? '' : '🧪 Lab ') + r.titulo + ' ' }), el('span', { clase: 'version', texto: 'v' + r.version })]),
+      el('ul', { clase: 'historial' }, r.historial.map(function (x) {
+        return el('li', {}, [el('span', {}, [el('span', { clase: 'version', texto: x.v })]), el('span', {}, [x.cambios, el('small', { clase: 'suave', style: 'display:block', texto: x.fecha })])]);
+      }))]);
+    if (r.id === foco) d.open = true;
+    caja.appendChild(d);
+  });
+  fondo.appendChild(caja); document.body.appendChild(fondo);
+}
+var NOMBRE_ESTADO = { nuevo: 'Nuevo', revision: 'En revisión', planificado: 'Planificado', resuelto: 'Resuelto', denegado: 'Denegado' };
+var ICONO_ESTADO = { nuevo: '🆕', revision: '🔍', planificado: '🗓', resuelto: '✅', denegado: '⛔' };
+var ICONO_TIPO = { error: '🐞 Error', sugerencia: '💡 Sugerencia', otro: '💬 Aviso' };
+function fechaCorta(f) { try { return new Date(f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return f; } }
+function pildora(estado) { return el('span', { clase: 'pildora e-' + estado, texto: ICONO_ESTADO[estado] + ' ' + NOMBRE_ESTADO[estado] }); }
+/* yo: 'alumno' o 'profe' (sus mensajes van a la derecha) */
+function hilo(a, yo) {
+  var h = el('div', { clase: 'hilo' });
+  if (yo === 'alumno' && a.texto) h.appendChild(el('div', { clase: 'burbuja mia' }, [a.texto, el('small', { texto: fechaCorta(a.fecha) })]));
+  a.respuestas.forEach(function (r) {
+    if (r.de === 'sistema') h.appendChild(el('div', { clase: 'burbuja sist e-' + (r.estado || 'nuevo') }, [(ICONO_ESTADO[r.estado] || '') + ' ' + r.texto, el('small', { texto: fechaCorta(r.fecha) })]));
+    else h.appendChild(el('div', { clase: 'burbuja ' + (r.de === yo ? 'mia' : 'otra') }, [r.texto,
+      el('small', { texto: (r.de === 'profe' ? 'Profesor' : 'Alumno') + ' · ' + fechaCorta(r.fecha) })]));
+  });
+  return h;
+}
+function pintarMisAvisos(caja, lista) {
+  vaciar(caja);
+  if (!lista.length) { caja.appendChild(el('p', { texto: 'Todavía no has enviado ningún aviso.' })); return; }
+  lista.forEach(function (a) {
+    var resp = el('textarea', { maxlength: '1000', placeholder: '¿Sigue pasando? ¿Algo más que contar?', 'aria-label': 'Tu respuesta' });
+    var t = el('div', { clase: 'tarjeta aviso-t e-' + a.estado }, [
+      el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (ICONO_TIPO[a.tipo] || ICONO_TIPO.otro) + ' · ' + a.recurso }), a.novedad ? el('span', { clase: 'insignia', texto: 'Nuevo' }) : null, pildora(a.estado)]),
+      a.estado === 'resuelto' && a.version ? el('p', { clase: 'suave' }, ['Arreglado en la versión ', el('span', { clase: 'version', texto: 'v' + a.version }),
+        a.version === a.version_actual ? ' (la que tienes ahora).' : ' (ahora va por la v' + a.version_actual + ').']) : null,
+      hilo(a, 'alumno'),
+      el('details', {}, [el('summary', { clase: 'suave', texto: 'Responder' }), resp,
+        el('button', { clase: 'principal', style: 'margin-top:6px', texto: 'Enviar respuesta', onclick: function (ev) {
+          if (!resp.value.trim()) return; ev.target.disabled = true;
+          srv('aulaResponderAviso', a.aviso_id, resp.value).then(function () { aviso('Enviado.'); return srv('aulaMisAvisos'); }).then(function (l) { pintarMisAvisos(caja, l); }, function () { ev.target.disabled = false; });
+        } })])
+    ]);
+    caja.appendChild(t);
+  });
+}
+
+/* ---------- Panel del docente ---------- */
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+function pintarMenu() {
+  var m = vaciar(document.getElementById('menu')); m.hidden = false;
+  PESTANAS.forEach(function (p) {
+    var n = p[0] === 'avisos' ? D.avisos_nuevos : p[0] === 'capturas' ? D.entregas_pendientes : 0;
+    var texto = n ? p[1] + ' (' + n + ')' : p[1];
+    m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: texto, onclick: function () { PESTANA = p[0]; pintar(); } }));
+  });
+  var act = m.querySelector('.activa'); if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+}
+function recargar() { return srv('panelDatos').then(function (d) { D = d; window.__aulaVersion = 'Aula interactiva · v' + d.versiones[0].version; VERSIONES = d.versiones; ponerVersionAula(d.versiones[0].version); if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
+function pintar() {
+  pintarMenu();
+  var v = vaciar(document.getElementById('vista'));
+  if (PESTANA === 'grupos') pintarGrupos(v);
+  else if (PESTANA === 'sda') pintarSdA(v);
+  else if (PESTANA === 'abrir') pintarAbrir(v);
+  else if (PESTANA === 'tareas') pintarTareas(v);
+  else if (PESTANA === 'progreso') pintarProgreso(v);
+  else if (PESTANA === 'avisos') pintarAvisos(v);
+  else if (PESTANA === 'capturas') pintarCapturas(v);
+  else if (PESTANA === 'hoy') pintarDefensasHoy(v);
+  else if (PESTANA === 'defensas') pintarDefensas(v);
+  else if (PESTANA === 'pistas') pintarPistasCoste(v);
+  else srv('alumnoDatos').then(pintarAlumno);
+}
+function selectorGrupo(alCambiar) {
+  var s = el('select', { onchange: function () { GRUPO_SEL = s.value; alCambiar(); } });
+  D.grupos.forEach(function (g) { var o = el('option', { value: g.grupo_id, texto: g.nombre + (g.es_taller ? ' (Taller)' : '') }); if (g.grupo_id === GRUPO_SEL) o.selected = true; s.appendChild(o); });
+  return s;
+}
+
+function pintarGrupos(v) {
+  if (!D.grupos.length) v.appendChild(el('p', { texto: 'Empieza añadiendo el Taller y tus grupos desde Classroom.' }));
+  else v.appendChild(el('p', { clase: 'suave', texto: 'El alumnado se actualiza solo cada mañana a las 7:00' +
+    (D.ultima_sincronizacion ? ' (última vez: ' + new Date(D.ultima_sincronizacion).toLocaleString('es-ES') + ').' : '.') }));
+  D.grupos.forEach(function (g) {
+    var nivel = el('select', { onchange: function () { srv('cambiarGrupo', g.grupo_id, { nivel: nivel.value }).then(recargar); } });
+    ['básico', 'ampliado'].forEach(function (n) { var o = el('option', { value: n, texto: 'Nivel ' + n }); if (n === g.nivel) o.selected = true; nivel.appendChild(o); });
+    var notas = el('input', { type: 'checkbox', onchange: function () { srv('cambiarGrupo', g.grupo_id, { alumnos_ven_notas: notas.checked }).then(recargar); } });
+    notas.checked = g.alumnos_ven_notas;
+    v.appendChild(el('div', { clase: 'tarjeta' }, [
+      el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: g.nombre }), g.es_taller ? el('span', { clase: 'insignia', texto: 'Taller' }) : null]),
+      el('p', { clase: 'suave', texto: g.alumnos + ' alumnos' }),
+      el('div', { clase: 'fila' }, [nivel, el('label', {}, [notas, ' El alumnado ve sus notas']),
+        el('button', { texto: 'Actualizar alumnado', onclick: function (e) { e.target.disabled = true;
+          srv('sincronizarAlumnado', g.grupo_id).then(function (r) { aviso(r.alumnos + ' alumnos (' + r.altas + ' altas, ' + r.bajas + ' bajas)'); recargar(); }); } })])
+    ]));
+  });
+  var caja = el('div', { clase: 'tarjeta' });
+  caja.appendChild(el('button', { clase: 'principal', texto: 'Añadir curso de Classroom', onclick: function (e) {
+    e.target.disabled = true;
+    srv('cursosClassroom').then(function (cursos) {
+      vaciar(caja);
+      var curso = el('input', { type: 'text', value: 'TIC I', 'aria-label': 'Curso (como en el Generador)' });
+      caja.appendChild(el('div', { clase: 'fila' }, [el('span', { clase: 'suave', texto: 'Curso de la materia:' }), curso]));
+      cursos.forEach(function (c) {
+        caja.appendChild(el('div', { clase: 'fila' }, [
+          el('span', { clase: 'crece', texto: c.nombre + (c.seccion ? ' · ' + c.seccion : '') + (c.taller ? ' (Taller)' : '') }),
+          el('button', { texto: c.anadido ? 'Ya añadido' : 'Añadir', disabled: c.anadido ? 'disabled' : null, onclick: function (ev) {
+            ev.target.disabled = true; srv('anadirGrupo', c.id, curso.value).then(function (r) { aviso('Añadido con ' + r.alumnos + ' alumnos'); recargar(); });
+          } })
+        ]));
+      });
+    });
+  } }));
+  v.appendChild(caja);
+  v.appendChild(tarjetaAjustesTareas());
+}
+
+/* Horas de cierre de las tareas y del envío automático de informes (se leen del servidor y se validan allí) */
+function tarjetaAjustesTareas() {
+  var RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
+  var cierre = el('input', { type: 'time', step: '60', 'aria-label': 'Hora de cierre por defecto' });
+  var informe = el('input', { type: 'time', step: '60', 'aria-label': 'Hora del envío automático de informes' });
+  var msg = el('p', { clase: 'suave', texto: 'Cargando…' });
+  var guardar = el('button', { clase: 'principal', texto: 'Guardar', disabled: 'disabled', onclick: function () {
+    var c = cierre.value.trim(), i = informe.value.trim();
+    if (!RE.test(c)) { msg.textContent = 'La hora de cierre no es válida: escribe HH:MM (por ejemplo, 23:59).'; return; }
+    if (!RE.test(i)) { msg.textContent = 'La hora de los informes no es válida: escribe HH:MM (por ejemplo, 15:00).'; return; }
+    guardar.disabled = true;
+    srv('guardarAjustesTareas', { hora_cierre: c, hora_informe: i }).then(function (r) {
+      cierre.value = r.hora_cierre; informe.value = r.hora_informe; guardar.disabled = false;
+      msg.textContent = 'Guardado.'; aviso('Horas guardadas');
+    }, function () { guardar.disabled = false; msg.textContent = 'No se ha guardado: revisa las horas.'; });
+  } });
+  srv('ajustesTareas').then(function (a) {
+    cierre.value = a.hora_cierre; informe.value = a.hora_informe; guardar.disabled = false;
+    msg.textContent = 'Por defecto: cierre a las ' + a.por_defecto.hora_cierre + ' e informes a las ' + a.por_defecto.hora_informe + '.';
+  }, function () { msg.textContent = 'No se han podido cargar las horas.'; });
+  return el('div', { clase: 'tarjeta' }, [
+    el('h3', { texto: 'Horas de cierre y de informes' }),
+    el('div', { clase: 'fila' }, [el('label', {}, ['Plazo por defecto: domingo a las ', cierre]),
+      el('label', {}, ['Informes automáticos: el viernes siguiente al cierre, a las ', informe]), guardar]),
+    msg
+  ]);
+}
+
+function pintarSdA(v) {
+  var caja = el('div', { clase: 'tarjeta' });
+  caja.appendChild(el('button', { clase: 'principal', texto: 'Importar del Generador de SdA', onclick: function (e) {
+    e.target.disabled = true;
+    srv('listarSdA').then(function (lista) {
+      vaciar(caja);
+      lista.forEach(function (x) {
+        var botonImportar = function (pos, titulo) {
+          return el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: titulo }),
+            el('button', { texto: 'Importar', onclick: function (ev) { ev.target.disabled = true;
+              srv('importarSdA', x.id, pos).then(function (r) { aviso(r.actividades + ' actividades y ' + r.criterios + ' criterios'); recargar(); }); } })]);
+        };
+        if (x.tipo === 'programacion') {
+          caja.appendChild(el('h3', { texto: x.titulo + ' (' + x.curso + ')' }));
+          x.sdas.forEach(function (s) { caja.appendChild(botonImportar(s.pos, (s.pos + 1) + '. ' + s.titulo)); });
+        } else caja.appendChild(botonImportar(0, x.titulo + ' (' + x.curso + ')'));
+      });
+    });
+  } }));
+  v.appendChild(caja);
+  D.sdas.forEach(function (s) {
+    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), el('p', { clase: 'suave', texto: s.curso })]);
+    D.actividades.filter(function (a) { return a.sda_id === s.sda_id; }).forEach(function (a) {
+      t.appendChild(el('p', {}, [el('b', { texto: a.act + ' · ' + a.titulo }), ' ', el('span', { clase: 'suave', texto: a.criterios || 'sin criterios' })]));
+      for (var n = 1; n <= Number(a.sesiones || 1); n++) t.appendChild(filaSesion(s.sda_id, a, n));
+    });
+    v.appendChild(t);
+  });
+  v.appendChild(tarjetaRetosCriteriosTareas());
+}
+
+/* Criterios o saberes de cada reto de un lab en las tareas (RETOS_CRITERIOS, sin pesos): una pantalla por lab */
+var LAB_CRITERIOS = '';
+function tarjetaRetosCriteriosTareas() {
+  var selLab = el('select', { 'aria-label': 'Lab' });
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  selLab.addEventListener('change', function () { LAB_CRITERIOS = selLab.value; cargar(); });
+  function cargar() {
+    srv('retosCriteriosTareas', LAB_CRITERIOS || null).then(function (R) {
+      LAB_CRITERIOS = R.lab;
+      vaciar(selLab);
+      R.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + l.retos + ' retos)' }); if (l.id === R.lab) o.selected = true; selLab.appendChild(o); });
+      pintarRetosCriterios(cuerpo, R);
+    }, function () { vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar los retos.' })); });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto' }), selLab]),
+    el('p', { clase: 'suave', texto: 'Cada reto sale marcado solo con los criterios de las actividades (o de la SdA) de las sesiones que usan este lab. Puedes quitar o añadir a mano; «↺ Automático» lo devuelve a lo de las sesiones. Es lo que usan las tareas de Classroom, las notas por criterio y las defensas. Sin pesos: la nota de un criterio es la media de todos sus retos.' }),
+    cuerpo
+  ]);
+}
+function pintarRetosCriterios(cuerpo, R) {
+  vaciar(cuerpo);
+  var nombres = {}, codigos = R.opciones.map(function (o) { nombres[o.codigo] = o; return o.codigo; });
+  R.retos.forEach(function (r) { r.criterios.forEach(function (c) { if (codigos.indexOf(c) < 0) codigos.push(c); }); });
+  if (!R.opciones.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Ninguna sesión usa este lab, o su SdA no tiene criterios: marca el lab en alguna sesión de arriba.' }));
+  if (R.opciones.length) {
+    var ley = el('div', { clase: 'suave', style: 'margin-bottom:8px' });
+    R.opciones.forEach(function (o) { ley.appendChild(el('div', { texto: o.codigo + ' · ' + (o.texto || 'saber u otro código') + ' (' + o.sda + ')' })); });
+    cuerpo.appendChild(el('details', {}, [el('summary', { texto: 'Qué es cada código (' + R.opciones.length + ')' }), ley]));
+  }
+  R.retos.forEach(function (r) { cuerpo.appendChild(filaRetoCriteriosTareas(R.lab, r, codigos, nombres)); });
+}
+function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
+  var estado = el('span', { clase: 'suave' });
+  var volver = el('button', { texto: '↺ Automático', title: 'Volver a los criterios de las sesiones que usan este lab' });
+  var marcas = codigos.map(function (c) {
+    var o = nombres[c], m = el('input', { type: 'checkbox', value: c });
+    m.checked = r.criterios.indexOf(c) >= 0;
+    m.addEventListener('change', function () { enviar({ rec_id: lab, reto: r.reto, criterios: elegidos() }); });
+    return el('label', { clase: 'recurso', title: o ? (o.texto || 'Saber u otro código de la SdA') : 'Ya no está en la SdA de este lab: si lo quitas, no podrás volver a marcarlo.' }, [m, c + (o ? '' : ' ⚠')]);
+  });
+  function cajas() { return marcas.map(function (l) { return l.firstChild; }); }
+  function elegidos() { return cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; }); }
+  function pintarEstado() {
+    estado.textContent = (r.auto ? 'Automático' : 'A mano') + (r.criterios.length ? '' : ' · sin criterios');
+    volver.hidden = r.auto;
+  }
+  function enviar(datos) {
+    cajas().forEach(function (m) { m.disabled = true; });
+    volver.disabled = true;
+    estado.textContent = 'Guardando…';
+    srv('guardarRetosCriteriosTareas', datos).then(function (x) {
+      r.criterios = x.criterios; r.auto = x.auto;
+      cajas().forEach(function (m) { m.checked = x.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      volver.disabled = false;
+      pintarEstado();
+    }, function () {
+      cajas().forEach(function (m) { m.checked = r.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      volver.disabled = false;
+      estado.textContent = 'No se ha guardado';
+    });
+  }
+  volver.addEventListener('click', function () { enviar({ rec_id: lab, reto: r.reto, automatico: true }); });
+  pintarEstado();
+  return el('div', { clase: 'bloque' }, [
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
+    el('div', {}, marcas)
+  ]);
+}
+function filaSesion(sdaId, a, n) {
+  var ses = D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === a.act && Number(x.n) === n; })[0];
+  var titulo = el('input', { type: 'text', value: ses ? ses.titulo : a.act + ' · sesión ' + n, 'aria-label': 'Título de la sesión' });
+  var marcas = D.catalogo.map(function (c) {
+    var m = el('input', { type: 'checkbox', value: c.id }); m.checked = !!(ses && ses.recursos.indexOf(c.id) >= 0);
+    return el('label', { clase: 'recurso' }, [m, c.titulo]);
+  });
+  return el('div', { clase: 'fila', style: 'margin:6px 0 10px' }, [titulo, el('span', {}, marcas),
+    el('button', { texto: 'Guardar sesión', onclick: function (e) { e.target.disabled = true;
+      var recursos = marcas.map(function (l) { return l.firstChild; }).filter(function (m) { return m.checked; }).map(function (m) { return m.value; });
+      srv('guardarSesion', { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value, recursos: recursos }).then(function () { aviso('Sesión guardada'); recargar(); }); } })]);
+}
+
+function pintarAbrir(v) {
+  if (!D.grupos.length || !D.sesiones.length) { v.appendChild(el('p', { texto: 'Primero añade grupos y guarda alguna sesión.' })); return; }
+  v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
+  D.sesiones.forEach(function (s) {
+    var ap = D.aperturas.filter(function (a) { return a.grupo_id === GRUPO_SEL && a.ses_id === s.ses_id; })[0];
+    var abierta = ap && ap.estado === 'abierta';
+    v.appendChild(el('div', { clase: 'tarjeta fila' }, [
+      el('span', { clase: 'crece' }, [el('b', { texto: s.titulo }), ' ', el('span', { clase: abierta ? 'abierta' : 'suave', texto: abierta ? 'abierta' : 'cerrada' }),
+        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin laboratorios' })]),
+      el('button', { clase: abierta ? '' : 'principal', texto: abierta ? 'Cerrar' : 'Abrir', onclick: function (e) { e.target.disabled = true;
+        srv(abierta ? 'cerrarSesion' : 'abrirSesion', GRUPO_SEL, s.ses_id).then(recargar); } })
+    ]));
+  });
+}
+
+/* Tareas de Classroom sobre retos de un lab: grupo, lab, retos (sin repetir en el grupo), criterios que salen, fecha y publicar */
+var TAREA_GRUPO = '', TAREA_LAB = '';
+function pintarTareas(v) {
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('tareasPanel', TAREA_GRUPO || null, TAREA_LAB || null).then(function (T) { pintarTareasDatos(caja, T); },
+    function () { vaciar(caja).appendChild(el('p', { texto: 'No se han podido cargar las tareas.' })); });
+}
+function pintarTareasDatos(caja, T) {
+  vaciar(caja);
+  if (!T.grupos.length) { caja.appendChild(el('p', { texto: 'Primero añade el Taller o algún grupo desde Classroom (pestaña «Grupos»).' })); return; }
+  TAREA_GRUPO = T.grupo_id; TAREA_LAB = T.lab;
+  var recargarT = function () { pintarTareas(vaciar(caja.parentNode)); };
+  var selG = el('select', { 'aria-label': 'Grupo', onchange: function () { TAREA_GRUPO = selG.value; recargarT(); } });
+  T.grupos.forEach(function (g) { var o = el('option', { value: g.grupo_id, texto: g.nombre + (g.es_taller ? ' (Taller)' : '') }); if (g.grupo_id === T.grupo_id) o.selected = true; selG.appendChild(o); });
+  var selL = el('select', { 'aria-label': 'Lab', onchange: function () { TAREA_LAB = selL.value; recargarT(); } });
+  T.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + l.retos + ' retos)' }); if (l.id === T.lab) o.selected = true; selL.appendChild(o); });
+  var textos = {}; T.opciones.forEach(function (o) { textos[o.codigo] = o.texto; });
+  var tituloLab = (T.labs.filter(function (l) { return l.id === T.lab; })[0] || {}).titulo || T.lab;
+
+  var marcas = T.retos.map(function (r) {
+    var m = el('input', { type: 'checkbox', value: String(r.reto) });
+    if (r.ocupado) m.disabled = true;
+    m.addEventListener('change', actualizar);
+    var extra = r.ocupado ? ' · ya está en otra tarea' : (r.criterios.length ? ' · ' + r.criterios.join(', ') : ' · sin criterios');
+    return el('label', { clase: 'bloque', style: 'display:block' + (r.ocupado ? ';opacity:.55' : '') }, [m, ' ' + r.n + '. ' + r.titulo, el('span', { clase: 'suave', texto: extra })]);
+  });
+  var libres = T.retos.filter(function (r) { return !r.ocupado; }).length;
+  var derivados = el('div', {});
+  var fecha = el('input', { type: 'datetime-local', value: T.vencimiento, 'aria-label': 'Fecha de entrega' });
+  var titulo = el('input', { type: 'text', size: '50', 'aria-label': 'Título de la tarea' });
+  var instr = el('textarea', { rows: '7', style: 'width:100%', 'aria-label': 'Instrucciones' });
+  var editado = { titulo: false, instr: false };
+  titulo.addEventListener('input', function () { editado.titulo = true; });
+  instr.addEventListener('input', function () { editado.instr = true; });
+  var publicar = el('button', { clase: 'principal', texto: '📣 Publicar en Classroom', disabled: 'disabled' });
+  var msg = el('p', { clase: 'suave' });
+
+  function elegidos() { return marcas.map(function (l) { return l.firstChild; }).filter(function (m) { return m.checked; }).map(function (m) { return Number(m.value); }); }
+  function lista(ns) { return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : String(ns[0]); }
+  function actualizar() {
+    var rs = elegidos(), cr = [], pos = {}, sin = 0;
+    rs.forEach(function (i) {
+      var r = T.retos[i];
+      if (!r.criterios.length) sin++;
+      r.criterios.forEach(function (c) { if (!pos.hasOwnProperty(c)) { pos[c] = cr.length; cr.push({ codigo: c, n: 0 }); } cr[pos[c]].n++; });
+    });
+    vaciar(derivados);
+    if (!rs.length) derivados.appendChild(el('p', { clase: 'suave', texto: 'Marca los retos de la tarea para ver los criterios o saberes que evalúa.' }));
+    else {
+      derivados.appendChild(el('p', { texto: 'Criterios o saberes que evalúa (cada reto pesa lo mismo en la media de cada uno):' }));
+      if (!cr.length) derivados.appendChild(el('p', { clase: 'aviso-def', texto: 'Ninguno: estos retos no tienen criterios. Asígnalos en «SdA y sesiones» → «Criterios o saberes de cada reto (tareas)».' }));
+      cr.forEach(function (c) { derivados.appendChild(el('div', {}, [el('b', { texto: c.codigo }), ' ' + (textos[c.codigo] || 'saber u otro código'), el('span', { clase: 'suave', texto: ' · ' + c.n + (c.n > 1 ? ' retos' : ' reto') })])); });
+      if (sin && cr.length) derivados.appendChild(el('p', { clase: 'aviso-def', texto: sin + (sin > 1 ? ' retos elegidos no tienen' : ' reto elegido no tiene') + ' criterios: no contará en ninguna nota.' }));
+    }
+    var ns = rs.map(function (i) { return i + 1; });
+    if (!editado.titulo) titulo.value = rs.length ? tituloLab + ': ' + (rs.length > 1 ? 'retos ' : 'reto ') + lista(ns) : '';
+    if (!editado.instr) instr.value = rs.length ? ['Haz en el lab «' + tituloLab + '» estos retos:'].concat(rs.map(function (i) { return (i + 1) + '. ' + T.retos[i].titulo; }))
+      .concat(['', 'Entra por el enlace de la tarea con tu cuenta educaand: tu progreso se guarda solo.']).join('\n') : '';
+    publicar.disabled = !rs.length;
+  }
+  publicar.addEventListener('click', function () {
+    var rs = elegidos();
+    if (!rs.length) return;
+    if (!fecha.value) { msg.textContent = 'Pon la fecha de entrega.'; return; }
+    if (!confirm('¿Publicar la tarea «' + titulo.value + '» en Classroom? La verá todo el alumnado del grupo.')) return;
+    publicar.disabled = true; msg.textContent = 'Publicando en Classroom…';
+    srv('crearTareaClassroom', { grupo_id: T.grupo_id, rec_id: T.lab, retos: rs, vencimiento: fecha.value, titulo: titulo.value, instrucciones: instr.value })
+      .then(function (r) { aviso('Tarea publicada en Classroom'); TAREA_GRUPO = T.grupo_id; recargarT(); },
+        function () { publicar.disabled = false; msg.textContent = 'No se ha publicado.'; });
+  });
+  actualizar();
+
+  caja.appendChild(el('div', { clase: 'tarjeta' }, [
+    el('h3', { texto: 'Nueva tarea de Classroom' }),
+    el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selG, el('span', { texto: 'Lab:' }), selL]),
+    el('p', { clase: 'suave', texto: 'Un lab puede tener varias tareas en un grupo, pero cada reto solo entra en una. ' + (libres ? libres + ' retos libres.' : 'Todos los retos de este lab ya están en alguna tarea de este grupo.') }),
+    T.lab_abierto ? null : el('p', { clase: 'aviso-def', texto: 'Este lab no está abierto en ninguna sesión de este grupo: el alumnado no podrá entrar por el enlace de la tarea hasta que lo abras en «Abrir sesiones».' }),
+    el('div', {}, marcas),
+    derivados,
+    el('div', { clase: 'fila', style: 'margin-top:10px' }, [el('label', {}, ['Fecha de entrega: ', fecha]),
+      el('span', { clase: 'suave', texto: 'Por defecto, el segundo domingo a las ' + T.hora_cierre + '.' })]),
+    el('div', { clase: 'fila' }, [el('label', { clase: 'crece' }, ['Título: ', titulo])]),
+    el('label', {}, ['Instrucciones (el enlace al lab va aparte, en la tarea):', instr]),
+    el('div', { clase: 'fila' }, [publicar, msg])
+  ]));
+
+  var lt = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Tareas de este grupo (' + T.tareas.length + ')' })]);
+  if (!T.tareas.length) lt.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay ninguna.' }));
+  function fechaCorta(iso) { return iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha'; }
+  T.tareas.slice().reverse().forEach(function (t) {
+    var prorr = el('div', {}), informe = el('div', {});
+    var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
+    var botonI = el('button', { texto: '📊 Informe técnico', title: 'Notas, indicios, retos, lo pegado e historial de cada alumno' });
+    lt.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [
+        el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
+          el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') })]),
+        botonI, botonP,
+        t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+      ]),
+      prorr, informe
+    ]));
+    pintarProrrogas(prorr, t, false);
+    botonP.addEventListener('click', function () { pintarProrrogas(prorr, t, true); });
+    botonI.addEventListener('click', function () {
+      if (informe.firstChild) { vaciar(informe); botonI.textContent = '📊 Informe técnico'; return; }
+      botonI.textContent = '📊 Ocultar informe'; pintarInformeTarea(informe, t.tarea_id);
+    });
+  });
+  caja.appendChild(lt);
+
+  /* Prórrogas de una tarea: la lista (con «Quitar») y, si se pide, el formulario para dar una */
+  function pintarProrrogas(cajaP, t, conForm) {
+    vaciar(cajaP);
+    t.prorrogas.forEach(function (p) {
+      var quitar = el('button', { texto: 'Quitar', title: 'Vuelve al plazo de la tarea' });
+      quitar.addEventListener('click', function () { guardarProrroga(cajaP, t, p.alu_id, ''); });
+      cajaP.appendChild(el('div', { clase: 'fila suave' }, [el('span', { texto: '⏳ ' + p.nombre + ': hasta el ' + fechaCorta(p.vencimiento) }), quitar]));
+    });
+    if (!conForm) return;
+    if (!T.alumnado.length) { cajaP.appendChild(el('p', { clase: 'suave', texto: 'Este grupo no tiene alumnado.' })); return; }
+    var selA = el('select', { 'aria-label': 'Alumno' });
+    T.alumnado.forEach(function (a) { selA.appendChild(el('option', { value: a.alu_id, texto: a.nombre })); });
+    var hasta = el('input', { type: 'datetime-local', 'aria-label': 'Nuevo plazo' });
+    var dar = el('button', { clase: 'principal', texto: 'Dar prórroga' });
+    dar.addEventListener('click', function () {
+      if (!hasta.value) { aviso('Pon hasta cuándo.'); return; }
+      guardarProrroga(cajaP, t, selA.value, hasta.value);
+    });
+    cajaP.appendChild(el('div', { clase: 'fila' }, [selA, el('label', {}, ['hasta ', hasta]), dar,
+      el('span', { clase: 'suave', texto: 'En Classroom sigue la fecha de la tarea: su entrega saldrá «con retraso».' })]));
+  }
+  function guardarProrroga(cajaP, t, aluId, hasta) {
+    srv('prorrogaTarea', { tarea_id: t.tarea_id, alu_id: aluId, vencimiento: hasta }).then(function (r) {
+      t.prorrogas = r.prorrogas; aviso(hasta ? 'Prórroga guardada' : 'Prórroga quitada'); pintarProrrogas(cajaP, t, false);
+    }, function () {});
+  }
+}
+
+/* Informe técnico de una tarea (analisisTarea, Analisis.gs): tabla por alumno con la nota orientativa y por criterios,
+   indicios, detalle por reto con lo pegado, historial de entregas y «Pedir validación oral» (Validacion.gs). */
+var ENTREGA_TXT = { entregada: 'Entregada', anulada_tarde: 'Anulada tarde (cuenta la entrega)', cerrada_plazo: 'Cerrada por plazo',
+  sin_entregar: 'Sin entregar', anulada: 'Anulada (puede volver a entregar)' };
+function numCom(x) { return x === null || x === undefined || x === '' ? '—' : String(x).replace('.', ','); }
+function durTxt(s) {
+  s = Math.round(Number(s) || 0);
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '');
+  return Math.floor(s / 3600) + ' h' + (Math.floor(s % 3600 / 60) ? ' ' + Math.floor(s % 3600 / 60) + ' min' : '');
+}
+function fechaInf(iso) { var d = new Date(iso); return iso && !isNaN(d.getTime()) ? d.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : (iso || ''); }
+function pctTxt(x) { return Math.round((Number(x) || 0) * 100) + ' %'; }
+function pintarInformeTarea(caja, tareaId) {
+  vaciar(caja).appendChild(el('p', { clase: 'suave', texto: 'Cargando el informe…' }));
+  srv('analisisTarea', tareaId).then(function (I) { pintarInformeDatos(caja, I); },
+    function () { vaciar(caja).appendChild(el('p', { texto: 'No se ha podido cargar el informe.' })); });
+}
+function pintarInformeDatos(caja, I) {
+  vaciar(caja);
+  var conInd = I.alumnos.filter(function (a) { return a.tarea && a.tarea.validacion_oral === 'sí'; }).length;
+  var pedidas = I.alumnos.filter(function (a) { return a.oral; }).length;
+  caja.appendChild(el('p', { clase: 'suave', texto: I.alumnos.length + ' con la entrega cerrada · ' + conInd + ' con indicios · ' + pedidas +
+    ' con validación oral pedida · ' + I.otros.length + ' sin entrega que cuente. Los indicios no restan nota: solo sugieren comprobarlo en el oral.' }));
+  if (I.alumnos.length) {
+    var tabla = el('table', {}, [el('tr', {}, ['Alumno', 'Entrega', 'Nota orientativa', 'Por criterio', 'Indicios', 'Validación oral', ''].map(function (x) { return el('th', { texto: x }); }))]);
+    I.alumnos.forEach(function (a) {
+      var det = el('td', { colspan: '7' }), filaDet = el('tr', { hidden: 'hidden' }, [det]);
+      var nInd = a.retos.filter(function (r) { return r.indicios.length; }).length, indT = a.tarea ? a.tarea.indicios.length : 0;
+      var celdaOral = el('td', {});
+      var ver = el('button', { texto: 'Ver detalle', onclick: function () {
+        if (!filaDet.hidden) { filaDet.hidden = true; ver.textContent = 'Ver detalle'; return; }
+        if (!det.firstChild) pintarDetalleInforme(det, I, a);
+        filaDet.hidden = false; ver.textContent = 'Ocultar';
+      } });
+      var pintarOral = function () {
+        vaciar(celdaOral);
+        var pedir = el('button', { clase: a.oral ? '' : (a.tarea && a.tarea.validacion_oral === 'sí' ? 'principal' : ''), style: 'white-space:nowrap',
+          texto: a.oral ? 'Quitar' : '🎤 Pedir validación oral', title: a.oral ? 'Ya no hace falta validarlo en el oral' : 'Entrará en la cola del oral' });
+        pedir.addEventListener('click', function () {
+          pedir.disabled = true;
+          srv('pedirValidacionOral', { tarea_id: I.tarea_id, alu_id: a.alu_id, pedir: !a.oral }).then(function (o) {
+            a.oral = o; aviso(o ? 'Validación oral pedida' : 'Petición quitada'); pintarOral();
+          }, function () { pedir.disabled = false; });
+        });
+        if (a.oral) celdaOral.appendChild(el('div', { texto: '🎤 Pedida el ' + fechaInf(a.oral.fecha) }));
+        celdaOral.appendChild(pedir);
+      };
+      pintarOral();
+      tabla.appendChild(el('tr', {}, [
+        el('td', { texto: a.nombre }),
+        el('td', { texto: ENTREGA_TXT[a.entrega] || a.entrega }),
+        el('td', {}, [el('b', { texto: numCom(a.nota) })]),
+        el('td', { texto: a.criterios.length ? a.criterios.map(function (c) { return c.criterio + ': ' + numCom(c.nota); }).join(' · ') : 'sin criterios' }),
+        el('td', { texto: a.tarea && a.tarea.indicadores.sin_telemetria ? 'sin telemetría' : (nInd || indT ? '⚠ ' + (nInd ? nInd + (nInd > 1 ? ' retos' : ' reto') : '') + (indT ? (nInd ? ' y ' : '') + 'la tarea' : '') : '—') }),
+        celdaOral,
+        el('td', {}, [ver])
+      ]));
+      tabla.appendChild(filaDet);
+    });
+    caja.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+  }
+  if (I.otros.length) {
+    var otros = el('details', {}, [el('summary', { texto: 'Sin entrega que cuente (' + I.otros.length + ')' })]);
+    I.otros.forEach(function (o) {
+      otros.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: o.nombre }), ' · ' + (ENTREGA_TXT[o.entrega] || o.entrega) + ' · plazo ' + fechaInf(o.vencimiento),
+        o.historial.length ? listaHistorial(o.historial) : null]));
+    });
+    caja.appendChild(otros);
+  }
+}
+function listaHistorial(h) {
+  return el('ul', { clase: 'historial' }, h.map(function (x) {
+    return el('li', {}, [el('span', { clase: 'suave', texto: fechaInf(x.fecha) }), el('span', { texto: x.texto + (x.nota ? ' · nota ' + numCom(x.nota) : '') }), el('span', { clase: 'suave', texto: x.origen })]);
+  }));
+}
+function pintarDetalleInforme(det, I, a) {
+  var tt = a.tarea ? a.tarea.indicadores : {}, h4 = function (t) { return el('h4', { style: 'margin:10px 0 4px', texto: t }); };
+  det.appendChild(h4('Notas por criterio'));
+  if (!a.criterios.length) det.appendChild(el('p', { clase: 'suave', texto: 'Sus retos no tienen criterios: la nota orientativa es la media de los retos.' }));
+  a.criterios.forEach(function (c) {
+    det.appendChild(el('div', {}, [el('b', { texto: c.criterio + ': ' + numCom(c.nota) }), ' ' + (c.texto || ''),
+      el('span', { clase: 'suave', texto: c.retos.length ? ' (' + (c.retos.length > 1 ? 'retos ' : 'reto ') + c.retos.join(', ') + ')' : '' })]));
+  });
+  det.appendChild(el('p', { clase: 'suave', texto: 'Nota orientativa de la tarea: ' + numCom(a.nota) + ' (media de sus criterios; no entra en ninguna media).' }));
+
+  det.appendChild(h4('Indicios destacados'));
+  var lineas = [];
+  (a.tarea ? a.tarea.indicios : []).forEach(function (x) { lineas.push('Tarea: ' + x.texto); });
+  a.retos.forEach(function (r) { r.indicios.forEach(function (x) { lineas.push('Reto ' + (r.reto + 1) + (r.titulo ? ' «' + r.titulo + '»' : '') + ': ' + x.texto); }); });
+  if (tt.sin_telemetria) det.appendChild(el('p', { clase: 'suave', texto: 'Sin telemetría (hecho antes de que existiera o fuera del aula): no hay nada que valorar.' }));
+  else if (!lineas.length) det.appendChild(el('p', { clase: 'suave', texto: 'Ninguno.' }));
+  lineas.forEach(function (l) { det.appendChild(el('div', { clase: 'aviso-def', texto: '⚠ ' + l })); });
+  if (tt.propuesta) det.appendChild(el('p', {}, [el('b', { texto: tt.propuesta })]));
+  if (!tt.sin_telemetria && tt.tiempo_seg !== undefined) {
+    det.appendChild(el('p', { clase: 'suave', texto: 'Tarea: ' + durTxt(tt.tiempo_seg) + ' de trabajo · ' + tt.intentos + ' intentos · pista 1 en ' + tt.pistas1 + ', pista 2 en ' + tt.pistas2 +
+      ' · teoría ' + tt.teoria_veces + ' veces (' + durTxt(tt.teoria_seg) + ') · ' + pctTxt(tt.pegado_pct) + ' pegado · ' + tt.dias + (tt.dias === 1 ? ' día' : ' días') +
+      ' · rapidez frente al grupo ' + numCom(tt.rapidez_grupo) + ', frente a sí mismo ' + numCom(tt.rapidez_propia) + ' (1 = lo normal; 0,25 = cuatro veces más rápido)' }));
+  }
+
+  det.appendChild(h4('Detalle por reto'));
+  var tr = el('table', {}, [el('tr', {}, ['Reto', 'Resultado', 'Pistas', 'Tiempo', 'Intentos', 'Teoría', 'Escrito', 'Días', 'Rapidez (grupo · propia)', 'Indicios'].map(function (x) { return el('th', { texto: x }); }))]);
+  a.retos.forEach(function (r) {
+    var res = !r.superado ? '❌ sin superar' : (r.valor < 1 ? '✅ con pista 2 (' + numCom(r.valor) + ')' : '✅ superado');
+    var pist = [r.pista1 ? '1' : '', r.pista2 ? '2' : ''].filter(String).join(' y ') || 'no';
+    var fila = [el('td', { texto: (r.reto + 1) + '. ' + (r.titulo || '') }), el('td', { texto: res }), el('td', { texto: pist })];
+    fila = fila.concat(r.sin_telemetria ? [el('td', { colspan: '6', clase: 'suave', texto: 'sin telemetría' })] : [
+      el('td', { texto: durTxt(r.tiempo_seg) }), el('td', { texto: String(r.intentos) }),
+      el('td', { texto: r.teoria_veces ? r.teoria_veces + ' (' + durTxt(r.teoria_seg) + ')' : '—' }),
+      el('td', { texto: r.teclas + ' teclas · ' + pctTxt(r.pegado_pct) + ' pegado' + (r.pegados ? ' (' + r.pegados + ')' : '') }),
+      el('td', { texto: r.dias ? r.dias + (r.dias > 1 ? ' (' + r.primer_dia + ' a ' + r.ultimo_dia + ')' : ' (' + r.primer_dia + ')') : '—' }),
+      el('td', { texto: numCom(r.rapidez_grupo) + ' · ' + numCom(r.rapidez_propia) })]);
+    fila.push(el('td', { texto: r.indicios.length ? '⚠ ' + r.indicios.length : '—' }));
+    tr.appendChild(el('tr', {}, fila));
+  });
+  det.appendChild(el('div', { clase: 'tabla' }, [tr]));
+  a.retos.forEach(function (r) {
+    if (!r.texto_pegado || !r.texto_pegado.length) return;
+    det.appendChild(el('details', {}, [el('summary', { texto: 'Texto pegado en el reto ' + (r.reto + 1) + ' (' + r.texto_pegado.length + (r.texto_pegado.length > 1 ? ' trozos)' : ' trozo)') })]
+      .concat(r.texto_pegado.map(function (p) {
+        return el('div', { clase: 'bloque' }, [el('div', { clase: 'suave', texto: fechaInf(p.f) + (p.recortado ? ' · recortado' : '') }),
+          el('pre', { style: 'white-space:pre-wrap;font-size:13px;margin:4px 0', texto: p.t || '' })]);
+      }))));
+  });
+
+  det.appendChild(h4('Historial de entregas y anulaciones'));
+  det.appendChild(a.historial.length ? listaHistorial(a.historial) : el('p', { clase: 'suave', texto: 'Sin cambios anotados.' }));
+}
+
+function pintarProgreso(v) {
+  if (!D.grupos.length) { v.appendChild(el('p', { texto: 'Aún no hay grupos.' })); return; }
+  var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
+  v.appendChild(caja);
+  v.appendChild(tarjetaSeneca());
+  srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
+    vaciar(caja);
+    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) { return el('th', { texto: c.titulo }); })));
+    var tabla = el('table', {}, [cab]);
+    filas.forEach(function (f) {
+      tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(D.catalogo.map(function (c) {
+        var r = f.recursos[c.id];
+        var val = f.validadas && f.validadas[c.id];
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
+        if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
+        return el('td', { texto: t || '—' });
+      }))));
+    });
+    caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
+  });
+}
+
+/* Tabla para Séneca: alumnado («Apellidos, Nombre») × criterios de las sesiones de este grupo, nota con dos decimales */
+function tarjetaSeneca() {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargada = false;
+  var t = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: '📋 Notas por criterio (para Séneca)' })]), cuerpo]);
+  t.addEventListener('toggle', function () {
+    if (!t.open || cargada) return;
+    cargada = true;
+    srv('tablaNotasGrupo', GRUPO_SEL).then(function (T) {
+      vaciar(cuerpo);
+      if (!T.filas.length || !T.criterios.length) { cuerpo.appendChild(el('p', { texto: T.filas.length ? 'Este grupo aún no tiene criterios: abre alguna sesión de una SdA.' : 'Este grupo aún no tiene alumnado.' })); return; }
+      var nota = function (f, c) { return f.notas[c] == null ? '' : coma(f.notas[c]); };
+      var tsv = [['Alumno'].concat(T.criterios).join('\t')].concat(T.filas.map(function (f) {
+        return [f.nombre].concat(T.criterios.map(function (c) { return nota(f, c); })).join('\t');
+      })).join('\n');
+      var copiar = el('button', { clase: 'principal', texto: 'Copiar tabla', onclick: function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(function () { aviso('Tabla copiada: pégala en una hoja de cálculo.'); }, function () { aviso('No se pudo copiar: selecciona la tabla a mano.'); });
+      } });
+      cuerpo.appendChild(el('div', { clase: 'fila' }, [copiar, el('span', { clase: 'suave', texto: 'Nota de cada criterio con lo que hay hasta hoy (hueco = sin nota).' })]));
+      var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' })].concat(T.criterios.map(function (c) { return el('th', { texto: c }); })))]);
+      T.filas.forEach(function (f) { tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(T.criterios.map(function (c) { return el('td', { texto: nota(f, c) }); })))); });
+      cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+    });
+  });
+  return t;
+}
+
+var FILTRO_AV = 'pendientes';
+function pintarAvisos(v) {
+  var vers = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Versiones del aula y los laboratorios' })])]);
+  (D.versiones || []).forEach(function (r) {
+    vers.appendChild(el('div', { style: 'margin-top:10px' }, [el('b', { texto: r.titulo + ' ' }), el('span', { clase: 'version', texto: 'v' + r.version })]));
+    vers.appendChild(el('ul', { class: 'suave', style: 'margin:4px 0 0;padding-left:20px' }, r.historial.map(function (x) {
+      return el('li', {}, [el('span', { clase: 'version', texto: x.v }), ' ' + x.fecha + ' · ' + x.cambios]);
+    })));
+  });
+  v.appendChild(vers);
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('avisosLista').then(function (lista) {
+    vaciar(caja);
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay avisos del alumnado.' })); return; }
+    var pend = function (a) { return a.estado === 'nuevo' || a.respuesta_alumno; };
+    var filtros = [['pendientes', 'Por atender', pend], ['todos', 'Todos', function () { return true; }]].concat(Object.keys(NOMBRE_ESTADO).map(function (e) {
+      return [e, ICONO_ESTADO[e] + ' ' + NOMBRE_ESTADO[e], function (a) { return a.estado === e; }];
+    }));
+    if (FILTRO_AV === 'pendientes' && !lista.some(pend)) FILTRO_AV = 'todos';
+    var barra = el('div', { clase: 'filtros' });
+    filtros.forEach(function (f) {
+      var n = lista.filter(f[2]).length;
+      barra.appendChild(el('button', { clase: f[0] === FILTRO_AV ? 'elegido' : '', texto: f[1] + ' ' + n, onclick: function () { FILTRO_AV = f[0]; pintar(); } }));
+    });
+    caja.appendChild(barra);
+    var ver = filtros.filter(function (f) { return f[0] === FILTRO_AV; })[0][2];
+    var vistos = lista.filter(ver);
+    if (!vistos.length) caja.appendChild(el('p', { clase: 'suave', texto: 'Ninguno en este estado.' }));
+    vistos.forEach(function (a) { caja.appendChild(tarjetaAviso(a)); });
+  });
+}
+function tarjetaAviso(a) {
+  var elegido = a.estado;
+  var t = el('div', { clase: 'tarjeta aviso-t e-' + a.estado });
+  var botones = el('div', { clase: 'estados', role: 'group', 'aria-label': 'Estado del aviso' });
+  var extra = el('div', {});
+  var version = el('select', { 'aria-label': 'Versión en que queda arreglado' });
+  a.versiones.forEach(function (x, i) { var o = el('option', { value: x, texto: 'v' + x + (i === 0 ? ' (la actual)' : '') }); if (x === (a.version || a.versiones[0])) o.selected = true; version.appendChild(o); });
+  var msg = el('textarea', { maxlength: '1000', 'aria-label': 'Mensaje para el alumno' });
+  var guardar = el('button', { clase: 'principal', texto: 'Enviar' });
+  function preparar() {
+    Array.prototype.forEach.call(botones.children, function (b) { b.className = 'estado e-' + b.value + (b.value === a.estado ? ' elegido' : '') + (b.value === elegido && elegido !== a.estado ? ' marcado' : ''); });
+    vaciar(extra);
+    var cambia = elegido !== a.estado;
+    if (elegido === 'resuelto') extra.appendChild(el('p', { clase: 'fila' }, [el('span', { texto: (a.tipo === 'sugerencia' ? 'Incorporado' : 'Arreglado') + ' en la versión' }), version]));
+    msg.placeholder = elegido === 'denegado' && cambia ? 'Explica al alumno por qué no (obligatorio)' : 'Mensaje para el alumno' + (cambia ? ' (opcional)' : '');
+    guardar.textContent = cambia ? 'Marcar «' + NOMBRE_ESTADO[elegido] + '» y avisar al alumno' : 'Enviar respuesta';
+    extra.appendChild(msg); extra.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [guardar]));
+  }
+  Object.keys(NOMBRE_ESTADO).forEach(function (e) {
+    botones.appendChild(el('button', { value: e, texto: ICONO_ESTADO[e] + ' ' + NOMBRE_ESTADO[e], onclick: function () { elegido = elegido === e ? a.estado : e; preparar(); } }));
+  });
+  guardar.addEventListener('click', function () {
+    var cambia = elegido !== a.estado;
+    if (!cambia && !msg.value.trim()) { aviso('Escribe la respuesta o elige un estado.'); return; }
+    guardar.disabled = true;
+    srv('responderAviso', { aviso_id: a.aviso_id, estado: cambia ? elegido : '', version: elegido === 'resuelto' ? version.value : '', texto: msg.value })
+      .then(function () { aviso('Guardado. El alumno lo verá en «Mis avisos».'); recargar(); }, function () { guardar.disabled = false; });
+  });
+  t.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: (ICONO_TIPO[a.tipo] || ICONO_TIPO.otro) + ' · ' + a.recurso }),
+    a.respuesta_alumno ? el('span', { clase: 'insignia', texto: 'Ha respondido' }) : null, pildora(a.estado)]));
+  t.appendChild(el('p', { clase: 'suave', texto: a.alumno + (a.grupo ? ' · ' + a.grupo : '') + ' · ' + fechaCorta(a.fecha) + (a.version ? ' · resuelto en v' + a.version : '') }));
+  if (a.texto) t.appendChild(el('p', { texto: a.texto }));
+  if (a.capturas.length) t.appendChild(el('div', { clase: 'fila' }, a.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); })));
+  if (a.issue) t.appendChild(el('p', { clase: 'suave' }, [el('a', { href: a.issue, target: '_blank', rel: 'noopener', texto: 'Issue en GitHub (Dukas)' })]));
+  if (a.pasos.length) t.appendChild(el('details', {}, [el('summary', { texto: 'Últimos pasos (' + a.pasos.length + ')' }), el('pre', { style: 'white-space:pre-wrap;font-size:12px', texto: a.pasos.join('\n') })]));
+  if (a.entorno) t.appendChild(el('p', { clase: 'suave', texto: a.entorno }));
+  if (a.respuestas.length) t.appendChild(hilo(a, 'profe'));
+  t.appendChild(botones); t.appendChild(extra);
+  preparar();
+  return t;
+}
+
+/* ---------- Coste de las pistas ---------- */
+var COSTES_RAPIDOS = [0, 0.1, 0.25, 0.5, 0.75, 1];
+function textoCoste(c) { return c === 0 ? 'no resta' : c === 1 ? 'el reto no cuenta' : 'el reto vale ' + coma(Math.round((1 - c) * 100) / 100); }
+/* Fila de chips: heredado (si hay) y valores; alCambiar(valor | null). */
+function chipsCoste(actual, heredado, etiquetaHeredado, alCambiar) {
+  var f = el('div', { clase: 'fila', style: 'margin:6px 0' });
+  if (heredado !== undefined) f.appendChild(el('button', { clase: 'chip' + (actual === null ? ' elegida' : ''), texto: etiquetaHeredado + ' (' + coma(heredado) + ')', onclick: function () { alCambiar(null); } }));
+  COSTES_RAPIDOS.forEach(function (c) { f.appendChild(el('button', { clase: 'chip' + (actual === c ? ' elegida' : ''), texto: coma(c), title: textoCoste(c), onclick: function () { alCambiar(c); } })); });
+  var otro = el('input', { type: 'text', inputmode: 'decimal', size: '4', placeholder: 'otro', 'aria-label': 'Otro coste', value: typeof actual === 'number' && COSTES_RAPIDOS.indexOf(actual) < 0 ? coma(actual) : '' });
+  otro.addEventListener('change', function () { if (otro.value.trim()) alCambiar(otro.value.trim()); });
+  f.appendChild(otro);
+  return f;
+}
+function pintarPistasCoste(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'En los retos, la pista 1 nunca resta: lleva a la teoría. La pista 2 casi da la solución: si el alumno la abre antes de superar el reto, ese reto pierde el coste que pongas aquí (0 = no resta, 1 = el reto no cuenta). Manda lo más concreto: reto, después laboratorio, después el general. Al cambiarlo se recalculan las notas.' }));
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  function guardarC(d) { srv('guardarCostesPistas', d).then(function (r) { aviso('Guardado' + (r.notas ? ': ' + r.notas + ' notas recalculadas' : '') + '.'); cargar(); }); }
+  function cargar() { srv('pistasDatos').then(function (P) {
+    vaciar(caja);
+    caja.appendChild(el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Para todos los laboratorios' }),
+      el('p', { clase: 'suave', texto: 'Ahora: ' + coma(P.global) + ' (' + textoCoste(P.global) + ').' }),
+      chipsCoste(P.global, undefined, '', function (c) { guardarC({ global: c }); })]));
+    P.labs.forEach(function (l) {
+      var deLab = l.coste === null ? P.global : l.coste;
+      var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '🧪 Lab ' + l.titulo }),
+        el('p', { clase: 'suave', texto: 'Ahora: ' + coma(deLab) + ' (' + textoCoste(deLab) + ')' + (l.coste === null ? ', el general.' : ', propio de este lab.') }),
+        chipsCoste(l.coste, P.global, 'El general', function (c) { var o = {}; o[l.id] = c; guardarC({ labs: o }); })]);
+      var propios = l.retos.filter(function (r) { return r.coste !== null; }).length;
+      var det = el('details', {}, [el('summary', { texto: 'Retos concretos' + (propios ? ' (' + propios + ' con coste propio)' : '') })]);
+      var marcas = [];
+      l.retos.forEach(function (r) {
+        var m = el('input', { type: 'checkbox', 'aria-label': 'Marcar ' + r.titulo }); marcas.push([m, r]);
+        det.appendChild(el('label', { clase: 'fila', style: 'margin:4px 0;cursor:pointer' }, [m,
+          el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }),
+          el('span', { clase: r.coste === null ? 'suave' : 'insignia', texto: r.coste === null ? coma(deLab) : coma(r.coste) })]));
+      });
+      det.appendChild(el('p', { clase: 'suave', style: 'margin:10px 0 0', texto: 'A los retos marcados:' }));
+      det.appendChild(chipsCoste(undefined, deLab, 'Lo del lab', function (c) {
+        var o = {}, n = 0; marcas.forEach(function (x) { if (x[0].checked) { o[l.id + ':' + x[1].clave] = c; n++; } });
+        if (!n) { aviso('Marca antes uno o varios retos.'); return; }
+        guardarC({ retos: o });
+      }));
+      if (propios) det.open = true;
+      t.appendChild(det);
+      caja.appendChild(t);
+    });
+  }); }
+  cargar();
+}
+
+function pintarCapturas(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes, y reflexiones escritas (Talent Land). Pon la nota y márcalo como completado: la nota pasa a Progreso. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('entregasLista').then(function (lista) {
+    vaciar(caja);
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
+    lista.forEach(function (x) {
+      var hecho = x.estado === 'completado';
+      var t = el('div', { clase: 'tarjeta' }, [
+        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' })]),
+        el('p', { clase: 'suave', texto: (x.grupo ? x.grupo + ' · ' : '') + new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
+        x.texto ? el('p', { texto: x.texto }) : null,
+        x.reflexion ? pintarReflexion(x.reflexion) : null,
+        el('div', { clase: 'fila' }, x.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); }))
+      ]);
+      var campo;
+      if (x.total) {
+        campo = el('select', { 'aria-label': 'Retos conseguidos' });
+        for (var i = 0; i <= x.total; i++) {
+          var o = el('option', { value: String(i), texto: 'Llegó al reto ' + i + ' de ' + x.total + ' (nota ' + String(Math.round(i / x.total * 100) / 10).replace('.', ',') + ')' });
+          if (String(i) === String(x.retos !== '' && x.retos != null ? x.retos : x.retos_app)) o.selected = true;
+          campo.appendChild(o);
+        }
+      } else {
+        campo = el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de 0 a 10', placeholder: 'Nota (0-10)', style: 'width:8em' });
+        if (x.nota) campo.value = String(x.nota).replace(',', '.');
+        else if (x.reflexion && x.reflexion.sugerida) campo.value = x.reflexion.sugerida;
+      }
+      var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
+        srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function () { aviso('Guardado.'); recargar(); });
+      } });
+      var fila = el('div', { clase: 'fila' }, [campo, ok]);
+      if (hecho) fila.appendChild(el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () { srv('reabrirEntrega', x.alu_id, x.rec_id).then(recargar); } }));
+      t.appendChild(fila);
+      caja.appendChild(t);
+    });
+  });
+}
+
+function pintarReflexion(r) {
+  var c = el('div', {}, [
+    el('p', { clase: 'suave', texto: r.palabras + ' palabras' + (r.asistio ? '' : ' · tema: ' + r.tema) }),
+    el('p', {}, [el('b', { texto: 'Respuesta 1: ' }), r.r1]),
+    el('p', {}, [el('b', { texto: 'Respuesta 2: ' }), r.r2])
+  ]);
+  c.appendChild(el('p', { clase: 'suave', texto: r.indicios.length ? '⚠️ Indicios para revisar: ' + r.indicios.join(' · ') : '✓ Sin indicios de IA' }));
+  return c;
+}
+
+/* ---------- Fórmulas de la nota (las usan las defensas) ---------- */
+function notaFormula(p, v, suelo) { return Math.round(p * (suelo + (1 - suelo) * v) * 10) / 10; }
+function coma(x) { return String(x).replace('.', ','); }
+function selectorFormula(formulas, elegida, alCambiar) {
+  var s = el('select', { 'aria-label': 'Fórmula', onchange: alCambiar || null });
+  formulas.forEach(function (f) { var o = el('option', { value: f.formula_id, texto: f.nombre + ' (suelo ' + coma(f.suelo) + ')' }); if (f.formula_id === elegida) o.selected = true; s.appendChild(o); });
+  return s;
+}
+/* ---------- Defensas: configuración, propuesta de cada alumno y criterios de cada reto ---------- */
+var DEF_SEL = '';
+var ROL_DEF = { fuerte: '💪 Punto fuerte', debil: '🎯 Punto débil', docente: '✍ Añadido a mano' };
+function dos(n) { return (n < 10 ? '0' : '') + n; }
+function minutosDe(h) { var p = String(h || '').split(':'); return p.length < 2 || p[0] === '' ? NaN : Number(p[0]) * 60 + Number(p[1]); }
+function hoyIso() { var t = new Date(); return t.getFullYear() + '-' + dos(t.getMonth() + 1) + '-' + dos(t.getDate()); }
+/* El siguiente día lectivo (salta sábado y domingo) */
+function diaSiguiente(f) {
+  var t = new Date((f || hoyIso()) + 'T12:00:00Z');
+  if (isNaN(t.getTime())) return hoyIso();
+  do { t = new Date(t.getTime() + 86400000); } while (t.getUTCDay() === 0 || t.getUTCDay() === 6);
+  return t.toISOString().slice(0, 10);
+}
+/* Citas que caben: como huecosDefensa_ del servidor (una detrás de otra con el margen, sin pisar las pausas) */
+function huecosFranjas(franjas, dur, margen) {
+  var n = 0; dur = Math.max(1, Number(String(dur).replace(',', '.')) || 1); margen = Math.max(0, Number(String(margen).replace(',', '.')) || 0);
+  franjas.forEach(function (f) {
+    var s = minutosDe(f.inicio), fin = minutosDe(f.fin);
+    if (isNaN(s) || isNaN(fin)) return;
+    while (s + dur <= fin) {
+      var choca = (f.pausas || []).filter(function (p) { return s < minutosDe(p.fin) && minutosDe(p.inicio) < s + dur; })[0];
+      if (choca) { s = minutosDe(choca.fin); continue; }
+      n++; s += dur + margen;
+    }
+  });
+  return n;
+}
+function r2(x) { return Math.round(x * 100) / 100; }
+/* Ejemplo de la nota con los pesos y la fórmula elegidos */
+function ejemploDefensa(pr, suelo) {
+  var pp = 1 - pr, val = pr * 0.5 + pp * 0.6, nota = notaFormula(8, val, suelo);
+  return 'Ejemplo: práctica 8 (media de las notas de los labs); defiende bien 1 de 2 retos (0,5) y saca de media 3 estrellas de 5 en las preguntas (0,6). ' +
+    'Validación = ' + coma(r2(pr)) + ' × 0,5 + ' + coma(r2(pp)) + ' × 0,6 = ' + coma(r2(val)) + ' (nota de la defensa: ' + coma(Math.round(val * 100) / 10) + ' sobre 10). ' +
+    'Nota = 8 × (' + coma(suelo) + ' + ' + coma(r2(1 - suelo)) + ' × ' + coma(r2(val)) + ') = ' + coma(nota) + '.';
+}
+function campoDef(tipo, obj, k, etiqueta, alCambiar, extra) {
+  var c = el('input', Object.assign({ type: tipo, 'aria-label': etiqueta, value: obj[k] == null ? '' : String(obj[k]) }, extra || {}));
+  c.addEventListener('input', function () { obj[k] = c.value; if (alCambiar) alCambiar(); });
+  return c;
+}
+function filaDef(titulo, hijos, ayuda) {
+  return el('div', { clase: 'bloque' }, [el('div', { clase: 'fila' }, [el('b', { texto: titulo })].concat(hijos)), ayuda ? el('p', { clase: 'suave', style: 'margin:4px 0 0', texto: ayuda }) : null]);
+}
+
+function pintarDefensas(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'Defensa oral de los retos de los labs: cada alumno defiende ante ti unos retos que ya hizo (uno que le salió bien y otro que le costó), en su versión gemela si la hay, y contesta unas preguntas. Del alumnado, cada uno solo ve las horas libres para reservar su cita (si abres las reservas) y la suya.' }));
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  srv('defensasDatos').then(function (DD) {
+    vaciar(caja);
+    var sel = el('select', { 'aria-label': 'Defensa', onchange: function () { DEF_SEL = sel.value; pintar(); } });
+    sel.appendChild(el('option', { value: '', texto: DD.defensas.length ? 'Elige una defensa…' : 'Aún no hay defensas' }));
+    DD.defensas.forEach(function (d) { var o = el('option', { value: d.def_id, texto: d.nombre }); if (d.def_id === DEF_SEL) o.selected = true; sel.appendChild(o); });
+    caja.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('b', { texto: 'Defensa:' }), sel,
+      el('button', { clase: DEF_SEL === 'nueva' ? 'principal' : '', texto: '＋ Nueva defensa', onclick: function () { DEF_SEL = 'nueva'; pintar(); } })])]));
+    var d = DD.defensas.filter(function (x) { return x.def_id === DEF_SEL; })[0];
+    if (!d && DEF_SEL !== 'nueva') return;
+    caja.appendChild(formDefensa(d || null, DD));
+    if (d) caja.appendChild(seccionCitas(d));
+    if (d) caja.appendChild(seccionPropuestas(d, DD));
+    if (d) caja.appendChild(seccionNotasDefensa(d));
+    caja.appendChild(el('p', { clase: 'suave', texto: 'Los criterios de evaluación de cada reto se marcan en «SdA y sesiones», al final: salen solos de las sesiones que usan cada lab y ahí los cambias.' }));
+  });
+}
+
+function formDefensa(d, DD) {
+  var E = {
+    nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
+    duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, plazas: d ? d.plazas : 1, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
+    n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 1,
+    franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
+  };
+  DD.labs.forEach(function (l) {
+    var dentro = E.labs.indexOf(l.id) >= 0;
+    l.retos.forEach(function (r) { E.elegidos[r.reto] = dentro && (!d.retos_elegidos.length || d.retos_elegidos.indexOf(r.reto) >= 0); });
+  });
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: d ? 'Configuración de «' + d.nombre + '»' : 'Nueva defensa' })]);
+
+  /* Nombre y grupos */
+  t.appendChild(filaDef('Nombre:', [campoDef('text', E, 'nombre', 'Nombre de la defensa', null, { clase: 'crece', maxlength: '60', placeholder: 'p. ej. Defensa de Linux y Python · 1.ª evaluación' })]));
+  var grupos = D.grupos.map(function (g) {
+    var m = el('input', { type: 'checkbox', onchange: function () {
+      var i = E.grupos.indexOf(g.grupo_id);
+      if (m.checked && i < 0) E.grupos.push(g.grupo_id);
+      if (!m.checked && i >= 0) E.grupos.splice(i, 1);
+      pintarCapacidad();
+    } });
+    m.checked = E.grupos.indexOf(g.grupo_id) >= 0;
+    return el('label', { clase: 'recurso' }, [m, g.nombre + (g.es_taller ? ' (Taller: tú como alumno ficticio)' : ' (' + g.alumnos + ')')]);
+  });
+  t.appendChild(filaDef('Grupos:', grupos));
+
+  /* Retos de uno o varios labs */
+  var labsCaja = el('div', {});
+  DD.labs.forEach(function (l) {
+    var marcas = [], cuenta = el('span', { clase: 'suave' });
+    var det = el('details', { style: 'margin:2px 0 6px 24px' }, [el('summary', { clase: 'suave', texto: 'Elegir los retos de ' + l.titulo })]);
+    function contar() {
+      var n = l.retos.filter(function (r) { return E.elegidos[r.reto]; }).length;
+      cuenta.textContent = E.labs.indexOf(l.id) >= 0 ? '· ' + n + ' de ' + l.retos.length + ' retos' : '· no entra';
+    }
+    var labM = el('input', { type: 'checkbox', onchange: function () {
+      var i = E.labs.indexOf(l.id);
+      if (labM.checked && i < 0) E.labs.push(l.id);
+      if (!labM.checked && i >= 0) E.labs.splice(i, 1);
+      l.retos.forEach(function (r, j) { E.elegidos[r.reto] = labM.checked; marcas[j].checked = labM.checked; marcas[j].disabled = !labM.checked; });
+      det.open = labM.checked; contar();
+    } });
+    labM.checked = E.labs.indexOf(l.id) >= 0;
+    l.retos.forEach(function (r) {
+      var m = el('input', { type: 'checkbox', onchange: function () { E.elegidos[r.reto] = m.checked; contar(); } });
+      m.checked = !!E.elegidos[r.reto]; m.disabled = !labM.checked; marcas.push(m);
+      det.appendChild(el('label', { clase: 'fila', style: 'margin:3px 0;cursor:pointer' }, [m, el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }),
+        r.gemelo ? el('span', { clase: 'pildora gemelo', title: 'En la defensa sale su gemelo', texto: '♊ ' + r.gemelo }) : el('span', { clase: 'pildora original', title: 'No tiene gemelo: sale el original', texto: 'Original' })]));
+    });
+    det.appendChild(el('div', { clase: 'fila', style: 'margin-top:4px' }, [
+      el('button', { clase: 'chip', texto: 'Todos', onclick: function () { if (!labM.checked) return; l.retos.forEach(function (r, j) { E.elegidos[r.reto] = true; marcas[j].checked = true; }); contar(); } }),
+      el('button', { clase: 'chip', texto: 'Ninguno', onclick: function () { l.retos.forEach(function (r, j) { E.elegidos[r.reto] = false; marcas[j].checked = false; }); contar(); } })]));
+    contar();
+    labsCaja.appendChild(el('div', {}, [el('label', { clase: 'fila', style: 'cursor:pointer;margin-top:6px' }, [labM, el('span', { texto: '🧪 Lab ' + l.titulo }), cuenta]), det]));
+  });
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Retos que se pueden defender' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0', texto: 'Marca los labs y, dentro de cada uno, los retos entre los que se elige. Solo se proponen retos que el alumno ya hizo.' }), labsCaja]));
+
+  /* Cuántos retos y preguntas */
+  var num = function (k, etiqueta, min, max) { return campoDef('number', E, k, etiqueta, null, { min: String(min), max: String(max), step: '1', style: 'width:4.5em' }); };
+  t.appendChild(filaDef('Propuesta:', [num('n_fuertes', 'Retos fuertes', 0, 5), el('span', { texto: 'fuertes +' }), num('n_debiles', 'Retos débiles', 0, 5), el('span', { texto: 'débiles, con' }),
+    num('preguntas_reto', 'Preguntas por reto', 1, 4), el('span', { texto: 'preguntas por reto' })],
+    'Fuerte: un reto que le salió bien; débil: uno que le costó. De 1 a 5 retos en total y de 1 a 4 preguntas por reto, sacadas del banco oral y distintas entre alumnos.'));
+
+  /* Duración, margen, días y franjas con pausas */
+  var capacidad = el('p', { style: 'margin:6px 0 0' }), franjasCaja = el('div', {});
+  function alumnosElegidos() { return D.grupos.filter(function (g) { return E.grupos.indexOf(g.grupo_id) >= 0; }).reduce(function (s, g) { return s + g.alumnos + (g.es_taller ? 1 : 0); }, 0); }
+  function pintarCapacidad() {
+    var pl = Math.max(1, Math.round(Number(E.plazas)) || 1), n = huecosFranjas(E.franjas, E.duracion, E.margen) * pl, a = alumnosElegidos();
+    capacidad.textContent = 'Caben ' + n + (n === 1 ? ' cita' : ' citas') + (E.grupos.length ? ' para ' + a + (a === 1 ? ' alumno' : ' alumnos') + (n < a ? ': faltan ' + (a - n) + '.' : '. ✓') : '.');
+    capacidad.className = n < a ? 'aviso-def' : 'suave';
+  }
+  t.appendChild(filaDef('Cada cita:', [campoDef('number', E, 'duracion', 'Duración de cada cita en minutos', pintarCapacidad, { min: '1', max: '120', step: '1', style: 'width:5em' }), el('span', { texto: 'min y' }),
+    campoDef('number', E, 'margen', 'Margen entre citas en minutos', pintarCapacidad, { min: '0', max: '60', step: '1', style: 'width:5em' }), el('span', { texto: 'min de margen para cambiar de alumno' })]));
+  t.appendChild(filaDef('A la vez:', [campoDef('number', E, 'plazas', 'Alumnos que defienden a la vez en cada hueco', pintarCapacidad, { min: '1', max: '10', step: '1', style: 'width:5em' }),
+    el('span', { texto: 'alumnos en cada hueco (1 = uno detrás de otro)' })]));
+  function pintarFranjas() {
+    vaciar(franjasCaja);
+    if (!E.franjas.length) franjasCaja.appendChild(el('p', { clase: 'suave', texto: 'Aún no hay días. Añade uno con su franja y sus pausas (por ejemplo, el recreo).' }));
+    E.franjas.forEach(function (f, i) {
+      f.pausas = f.pausas || [];
+      var pausas = el('div', { clase: 'fila', style: 'margin:4px 0 0 18px' });
+      f.pausas.forEach(function (p, j) {
+        pausas.appendChild(el('span', { clase: 'fila', style: 'gap:4px' }, [el('span', { clase: 'suave', texto: 'Pausa' }), campoDef('time', p, 'inicio', 'Inicio de la pausa', pintarCapacidad), '–',
+          campoDef('time', p, 'fin', 'Fin de la pausa', pintarCapacidad),
+          el('button', { clase: 'chip', title: 'Quitar la pausa', 'aria-label': 'Quitar la pausa', texto: '✕', onclick: function () { f.pausas.splice(j, 1); pintarFranjas(); } })]));
+      });
+      pausas.appendChild(el('button', { clase: 'chip', texto: '＋ Pausa', onclick: function () {
+        var ult = f.pausas[f.pausas.length - 1];
+        var m = ult ? minutosDe(ult.fin) : NaN, hora = function (x) { return dos(Math.floor(x / 60) % 24) + ':' + dos(x % 60); };
+        f.pausas.push(isNaN(m) ? { inicio: '11:15', fin: '11:45' } : { inicio: hora(m + 60), fin: hora(m + 75) }); pintarFranjas();
+      } }));
+      franjasCaja.appendChild(el('div', { style: 'margin:6px 0' }, [el('div', { clase: 'fila' }, [campoDef('date', f, 'fecha', 'Día', pintarCapacidad), el('span', { texto: 'de' }),
+        campoDef('time', f, 'inicio', 'Inicio de la franja', pintarCapacidad), el('span', { texto: 'a' }), campoDef('time', f, 'fin', 'Fin de la franja', pintarCapacidad),
+        el('button', { clase: 'chip', title: 'Quitar esta franja', texto: '✕ Quitar', onclick: function () { E.franjas.splice(i, 1); pintarFranjas(); } })]), pausas]));
+    });
+    franjasCaja.appendChild(el('button', { texto: '＋ Añadir día o franja', onclick: function () {
+      var ult = E.franjas[E.franjas.length - 1], f = ult ? JSON.parse(JSON.stringify(ult)) : { inicio: '08:15', fin: '14:45', pausas: [{ inicio: '11:15', fin: '11:45' }] };
+      f.fecha = ult ? diaSiguiente(ult.fecha) : hoyIso(); E.franjas.push(f); pintarFranjas();
+    } }));
+    pintarCapacidad();
+  }
+  pintarFranjas();
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Días y franjas' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0', texto: 'Las citas van una detrás de otra con el margen entre medias y no pisan las pausas. Puedes poner varias franjas el mismo día.' }), franjasCaja, capacidad]));
+  var pub = el('input', { type: 'checkbox', onchange: function () { E.publicada = pub.checked; } });
+  pub.checked = !!E.publicada;
+  t.appendChild(filaDef('Reservas:', [el('label', { clase: 'recurso' }, [pub, 'Abrir las reservas al alumnado'])],
+    'Con las reservas abiertas, cada alumno de los grupos ve en el aula las horas libres y elige la suya (puede cambiarla o anularla hasta que empiece). Nunca ve quién tiene las demás.'));
+
+  /* Pesos y fórmula, con un ejemplo calculado */
+  var pesoP = el('b'), ejemplo = el('p', { clase: 'suave', style: 'margin:6px 0 0' });
+  function pintarEjemplo() {
+    var pr = Number(String(E.pr).replace(',', '.')), ok = String(E.pr).trim() !== '' && !isNaN(pr) && pr >= 0 && pr <= 100;
+    pesoP.textContent = ok ? (100 - Math.round(pr)) + ' %' : '—';
+    var f = DD.formulas.filter(function (x) { return x.formula_id === E.formula_id; })[0];
+    ejemplo.textContent = ok && f ? ejemploDefensa(Math.round(pr) / 100, f.suelo) : 'El peso de los retos va de 0 a 100.';
+  }
+  var selF = selectorFormula(DD.formulas, E.formula_id, function () { E.formula_id = selF.value; pintarEjemplo(); });
+  t.appendChild(filaDef('Pesos:', [el('span', { texto: 'retos' }), campoDef('number', E, 'pr', 'Peso de los retos en %', pintarEjemplo, { min: '0', max: '100', step: '5', style: 'width:5em' }),
+    el('span', { texto: '% · preguntas' }), pesoP, el('span', { texto: '· fórmula' }), selF],
+    'Nota = práctica × (suelo + (1 − suelo) × validación); validación = peso de los retos × media de los retos + peso de las preguntas × media de estrellas / 5 (de 0 a 5 estrellas por pregunta).'));
+  t.lastChild.appendChild(ejemplo);
+  pintarEjemplo();
+  /* Fórmulas: antes estaban en «Validar», que se quitó (12-12-2026) porque hacía lo mismo que las defensas */
+  var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
+  var fSuelo = el('input', { type: 'number', min: '0', max: '1', step: '0.05', placeholder: 'Suelo 0-1', inputmode: 'decimal', 'aria-label': 'Suelo de 0 a 1', style: 'width:7em' });
+  t.appendChild(el('details', { clase: 'bloque' }, [el('summary', { texto: 'Fórmulas (' + DD.formulas.length + ')' }),
+    el('ul', {}, DD.formulas.map(function (f) { return el('li', { texto: f.nombre + ' · suelo ' + coma(f.suelo) + ' · ejemplo: práctica 8 y validación 0,5 → ' + coma(notaFormula(8, 0.5, f.suelo)) }); })),
+    el('div', { clase: 'fila' }, [fNombre, fSuelo, el('button', { texto: 'Añadir fórmula', onclick: function () {
+      srv('guardarFormula', { nombre: fNombre.value, suelo: fSuelo.value }).then(function () { aviso('Fórmula añadida.'); pintar(); });
+    } })])]));
+
+  /* Guardar */
+  var guardar = el('button', { clase: 'principal', texto: d ? 'Guardar cambios' : 'Crear defensa', onclick: function () {
+    var retosLab = {}, elegidos = [], falta = '';
+    DD.labs.forEach(function (l) {
+      if (E.labs.indexOf(l.id) < 0) return;
+      var mios = l.retos.filter(function (r) { return E.elegidos[r.reto]; }).map(function (r) { return r.reto; });
+      if (!mios.length) falta = l.titulo;
+      retosLab[l.id] = d && d.retos_lab[l.id] ? d.retos_lab[l.id] : 1;
+      elegidos = elegidos.concat(mios);
+    });
+    if (falta) { aviso('Elige al menos un reto de ' + falta + ' o quita ese lab.'); return; }
+    var pr = Math.round(Number(String(E.pr).replace(',', '.')));
+    if (String(E.pr).trim() === '' || isNaN(pr) || pr < 0 || pr > 100) { aviso('El peso de los retos va de 0 a 100.'); return; }
+    guardar.disabled = true;
+    srv('guardarDefensa', { def_id: d ? d.def_id : '', nombre: E.nombre, grupos: E.grupos, retos_lab: retosLab, retos_elegidos: elegidos,
+      duracion: E.duracion, margen: E.margen, plazas: E.plazas, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
+      n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada })
+      .then(function (r) {
+        var mov = r.recolocadas || (r.sin_hueco && r.sin_hueco.length) ? ' Citas pasadas a las horas nuevas: ' + (r.recolocadas || 0) + '.' +
+          (r.sin_hueco && r.sin_hueco.length ? ' Sin hueco (quedan sin cita): ' + r.sin_hueco.length + '.' : '') : '';
+        aviso((d ? 'Defensa guardada.' : 'Defensa creada. Ya puedes generar las propuestas.') + mov); DEF_SEL = r.def_id; pintar();
+      }, function () { guardar.disabled = false; });
+  } });
+  t.appendChild(el('div', { clase: 'fila', style: 'margin-top:10px' }, [guardar]));
+  return t;
+}
+
+/* Citas: calendario por días con quién va en cada hueco, mover, estado, asignar de oficio y vista para proyectar */
+function seccionCitas(d) {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando citas…' })]);
+  var oficio = el('button', { texto: '📌 Asignar de oficio', title: 'Pone a quien no tiene cita en los huecos libres, por orden alfabético', onclick: function () {
+    oficio.disabled = true;
+    srv('asignarCitasDeOficio', d.def_id).then(function (r) {
+      oficio.disabled = false;
+      aviso((r.asignadas.length ? 'Citas de oficio: ' + r.asignadas.length + '.' : 'Nadie sin cita que colocar.') + (r.sin_hueco.length ? ' Sin hueco: ' + r.sin_hueco.length + ' (añade franjas).' : ''));
+      cargar();
+    }, function () { oficio.disabled = false; });
+  } });
+  var proyectar = el('button', { texto: '📺 Proyectar', title: 'Solo seudónimo y hora, para la pizarra', onclick: function () { abrirPizarra(d.def_id); } });
+  function hacer(p) { p.then(cargar, cargar); }
+  function cargar() { srv('citasDefensa', d.def_id).then(pintarC); }
+  function pintarC(C) {
+    vaciar(cuerpo);
+    var conCita = 0, libres = 0;
+    var varias = C.defensa.plazas > 1;
+    C.huecos.forEach(function (h) { conCita += h.citas.length; if (!h.pasado) libres += h.libres; });
+    conCita += C.fuera.length;
+    cuerpo.appendChild(el('p', { clase: C.sin_cita.length ? 'aviso-def' : 'suave', texto: conCita + ' con cita · ' + C.sin_cita.length + ' sin cita · ' + libres + (varias ? ' plazas libres (' + C.defensa.plazas + ' a la vez)' : ' huecos libres') +
+      (C.defensa.publicada ? ' · reservas abiertas' : ' · reservas cerradas (ábrelas en la configuración)') }));
+    if (!C.huecos.length) { cuerpo.appendChild(el('p', { texto: 'Añade días y franjas en la configuración para que haya huecos.' })); }
+    function etiquetaHueco(h) { return h.fecha.slice(8) + '/' + h.fecha.slice(5, 7) + ' ' + h.inicio; }
+    function selectorMover(a, actual) {
+      var s = el('select', { 'aria-label': 'Mover la cita de ' + a.nombre, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, a.alu_id, s.value)); } });
+      s.appendChild(el('option', { value: '', texto: 'Mover a…' }));
+      C.huecos.forEach(function (h) {
+        if (h.hueco === actual || h.choca || (varias && !h.libres)) return;
+        var cual = varias ? ' (' + h.libres + (h.libres === 1 ? ' plaza)' : ' plazas)') : h.cita ? ' ⇄ ' + h.cita.nombre : ' (libre)';
+        s.appendChild(el('option', { value: h.hueco, texto: etiquetaHueco(h) + cual + (h.pasado ? ' · ya pasó' : '') }));
+      });
+      return s;
+    }
+    function selectorEstado(a) {
+      var s = el('select', { 'aria-label': 'Estado de la cita de ' + a.nombre, onchange: function () { hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, s.value)); } });
+      Object.keys(ESTADO_CITA).forEach(function (k) { var o = el('option', { value: k, texto: k === 'ausente' ? 'Ausente' : ESTADO_CITA[k] }); if (k === a.estado) o.selected = true; s.appendChild(o); });
+      return s;
+    }
+    /* Empezar la cita: el alumno ve su defensa y abre los labs en modo defensa. Terminar: queda hecha y deja de verla */
+    function botonCita(a) {
+      if (a.estado === 'reservada') return el('button', { clase: 'principal', texto: '▶ Empezar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
+        ev.target.disabled = true;
+        hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, 'en_curso').then(function (r) { aviso(r.aviso ? '⚠ ' + r.aviso : 'Defensa de ' + a.nombre + ' en curso.'); }));
+      } });
+      if (a.estado === 'en_curso') return el('button', { texto: '■ Terminar', title: 'Marca la cita como hecha: el alumno deja de ver su defensa', onclick: function (ev) {
+        ev.target.disabled = true; hacer(srv('estadoCitaDefensa', d.def_id, a.alu_id, 'hecha'));
+      } });
+      return null;
+    }
+    function quien(a) {
+      return el('span', { clase: 'crece' }, [el('b', { texto: a.nombre }), ' ', el('span', { clase: 'version', texto: a.alu_id }), a.de_oficio ? el('span', { clase: 'suave', texto: ' · de oficio' }) : null]);
+    }
+    var dia = '', tabla = null;
+    C.huecos.forEach(function (h) {
+      if (h.fecha !== dia) {
+        dia = h.fecha; tabla = el('div', {});
+        cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { style: 'text-transform:capitalize', texto: fechaLarga(dia) }), tabla]));
+      }
+      /* Una fila por alumno del hueco (con varias plazas, varios a la vez) y otra si aún queda sitio */
+      var primera = true;
+      function nuevaFila() {
+        var f = el('div', { clase: 'fila', style: 'padding:3px 0;border-bottom:1px solid var(--linea)' + (h.pasado ? ';opacity:.6' : '') },
+          [el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: primera ? h.inicio + '–' + h.fin : '' })]);
+        primera = false; tabla.appendChild(f); return f;
+      }
+      h.citas.forEach(function (c) {
+        var fc = nuevaFila(); fc.appendChild(quien(c)); var bc = botonCita(c); if (bc) fc.appendChild(bc); fc.appendChild(selectorEstado(c)); fc.appendChild(selectorMover(c, h.hueco));
+      });
+      if (h.choca) nuevaFila().appendChild(el('span', { clase: 'crece suave', texto: 'Ocupado: se solapa con la cita de ' + h.choca.nombre }));
+      else if (h.libres > 0) {
+        var fila = nuevaFila();
+        var queda = varias ? (h.libres === 1 ? '1 plaza libre' : h.libres + ' plazas libres') : 'Libre';
+        fila.appendChild(el('span', { clase: 'crece suave', texto: h.pasado ? queda + ' (ya pasó)' : queda }));
+        if (C.sin_cita.length) {
+          var s = el('select', { 'aria-label': 'Poner a alguien a las ' + h.inicio, onchange: function () { if (s.value) hacer(srv('moverCitaDefensa', d.def_id, s.value, h.hueco)); } });
+          s.appendChild(el('option', { value: '', texto: 'Poner a…' }));
+          C.sin_cita.forEach(function (a) { s.appendChild(el('option', { value: a.alu_id, texto: a.nombre })); });
+          fila.appendChild(s);
+        }
+      }
+    });
+    if (C.fuera.length) {
+      var f = el('div', { clase: 'bloque' }, [el('b', { texto: 'Citas a otra hora (fuera de los huecos)' })]);
+      C.fuera.forEach(function (a) {
+        f.appendChild(el('div', { clase: 'fila', style: 'padding:3px 0' }, [el('span', { texto: fechaLarga(a.fecha) + ' ' + a.inicio + '–' + a.fin }), quien(a), botonCita(a), selectorEstado(a), selectorMover(a, '')]));
+      });
+      cuerpo.appendChild(f);
+    }
+    if (C.sin_cita.length) {
+      cuerpo.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Sin cita (' + C.sin_cita.length + ')' }),
+        el('p', { style: 'margin:4px 0', texto: C.sin_cita.map(function (a) { return a.nombre; }).join(' · ') }),
+        el('p', { clase: 'suave', style: 'margin:0', texto: '«Asignar de oficio» los pone en los huecos libres que aún no han empezado, por orden alfabético; o elige «Poner a…» en un hueco libre.' })]));
+    }
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Citas' }), oficio, proyectar]),
+    el('p', { clase: 'suave', texto: 'Quién va en cada hueco. «Mover a…» lleva la cita a un hueco libre o la intercambia con la de otro alumno; el estado marca si la defensa se hizo o no vino.' }), cuerpo]);
+}
+/* Pizarra: a pantalla completa, solo seudónimo y hora; se actualiza cada minuto */
+function abrirPizarra(defId) {
+  var fondo = el('div', { clase: 'pizarra', role: 'dialog', 'aria-modal': 'true' }), reloj = null;
+  var caja = el('div', {});
+  function cerrar() { clearInterval(reloj); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); fondo.remove(); }
+  var barra = el('div', { clase: 'fila', style: 'margin-bottom:12px' }, [el('span', { clase: 'crece' }),
+    el('button', { texto: '⛶ Pantalla completa', onclick: function () { if (fondo.requestFullscreen) fondo.requestFullscreen(); } }),
+    el('button', { texto: 'Cerrar', onclick: cerrar })]);
+  fondo.appendChild(barra); fondo.appendChild(caja);
+  function pintarP(P) {
+    vaciar(caja);
+    caja.appendChild(el('h2', { style: 'margin:0 0 10px;font-size:clamp(22px,3.2vw,40px)', texto: '🗣 ' + P.nombre }));
+    if (!P.dias.length) caja.appendChild(el('p', { clase: 'cita', texto: 'Todavía no hay citas.' }));
+    var cols = el('div', { clase: 'pizarra-dias' });
+    P.dias.forEach(function (dd) {
+      var col = el('div', {}, [el('h3', { style: 'text-transform:capitalize;margin:0 0 6px', texto: fechaLarga(dd.fecha) })]);
+      dd.citas.forEach(function (c) {
+        col.appendChild(el('div', { clase: 'cita' + (c.pasada ? ' pasada' : '') + (c.ahora ? ' ahora' : '') }, [el('span', { texto: c.inicio }), el('b', { texto: c.seudonimo })]));
+      });
+      cols.appendChild(col);
+    });
+    caja.appendChild(cols);
+  }
+  document.body.appendChild(fondo);
+  srv('proyeccionDefensa', defId).then(pintarP);
+  /* Cada minuto, sin el aviso de «Trabajando…» para no ensuciar la pizarra */
+  reloj = setInterval(function () {
+    if (!document.body.contains(fondo)) { clearInterval(reloj); return; }
+    google.script.run.withSuccessHandler(pintarP).proyeccionDefensa(defId);
+  }, 60000);
+}
+
+/* ---------- Defensas de hoy: cola de citas y defensa en directo ---------- */
+var HOY_SEL = '', HOY_E = {}, RELOJ_HOY = null, SONDEO_HOY = null;
+var ESTADO_HOY = { reservada: 'En cola', en_curso: '● En curso', hecha: 'Hecha ✓', ausente: 'No presentado · 0' };
+var RESULTADO_RETO = [['', 'Según el lab'], ['1', '1 · Superado'], ['0.5', '0,5 · A medias'], ['0', '0 · No superado']];
+function pararHoy() { clearInterval(RELOJ_HOY); clearInterval(SONDEO_HOY); RELOJ_HOY = null; SONDEO_HOY = null; }
+function minSeg(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + dos(s % 60); }
+function mediaDe(l) { return l.length ? l.reduce(function (s, x) { return s + x; }, 0) / l.length : 0; }
+/* Nota de la defensa (0-10) como en el servidor: peso_retos × media de los retos + peso_preguntas × media de estrellas / máximo */
+function notaDefensaDe(pr, pp, retos, estrellas, max) {
+  if (!retos.length && !estrellas.length) return null;
+  if (!retos.length) { pr = 0; pp = 1; }
+  if (!estrellas.length) { pr = 1; pp = 0; }
+  var v = pr * mediaDe(retos) + pp * mediaDe(estrellas) / max;
+  return { retos: mediaDe(retos), estrellas: mediaDe(estrellas), pr: pr, pp: pp, nota: Math.round(v * 100) / 10 };
+}
+function pintarDefensasHoy(v) {
+  pararHoy();
+  v.appendChild(el('p', { clase: 'suave', texto: 'Las citas de hoy de todas las defensas, por hora. «▶ Iniciar» abre la defensa al alumno en ese momento; «⏱ Iniciar todas a su hora» hace que cada una empiece sola a su hora. El alumno la ve durante la duración de la cita más el margen, contando desde que empieza. Mientras dura ves cómo le van los retos en los labs (se actualiza solo cada 5 s), pones las estrellas de cada pregunta y «Terminar» guarda la nota. «No presentado» deja su defensa en 0.' }));
+  var cola = el('div', { clase: 'tarjeta' }, [el('p', { clase: 'suave', texto: 'Cargando las citas de hoy…' })]);
+  var panel = el('div', {});
+  v.appendChild(cola); v.appendChild(panel);
+  function cargar() { srv('defensasHoy').then(pintarCola); }
+  function hacer(p) { p.then(cargar, cargar); }
+  function pintarCola(H) {
+    vaciar(cola);
+    cola.appendChild(el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', style: 'text-transform:capitalize', texto: 'Defensas de hoy · ' + fechaLarga(H.fecha) }),
+      el('button', { texto: '↻ Actualizar', onclick: cargar })]));
+    if (!H.citas.length) { pararHoy(); vaciar(panel); cola.appendChild(el('p', { texto: 'Hoy no hay citas de defensa.' })); return; }
+    var varias = H.citas.some(function (c) { return c.def_id !== H.citas[0].def_id; });
+    var hechas = H.citas.filter(function (c) { return c.estado === 'hecha' || c.estado === 'ausente'; }).length;
+    var nCurso = H.citas.filter(function (c) { return c.estado === 'en_curso'; }).length;
+    var cerrarTodas = nCurso ? el('button', { texto: '■ Cerrar las ' + nCurso + ' en curso', title: 'Las deja hechas: el alumnado deja de ver su defensa (podrás puntuarlas igual)', onclick: function () {
+      cerrarTodas.disabled = true;
+      hacer(srv('cerrarDefensasEnCurso').then(function (r) { aviso('Cerradas: ' + r.cerradas + '. El alumnado ya no ve su defensa.'); }));
+    } }) : null;
+    /* Inicio automático: las reservadas de hoy empiezan solas a su hora (y se dejan de ver al acabar su tiempo) */
+    var reservadas = H.citas.filter(function (c) { return c.estado === 'reservada'; }), todasAuto = reservadas.length && reservadas.every(function (c) { return c.auto; });
+    var aSuHora = reservadas.length ? el('button', { clase: todasAuto ? '' : 'principal', texto: todasAuto ? '✕ Quitar el inicio automático' : '⏱ Iniciar todas a su hora',
+      title: todasAuto ? 'Volverás a iniciarlas tú con «▶ Iniciar»' : 'Cada alumno verá su defensa justo a su hora de inicio, sin pulsar nada; deja de verla al acabar su tiempo', onclick: function () {
+        aSuHora.disabled = true;
+        hacer(srv('iniciarCitasASuHora', !todasAuto).then(function (r) {
+          aviso((todasAuto ? 'Inicio automático quitado.' : 'Las ' + r.citas + ' citas de hoy empezarán solas a su hora.') + (r.avisos.length ? ' ⚠ ' + r.avisos.join(' · ') : ''));
+        }));
+      } }) : null;
+    cola.appendChild(el('div', { clase: 'fila' }, [el('p', { clase: 'suave crece', style: 'margin:0 0 4px', texto: hechas + ' de ' + H.citas.length + ' terminadas.' }), aSuHora, cerrarTodas]));
+    var enCurso = H.citas.filter(function (c) { return c.estado === 'en_curso'; })[0];
+    if (!H.citas.some(function (c) { return c.def_id + '|' + c.alu_id === HOY_SEL; })) HOY_SEL = enCurso ? enCurso.def_id + '|' + enCurso.alu_id : '';
+    H.citas.forEach(function (c) {
+      var clave = c.def_id + '|' + c.alu_id, sel = clave === HOY_SEL, cerrada = c.estado === 'hecha' || c.estado === 'ausente';
+      var fila = el('div', { clase: 'fila', style: 'padding:5px 4px;border-bottom:1px solid var(--linea)' + (sel ? ';background:var(--fondo);border-radius:8px' : '') + (cerrada && !sel ? ';opacity:.7' : '') }, [
+        el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: c.inicio + '–' + c.fin }),
+        el('span', { clase: 'crece' }, [el('b', { texto: c.nombre }), ' ', el('span', { clase: 'version', texto: c.alu_id }), varias ? el('span', { clase: 'suave', texto: ' · ' + c.defensa }) : null]),
+        el('span', { clase: 'pildora ' + (c.estado === 'en_curso' ? 'rol-docente' : c.estado === 'hecha' ? 'rol-fuerte' : c.estado === 'ausente' ? 'rol-debil' : 'original'),
+          texto: (ESTADO_HOY[c.estado] || c.estado) + (c.estado === 'reservada' && c.auto ? ' · ⏱ a su hora' : '') + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') })]);
+      if (c.estado === 'reservada' || c.estado === 'ausente') fila.appendChild(el('button', { clase: c.estado === 'reservada' ? 'principal' : '', texto: '▶ Iniciar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
+        ev.target.disabled = true; HOY_SEL = clave;
+        hacer(srv('estadoCitaDefensa', c.def_id, c.alu_id, 'en_curso').then(function (r) { aviso(r.aviso ? '⚠ ' + r.aviso : 'Defensa de ' + c.nombre + ' en curso.'); }));
+      } }));
+      if (c.estado === 'en_curso' || c.estado === 'hecha') fila.appendChild(el('button', { texto: sel ? 'Abierta abajo' : c.estado === 'hecha' ? 'Ver o corregir' : 'Puntuar', disabled: sel ? 'disabled' : null,
+        onclick: function () { HOY_SEL = clave; pintarCola(H); } }));
+      if (c.estado === 'reservada' || c.estado === 'en_curso') {
+        var np = el('button', { texto: 'No presentado', title: 'Su defensa queda con un 0', onclick: function () {
+          if (np.dataset.seguro !== 'sí') { np.dataset.seguro = 'sí'; np.textContent = '¿Seguro? Defensa 0'; return; }
+          np.disabled = true;
+          hacer(srv('estadoCitaDefensa', c.def_id, c.alu_id, 'ausente').then(function () { aviso(c.nombre + ': no presentado, defensa 0.'); }));
+        } });
+        fila.appendChild(np);
+      }
+      cola.appendChild(fila);
+    });
+    var s = H.citas.filter(function (c) { return c.def_id + '|' + c.alu_id === HOY_SEL; })[0];
+    pararHoy(); vaciar(panel);
+    if (!s) return;
+    panel.appendChild(el('div', { clase: 'tarjeta' }, [el('p', { clase: 'suave', texto: 'Cargando la defensa de ' + s.nombre + '…' })]));
+    srv('defensaEnDirecto', s.def_id, s.alu_id).then(function (X) {
+      if (X.def_id + '|' + X.alu_id !== HOY_SEL) return;
+      vaciar(panel); panel.appendChild(tarjetaDirecto(X, function () { HOY_SEL = ''; cargar(); }));
+    });
+  }
+  cargar();
+}
+/* Puntuar una cita en directo. Lo que se va marcando queda en HOY_E aunque se repinte la cola */
+function tarjetaDirecto(X, alTerminar) {
+  var clave = X.def_id + '|' + X.alu_id, g = X.guardado, E = HOY_E[clave];
+  if (!E) {
+    E = HOY_E[clave] = {
+      ret: X.retos.map(function (r, i) { return g.resultado_retos.length === X.retos.length ? String(g.resultado_retos[i]) : ''; }),
+      est: X.preguntas.map(function (p, i) { return g.estrellas.length === X.preguntas.length ? Number(g.estrellas[i]) : null; }),
+      com: g.comentario === 'No se presentó.' ? '' : g.comentario };
+  }
+  var LAB = X.resultado_lab || {}, desfase = X.ahora_ms - Date.now();
+  var puntuable = X.estado === 'en_curso' || X.estado === 'hecha';
+  function efectivo(i) { return E.ret[i] !== '' ? Number(E.ret[i]) : (LAB[X.retos[i].reto] && LAB[X.retos[i].reto].superado ? 1 : 0); }
+  var reloj = el('b', { style: 'font-variant-numeric:tabular-nums' }), pasado = el('p', { clase: 'aviso-def', style: 'display:none;font-weight:700' });
+  var nota = el('p', { style: 'margin:6px 0' }), estados = [];
+  var t = el('div', { clase: 'tarjeta', style: 'border:2px solid var(--acento)' }, [
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece' }, ['🎓 ' + X.nombre + ' ', el('span', { clase: 'version', texto: X.alu_id }), el('span', { clase: 'suave', texto: ' · ' + X.defensa })]), reloj]),
+    el('p', { clase: 'suave', style: 'margin:0', texto: 'Cita de ' + X.inicio + ' a ' + X.fin + ' (' + X.duracion + ' min) · ' + (ESTADO_HOY[X.estado] || X.estado) }),
+    pasado]);
+  if (!puntuable) t.appendChild(el('p', { clase: 'aviso-def', texto: X.estado === 'ausente' ? 'No se presentó: su defensa vale 0. Si llega tarde, pulsa «▶ Iniciar» en la cola para hacerla.' : 'Pulsa «▶ Iniciar» en la cola para empezar: hasta entonces no se puede puntuar.' }));
+  t.appendChild(el('details', {}, [el('summary', { clase: 'suave', texto: 'Rúbrica de las estrellas' }),
+    el('ul', { style: 'margin:4px 0;padding-left:20px;font-size:14px' }, X.rubrica.map(function (r, n) { return el('li', {}, [el('b', { texto: n + ' ★ ' }), r]); }))]));
+
+  function estrellasDe(i) {
+    var caja = el('div', { style: 'margin:2px 0 8px' });
+    function pintarE() {
+      vaciar(caja);
+      var f = el('div', { clase: 'fila', style: 'gap:4px' }), v = E.est[i];
+      for (var n = 0; n <= X.estrellas_max; n++) (function (n) {
+        f.appendChild(el('button', { clase: 'chip' + (v === n ? ' elegida' : ''), 'aria-pressed': v === n ? 'true' : 'false', title: X.rubrica[n],
+          'aria-label': n + ' estrellas: ' + X.rubrica[n], disabled: puntuable ? null : 'disabled', texto: n ? n + ' ★' : '0',
+          onclick: function () { E.est[i] = n; pintarE(); calcular(); } }));
+      })(n);
+      caja.appendChild(f);
+      caja.appendChild(el('div', { clase: 'suave', texto: v === null ? 'Sin puntuar' : v + ' de ' + X.estrellas_max + ': ' + X.rubrica[v] }));
+    }
+    pintarE();
+    return caja;
+  }
+  function pregunta(i) {
+    var g = X.guias && X.guias[i];
+    return el('div', { style: 'margin-top:6px' }, [el('div', { texto: (i + 1) + '. ' + X.preguntas[i] }),
+      g ? el('div', { clase: 'suave', style: 'margin:2px 0 0 18px;font-size:.9em', texto: '💡 ' + g }) : null, estrellasDe(i)]);
+  }
+  var usadas = {};
+  if (!X.retos.length && !X.preguntas.length) t.appendChild(el('p', { texto: 'No tiene retos ni preguntas: prepárale la propuesta en la pestaña «Defensas».' }));
+  X.retos.forEach(function (r, i) {
+    var est = el('div', {});
+    estados.push(est);
+    var s = el('select', { 'aria-label': 'Resultado del reto ' + r.titulo, disabled: puntuable ? null : 'disabled', onchange: function () { E.ret[i] = s.value; refrescar(); } });
+    RESULTADO_RETO.forEach(function (o) { var op = el('option', { value: o[0], texto: o[1] }); if (o[0] === E.ret[i]) op.selected = true; s.appendChild(op); });
+    var b = el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + r.lab_titulo }), el('b', { texto: (i + 1) + '. ' + r.titulo }),
+        el('small', { clase: 'suave', texto: ' · reto ' + r.numero + (r.gemelo ? ' (♊ gemelo)' : '') })]), s]), est,
+      r.solucion ? el('details', { style: 'margin-top:4px' }, [el('summary', { clase: 'suave', texto: '💡 Solución de referencia' }),
+        el('pre', { style: 'white-space:pre-wrap;margin:4px 0;padding:6px 8px;background:var(--fondo);border-radius:6px;font-size:.9em', texto: r.solucion })]) : null]);
+    r.preguntas.forEach(function (k) { usadas[k] = true; b.appendChild(pregunta(k)); });
+    t.appendChild(b);
+  });
+  var sueltas = X.preguntas.map(function (p, k) { return k; }).filter(function (k) { return !usadas[k]; });
+  if (sueltas.length) {
+    var bs = el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' })]);
+    sueltas.forEach(function (k) { bs.appendChild(pregunta(k)); });
+    t.appendChild(bs);
+  }
+  var com = el('textarea', { maxlength: '300', placeholder: 'Comentario (opcional)', 'aria-label': 'Comentario de la defensa' });
+  com.value = E.com || '';
+  com.addEventListener('input', function () { E.com = com.value; });
+  var terminar = el('button', { clase: 'principal', texto: X.estado === 'hecha' ? '💾 Guardar la corrección' : '■ Terminar y guardar', disabled: puntuable ? null : 'disabled', onclick: function () {
+    var falta = E.est.filter(function (n) { return n === null; }).length;
+    if (falta) { aviso('Faltan las estrellas de ' + falta + (falta === 1 ? ' pregunta.' : ' preguntas.')); return; }
+    terminar.disabled = true;
+    srv('terminarDefensa', { def_id: X.def_id, alu_id: X.alu_id, retos: X.retos.map(function (r) { return r.reto; }),
+      resultado_retos: X.retos.map(function (r, i) { return efectivo(i); }), estrellas: E.est, comentario: E.com || '' })
+      .then(function (r) { delete HOY_E[clave]; aviso('Defensa de ' + X.nombre + ' guardada: ' + r.nota_defensa + ' sobre 10 (nota final ' + r.nota + ').'); alTerminar(); },
+        function () { terminar.disabled = false; });
+  } });
+  t.appendChild(el('div', { clase: 'bloque' }, [com, nota, el('div', { clase: 'fila' }, [terminar,
+    el('span', { clase: 'suave', texto: 'Terminar deja la cita hecha: el alumno deja de ver su defensa.' })])]));
+
+  function calcular() {
+    var est = E.est.filter(function (n) { return n !== null; }), falta = E.est.length - est.length;
+    var r = notaDefensaDe(X.peso_retos, X.peso_preguntas, X.retos.map(function (x, i) { return efectivo(i); }), est, X.estrellas_max);
+    nota.textContent = r === null ? 'Nota de la defensa: sin puntuar.' : 'Nota de la defensa = ' + coma(r2(r.pr)) + ' × ' + coma(r2(r.retos)) + ' (retos) + ' +
+      coma(r2(r.pp)) + ' × ' + coma(r2(r.estrellas)) + ' / ' + X.estrellas_max + ' (estrellas) = ' + coma(r.nota) + ' sobre 10' + (falta ? ' · faltan ' + falta + ' por puntuar' : '');
+  }
+  function refrescar() {
+    X.retos.forEach(function (r, i) {
+      vaciar(estados[i]);
+      var x = LAB[r.reto];
+      estados[i].appendChild(x ? enLaDefensa(x) : el('span', { clase: 'pildora original', texto: 'Aún no lo ha comprobado en el lab' }));
+      if (E.ret[i] === '') estados[i].appendChild(el('small', { clase: 'suave', texto: 'Cuenta ' + coma(efectivo(i)) + ' según el lab.' }));
+    });
+    calcular();
+  }
+  function tic(primera) {
+    if (primera !== true && !document.body.contains(t)) { pararHoy(); return; }
+    var ahora = Date.now() + desfase;
+    if (X.estado !== 'en_curso') { reloj.textContent = ''; return; }
+    var desde = X.empezada_ms || X.ini_ms, dur = X.duracion * 60000, llevo = ahora - desde;
+    reloj.textContent = '⏱ ' + minSeg(llevo) + ' / ' + X.duracion + ':00';
+    reloj.style.color = llevo > dur ? '#c5221f' : '';
+    pasado.textContent = llevo > dur ? '⏰ Te has pasado ' + Math.ceil((llevo - dur) / 60000) + ' min del tiempo de la defensa (' + X.duracion + ' min).'
+      : ahora > X.fin_ms ? '⏰ Ya ha pasado la hora de fin de su cita (' + X.fin + '): la siguiente se retrasa.' : '';
+    pasado.style.display = pasado.textContent ? '' : 'none';
+  }
+  pararHoy();
+  refrescar(); tic(true);
+  if (X.estado === 'en_curso') {
+    RELOJ_HOY = setInterval(tic, 1000);
+    /* Resultados de los labs cada 5 s (de la caché del servidor), sin la barra de «Trabajando…» */
+    SONDEO_HOY = setInterval(function () {
+      if (!document.body.contains(t)) { pararHoy(); return; }
+      google.script.run.withSuccessHandler(function (R) {
+        if (!document.body.contains(t)) return;
+        desfase = R.ahora_ms - Date.now(); LAB = R.resultado_lab || {}; refrescar();
+      }).resultadosDefensaEnDirecto(X.def_id, X.alu_id);
+    }, 5000);
+  }
+  return t;
+}
+
+function seccionPropuestas(d, DD) {
+  var lista = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando alumnado…' })]);
+  var gen = el('button', { clase: 'principal', texto: '✨ Generar propuestas', onclick: function () {
+    gen.disabled = true;
+    srv('proponerRetosDefensaTodos', d.def_id).then(function (r) {
+      aviso(r.length ? 'Propuesta nueva para ' + r.length + (r.length === 1 ? ' alumno.' : ' alumnos.') : 'Todo el alumnado tenía ya su propuesta.');
+      gen.disabled = false; cargar();
+    }, function () { gen.disabled = false; });
+  } });
+  function cargar() {
+    srv('defensaDetalle', d.def_id).then(function (det) {
+      vaciar(lista);
+      if (!det.alumnado.length) { lista.appendChild(el('p', { texto: 'Los grupos de esta defensa aún no tienen alumnado.' })); return; }
+      var sin = det.alumnado.filter(function (a) { return !a.propuesta; }).length;
+      if (sin) lista.appendChild(el('p', { clase: 'suave', texto: sin + (sin === 1 ? ' alumno no tiene' : ' alumnos no tienen') + ' propuesta todavía: pulsa «Generar propuestas».' }));
+      det.alumnado.forEach(function (a) { lista.appendChild(tarjetaPropuesta(det.defensa, a, DD)); });
+    });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Propuesta de cada alumno' }),
+      el('button', { texto: '↻ Actualizar', title: 'Vuelve a leer las propuestas y lo que van haciendo en los labs durante la cita', onclick: cargar }), gen]),
+    el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la hace a quien aún no la tiene; luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
+}
+
+/* Lo que hizo el alumno en el lab durante la cita (modo defensa): superado o no, intentos y su respuesta */
+function enLaDefensa(x) {
+  if (!x) return null;
+  var n = Number(x.intentos) || 0;
+  return el('div', { clase: 'fila', style: 'margin:4px 0' }, [
+    el('span', { clase: 'pildora ' + (x.superado ? 'rol-fuerte' : 'rol-debil'), texto: (x.superado ? '✔ Superado en la defensa' : '✘ Aún sin superar en la defensa') + ' · ' + n + (n === 1 ? ' intento' : ' intentos') }),
+    x.respuesta ? el('details', { clase: 'crece' }, [el('summary', { clase: 'suave', texto: 'Ver lo que escribió' }),
+      el('pre', { style: 'white-space:pre-wrap;font-size:13px;margin:4px 0', texto: x.respuesta })]) : null]);
+}
+function tarjetaPropuesta(def, a, DD) {
+  var caja = el('div', { clase: 'tarjeta', style: 'margin:10px 0' }), info = {}, E = [];
+  DD.labs.forEach(function (l) { l.retos.forEach(function (r) { info[r.reto] = { lab: l, r: r }; }); });
+  var bloqueada = a.nota !== '' && a.nota != null;
+  function desde(p) { E = p ? JSON.parse(JSON.stringify(p.retos)) : []; }
+  function nueva(p) { a.propuesta = p; desde(p); pintarT(); }
+  function mover(i, paso) { var x = E[i]; E.splice(i, 1); E.splice(i + paso, 0, x); pintarT(); }
+  desde(a.propuesta);
+  function pintarT() {
+    vaciar(caja);
+    caja.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: a.nombre }),
+      a.ficticio ? el('span', { clase: 'insignia', title: 'Eres tú en el Taller, con lo que hayas probado en los labs', texto: 'Alumno ficticio' }) : null,
+      a.cita ? el('span', { clase: 'suave', texto: 'Cita: ' + fechaCorta(a.cita.inicio) }) : null,
+      bloqueada ? el('span', { clase: 'pildora rol-fuerte', texto: 'Nota ' + a.nota }) : null]));
+    if (!a.propuesta) {
+      caja.appendChild(el('p', { clase: 'suave', texto: a.retos.length ? 'Tiene retos sorteados (' + a.retos.join(', ') + '), sin propuesta.' : 'Sin propuesta todavía.' }));
+      if (!bloqueada) caja.appendChild(el('button', { texto: 'Proponer', onclick: function (e) { e.target.disabled = true;
+        srv('proponerRetosDefensa', def.def_id, a.alu_id).then(nueva, function () { e.target.disabled = false; }); } }));
+      return;
+    }
+    if (a.propuesta.aviso) caja.appendChild(el('p', { clase: 'aviso-def', texto: '⚠ ' + a.propuesta.aviso + ' Puedes añadir retos a mano.' }));
+    if (bloqueada) caja.appendChild(el('p', { clase: 'suave', texto: 'Ya tiene nota: la propuesta no se cambia.' }));
+    E.forEach(function (r, i) {
+      var gem = r.version === 'gemelo', lab = info[r.reto] ? info[r.reto].lab.titulo : r.lab;
+      var motivo = el('input', { type: 'text', clase: 'crece', maxlength: '120', 'aria-label': 'Motivo', value: r.motivo == null ? '' : r.motivo, placeholder: 'Se calcula al guardar' });
+      motivo.addEventListener('input', function () { r.motivo = motivo.value; });
+      motivo.disabled = bloqueada;
+      var preg = el('div', {});
+      r.preguntas.forEach(function (txt, j) {
+        var c = el('input', { type: 'text', clase: 'crece', maxlength: '200', 'aria-label': 'Pregunta ' + (j + 1), value: txt });
+        c.addEventListener('input', function () { r.preguntas[j] = c.value; });
+        c.disabled = bloqueada;
+        preg.appendChild(el('div', { clase: 'fila', style: 'margin:3px 0' }, [el('span', { clase: 'suave', texto: (j + 1) + '.' }), c,
+          bloqueada ? null : el('button', { clase: 'chip', title: 'Quitar la pregunta', 'aria-label': 'Quitar la pregunta', texto: '✕', onclick: function () { r.preguntas.splice(j, 1); pintarT(); } })]));
+      });
+      if (!bloqueada && r.preguntas.length < 6) preg.appendChild(el('button', { clase: 'chip', texto: '＋ Pregunta', onclick: function () { r.preguntas.push(''); pintarT(); } }));
+      caja.appendChild(el('div', { clase: 'bloque' }, [
+        el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: lab }), el('b', { texto: (i + 1) + '. ' + r.titulo_defensa + ' ' }),
+            el('span', { clase: 'pildora ' + (gem ? 'gemelo' : 'original'), title: gem ? 'Versión gemela: mismo concepto, otros datos' : 'No tiene gemelo: sale el reto original', texto: gem ? '♊ Gemelo' : 'Original' }),
+            el('small', { clase: 'suave', texto: gem ? ' de «' + r.titulo + '» (reto ' + r.n + ')' : ' (reto ' + r.n + ')' })]),
+          el('span', { clase: 'pildora rol-' + r.rol, texto: ROL_DEF[r.rol] || r.rol }),
+          bloqueada ? null : el('button', { clase: 'chip', title: 'Subir', 'aria-label': 'Subir', texto: '↑', disabled: i ? null : 'disabled', onclick: function () { mover(i, -1); } }),
+          bloqueada ? null : el('button', { clase: 'chip', title: 'Bajar', 'aria-label': 'Bajar', texto: '↓', disabled: i < E.length - 1 ? null : 'disabled', onclick: function () { mover(i, 1); } }),
+          bloqueada ? null : el('button', { clase: 'chip', title: 'Quitar este reto', 'aria-label': 'Quitar este reto', texto: '✕', onclick: function () { E.splice(i, 1); pintarT(); } })]),
+        el('div', { clase: 'fila', style: 'margin:4px 0' }, [el('span', { clase: 'suave', texto: 'Motivo:' }), motivo]),
+        enLaDefensa((a.resultado_lab || {})[r.reto]),
+        preg]));
+    });
+    if (bloqueada) return;
+    var pie = el('div', { clase: 'fila bloque' });
+    if (E.length < 5) {
+      var add = el('select', { 'aria-label': 'Añadir un reto' });
+      add.appendChild(el('option', { value: '', texto: '＋ Añadir un reto…' }));
+      DD.labs.filter(function (l) { return def.retos_lab[l.id]; }).forEach(function (l) {
+        l.retos.forEach(function (x) {
+          if (E.some(function (r) { return r.reto === x.reto; })) return;
+          add.appendChild(el('option', { value: x.reto, texto: l.titulo + ' · ' + x.n + '. ' + x.titulo + (x.gemelo ? ' (♊ ' + x.gemelo + ')' : '') }));
+        });
+      });
+      add.addEventListener('change', function () {
+        var x = info[add.value]; if (!x) return;
+        var titulo = x.r.gemelo || x.r.titulo;
+        E.push({ reto: x.r.reto, lab: x.lab.id, n: x.r.n, titulo: x.r.titulo, version: x.r.gemelo ? 'gemelo' : 'original', titulo_defensa: titulo,
+          rol: 'docente', preguntas: ['Explica qué has hecho en «' + titulo + '» y por qué.'] });
+        pintarT();
+      });
+      pie.appendChild(add);
+    }
+    pie.appendChild(el('button', { clase: 'principal', texto: 'Guardar cambios', onclick: function (e) {
+      e.target.disabled = true;
+      srv('guardarPropuestaDefensa', { def_id: def.def_id, alu_id: a.alu_id, retos: E.map(function (r) { return { reto: r.reto, preguntas: r.preguntas, motivo: r.motivo }; }) })
+        .then(function (p) { aviso('Propuesta guardada.'); nueva(p); }, function () { e.target.disabled = false; });
+    } }));
+    pie.appendChild(el('button', { texto: 'Deshacer cambios', onclick: function () { desde(a.propuesta); pintarT(); } }));
+    pie.appendChild(el('button', { texto: '↻ Rehacer', title: 'Vuelve a calcularla con sus datos de ahora', onclick: function (e) {
+      if (!confirm('¿Rehacer la propuesta de ' + a.nombre + '? Se pierden los cambios que le hayas hecho.')) return;
+      e.target.disabled = true;
+      srv('proponerRetosDefensa', def.def_id, a.alu_id, { nuevo: true }).then(nueva, function () { e.target.disabled = false; });
+    } }));
+    caja.appendChild(pie);
+  }
+  pintarT();
+  return caja;
+}
+
+/* Nota por criterio y «Publicar resultados» por grupo: hasta publicar, el alumnado no ve nada */
+function seccionNotasDefensa(d) {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  function cargar() { srv('resultadosDefensa', d.def_id).then(pintarN); }
+  function pintarN(R) {
+    vaciar(cuerpo);
+    var suelo = coma(R.defensa.suelo);
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Nota de cada criterio = práctica de sus retos ligados × (' + suelo + ' + ' + coma(r2(1 - R.defensa.suelo)) + ' × defensa/10), con el suelo de la fórmula «' + R.defensa.formula + '». Se calcula al terminar cada defensa, al marcar «No presentado» y al publicar; se guarda en NOTAS sin enviar nada a Classroom ni a Séneca.' }));
+    var sin = R.criterios.filter(function (c) { return !c.retos; });
+    if (!R.criterios.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Ningún reto de los labs de esta defensa tiene criterios: lígalos en «Criterios de evaluación de cada reto».' }));
+    if (sin.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Sin retos en estos labs (no dan nota): ' + sin.map(function (c) { return c.criterio; }).join(', ') + '.' }));
+    var crit = R.criterios.filter(function (c) { return c.retos; });
+    R.grupos.forEach(function (g) {
+      var cerradas = g.alumnos.filter(function (a) { return a.cerrada; }).length;
+      var b = el('div', { clase: 'bloque' });
+      var pub = el('button', { clase: g.publicado ? '' : 'principal', texto: g.publicado ? '↻ Recalcular y publicar' : '📣 Publicar resultados', title: 'Cada alumno de ' + g.nombre + ' verá su cálculo y tu comentario', onclick: function () {
+        if (pub.dataset.seguro !== 'sí') { pub.dataset.seguro = 'sí'; pub.textContent = '¿Seguro? Lo verá ' + g.nombre; return; }
+        pub.disabled = true;
+        srv('publicarResultadosDefensa', d.def_id, g.grupo_id, true).then(function (r) {
+          aviso('Publicado en ' + g.nombre + ': ' + r.calculados + (r.calculados === 1 ? ' alumno' : ' alumnos') + (r.pendientes ? '; ' + r.pendientes + ' sin defensa cerrada todavía.' : '.')); cargar();
+        }, function () { pub.disabled = false; });
+      } });
+      var retirar = g.publicado ? el('button', { texto: 'Retirar', title: 'El alumnado deja de ver sus resultados', onclick: function () {
+        retirar.disabled = true; srv('publicarResultadosDefensa', d.def_id, g.grupo_id, false).then(function () { aviso('Resultados retirados de ' + g.nombre + '.'); cargar(); }, function () { retirar.disabled = false; });
+      } }) : null;
+      b.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: g.nombre + ' · ' + cerradas + ' de ' + g.alumnos.length + ' con la defensa cerrada' }),
+        el('span', { clase: 'pildora ' + (g.publicado ? 'rol-fuerte' : 'original'), texto: g.publicado ? 'Publicado ' + fechaCorta(g.publicado) : 'Sin publicar: no lo ven' }), pub, retirar]));
+      var cab = [el('th', { texto: 'Alumno' }), el('th', { texto: 'Defensa' }), el('th', { texto: 'Factor' })].concat(crit.map(function (c) { return el('th', { title: c.texto, texto: c.criterio }); }));
+      var tb = el('tbody', {});
+      g.alumnos.forEach(function (a) {
+        var fila = [el('td', {}, [a.nombre, a.ficticio ? el('small', { clase: 'suave', texto: ' (prueba)' }) : null]),
+          el('td', { texto: a.cerrada ? (a.estado === 'ausente' ? 'No presentado (0)' : a.nota_defensa) : (a.cita ? 'Sin cerrar' : 'Sin cita') }),
+          el('td', { texto: a.factor })];
+        crit.forEach(function (c) {
+          var n = a.notas.filter(function (x) { return x.criterio === c.criterio; })[0];
+          fila.push(el('td', { title: n ? 'Práctica ' + n.practica + ' × ' + a.factor : '' }, n ? [el('b', { texto: n.nota }), el('small', { clase: 'suave', style: 'display:block', texto: 'práct. ' + n.practica })] : ['—']));
+        });
+        if (a.comentario) fila[0].appendChild(el('small', { clase: 'suave', style: 'display:block', texto: '💬 ' + a.comentario }));
+        tb.appendChild(el('tr', {}, fila));
+      });
+      b.appendChild(el('div', { clase: 'tabla' }, [el('table', {}, [el('thead', {}, [el('tr', {}, cab)]), tb])]));
+      cuerpo.appendChild(b);
+    });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Notas por criterio y publicación' }),
+    el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
+}
+
+/* ---------- Cuadros plegables del panel docente ----------
+   Toda .tarjeta que aparezca en #vista (salvo las <details>, que ya se pliegan, y las que lleven data-fija) recibe sola
+   un botón ▾/▸: plegada, solo se ve su primer elemento (el título). El estado se recuerda en este navegador por pestaña
+   y título. No hay que hacer nada en los cuadros nuevos: basta con que sean .tarjeta y empiecen por su título. */
+var PLEGADAS = {};
+try { PLEGADAS = JSON.parse(localStorage.getItem('aula_plegadas') || '{}') || {}; } catch (e) { PLEGADAS = {}; }
+function clavePlegado(t) {
+  var h = t.querySelector('h3'), base = h && t.contains(h) ? h.textContent : '';
+  if (!base) { for (var i = 0; i < t.children.length; i++) if (!t.children[i].classList.contains('plegar')) { base = t.children[i].textContent; break; } }
+  return PESTANA + '|' + String(base || '').replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+function hacerPlegable(t) {
+  if (t.tagName === 'DETAILS' || t.hasAttribute('data-fija')) return;
+  for (var i = 0; i < t.children.length; i++) if (t.children[i].classList.contains('plegar')) return;
+  var b = el('button', { type: 'button', clase: 'plegar' });
+  function poner(plegada) {
+    t.classList.toggle('plegada', plegada);
+    b.textContent = plegada ? '▸' : '▾';
+    b.title = plegada ? 'Desplegar' : 'Plegar'; b.setAttribute('aria-expanded', plegada ? 'false' : 'true');
+  }
+  b.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    var k = clavePlegado(t), plegada = !t.classList.contains('plegada');
+    if (plegada) PLEGADAS[k] = 1; else delete PLEGADAS[k];
+    try { localStorage.setItem('aula_plegadas', JSON.stringify(PLEGADAS)); } catch (e) {}
+    poner(plegada);
+  });
+  t.classList.add('plegable');
+  t.appendChild(b);
+  poner(!!PLEGADAS[clavePlegado(t)]);
+}
+function vigilarPlegables() {
+  var vista = document.getElementById('vista'), pendiente = false;
+  function repasar() { pendiente = false; Array.prototype.forEach.call(vista.querySelectorAll('.tarjeta'), hacerPlegable); }
+  if (window.MutationObserver) new MutationObserver(function () { if (!pendiente) { pendiente = true; setTimeout(repasar, 0); } }).observe(vista, { childList: true, subtree: true });
+  repasar();
+}
+
+if (INICIO.docente) { document.getElementById('quien').textContent = 'Panel del docente'; vigilarPlegables(); recargar(); }
+else srv('alumnoDatos').then(pintarAlumno);
+</script><script>pintarInformeDatos(document.getElementById("caja"), {"tarea_id":"T-HFFWJMEJ","titulo":"Terminal Linux: retos 1, 2 y 3","rec_id":"linux","lab":"Terminal Linux","grupo_id":"G551655425723","vencimiento":"2026-12-20T22:59:00.000Z","retos":[{"reto":0,"titulo":"¿Dónde estoy?"},{"reto":1,"titulo":"Mi primera carpeta"},{"reto":2,"titulo":"Escribe un archivo"}],"umbrales":{"pegado_pct":0.5,"pegado_min_car":80,"rapidez_grupo":0.25,"rapidez_propia":0.25,"min_grupo":3,"min_propios":3,"tiempo_min_seg":20},"alumnos":[{"alu_id":"A-G89U3","nombre":"Nombre b","estado":"entregada","tarea":{"indicadores":{"retos":3,"superados":3,"retos_con_telemetria":3,"sin_telemetria":false,"pistas1":0,"pistas2":0,"tiempo_seg":1100,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":300,"pegados":0,"pegado_car":0,"textos_pegados":0,"pegado_pct":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","n_grupo":3,"mediana_grupo_seg":1110,"rapidez_grupo":0.99,"rapidez_propia":1,"retos_con_indicios":[],"propuesta":""},"indicios":[],"validacion_oral":"no"},"retos":[{"reto":0,"clave":"0","titulo":"¿Dónde estoy?","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":300,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T08:50:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":360,"mediana_propia_seg":300,"rapidez_grupo":0.83,"rapidez_propia":1,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":1,"clave":"1","titulo":"Mi primera carpeta","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":600,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":550,"mediana_propia_seg":300,"rapidez_grupo":1.09,"rapidez_propia":2,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":2,"clave":"2","titulo":"Escribe un archivo","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":200,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":250,"mediana_propia_seg":300,"rapidez_grupo":0.8,"rapidez_propia":0.67,"indicios":[],"validacion_oral":"no","texto_pegado":[]}],"oral":null,"entrega":"entregada","nota":"10","criterios":[{"criterio":"C.1","texto":"","nota":"10","retos":[1,2,3]}],"historial":[{"fecha":"2026-12-14T10:01:00.000Z","estado":"TURNED_IN","texto":"Entregada","origen":"classroom","nota":"10"}]},{"alu_id":"A-443XL","nombre":"Nombre c","estado":"entregada","tarea":{"indicadores":{"retos":3,"superados":3,"retos_con_telemetria":3,"sin_telemetria":false,"pistas1":0,"pistas2":0,"tiempo_seg":1110,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":300,"pegados":0,"pegado_car":0,"textos_pegados":0,"pegado_pct":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","n_grupo":3,"mediana_grupo_seg":1100,"rapidez_grupo":1.01,"rapidez_propia":1.2,"retos_con_indicios":[],"propuesta":""},"indicios":[],"validacion_oral":"no"},"retos":[{"reto":0,"clave":"0","titulo":"¿Dónde estoy?","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":360,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T08:50:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":300,"mediana_propia_seg":300,"rapidez_grupo":1.2,"rapidez_propia":1.2,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":1,"clave":"1","titulo":"Mi primera carpeta","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":500,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":600,"mediana_propia_seg":300,"rapidez_grupo":0.83,"rapidez_propia":1.67,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":2,"clave":"2","titulo":"Escribe un archivo","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":250,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":200,"mediana_propia_seg":360,"rapidez_grupo":1.25,"rapidez_propia":0.69,"indicios":[],"validacion_oral":"no","texto_pegado":[]}],"oral":null,"entrega":"entregada","nota":"10","criterios":[{"criterio":"C.1","texto":"","nota":"10","retos":[1,2,3]}],"historial":[{"fecha":"2026-12-14T10:02:00.000Z","estado":"TURNED_IN","texto":"Entregada","origen":"classroom","nota":"10"}]},{"alu_id":"A-CHQGD","nombre":"Nombre d","estado":"entregada","tarea":{"indicadores":{"retos":3,"superados":3,"retos_con_telemetria":3,"sin_telemetria":false,"pistas1":0,"pistas2":0,"tiempo_seg":1420,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":300,"pegados":0,"pegado_car":0,"textos_pegados":0,"pegado_pct":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","n_grupo":3,"mediana_grupo_seg":1100,"rapidez_grupo":1.29,"rapidez_propia":1.4,"retos_con_indicios":[],"propuesta":""},"indicios":[],"validacion_oral":"no"},"retos":[{"reto":0,"clave":"0","titulo":"¿Dónde estoy?","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":420,"intentos":2,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T08:50:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":300,"mediana_propia_seg":300,"rapidez_grupo":1.4,"rapidez_propia":1.4,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":1,"clave":"1","titulo":"Mi primera carpeta","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":700,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":550,"mediana_propia_seg":300,"rapidez_grupo":1.27,"rapidez_propia":2.33,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":2,"clave":"2","titulo":"Escribe un archivo","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":300,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":100,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":200,"mediana_propia_seg":420,"rapidez_grupo":1.5,"rapidez_propia":0.71,"indicios":[],"validacion_oral":"no","texto_pegado":[]}],"oral":null,"entrega":"entregada","nota":"10","criterios":[{"criterio":"C.1","texto":"","nota":"10","retos":[1,2,3]}],"historial":[{"fecha":"2026-12-14T10:03:00.000Z","estado":"TURNED_IN","texto":"Entregada","origen":"classroom","nota":"10"}]},{"alu_id":"A-G27KE","nombre":"Nombre ficticio","estado":"entregada","tarea":{"indicadores":{"retos":3,"superados":3,"retos_con_telemetria":3,"sin_telemetria":false,"pistas1":1,"pistas2":0,"tiempo_seg":590,"intentos":4,"teoria_veces":2,"teoria_seg":60,"teclas":165,"pegados":2,"pegado_car":400,"textos_pegados":2,"pegado_pct":0.71,"dias":2,"primer_dia":"2026-12-13","ultimo_dia":"2026-12-14","n_grupo":3,"mediana_grupo_seg":1110,"rapidez_grupo":0.53,"rapidez_propia":0.08,"retos_con_indicios":[0,2],"propuesta":"Validar en el oral: reto 1 «¿Dónde estoy?», reto 3 «Escribe un archivo»"},"indicios":[{"clave":"pegado","valor":0.71,"umbral":0.5,"texto":"Pegó el 71 % de lo que escribió (400 caracteres en 2 pegados)"}],"validacion_oral":"sí"},"retos":[{"reto":0,"clave":"0","titulo":"¿Dónde estoy?","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":30,"intentos":1,"teoria_veces":0,"teoria_seg":0,"teclas":10,"pegados":2,"pegado_car":400,"pegado_pct":0.98,"textos_pegados":2,"dias":1,"primer_dia":"2026-12-13","ultimo_dia":"2026-12-13","inicio":"2026-12-13T10:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":360,"mediana_propia_seg":400,"rapidez_grupo":0.08,"rapidez_propia":0.08,"indicios":[{"clave":"pegado","valor":0.98,"umbral":0.5,"texto":"Pegó el 98 % de lo que escribió (400 caracteres en 2 pegados)"},{"clave":"rapido_grupo","valor":0.08,"umbral":0.25,"texto":"12,5 veces más rápido que la mediana del grupo (30 s frente a 6 min)"},{"clave":"rapido_propio","valor":0.08,"umbral":0.25,"texto":"12,5 veces más rápido que en sus otros retos (30 s frente a 6 min 40 s)"}],"validacion_oral":"sí","texto_pegado":[{"f":"2026-12-14T09:00:00.000Z","t":"ls -la /etc"},{"f":"2026-12-14T09:00:00.000Z","t":"cat x"}]},{"reto":1,"clave":"1","titulo":"Mi primera carpeta","superado":true,"valor":1,"pista1":true,"pista2":false,"sin_telemetria":false,"tiempo_seg":550,"intentos":3,"teoria_veces":2,"teoria_seg":60,"teclas":150,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":2,"primer_dia":"2026-12-13","ultimo_dia":"2026-12-14","inicio":"2026-12-13T10:05:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":600,"mediana_propia_seg":30,"rapidez_grupo":0.92,"rapidez_propia":18.33,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":2,"clave":"2","titulo":"Escribe un archivo","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":false,"tiempo_seg":10,"intentos":0,"teoria_veces":0,"teoria_seg":0,"teclas":5,"pegados":0,"pegado_car":0,"pegado_pct":0,"textos_pegados":0,"dias":1,"primer_dia":"2026-12-14","ultimo_dia":"2026-12-14","inicio":"2026-12-14T09:00:00.000Z","n_grupo":3,"n_propios":3,"mediana_grupo_seg":250,"mediana_propia_seg":400,"rapidez_grupo":0.04,"rapidez_propia":0.03,"indicios":[{"clave":"rapido_grupo","valor":0.04,"umbral":0.25,"texto":"25 veces más rápido que la mediana del grupo (10 s frente a 4 min 10 s)"},{"clave":"rapido_propio","valor":0.03,"umbral":0.25,"texto":"33,3 veces más rápido que en sus otros retos (10 s frente a 6 min 40 s)"},{"clave":"poco_tiempo","valor":10,"umbral":20,"texto":"Superado con solo 10 s de trabajo registrado"}],"validacion_oral":"sí","texto_pegado":[]}],"oral":{"fecha":"2026-12-12T16:51:56.160Z","retos":[0,2]},"entrega":"entregada","nota":"10","criterios":[{"criterio":"C.1","texto":"","nota":"10","retos":[1,2,3]}],"historial":[{"fecha":"2026-12-14T10:00:00.000Z","estado":"TURNED_IN","texto":"Entregada","origen":"classroom","nota":"10"}]},{"alu_id":"A-ZYGAE","nombre":"Nombre sintel","estado":"entregada","tarea":{"indicadores":{"retos":3,"superados":1,"retos_con_telemetria":0,"sin_telemetria":true,"pistas1":0,"pistas2":0,"retos_con_indicios":[],"propuesta":""},"indicios":[],"validacion_oral":"no"},"retos":[{"reto":0,"clave":"0","titulo":"¿Dónde estoy?","superado":true,"valor":1,"pista1":false,"pista2":false,"sin_telemetria":true,"n_grupo":4,"n_propios":0,"mediana_grupo_seg":330,"mediana_propia_seg":null,"rapidez_grupo":null,"rapidez_propia":null,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":1,"clave":"1","titulo":"Mi primera carpeta","superado":false,"valor":0,"pista1":false,"pista2":false,"sin_telemetria":true,"n_grupo":4,"n_propios":0,"mediana_grupo_seg":575,"mediana_propia_seg":null,"rapidez_grupo":null,"rapidez_propia":null,"indicios":[],"validacion_oral":"no","texto_pegado":[]},{"reto":2,"clave":"2","titulo":"Escribe un archivo","superado":false,"valor":0,"pista1":false,"pista2":false,"sin_telemetria":true,"n_grupo":4,"n_propios":0,"mediana_grupo_seg":225,"mediana_propia_seg":null,"rapidez_grupo":null,"rapidez_propia":null,"indicios":[],"validacion_oral":"no","texto_pegado":[]}],"oral":null,"entrega":"entregada","nota":"3,3","criterios":[{"criterio":"C.1","texto":"","nota":"3,3","retos":[1,2,3]}],"historial":[{"fecha":"2026-12-14T10:04:00.000Z","estado":"TURNED_IN","texto":"Entregada","origen":"classroom","nota":"3,3"}]}],"otros":[]}); var b = Array.prototype.filter.call(document.querySelectorAll("button"), function (x) { return x.textContent === "Ver detalle"; }); if (b[3]) b[3].click(); document.querySelectorAll("details").forEach(function (x) { x.open = true; });</script></body></html>

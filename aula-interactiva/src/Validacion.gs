@@ -46,6 +46,34 @@ function guardarFormula(d) {
   return { formula_id: id };
 }
 
+/**
+ * Docente, desde el informe técnico de una tarea: pide (o quita, con pedir: false) la validación oral de un alumno.
+ * { tarea_id, alu_id, pedir? }. Solo con la entrega congelada (fila de la tarea en ANALISIS con estado). Se guarda en
+ * ANALISIS.oral_pedida como { fecha, retos } (los retos con indicios; vacío = la tarea entera); el recálculo del
+ * análisis no la borra. Devuelve lo guardado (null si se quita). La cola del oral la lee con peticionesValidacionOral_.
+ */
+function pedirValidacionOral(d) {
+  exigirDocente_();
+  d = d || {};
+  var clave = { alu_id: idSeguro_(d.alu_id), tarea_id: idSeguro_(d.tarea_id), reto: '' }, pedir = d.pedir !== false;
+  return conBloqueo_(function () {
+    var f = buscarFila_('ANALISIS', CLAVES_ANALISIS, clave);
+    if (!f || !f.estado) throw new Error('Este alumno no tiene la tarea entregada: no hay nada que validar.');
+    var o = pedir ? { fecha: ahora_(), retos: (json_(f.indicadores, {}) || {}).retos_con_indicios || [] } : null;
+    guardarFila_('ANALISIS', CLAVES_ANALISIS, Object.assign({}, clave, { oral_pedida: o ? JSON.stringify(o) : '' }));
+    SpreadsheetApp.flush();
+    return o;
+  });
+}
+
+/** Validaciones orales pedidas por el docente (con la entrega aún congelada): [{ alu_id, tarea_id, rec_id, fecha, retos }]. */
+function peticionesValidacionOral_() {
+  return leer_('ANALISIS').filter(function (f) { return f.reto === '' && f.estado && f.oral_pedida; }).map(function (f) {
+    var o = json_(f.oral_pedida, {}) || {};
+    return { alu_id: f.alu_id, tarea_id: f.tarea_id, rec_id: f.rec_id, fecha: o.fecha || '', retos: o.retos || [] };
+  });
+}
+
 /** Nota validada más reciente de cada recurso para un alumno (para Progreso). */
 function validadasDe_(vals, evals, aluId) {
   var r = {};

@@ -70,9 +70,10 @@ var ESQUEMA = {
   /*
    * Indicadores objetivos al entregar una tarea (Analisis.gs): una fila por alumno, tarea y reto (índice desde 0) y otra
    * con reto vacío para la tarea entera. estado: el de la entrega congelada (vacío = ya no cuenta); indicadores e
-   * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota).
+   * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota). oral_pedida (solo en la fila de la
+   * tarea): JSON { fecha, retos } si el docente pide la validación oral (Validacion.gs); el recálculo no la toca.
    */
-  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado']
+  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado', 'oral_pedida']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
