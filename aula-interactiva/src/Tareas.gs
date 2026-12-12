@@ -35,7 +35,7 @@ function guardarAjuste_(clave, valor) {
   return v;
 }
 
-/** Panel docente: horas de cierre de las tareas y del envío automático de informes (el disparador que las usa, aparte). */
+/** Panel docente: horas de cierre de las tareas y de la devolución automática con sus informes (DevolucionClassroom.gs). */
 function ajustesTareas() {
   exigirDocente_();
   return { hora_cierre: ajuste_('hora_cierre'), hora_informe: ajuste_('hora_informe'),

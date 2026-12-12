@@ -13,7 +13,8 @@
  *
  * Cuándo: solo con la entrega congelada (entregada, anulada tarde o cerrada por plazo) y después de la devolución: la
  * tarea marcada como devuelta (TAREAS.devuelta, «📣 Publicar informes» del panel, publicarInformesTarea) o, para ese
- * alumno, un RETURNED de Classroom posterior a su entrega. «Retirar» vacía TAREAS.devuelta.
+ * alumno, un RETURNED de Classroom posterior a su entrega. «Retirar» vacía TAREAS.devuelta. La devolución en Classroom
+ * (sin nota), el anuncio y la devolución automática, en DevolucionClassroom.gs.
  */
 
 /** Medallas de cada lab con retos (las de MEDALLAS de su página en recursos/): [retos superados, icono, nombre]. */
@@ -66,6 +67,8 @@ function textoValor_(v) {
  */
 function devolucionInforme_(t, propias, entrega) {
   if (t.devuelta) return t.devuelta;
+  /* La devolvió el aula y el docente retiró los informes: el RETURNED que puso el aula en Classroom ya no cuenta */
+  if (t.devolucion) return '';
   var desde = new Date(entrega.fecha).getTime(), r = '';
   propias.forEach(function (f) {
     if (f.estado !== 'RETURNED') return;
@@ -225,21 +228,30 @@ function aulaInformesTareas() {
 }
 
 /**
- * Docente: publica (o retira, con publicar: false) los informes formativos de una tarea al alumnado: guarda la fecha en
- * TAREAS.devuelta (vacía al retirar). Devuelve { tarea_id, devuelta }.
+ * Docente: «📣 Devolver y publicar informes» de una tarea (devolverTarea_, DevolucionClassroom.gs): guarda la fecha en
+ * TAREAS.devuelta, devuelve sin nota en Classroom las entregas de quien ve su informe, publica una vez el anuncio de
+ * la clase y genera los PDF. Se puede repetir: completa lo que faltara sin duplicar nada.
+ * Con publicar: false, retira los informes del aula (vacía TAREAS.devuelta y quita el acceso a los PDF); en Classroom
+ * las entregas siguen devueltas (la API no lo deshace) y la tarea ya no se devuelve sola.
+ * Devuelve { tarea_id, devuelta, pdf, devolucion? }.
  */
 function publicarInformesTarea(d) {
   exigirDocente_();
   d = d && typeof d === 'object' ? d : {};
   var id = idSeguro_(d.tarea_id), publicar = d.publicar !== false;
+  if (publicar) {
+    var dev = devolverTarea_(id, { origen: 'docente' }), nombres = {};
+    leer_('ALUMNADO').forEach(function (a) { nombres[a.alu_id] = a.nombre || a.alu_id; });
+    var t = leer_('TAREAS').filter(function (x) { return x.tarea_id === id; })[0];
+    return { tarea_id: id, devuelta: dev.devuelta, pdf: dev.pdf, devolucion: devolucionPanel_(t, nombres).devolucion };
+  }
   var r = conBloqueo_(function () {
     var t = buscarFila_('TAREAS', ['tarea_id'], { tarea_id: id });
     if (!t) throw new Error('Tarea desconocida.');
-    var fecha = publicar ? t.devuelta || ahora_() : '';
-    if (fecha !== t.devuelta) guardarFila_('TAREAS', ['tarea_id'], { tarea_id: id, devuelta: fecha });
-    return { tarea_id: id, devuelta: fecha };
+    if (t.devuelta) guardarFila_('TAREAS', ['tarea_id'], { tarea_id: id, devuelta: '' });
+    return { tarea_id: id, devuelta: '' };
   });
-  /* PDF de cada informe, solo para su alumno (InformePdf.gs); un fallo de Drive no deshace la publicación */
+  /* Quita el acceso a los PDF (InformePdf.gs); un fallo de Drive no deshace la retirada */
   try { r.pdf = sincronizarPdfsTarea_(id); } catch (e) { r.pdf = { generados: 0, retirados: 0, errores: [{ alu_id: '', error: String(e && e.message || e) }], pendientes: 0 }; }
   return r;
 }
