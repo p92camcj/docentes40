@@ -4,7 +4,7 @@
  */
 var ESQUEMA = {
   GRUPOS: ['grupo_id', 'nombre', 'curso', 'classroom_id', 'es_taller', 'nivel', 'alumnos_ven_notas', 'creado'],
-  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas'],
+  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas', 'apellidos_nombre'],
   SDA: ['sda_id', 'titulo', 'curso', 'materia_key', 'materia', 'file_id', 'criterios', 'importada'],
   ACTIVIDADES: ['sda_id', 'act', 'titulo', 'tipo', 'sesiones', 'criterios', 'instrumentos'],
   CRITERIOS: ['materia_key', 'curso', 'codigo', 'ce', 'texto'],
@@ -19,8 +19,12 @@ var ESQUEMA = {
   ENTREGAS: ['alu_id', 'grupo_id', 'rec_id', 'fecha', 'texto', 'capturas', 'estado', 'nota', 'retos', 'revisada'],
   AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado',
     'respuestas', 'version', 'actualizado', 'visto_alumno', 'respuesta_alumno', 'issue', 'issue_sync'],
-  /* Notas por criterio de las defensas (DefensasNotas.gs): una fila por alumno, def_id y criterio; detalle = el cálculo */
-  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado'],
+  /*
+   * Notas por criterio; detalle = el cálculo (JSON). Defensas (DefensasNotas.gs): una fila por alumno, def_id y criterio.
+   * Tareas de Classroom (NotasCriterio.gs): una por alumno, tarea_id y criterio (con su sda_id) y el acumulado de la SdA,
+   * una por alumno, sda_id y criterio (sin tarea_id ni def_id).
+   */
+  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado', 'tarea_id'],
   /* Defensas orales (Defensas.gs); resultados_publicados: { grupo_id: fecha } (DefensasNotas.gs); plazas: alumnos a la vez en cada hueco */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
     'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas'],
@@ -35,10 +39,13 @@ var ESQUEMA = {
    * Tareas con plazo (Tareas.gs). Una fila por tarea de un grupo sobre un lab. retos: JSON con los índices de los retos
    * que entran ([] = todos); coursework_id: la tarea de Classroom, si se crea; apertura y vencimiento en ISO
    * (vencimiento por defecto: plazoPorDefecto_); estado: borrador | abierta | cerrada; devuelta: fecha ISO en que se
-   * devolvió (vacía si no); titulo: el de la tarea en Classroom; enlace: su dirección en Classroom (alternateLink).
+   * devolvió (vacía si no; desde entonces el alumno ve su informe formativo, InformeAlumno.gs); titulo: el de la tarea en Classroom; enlace: su dirección en Classroom (alternateLink).
    * Las tareas que se crean desde el panel (TareasClassroom.gs) llevan siempre la lista de retos elegidos.
+   * anuncio_id: el anuncio de la clase publicado al devolverla (una vez); devolucion: JSON con el resumen de la última
+   * devolución en Classroom (DevolucionClassroom.gs: fecha, origen, devueltas, alumnos hechos, errores, completa…).
    */
-  TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace'],
+  TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace',
+    'anuncio_id', 'devolucion'],
   /*
    * Mapa reto → criterios o saberes de las tareas: una fila por lab, reto (índice desde 0) y código (criterio o saber).
    * Sin pesos: la nota de un criterio es siempre la media aritmética de sus notas, cada reto pesa lo mismo.
@@ -48,11 +55,34 @@ var ESQUEMA = {
    * Historial de entregas: solo se añaden filas (anotarEntrega_), nunca se cambian ni se borran. estado: el de la
    * entrega (NEW, CREATED, TURNED_IN, RECLAIMED_BY_STUDENT, RETURNED de Classroom, o los del aula); fecha en ISO;
    * origen: classroom | aula | docente. nota y detalle (JSON { reto: valor }): la nota de la tarea congelada al
-   * entregar (TURNED_IN); ANULADA_FUERA_DE_PLAZO (origen aula): una anulación después del vencimiento.
+   * entregar (TURNED_IN); ANULADA_FUERA_DE_PLAZO (origen aula): una anulación después del vencimiento;
+   * CERRADA_POR_PLAZO (origen aula, fecha = su vencimiento, con nota y detalle): no había entregado al vencer;
+   * PRORROGA (origen docente, detalle = nuevo vencimiento ISO, vacío = sin prórroga): manda la última (TareasCierre.gs).
    */
   HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen', 'nota', 'detalle'],
   /* Ajustes del docente (clave → valor), con sus valores por defecto en AJUSTES_POR_DEFECTO (Tareas.gs) */
-  AJUSTES: ['clave', 'valor', 'actualizado']
+  AJUSTES: ['clave', 'valor', 'actualizado'],
+  /*
+   * Telemetría de los retos (Telemetria.gs; formato en docs/CLASSROOM.md): una fila por alumno, lab y reto (índice desde
+   * 0) con lo acumulado. inicio, pista1 y pista2 en ISO (la primera vez); teoria_seg y activo_seg en segundos;
+   * texto_pegado: JSON [{ f, t, recortado? }] (solo lo ve el docente); dias: JSON ['AAAA-MM-DD']; lotes: últimos ids
+   * de lote sumados (para no sumar dos veces). Los intentos, uno a uno, en INTENTOS (rec_id «lab:índice»).
+   */
+  TELEMETRIA: ['alu_id', 'rec_id', 'reto', 'inicio', 'intentos', 'pista1', 'pista2', 'teoria_veces', 'teoria_seg', 'teclas', 'pegados',
+    'pegado_car', 'texto_pegado', 'activo_seg', 'dias', 'lotes', 'actualizado'],
+  /*
+   * Indicadores objetivos al entregar una tarea (Analisis.gs): una fila por alumno, tarea y reto (índice desde 0) y otra
+   * con reto vacío para la tarea entera. estado: el de la entrega congelada (vacío = ya no cuenta); indicadores e
+   * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota). oral_pedida (solo en la fila de la
+   * tarea): JSON { fecha, retos } si el docente pide la validación oral (Validacion.gs); el recálculo no la toca.
+   */
+  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado', 'oral_pedida'],
+  /*
+   * PDF del informe formativo de cada alumno y tarea (InformePdf.gs): archivo_id en la carpeta «Informes del alumnado
+   * (PDF)» (se reutiliza al regenerar); generado: la última vez que se escribió; compartido: desde cuándo lo ve el
+   * alumno (vacío = sin acceso).
+   */
+  INFORMES_PDF: ['alu_id', 'tarea_id', 'archivo_id', 'generado', 'compartido']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
@@ -119,10 +149,19 @@ function cabecera_(nombre) { asegurarHoja_(nombre); return hojasListas_[nombre].
 function asegurarTodas_() { Object.keys(ESQUEMA).forEach(asegurarHoja_); }
 
 /** Todas las filas de una hoja como objetos (las hojas de esta app son pequeñas). */
+/* Solo en lecturas largas que no escriben (conLecturaGuardada_): cada hoja se lee una vez */
+var LECTURAS_GUARDADAS_ = null;
 function leer_(nombre) {
+  if (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_[nombre]) return LECTURAS_GUARDADAS_[nombre].map(function (o) { return Object.assign({}, o); });
   var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1;
-  if (n < 1) return [];
-  return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  var filas = n < 1 ? [] : h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  if (LECTURAS_GUARDADAS_) { LECTURAS_GUARDADAS_[nombre] = filas; return filas.map(function (o) { return Object.assign({}, o); }); }
+  return filas;
+}
+function conLecturaGuardada_(fn) {
+  var antes = LECTURAS_GUARDADAS_;
+  LECTURAS_GUARDADAS_ = antes || {};
+  try { return fn(); } finally { LECTURAS_GUARDADAS_ = antes; }
 }
 function filaObjeto_(cab, v, fila) {
   var o = { _fila: fila };

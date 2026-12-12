@@ -60,7 +60,7 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0];
           return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '' };
+            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '', telemetria: labsTelemetria_().indexOf(r) >= 0 };
         }) });
     });
   });
@@ -69,7 +69,7 @@ function alumnoDatos() {
   var avisos = novedadesAvisos_(filas.map(function (f) { return f.alu_id; }));
   return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones,
     avisos_novedades: avisos, version_aula: versionDe_('aula'), defensas: defensasAlumno_(yo), defensa_en_curso: aulaDefensaEnCursoDe_(yo),
-    resultados_defensa: resultadosDefensaAlumno_(yo) };
+    resultados_defensa: resultadosDefensaAlumno_(yo), informes: informesAlumno_(yo) };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */

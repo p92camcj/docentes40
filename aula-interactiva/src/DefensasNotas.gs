@@ -24,7 +24,7 @@ function contextoNotas_(d) {
   if (!f) throw new Error('Fórmula desconocida.');
   var textos = {};
   leer_('CRITERIOS').forEach(function (c) { if (c.codigo && !textos[c.codigo]) textos[c.codigo] = c.texto; });
-  return { mapa: mapaRetosCriterios_(), costes: costesPistas_(), progreso: leer_('PROGRESO'), suelo: f.suelo, formula: f.nombre, textos: textos };
+  return { mapa: mapaRetosCriteriosFinal_(), costes: costesPistas_(), progreso: leer_('PROGRESO'), suelo: f.suelo, formula: f.nombre, textos: textos };
 }
 
 /** Criterios de la defensa con sus retos ligados de los labs de la defensa: [{ criterio, retos: ['linux:0', …] }]. */

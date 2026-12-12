@@ -7,10 +7,15 @@
  *   RECLAIMED_BY_STUDENT tarde      → «anulada_tarde»: queda anotada (ANULADA_FUERA_DE_PLAZO, origen «aula») y siguen
  *                                     bloqueados.
  *   RETURNED (el docente devuelve)  → no cambia nada: la entrega sigue como estaba.
- * Una tarea «cerrada» bloquea sus retos a todo el grupo. Bloquear al vencer (sin entregar) queda aparte.
+ *   CERRADA_POR_PLAZO (aula)        → «cerrada_plazo»: no entregó a tiempo (o anuló y no volvió a entregar); bloqueados
+ *                                     y calificada como entregada (TareasCierre.gs). Pasado su vencimiento ya se bloquea
+ *                                     aunque el disparador aún no lo haya anotado.
+ * Una tarea «cerrada» bloquea sus retos a todo el grupo. Las prórrogas individuales (fila PRORROGA) cambian el
+ * vencimiento de ese alumno.
  *
- * Al anotar una entrega (TURNED_IN) se congela la nota de la tarea en HISTORIAL_ENTREGAS (columnas nota y detalle):
- * 10 × media aritmética del valor de sus retos (1 superado, 1 − coste con la pista 2, 0 sin hacer; todos pesan igual).
+ * Al anotar una entrega (TURNED_IN) se congela la nota de la tarea en HISTORIAL_ENTREGAS (columnas nota y detalle): el
+ * valor de cada reto (1 superado, 1 − coste con la pista 2, 0 sin hacer) y la nota orientativa, media aritmética de sus
+ * criterios (NotasCriterio.gs, que guarda además las notas por criterio en NOTAS).
  * aulaRecurso y aulaGuardarLocal (Recursos.gs) rechazan los cambios en los retos bloqueados.
  */
 var ESTADO_ANULADA_TARDE = 'ANULADA_FUERA_DE_PLAZO';
@@ -25,19 +30,31 @@ function claveDeIndice_(rec, i) {
 
 /**
  * Estado de la entrega de una tarea según las filas de HISTORIAL_ENTREGAS de ese alumno y tarea:
- * { estado: 'sin_entregar' | 'entregada' | 'anulada' | 'anulada_tarde', fecha, nota }.
+ * { estado: 'sin_entregar' | 'entregada' | 'anulada' | 'anulada_tarde' | 'cerrada_plazo', fecha, nota, vencimiento }.
+ * vencimiento: el del alumno (su prórroga, si la tiene; TareasCierre.gs). Con «ahoraMs», quien sigue sin entregar (o
+ * anuló a tiempo) cuando ya ha pasado su vencimiento sale «cerrada_plazo» aunque el disparador aún no lo haya anotado:
+ * así sus retos se bloquean justo al vencer.
  */
-function estadoEntregaTarea_(t, filas) {
-  var venc = t.vencimiento ? new Date(t.vencimiento).getTime() : NaN;
-  var r = { estado: 'sin_entregar', fecha: '', nota: '' };
-  filas.filter(function (f) { return f.estado === 'TURNED_IN' || f.estado === 'RECLAIMED_BY_STUDENT'; })
+function estadoEntregaTarea_(t, filas, ahoraMs) {
+  var vIso = vencimientoAlumno_(t, filas), venc = vIso ? new Date(vIso).getTime() : NaN;
+  var r = { estado: 'sin_entregar', fecha: '', nota: '', detalle: '' };
+  filas.filter(function (f) { return f.estado === 'TURNED_IN' || f.estado === 'RECLAIMED_BY_STUDENT' || f.estado === ESTADO_CERRADA_PLAZO; })
     .map(function (f, i) { return { f: f, i: i, ms: new Date(f.fecha).getTime() }; })
     .sort(function (a, b) { return a.ms - b.ms || a.i - b.i; })
     .forEach(function (x) {
-      if (x.f.estado === 'TURNED_IN') { r = { estado: 'entregada', fecha: x.f.fecha, nota: x.f.nota || '' }; return; }
+      if (x.f.estado === 'TURNED_IN') { r = { estado: 'entregada', fecha: x.f.fecha, nota: x.f.nota || '', detalle: x.f.detalle || '' }; return; }
+      if (x.f.estado === ESTADO_CERRADA_PLAZO) {
+        /* Un cierre anterior a su vencimiento actual ya no cuenta: luego se le dio una prórroga */
+        if ((r.estado === 'sin_entregar' || r.estado === 'anulada') && !(x.ms < venc)) r = { estado: 'cerrada_plazo', fecha: x.f.fecha, nota: x.f.nota || '', detalle: x.f.detalle || '' };
+        return;
+      }
       if (r.estado !== 'entregada') return; /* anular sin haber entregado no cambia nada */
-      r = { estado: !isNaN(venc) && x.ms > venc ? 'anulada_tarde' : 'anulada', fecha: x.f.fecha, nota: r.nota };
+      r = { estado: !isNaN(venc) && x.ms > venc ? 'anulada_tarde' : 'anulada', fecha: x.f.fecha, nota: r.nota, detalle: r.detalle };
     });
+  if (ahoraMs != null && (r.estado === 'sin_entregar' || r.estado === 'anulada') && !isNaN(venc) && ahoraMs > venc) {
+    r = { estado: 'cerrada_plazo', fecha: vIso, nota: '', detalle: '' };
+  }
+  r.vencimiento = vIso;
   return r;
 }
 
@@ -51,14 +68,14 @@ function tareasLabAlumno_(aluId, grupoId, rec) {
     return t.tarea_id && t.grupo_id === grupoId && t.rec_id === rec && (t.estado === 'abierta' || t.estado === 'cerrada');
   });
   if (!tareas.length) return [];
-  var hist = leer_('HISTORIAL_ENTREGAS').filter(function (f) { return f.alu_id === aluId; });
+  var hist = leer_('HISTORIAL_ENTREGAS').filter(function (f) { return f.alu_id === aluId; }), ahora = ahoraMs_();
   return tareas.map(function (t) {
-    var e = estadoEntregaTarea_(t, hist.filter(function (f) { return f.tarea_id === t.tarea_id; }));
+    var e = estadoEntregaTarea_(t, hist.filter(function (f) { return f.tarea_id === t.tarea_id; }), ahora);
     var retos = retosDeTarea_(t);
-    return { tarea_id: t.tarea_id, titulo: t.titulo || tituloTareaPorDefecto_(rec, retos), enlace: t.enlace || '', vencimiento: t.vencimiento,
+    return { tarea_id: t.tarea_id, titulo: t.titulo || tituloTareaPorDefecto_(rec, retos), enlace: t.enlace || '', vencimiento: e.vencimiento || t.vencimiento,
       estado_tarea: t.estado, retos: retos, claves: retos.map(function (i) { return claveDeIndice_(rec, i); }),
       entrega: e.estado, fecha: e.fecha, nota: e.nota,
-      bloqueada: t.estado === 'cerrada' || e.estado === 'entregada' || e.estado === 'anulada_tarde' };
+      bloqueada: t.estado === 'cerrada' || e.estado === 'entregada' || e.estado === 'anulada_tarde' || e.estado === 'cerrada_plazo' };
   });
 }
 
@@ -73,19 +90,21 @@ function retosBloqueados_(aluId, grupoId, rec, tareas) {
 
 /**
  * Nota de una tarea con el progreso actual de un alumno: { nota: '7,5', detalle: '{"0":1,"2":0.75}' }.
- * Cada reto vale 1 superado, 1 − coste si lo hizo con la pista 2 y 0 sin hacer; la nota es 10 × su media aritmética.
+ * Cada reto vale lo que da valorRetoDatos_ (1 superado, 1 − coste si lo hizo con la pista 2, 0 sin hacer); el detalle
+ * guarda ese valor (dos decimales) por reto. La nota es la orientativa de la tarea (calculoNotasTarea_, NotasCriterio.gs):
+ * media aritmética de sus criterios o, si sus retos no tienen ninguno, 10 × media de sus retos.
+ * crit: { índice: [códigos] } del lab (criteriosRetosLab_); si no se da, se lee.
  */
-function notaTareaAlumno_(aluId, rec, retos, costes) {
+function notaTareaAlumno_(aluId, rec, retos, costes, crit) {
   var cfg = CATALOGO[rec];
   if (!cfg || !retos.length) return { nota: '', detalle: '' };
-  var p = progresoDe_(aluId, rec), d = json_(p && p.datos_json, {}), c = costes || costesPistas_(), detalle = {}, suma = 0;
+  var p = progresoDe_(aluId, rec), d = json_(p && p.datos_json, {}), c = costes || costesPistas_(), detalle = {};
   retos.forEach(function (i) {
-    var k = claveDeIndice_(rec, i), v = 0;
-    if (k !== '' && superado_(d, cfg, k)) v = d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, k, c) : 1;
-    v = Math.round(v * 100) / 100;
-    detalle[k] = v; suma += v;
+    var k = claveDeIndice_(rec, i);
+    detalle[k] = Math.round(valorRetoDatos_(d, rec, k, c) * 100) / 100;
   });
-  return { nota: String(Math.round(suma / retos.length * 100) / 10).replace('.', ','), detalle: JSON.stringify(detalle) };
+  var calc = calculoNotasTarea_(rec, detalle, crit || criteriosRetosLab_(rec));
+  return { nota: coma_(calc.nota), detalle: JSON.stringify(detalle) };
 }
 
 /**
@@ -93,16 +112,24 @@ function notaTareaAlumno_(aluId, rec, retos, costes) {
  * congelada y, por cada anulación después del vencimiento, añade la fila ANULADA_FUERA_DE_PLAZO (origen «aula»).
  */
 function completarCambiosTarea_(t, cambios) {
-  var venc = t.vencimiento ? new Date(t.vencimiento).getTime() : NaN, retos = retosDeTarea_(t), costes = null, notas = {}, extra = [];
+  var retos = retosDeTarea_(t), costes = null, crit = null, notas = {}, extra = [];
+  /* Vencimiento de cada alumno: el de la tarea o el de su prórroga (TareasCierre.gs) */
+  var prorrogas = prorrogasTarea_(t.tarea_id), venceDe = function (alu) {
+    var v = prorrogas[alu] || t.vencimiento;
+    return v ? new Date(v).getTime() : NaN;
+  };
   /* Solo se calcula la nota de las entregas que aún no están anotadas (las anotadas ya tienen la suya) */
   var claves = ['alu_id', 'tarea_id', 'estado', 'fecha'], idx = indiceFilas_('HISTORIAL_ENTREGAS', claves);
   var anotada = function (c) { return !!idx[clave_([c.alu_id, c.tarea_id, c.estado, new Date(c.fecha).toISOString()])]; };
   cambios.forEach(function (c) {
     if (c.estado === 'TURNED_IN') {
       if (anotada(c)) return;
-      if (!notas.hasOwnProperty(c.alu_id)) { costes = costes || costesPistas_(); notas[c.alu_id] = notaTareaAlumno_(c.alu_id, t.rec_id, retos, costes); }
+      if (!notas.hasOwnProperty(c.alu_id)) {
+        costes = costes || costesPistas_(); crit = crit || criteriosRetosLab_(t.rec_id);
+        notas[c.alu_id] = notaTareaAlumno_(c.alu_id, t.rec_id, retos, costes, crit);
+      }
       c.nota = notas[c.alu_id].nota; c.detalle = notas[c.alu_id].detalle;
-    } else if (c.estado === 'RECLAIMED_BY_STUDENT' && !isNaN(venc) && new Date(c.fecha).getTime() > venc) {
+    } else if (c.estado === 'RECLAIMED_BY_STUDENT' && !isNaN(venceDe(c.alu_id)) && new Date(c.fecha).getTime() > venceDe(c.alu_id)) {
       extra.push({ alu_id: c.alu_id, tarea_id: c.tarea_id, estado: ESTADO_ANULADA_TARDE, fecha: c.fecha, origen: 'aula' });
     }
   });
@@ -169,14 +196,15 @@ function tareasParaLab_(aluId, grupoId, rec, d) {
   if (!tareas.length) return { tareas: [], bloqueados: {}, superados: [] };
   if (!d) { var p = progresoDe_(aluId, rec); d = json_(p && p.datos_json, {}); }
   return { tareas: tareas.map(function (t) {
-    return { tarea_id: t.tarea_id, titulo: t.titulo, enlace: t.enlace, vencimiento: t.vencimiento, cerrada: t.estado_tarea === 'cerrada',
+    return { tarea_id: t.tarea_id, titulo: t.titulo, enlace: t.enlace, vencimiento: t.vencimiento, cerrada: t.estado_tarea === 'cerrada' || t.entrega === 'cerrada_plazo',
       retos: t.retos, claves: t.claves, entrega: t.entrega, fecha: t.fecha, bloqueada: t.bloqueada };
   }), bloqueados: retosBloqueados_(aluId, grupoId, rec, tareas),
     superados: clavesRetos_(rec).filter(function (k) { return superado_(d, cfg, k); }) };
 }
 
 /**
- * JS del lab (solo si el puente puso window.__aulaTareas): aviso arriba con cada tarea del lab.
+ * JS del lab (solo si el puente puso window.__aulaTareas): aviso arriba con cada tarea del lab. Va al principio de la
+ * página, en su sitio (no flotando), para no tapar el menú del lab.
  *   Entregada (o anulada tarde, o cerrada): «Tarea entregada», sus retos en modo práctica sin nota y, si aún se puede,
  *   cómo anularla en Classroom. Sin entregar y con todos sus retos superados: enlace «Entregar en Classroom».
  * Al volver de Classroom (o con «↻ Comprobar») pregunta otra vez al servidor (aulaTareasLab) y avisa al lab con el
@@ -199,7 +227,8 @@ function tareasJs_() {
     '  function linea(t) {',
     '    var p = el("div", "margin:4px 0;line-height:1.35"), b = el("b", "", "«" + t.titulo + "»");',
     '    if (t.bloqueada) {',
-    '      p.appendChild(el("span", "", t.cerrada ? "🔒 Tarea cerrada: " : "📌 Tarea entregada: ")); p.appendChild(b);',
+    '      p.appendChild(el("span", "", t.entrega === "cerrada_plazo" ? "🔒 Plazo terminado: " : t.cerrada ? "🔒 Tarea cerrada: " : "📌 Tarea entregada: ")); p.appendChild(b);',
+    '      if (t.entrega === "cerrada_plazo") p.appendChild(el("span", "", ". Se ha cerrado al acabar el plazo y cuenta como entregada con lo que tenías hecho"));',
     '      p.appendChild(el("span", "", ". Sus " + lista(t) + " están en modo práctica: puedes repetirlos, pero no cambian tu nota."));',
     '      if (t.entrega === "anulada_tarde") p.appendChild(el("span", "", " Anulaste la entrega fuera de plazo, así que siguen entregados."));',
     '      else if (t.entrega === "entregada" && aTiempo(t) && t.enlace) { p.appendChild(el("span", "", " Si quieres mejorarlos, anula la entrega en Classroom antes del " + fecha(t.vencimiento) + ". "));',
@@ -218,9 +247,9 @@ function tareasJs_() {
     '  }',
     '  function pintar() {',
     '    var lineas = T().tareas.map(linea).filter(Boolean);',
-    '    if (!caja) { caja = el("div", "position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99998;width:min(620px,calc(100% - 16px));box-sizing:border-box;' +
-      'background:#fff8e1;color:#3c2f00;border:1px solid #f0c36d;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 10px;font:14px system-ui,sans-serif");',
-    '      caja.id = "aula-tareas"; caja.setAttribute("role", "status"); document.body.appendChild(caja); }',
+    '    if (!caja) { caja = el("div", "position:relative;margin:6px auto;width:min(620px,calc(100% - 16px));box-sizing:border-box;' +
+      'background:#fff8e1;color:#3c2f00;border:1px solid #f0c36d;border-radius:12px;padding:6px 10px;font:14px system-ui,sans-serif");',
+    '      caja.id = "aula-tareas"; caja.setAttribute("role", "status"); document.body.insertBefore(caja, document.body.firstChild); }',
     '    caja.textContent = ""; caja.style.display = lineas.length ? "" : "none";',
     '    if (!lineas.length) return;',
     '    var B = "font:inherit;font-size:12px;border:1px solid #d9b25a;border-radius:12px;background:#fff;color:#3c2f00;padding:2px 8px;cursor:pointer;margin-left:6px";',

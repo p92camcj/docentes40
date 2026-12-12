@@ -6,10 +6,10 @@ var FUNCIONES_GLOBALES = [
   'doGet', 'instalar',
   /* docente */
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
-  'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo',
+  'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo', 'tablaNotasGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
-  'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
+  'guardarFormula',
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaTareasLab','aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
   'pistasDatos', 'guardarCostesPistas',
@@ -36,7 +36,21 @@ var FUNCIONES_GLOBALES = [
   /* crear tareas de Classroom sobre retos de un lab (docente, TareasClassroom.gs) */
   'tareasPanel', 'crearTareaClassroom',
   /* estado de las entregas de las tareas de Classroom: disparador periódico (docente, EntregasClassroom.gs) */
-  'sincronizarEntregas'
+  'sincronizarEntregas',
+  /* cierre de las tareas al vencer: disparador cada hora y prórrogas individuales (docente, TareasCierre.gs) */
+  'cerrarTareasVencidas', 'prorrogaTarea',
+  /* telemetría de los retos: lotes desde los labs (alumnado) y lectura con el texto pegado (docente, Telemetria.gs) */
+  'aulaTelemetria', 'telemetriaAlumno',
+  /* indicadores objetivos al entregar e indicios con umbrales configurables (docente, Analisis.gs) */
+  'analisisTarea', 'umbralesAnalisis', 'guardarUmbralesAnalisis',
+  /* informe técnico de una tarea: pedir la validación oral de un alumno (docente, Validacion.gs) */
+  'pedirValidacionOral',
+  /* informe formativo de cada tarea: el alumno ve el suyo tras la devolución; el docente lo publica (InformeAlumno.gs) */
+  'aulaInformesTareas', 'publicarInformesTarea',
+  /* PDF del informe de cada alumno, compartido solo con él (docente, InformePdf.gs) */
+  'pdfsInformesTarea',
+  /* devolución en Classroom sin nota, anuncio y devolución automática cada hora (docente, DevolucionClassroom.gs) */
+  'devolverInformesPendientes'
 ];
 
 function doGet(e) {
@@ -46,7 +60,7 @@ function doGet(e) {
     return ContentService.createTextOutput('No estás en ningún grupo del Aula interactiva. Entra con tu cuenta @' + DOMINIO +
       ' o pregunta a tu profesor.');
   }
-  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
+  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); asegurarDisparadorCierre_(); asegurarDisparadorDevolucion_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
   /* defensa=1: modo defensa libre, solo el docente (al alumnado le enseñaría los retos gemelos fuera de su cita);
      defensa=<def_id>: la defensa en curso del alumno */
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false);

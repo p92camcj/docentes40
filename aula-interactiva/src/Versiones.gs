@@ -50,7 +50,19 @@ var VERSIONES = {
     { v: '1.23.0.39', fecha: '2026-12-12', cambios: 'Defensas más ágiles: por defecto, 2 preguntas orales (una por reto) sacadas del banco, distintas entre compañeros que defienden el mismo reto.' },
     { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' },
     { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' },
-    { v: '1.24.1.42', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' }
+    { v: '1.25.0.42', fecha: '2026-12-12', cambios: 'Profesorado: una sola pantalla para los criterios de cada reto (en «SdA y sesiones»), que sale ya marcada con los de las sesiones que usan el lab y se puede cambiar a mano.' },
+    { v: '1.26.0.43', fecha: '2026-12-12', cambios: 'Profesorado: en «Progreso», la tabla de notas por criterio del grupo para pasar a Séneca (Apellidos, Nombre × criterios, con dos decimales, lista para copiar). Se quita la pestaña «Validar», que hacía lo mismo que las defensas; las fórmulas pasan a «Defensas».' },
+    { v: '1.27.0.44', fecha: '2026-12-12', cambios: 'Las tareas de Classroom se cierran solas al acabar el plazo: quien no ha entregado queda con lo que tenía hecho y sus retos pasan a modo práctica. El profesorado puede dar prórrogas a un alumno desde «Tareas».' },
+    { v: '1.28.0.45', fecha: '2026-12-12', cambios: 'Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría, teclas y lo que pegas) para que tu profesor vea cómo te ha ido. Lo avisan el lab y el aula; el texto que pegues solo lo ve tu profesor.' },
+    { v: '1.28.1.46', fecha: '2026-12-12', cambios: 'Las teclas y lo que pegas solo se anotan cuando escribes en un editor o casilla del lab (no al pasar las diapositivas de la teoría).' },
+    { v: '1.29.0.47', fecha: '2026-12-12', cambios: 'Al entregar o cerrarse una tarea se calcula tu nota en cada criterio (en la tarea y en toda la situación de aprendizaje): cada reto pesa lo mismo y los que no hiciste cuentan 0.' },
+    { v: '1.30.0.48', fecha: '2026-12-12', cambios: 'Al entregar una tarea, tu profesor ve cómo la has trabajado (tiempo, intentos, pistas, teoría y lo pegado). No cambia tu nota: como mucho, te puede pedir que expliques un reto en el oral.' },
+    { v: '1.31.0.49', fecha: '2026-12-12', cambios: 'Tu profesor tiene un informe de cada tarea entregada para preparar el oral. No cambia tu nota.' },
+    { v: '1.32.0.50', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, ves en el aula tu informe: notas por criterio explicadas, lo que has hecho bien, qué te recomienda y tu evolución.' },
+    { v: '1.33.0.51', fecha: '2026-12-12', cambios: 'Tu informe de cada tarea revisada también está en PDF: solo puedes abrirlo tú, con tu cuenta.' },
+    { v: '1.34.0.52', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, Classroom te la devuelve y te avisa con un anuncio: tu informe está en el aula.' },
+    { v: '1.34.1.53', fecha: '2026-12-12', cambios: 'Las tareas nuevas de Classroom ya no tienen puntos: tu nota es la de los criterios, en el aula.' },
+    { v: '1.34.2.54', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -63,14 +75,20 @@ var VERSIONES = {
     { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
     { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' },
-    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.8.1.12', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab. Dentro del aula ya no sale «Zona del profesor» en «Mi nota».' },
+    { v: '1.8.2.13', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código para entregar y la zona del profesor: tus retos ya se guardan solos en tu cuenta.' },
+    { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' },
+    { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
     { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
     { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
     { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
-    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.3.1.6', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
+    { v: '1.4.0.7', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas) para que tu profesor vea cómo te ha ido.' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
@@ -101,10 +119,14 @@ var VERSIONES = {
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
     { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' },
-    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.12.1.21', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
+    { v: '1.12.2.22', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código y el cuadro para entregar: tus retos ya se guardan solos en tu cuenta.' },
+    { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' }
   ] },
   talentland: { historial: [
-    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }
+    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },
+    { v: '1.0.1.2', fecha: '2026-12-12', cambios: 'Si estás en TIC y en Creación Digital, cada reflexión guarda su propio borrador: al cambiar de materia ya no salen las respuestas de la otra.', avisos: ['AV-MXKJ367D-HTUE'] }
   ] }
 };
 

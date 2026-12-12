@@ -64,17 +64,15 @@ function mapaRetosCriterios_() {
 
 /** Retos ligados a un criterio (según el mapa final). */
 function retosDeCriterio_(criterio, mapa) {
-  mapa = mapa || mapaRetosCriterios_();
+  mapa = mapa || mapaRetosCriteriosFinal_();
   return Object.keys(mapa).filter(function (k) { return mapa[k].criterios.indexOf(criterio) >= 0; });
 }
 
 /** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
 function valorReto_(reto, filasAlumno, costes) {
-  var p = reto.split(':'), rec = p[0], cfg = CATALOGO[rec], clave = clavesRetos_(rec)[Number(p[1])];
+  var p = reto.split(':'), rec = p[0], clave = clavesRetos_(rec)[Number(p[1])];
   var fila = filasAlumno.filter(function (x) { return x.rec_id === rec; })[0];
-  var d = json_(fila && fila.datos_json, {});
-  if (!superado_(d, cfg, clave)) return 0;
-  return d.pistas && d.pistas[clave] && d.pistas[clave].pen ? 1 - costePista_(rec, clave, costes) : 1;
+  return valorRetoDatos_(json_(fila && fila.datos_json, {}), rec, clave, costes);
 }
 
 /**
@@ -94,7 +92,7 @@ function practicaCriterio(aluId, criterio) {
   exigirDocente_();
   aluId = idSeguro_(aluId); criterio = idSeguro_(criterio);
   if (!leer_('ALUMNADO').some(function (a) { return a.alu_id === aluId; })) throw new Error('Alumno desconocido.');
-  var mapa = mapaRetosCriterios_(), n = practicaCriterio_(aluId, criterio, mapa);
+  var mapa = mapaRetosCriteriosFinal_(), n = practicaCriterio_(aluId, criterio, mapa);
   return { criterio: criterio, retos: retosDeCriterio_(criterio, mapa).length, practica: n === null ? '' : coma_(n) };
 }
 

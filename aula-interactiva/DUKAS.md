@@ -79,3 +79,31 @@ horario de clase si se puede (antes de las 8:15, en el recreo o por la tarde).
 - Si la sincronización falla (por ejemplo, token caducado), Julio lo ve en la propiedad `GH_AVISOS_ULTIMA` del script
   y los avisos siguen llegando a su panel del aula. Avisa a Julio si llevas más de un día sin issues nuevas y él dice
   que hay avisos.
+
+## Decisiones de Julio para los hitos del aula (12-12-2026)
+
+Léelas antes de cualquier tarea de los hitos «Publicar y actualizar las notas por criterios», «Integración con
+classroom» o «Las defensas deben ser más ágiles». Explicación completa del proceso: documento «Aula interactiva: de la
+teoría a la nota en Séneca» (hilo de Claude, 12-12-2026).
+
+- **El alumnado entra siempre por el aula**, nunca con el enlace de un lab suelto. Ya no hay códigos de entrega
+  (LNX-…, PY…) ni «Zona del profesor» en los labs (Linux 1.8.2.13, Python 1.12.2.22).
+- **Las notas se ven en el aula, no en el lab.** La tarjeta «Mis notas por criterio» va en la portada del alumno.
+  Cuando exista, la pestaña «Mi nota» de los labs dentro del aula se queda en progreso y medallas, sin nota.
+- **Separar por materia.** Hay alumnos en dos materias con aula (TIC y CDyPC) que se lían. La portada, «Mis notas» y las
+  tareas se agrupan por materia (o grupo), cada una con sus labs, sus criterios y sus notas, sin mezclarlas.
+- **Classroom: sin puntuación, solo el informe** (Julio, 12-12 12:42, sustituye a lo elegido antes en la tarjeta). Las
+  tareas se crean sin puntos. No se devuelven, salvo que Classroom lo exija para que el alumno vea su informe; el informe
+  formativo se ve en el aula. La nota que cuenta es la de los criterios.
+  Al publicar los informes de una tarea (Julio, 12-12): el aula **devuelve la entrega sin nota** (`return`, para que al
+  alumno le llegue el aviso de Classroom) y publica un **anuncio** en la clase (`courses.announcements.create`) del tipo
+  «La tarea «…» ya está revisada: mira tu informe en el aula virtual», con el enlace al aula. La API no permite
+  comentarios privados ni de clase en una tarea. Objetivo de Julio: menos burocracia docente, todo automático.
+- **Nota provisional y validada, muy clara.** En «Mis notas», cada criterio muestra la nota **validada hasta ahora**
+  (media de lo ya defendido) y la **previsible** si se valida lo pendiente. Ejemplo de Julio: tareas de 10 y 6
+  validadas → 8 validado; una tercera de 5 sin validar → «previsiblemente 7» ((10 + 6 + 5) / 3). Así el alumno sabe
+  que, si aún está en plazo, puede mejorar la tarea pendiente antes de la defensa.
+- **«Validar» retirado** (aula 1.26.0.43): hacía lo mismo que las defensas. «Menos es más»: nada de opciones
+  duplicadas. Las validaciones antiguas siguen contando en las notas.
+- **Séneca:** por ahora basta la tabla del grupo en «Progreso» → «Notas por criterio (para Séneca)», con «Apellidos,
+  Nombre» y los criterios con dos decimales (aula 1.26.0.43). La exportación directa queda aparcada.

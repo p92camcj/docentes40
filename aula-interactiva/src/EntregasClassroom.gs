@@ -13,7 +13,7 @@
  *
  * Alumno de Classroom → seudónimo: el userId de la entrega se busca en el alumnado del curso (Students.list, por correo
  * en ALUMNADO del grupo). El mapa { userId: alu_id } se guarda en CacheService (sin correos ni nombres).
- * Cada entrega congela la nota de la tarea y bloquea sus retos (TareasBloqueo.gs). Bloquear el lab al vencer, aparte.
+ * Cada entrega congela la nota de la tarea y bloquea sus retos (TareasBloqueo.gs). El cierre al vencer, en TareasCierre.gs.
  */
 
 var DISPARADOR_ENTREGAS_MIN = 15;
@@ -91,7 +91,12 @@ function sincronizarTarea_(t, grupo) {
   });
   /* Nota congelada en cada entrega y anulaciones fuera de plazo (TareasBloqueo.gs) */
   if (cambios.length) cambios = completarCambiosTarea_(t, cambios);
-  return { nuevas: cambios.length ? anotarEntrega_(cambios) : 0, sin_alumno: sinAlumno };
+  var nuevas = cambios.length ? anotarEntrega_(cambios) : 0;
+  /* Entregas y anulaciones nuevas: notas por criterio de la tarea y de su SdA (NotasCriterio.gs) */
+  if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
+  /* Indicadores objetivos de la tarea (Analisis.gs): la mediana del grupo cambia con cada entrega */
+  if (nuevas) recalcularAnalisisSeguro_([t.tarea_id]);
+  return { nuevas: nuevas, sin_alumno: sinAlumno };
 }
 
 /**

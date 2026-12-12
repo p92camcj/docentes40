@@ -138,6 +138,7 @@ function pintarAlumno(datos) {
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
   (datos.resultados_defensa || []).forEach(function (x) { v.appendChild(tarjetaResultadoDefensa(x)); });
+  (datos.informes || []).forEach(function (g) { v.appendChild(tarjetaInformesGrupo(g, datos.varios)); });
   vigilarDefensa(datos);
   (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
@@ -151,6 +152,8 @@ function pintarAlumno(datos) {
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
+    if (s.recursos.some(function (r) { return r.telemetria; })) t.appendChild(el('p', { clase: 'suave', style: 'margin:6px 0 0;font-size:13px',
+      texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
     v.appendChild(t);
   });
   var caja = el('div', {});
@@ -204,6 +207,43 @@ function tarjetaResultadoDefensa(x) {
   t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
   if (x.comentario) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Comentario de tu profesor' }), el('p', { style: 'margin:2px 0 0;white-space:pre-wrap', texto: x.comentario })]));
   return t;
+}
+/* Informes formativos de las tareas devueltas (alumnado, InformeAlumno.gs): uno por tarea, agrupados por grupo (materia);
+   el más reciente, abierto. Sin indicios ni texto pegado: el servidor no los manda. */
+var TENDENCIA_TXT = { sube: '↑ sube', baja: '↓ baja', igual: '= igual' };
+function tarjetaInformesGrupo(g, varios) {
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📝 Mis informes de tareas' + (varios && g.grupo ? ' · ' + g.grupo : '') }),
+    el('p', { clase: 'suave', style: 'margin:0 0 4px', texto: 'Tu profesor ya ha revisado estas tareas. Solo los ves tú.' })]);
+  g.informes.forEach(function (x, i) { t.appendChild(informeTareaAlumno(x, i === 0)); });
+  return t;
+}
+function informeTareaAlumno(x, abierto) {
+  var d = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: x.titulo }), el('span', { clase: 'suave', texto: ' · 🧪 ' + x.lab + ' · revisada el ' + fechaInf(x.devuelta) })])]);
+  if (abierto) d.open = true;
+  if (x.pdf) d.appendChild(el('p', { style: 'margin:6px 0' }, [el('a', { href: x.pdf, target: '_blank', rel: 'noopener', texto: '📄 Abrir el informe en PDF' }),
+    el('span', { clase: 'suave', texto: ' (solo puedes abrirlo tú, con tu cuenta)' })]));
+  if (x.medalla) d.appendChild(el('p', { style: 'margin:6px 0' }, [el('span', { style: 'font-size:22px;vertical-align:-3px', texto: x.medalla.icono }), ' Tu medalla en el lab: ', el('b', { texto: x.medalla.nombre }),
+    el('span', { clase: 'suave', texto: ' (' + x.medalla.retos + ' retos superados o más)' })]));
+  var crit = el('div', { clase: 'bloque' }, [el('b', { texto: 'Tus notas por criterio en esta tarea' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 4px', texto: x.explica_criterios })]);
+  if (!x.criterios.length) crit.appendChild(el('p', { clase: 'suave', texto: 'Los retos de esta tarea aún no están ligados a ningún criterio.' }));
+  x.criterios.forEach(function (c) {
+    var ev = c.evolucion.length ? 'Antes: ' + c.evolucion.map(function (e) { return e.nota + ' («' + e.titulo + '»)'; }).join(' → ') + ' → ahora ' + c.nota + (c.tendencia ? ' ' + TENDENCIA_TXT[c.tendencia] : '') : '';
+    crit.appendChild(el('div', { style: 'margin:6px 0' }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null]),
+        el('span', { clase: 'grande', texto: c.nota })]),
+      el('ul', { style: 'margin:2px 0;padding-left:20px;font-size:14px' }, c.retos.map(function (r) { return el('li', { texto: 'Reto ' + r.numero + ' «' + r.titulo + '»: ' + r.texto }); })),
+      c.calculo ? el('small', { clase: 'suave', style: 'display:block', texto: 'Cálculo: ' + c.calculo }) : null,
+      ev ? el('small', { style: 'display:block', texto: '📈 ' + ev }) : null]));
+  });
+  d.appendChild(crit);
+  var lista = function (titulo, l) { return el('div', { clase: 'bloque' }, [el('b', { texto: titulo }), el('ul', { style: 'margin:4px 0 0;padding-left:20px' }, l.map(function (s) { return el('li', { texto: s }); }))]); };
+  if (x.bien.length) d.appendChild(lista('✅ Lo que has hecho bien', x.bien));
+  d.appendChild(lista('🎯 Qué te recomiendo', x.recomendaciones));
+  d.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '📈 Tu evolución' }), el('p', { style: 'margin:2px 0 0', texto: x.evolucion })]));
+  d.appendChild(el('div', { clase: 'bloque' }, [el('span', { texto: 'Nota de la tarea: ' }), el('b', { texto: x.nota || '—' }), el('span', { clase: 'suave', texto: ' (orientativa)' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: x.aviso_nota })]));
+  return d;
 }
 /* Con una cita hoy (o en curso), se mira cada 30 s si ha empezado o ha terminado, sin la barra de «Trabajando…» */
 var RELOJ_DEFENSA = null;
@@ -329,7 +369,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['validar', 'Validar'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -350,7 +390,6 @@ function pintar() {
   else if (PESTANA === 'progreso') pintarProgreso(v);
   else if (PESTANA === 'avisos') pintarAvisos(v);
   else if (PESTANA === 'capturas') pintarCapturas(v);
-  else if (PESTANA === 'validar') pintarValidar(v);
   else if (PESTANA === 'hoy') pintarDefensasHoy(v);
   else if (PESTANA === 'defensas') pintarDefensas(v);
   else if (PESTANA === 'pistas') pintarPistasCoste(v);
@@ -423,7 +462,7 @@ function tarjetaAjustesTareas() {
   return el('div', { clase: 'tarjeta' }, [
     el('h3', { texto: 'Horas de cierre y de informes' }),
     el('div', { clase: 'fila' }, [el('label', {}, ['Plazo por defecto: domingo a las ', cierre]),
-      el('label', {}, ['Informes automáticos: el viernes siguiente al cierre, a las ', informe]), guardar]),
+      el('label', {}, ['Devolución automática (sin nota) e informes: el viernes siguiente al cierre, a las ', informe]), guardar]),
     msg
   ]);
 }
@@ -475,8 +514,8 @@ function tarjetaRetosCriteriosTareas() {
   }
   cargar();
   return el('div', { clase: 'tarjeta' }, [
-    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto (tareas)' }), selLab]),
-    el('p', { clase: 'suave', texto: 'Marca en cada reto los criterios o saberes que evalúa. Salen de la SdA y las actividades de las sesiones que usan este lab. Sin pesos: la nota de un criterio es la media de todas sus notas.' }),
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto' }), selLab]),
+    el('p', { clase: 'suave', texto: 'Cada reto sale marcado solo con los criterios de las actividades (o de la SdA) de las sesiones que usan este lab. Puedes quitar o añadir a mano; «↺ Automático» lo devuelve a lo de las sesiones. Es lo que usan las tareas de Classroom, las notas por criterio y las defensas. Sin pesos: la nota de un criterio es la media de todos sus retos.' }),
     cuerpo
   ]);
 }
@@ -494,29 +533,38 @@ function pintarRetosCriterios(cuerpo, R) {
 }
 function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
   var estado = el('span', { clase: 'suave' });
+  var volver = el('button', { texto: '↺ Automático', title: 'Volver a los criterios de las sesiones que usan este lab' });
   var marcas = codigos.map(function (c) {
     var o = nombres[c], m = el('input', { type: 'checkbox', value: c });
     m.checked = r.criterios.indexOf(c) >= 0;
-    m.addEventListener('change', guardarR);
+    m.addEventListener('change', function () { enviar({ rec_id: lab, reto: r.reto, criterios: elegidos() }); });
     return el('label', { clase: 'recurso', title: o ? (o.texto || 'Saber u otro código de la SdA') : 'Ya no está en la SdA de este lab: si lo quitas, no podrás volver a marcarlo.' }, [m, c + (o ? '' : ' ⚠')]);
   });
   function cajas() { return marcas.map(function (l) { return l.firstChild; }); }
-  function guardarR() {
-    var elegidos = cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; });
+  function elegidos() { return cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; }); }
+  function pintarEstado() {
+    estado.textContent = (r.auto ? 'Automático' : 'A mano') + (r.criterios.length ? '' : ' · sin criterios');
+    volver.hidden = r.auto;
+  }
+  function enviar(datos) {
     cajas().forEach(function (m) { m.disabled = true; });
+    volver.disabled = true;
     estado.textContent = 'Guardando…';
-    srv('guardarRetosCriteriosTareas', { rec_id: lab, reto: r.reto, criterios: elegidos }).then(function (x) {
-      r.criterios = x.criterios;
+    srv('guardarRetosCriteriosTareas', datos).then(function (x) {
+      r.criterios = x.criterios; r.auto = x.auto;
       cajas().forEach(function (m) { m.checked = x.criterios.indexOf(m.value) >= 0; m.disabled = false; });
-      estado.textContent = x.criterios.length ? 'Guardado' : 'Guardado · sin criterios';
+      volver.disabled = false;
+      pintarEstado();
     }, function () {
       cajas().forEach(function (m) { m.checked = r.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      volver.disabled = false;
       estado.textContent = 'No se ha guardado';
     });
   }
-  if (!r.criterios.length) estado.textContent = 'Sin criterios';
+  volver.addEventListener('click', function () { enviar({ rec_id: lab, reto: r.reto, automatico: true }); });
+  pintarEstado();
   return el('div', { clase: 'bloque' }, [
-    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado]),
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
     el('div', {}, marcas)
   ]);
 }
@@ -637,15 +685,242 @@ function pintarTareasDatos(caja, T) {
 
   var lt = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Tareas de este grupo (' + T.tareas.length + ')' })]);
   if (!T.tareas.length) lt.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay ninguna.' }));
+  function fechaCorta(iso) { return iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha'; }
   T.tareas.slice().reverse().forEach(function (t) {
-    lt.appendChild(el('div', { clase: 'bloque fila' }, [
-      el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
-        el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
-          (t.vencimiento ? new Date(t.vencimiento).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha') + ' · ' + (t.estado || '') })]),
-      t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+    var prorr = el('div', {}), informe = el('div', {});
+    var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
+    var botonI = el('button', { texto: '📊 Informe técnico', title: 'Notas, indicios, retos, lo pegado e historial de cada alumno' });
+    /* Informes formativos: el alumno ve el suyo desde que se devuelve la tarea (InformeAlumno.gs); la devolución en
+       Classroom sin nota, el anuncio y la automática, en DevolucionClassroom.gs */
+    var estadoD = el('div', { clase: 'suave' }), estadoCl = el('div', { clase: 'suave' }), botonD = el('button', {}), estadoPdf = el('div', { clase: 'suave' });
+    var botonRe = el('button', { texto: '↻ Completar la devolución', title: 'Vuelve a intentar lo que falló o quedó pendiente; lo ya devuelto no se repite' });
+    var botonPdf = el('button', { texto: '📄 Rehacer PDF', title: 'Vuelve a generar el PDF del informe de cada alumno (el mismo archivo), compartido solo con él' });
+    var pintarDevuelta = function () {
+      var dv = t.devolucion;
+      if (t.devuelta) estadoD.textContent = '📣 Devuelta el ' + fechaCorta(t.devuelta) + ': cada alumno con la entrega cerrada ve su informe en el aula.';
+      else if (dv) estadoD.textContent = 'Informes retirados: el alumnado no los ve y la tarea ya no se devolverá sola.';
+      else estadoD.textContent = 'Sin devolver: el alumnado aún no ve su informe.' + (t.devolucion_auto ? ' Se devolverá sola el ' + fechaCorta(t.devolucion_auto) + ' si no lo haces antes.' : '');
+      var partes = [];
+      if (dv) {
+        partes.push('Classroom: ' + dv.devueltas + ' devueltas sin nota' + (dv.ya ? ', ' + dv.ya + ' ya lo estaban' : '') + (dv.sin_classroom ? ', ' + dv.sin_classroom + ' sin entrega en Classroom' : ''));
+        partes.push(t.anunciada ? 'anuncio publicado en la clase' : 'anuncio sin publicar');
+        if (dv.pendientes) partes.push(dv.pendientes + ' pendientes (se completan solas en la próxima hora)');
+        if (dv.n_errores) partes.push('⚠ ' + dv.n_errores + ' con error: ' + dv.errores.map(function (x) { return (x.alumno ? x.alumno + ': ' : '') + x.error; }).join(' · '));
+        partes.push('última vuelta el ' + fechaCorta(dv.fecha) + (dv.origen === 'auto' ? ' (automática)' : ''));
+      }
+      estadoCl.textContent = partes.join(' · ');
+      estadoCl.style.color = dv && dv.n_errores ? '#c5221f' : '';
+      botonD.textContent = t.devuelta ? 'Retirar informes' : '📣 Devolver y publicar informes';
+      botonD.className = t.devuelta ? '' : 'principal';
+      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea en el aula (en Classroom sigue devuelta)' : 'Devuelve sin nota en Classroom la entrega de cada alumno con la entrega cerrada, publica el anuncio en la clase y cada uno verá su informe en el aula (solo el suyo) y su PDF';
+      botonRe.style.display = t.devuelta && dv && !dv.completa ? '' : 'none';
+      botonPdf.style.display = t.devuelta ? '' : 'none';
+    };
+    /* Resumen de los PDF (InformePdf.gs): generados, retirados, errores y lo que queda para otra vuelta */
+    var pintarPdf = function (p) {
+      if (!p) { estadoPdf.textContent = ''; return; }
+      var partes = ['📄 PDF: ' + p.generados + ' generados o rehechos'];
+      if (p.retirados) partes.push(p.retirados + ' con el acceso retirado');
+      if (p.pendientes) partes.push(p.pendientes + ' pendientes (vuelve a pulsar «Rehacer PDF»)');
+      if (p.errores.length) partes.push(p.errores.length + ' con error: ' + p.errores[0].error);
+      estadoPdf.textContent = partes.join(' · ') + '. Cada PDF solo lo puede abrir su alumno.';
+    };
+    pintarDevuelta();
+    var devolver = function (publicar, boton) {
+      boton.disabled = true;
+      if (publicar) estadoCl.textContent = 'Devolviendo en Classroom y generando los PDF…';
+      srv('publicarInformesTarea', { tarea_id: t.tarea_id, publicar: publicar }).then(function (r) {
+        t.devuelta = r.devuelta; boton.disabled = false;
+        if (r.devolucion) { t.devolucion = r.devolucion; t.anunciada = t.anunciada || r.devolucion.anuncio === 'publicado' || r.devolucion.anuncio === 'ya'; }
+        aviso(!publicar ? 'Informes retirados' : r.devolucion && r.devolucion.n_errores ? 'Devuelta con errores: mira el detalle' : 'Tarea devuelta e informes publicados');
+        pintarDevuelta(); pintarPdf(r.pdf);
+      }, function () { boton.disabled = false; pintarDevuelta(); });
+    };
+    botonD.addEventListener('click', function () {
+      if (!t.devuelta && !confirm('¿Devolver «' + (t.titulo || t.tarea_id) + '»? En Classroom se devuelve sin nota la entrega de cada alumno con la entrega cerrada y se publica un anuncio en la clase; cada uno verá su informe en el aula y su PDF.')) return;
+      if (t.devuelta && !confirm('¿Retirar los informes de «' + (t.titulo || t.tarea_id) + '»? El alumnado deja de verlos en el aula; en Classroom las entregas siguen devueltas y el anuncio se queda.')) return;
+      devolver(!t.devuelta, botonD);
+    });
+    botonRe.addEventListener('click', function () { devolver(true, botonRe); });
+    botonPdf.addEventListener('click', function () {
+      botonPdf.disabled = true; estadoPdf.textContent = 'Generando los PDF…';
+      srv('pdfsInformesTarea', { tarea_id: t.tarea_id }).then(function (p) { botonPdf.disabled = false; pintarPdf(p); },
+        function () { botonPdf.disabled = false; estadoPdf.textContent = ''; });
+    });
+    lt.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [
+        el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
+          el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD, estadoCl, estadoPdf]),
+        botonI, botonD, botonRe, botonPdf, botonP,
+        t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+      ]),
+      prorr, informe
     ]));
+    pintarProrrogas(prorr, t, false);
+    botonP.addEventListener('click', function () { pintarProrrogas(prorr, t, true); });
+    botonI.addEventListener('click', function () {
+      if (informe.firstChild) { vaciar(informe); botonI.textContent = '📊 Informe técnico'; return; }
+      botonI.textContent = '📊 Ocultar informe'; pintarInformeTarea(informe, t.tarea_id);
+    });
   });
   caja.appendChild(lt);
+
+  /* Prórrogas de una tarea: la lista (con «Quitar») y, si se pide, el formulario para dar una */
+  function pintarProrrogas(cajaP, t, conForm) {
+    vaciar(cajaP);
+    t.prorrogas.forEach(function (p) {
+      var quitar = el('button', { texto: 'Quitar', title: 'Vuelve al plazo de la tarea' });
+      quitar.addEventListener('click', function () { guardarProrroga(cajaP, t, p.alu_id, ''); });
+      cajaP.appendChild(el('div', { clase: 'fila suave' }, [el('span', { texto: '⏳ ' + p.nombre + ': hasta el ' + fechaCorta(p.vencimiento) }), quitar]));
+    });
+    if (!conForm) return;
+    if (!T.alumnado.length) { cajaP.appendChild(el('p', { clase: 'suave', texto: 'Este grupo no tiene alumnado.' })); return; }
+    var selA = el('select', { 'aria-label': 'Alumno' });
+    T.alumnado.forEach(function (a) { selA.appendChild(el('option', { value: a.alu_id, texto: a.nombre })); });
+    var hasta = el('input', { type: 'datetime-local', 'aria-label': 'Nuevo plazo' });
+    var dar = el('button', { clase: 'principal', texto: 'Dar prórroga' });
+    dar.addEventListener('click', function () {
+      if (!hasta.value) { aviso('Pon hasta cuándo.'); return; }
+      guardarProrroga(cajaP, t, selA.value, hasta.value);
+    });
+    cajaP.appendChild(el('div', { clase: 'fila' }, [selA, el('label', {}, ['hasta ', hasta]), dar,
+      el('span', { clase: 'suave', texto: 'En Classroom sigue la fecha de la tarea: su entrega saldrá «con retraso».' })]));
+  }
+  function guardarProrroga(cajaP, t, aluId, hasta) {
+    srv('prorrogaTarea', { tarea_id: t.tarea_id, alu_id: aluId, vencimiento: hasta }).then(function (r) {
+      t.prorrogas = r.prorrogas; aviso(hasta ? 'Prórroga guardada' : 'Prórroga quitada'); pintarProrrogas(cajaP, t, false);
+    }, function () {});
+  }
+}
+
+/* Informe técnico de una tarea (analisisTarea, Analisis.gs): tabla por alumno con la nota orientativa y por criterios,
+   indicios, detalle por reto con lo pegado, historial de entregas y «Pedir validación oral» (Validacion.gs). */
+var ENTREGA_TXT = { entregada: 'Entregada', anulada_tarde: 'Anulada tarde (cuenta la entrega)', cerrada_plazo: 'Cerrada por plazo',
+  sin_entregar: 'Sin entregar', anulada: 'Anulada (puede volver a entregar)' };
+function numCom(x) { return x === null || x === undefined || x === '' ? '—' : String(x).replace('.', ','); }
+function durTxt(s) {
+  s = Math.round(Number(s) || 0);
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '');
+  return Math.floor(s / 3600) + ' h' + (Math.floor(s % 3600 / 60) ? ' ' + Math.floor(s % 3600 / 60) + ' min' : '');
+}
+function fechaInf(iso) { var d = new Date(iso); return iso && !isNaN(d.getTime()) ? d.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : (iso || ''); }
+function pctTxt(x) { return Math.round((Number(x) || 0) * 100) + ' %'; }
+function pintarInformeTarea(caja, tareaId) {
+  vaciar(caja).appendChild(el('p', { clase: 'suave', texto: 'Cargando el informe…' }));
+  srv('analisisTarea', tareaId).then(function (I) { pintarInformeDatos(caja, I); },
+    function () { vaciar(caja).appendChild(el('p', { texto: 'No se ha podido cargar el informe.' })); });
+}
+function pintarInformeDatos(caja, I) {
+  vaciar(caja);
+  var conInd = I.alumnos.filter(function (a) { return a.tarea && a.tarea.validacion_oral === 'sí'; }).length;
+  var pedidas = I.alumnos.filter(function (a) { return a.oral; }).length;
+  caja.appendChild(el('p', { clase: 'suave', texto: I.alumnos.length + ' con la entrega cerrada · ' + conInd + ' con indicios · ' + pedidas +
+    ' con validación oral pedida · ' + I.otros.length + ' sin entrega que cuente. Los indicios no restan nota: solo sugieren comprobarlo en el oral.' }));
+  if (I.alumnos.length) {
+    var tabla = el('table', {}, [el('tr', {}, ['Alumno', 'Entrega', 'Nota orientativa', 'Por criterio', 'Indicios', 'Validación oral', ''].map(function (x) { return el('th', { texto: x }); }))]);
+    I.alumnos.forEach(function (a) {
+      var det = el('td', { colspan: '7' }), filaDet = el('tr', { hidden: 'hidden' }, [det]);
+      var nInd = a.retos.filter(function (r) { return r.indicios.length; }).length, indT = a.tarea ? a.tarea.indicios.length : 0;
+      var celdaOral = el('td', {});
+      var ver = el('button', { texto: 'Ver detalle', onclick: function () {
+        if (!filaDet.hidden) { filaDet.hidden = true; ver.textContent = 'Ver detalle'; return; }
+        if (!det.firstChild) pintarDetalleInforme(det, I, a);
+        filaDet.hidden = false; ver.textContent = 'Ocultar';
+      } });
+      var pintarOral = function () {
+        vaciar(celdaOral);
+        var pedir = el('button', { clase: a.oral ? '' : (a.tarea && a.tarea.validacion_oral === 'sí' ? 'principal' : ''), style: 'white-space:nowrap',
+          texto: a.oral ? 'Quitar' : '🎤 Pedir validación oral', title: a.oral ? 'Ya no hace falta validarlo en el oral' : 'Entrará en la cola del oral' });
+        pedir.addEventListener('click', function () {
+          pedir.disabled = true;
+          srv('pedirValidacionOral', { tarea_id: I.tarea_id, alu_id: a.alu_id, pedir: !a.oral }).then(function (o) {
+            a.oral = o; aviso(o ? 'Validación oral pedida' : 'Petición quitada'); pintarOral();
+          }, function () { pedir.disabled = false; });
+        });
+        if (a.oral) celdaOral.appendChild(el('div', { texto: '🎤 Pedida el ' + fechaInf(a.oral.fecha) }));
+        celdaOral.appendChild(pedir);
+      };
+      pintarOral();
+      tabla.appendChild(el('tr', {}, [
+        el('td', { texto: a.nombre }),
+        el('td', { texto: ENTREGA_TXT[a.entrega] || a.entrega }),
+        el('td', {}, [el('b', { texto: numCom(a.nota) })]),
+        el('td', { texto: a.criterios.length ? a.criterios.map(function (c) { return c.criterio + ': ' + numCom(c.nota); }).join(' · ') : 'sin criterios' }),
+        el('td', { texto: a.tarea && a.tarea.indicadores.sin_telemetria ? 'sin telemetría' : (nInd || indT ? '⚠ ' + (nInd ? nInd + (nInd > 1 ? ' retos' : ' reto') : '') + (indT ? (nInd ? ' y ' : '') + 'la tarea' : '') : '—') }),
+        celdaOral,
+        el('td', {}, [ver])
+      ]));
+      tabla.appendChild(filaDet);
+    });
+    caja.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+  }
+  if (I.otros.length) {
+    var otros = el('details', {}, [el('summary', { texto: 'Sin entrega que cuente (' + I.otros.length + ')' })]);
+    I.otros.forEach(function (o) {
+      otros.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: o.nombre }), ' · ' + (ENTREGA_TXT[o.entrega] || o.entrega) + ' · plazo ' + fechaInf(o.vencimiento),
+        o.historial.length ? listaHistorial(o.historial) : null]));
+    });
+    caja.appendChild(otros);
+  }
+}
+function listaHistorial(h) {
+  return el('ul', { clase: 'historial' }, h.map(function (x) {
+    return el('li', {}, [el('span', { clase: 'suave', texto: fechaInf(x.fecha) }), el('span', { texto: x.texto + (x.nota ? ' · nota ' + numCom(x.nota) : '') }), el('span', { clase: 'suave', texto: x.origen })]);
+  }));
+}
+function pintarDetalleInforme(det, I, a) {
+  var tt = a.tarea ? a.tarea.indicadores : {}, h4 = function (t) { return el('h4', { style: 'margin:10px 0 4px', texto: t }); };
+  det.appendChild(h4('Notas por criterio'));
+  if (!a.criterios.length) det.appendChild(el('p', { clase: 'suave', texto: 'Sus retos no tienen criterios: la nota orientativa es la media de los retos.' }));
+  a.criterios.forEach(function (c) {
+    det.appendChild(el('div', {}, [el('b', { texto: c.criterio + ': ' + numCom(c.nota) }), ' ' + (c.texto || ''),
+      el('span', { clase: 'suave', texto: c.retos.length ? ' (' + (c.retos.length > 1 ? 'retos ' : 'reto ') + c.retos.join(', ') + ')' : '' })]));
+  });
+  det.appendChild(el('p', { clase: 'suave', texto: 'Nota orientativa de la tarea: ' + numCom(a.nota) + ' (media de sus criterios; no entra en ninguna media).' }));
+
+  det.appendChild(h4('Indicios destacados'));
+  var lineas = [];
+  (a.tarea ? a.tarea.indicios : []).forEach(function (x) { lineas.push('Tarea: ' + x.texto); });
+  a.retos.forEach(function (r) { r.indicios.forEach(function (x) { lineas.push('Reto ' + (r.reto + 1) + (r.titulo ? ' «' + r.titulo + '»' : '') + ': ' + x.texto); }); });
+  if (tt.sin_telemetria) det.appendChild(el('p', { clase: 'suave', texto: 'Sin telemetría (hecho antes de que existiera o fuera del aula): no hay nada que valorar.' }));
+  else if (!lineas.length) det.appendChild(el('p', { clase: 'suave', texto: 'Ninguno.' }));
+  lineas.forEach(function (l) { det.appendChild(el('div', { clase: 'aviso-def', texto: '⚠ ' + l })); });
+  if (tt.propuesta) det.appendChild(el('p', {}, [el('b', { texto: tt.propuesta })]));
+  if (!tt.sin_telemetria && tt.tiempo_seg !== undefined) {
+    det.appendChild(el('p', { clase: 'suave', texto: 'Tarea: ' + durTxt(tt.tiempo_seg) + ' de trabajo · ' + tt.intentos + ' intentos · pista 1 en ' + tt.pistas1 + ', pista 2 en ' + tt.pistas2 +
+      ' · teoría ' + tt.teoria_veces + ' veces (' + durTxt(tt.teoria_seg) + ') · ' + pctTxt(tt.pegado_pct) + ' pegado · ' + tt.dias + (tt.dias === 1 ? ' día' : ' días') +
+      ' · rapidez frente al grupo ' + numCom(tt.rapidez_grupo) + ', frente a sí mismo ' + numCom(tt.rapidez_propia) + ' (1 = lo normal; 0,25 = cuatro veces más rápido)' }));
+  }
+
+  det.appendChild(h4('Detalle por reto'));
+  var tr = el('table', {}, [el('tr', {}, ['Reto', 'Resultado', 'Pistas', 'Tiempo', 'Intentos', 'Teoría', 'Escrito', 'Días', 'Rapidez (grupo · propia)', 'Indicios'].map(function (x) { return el('th', { texto: x }); }))]);
+  a.retos.forEach(function (r) {
+    var res = !r.superado ? '❌ sin superar' : (r.valor < 1 ? '✅ con pista 2 (' + numCom(r.valor) + ')' : '✅ superado');
+    var pist = [r.pista1 ? '1' : '', r.pista2 ? '2' : ''].filter(String).join(' y ') || 'no';
+    var fila = [el('td', { texto: (r.reto + 1) + '. ' + (r.titulo || '') }), el('td', { texto: res }), el('td', { texto: pist })];
+    fila = fila.concat(r.sin_telemetria ? [el('td', { colspan: '6', clase: 'suave', texto: 'sin telemetría' })] : [
+      el('td', { texto: durTxt(r.tiempo_seg) }), el('td', { texto: String(r.intentos) }),
+      el('td', { texto: r.teoria_veces ? r.teoria_veces + ' (' + durTxt(r.teoria_seg) + ')' : '—' }),
+      el('td', { texto: r.teclas + ' teclas · ' + pctTxt(r.pegado_pct) + ' pegado' + (r.pegados ? ' (' + r.pegados + ')' : '') }),
+      el('td', { texto: r.dias ? r.dias + (r.dias > 1 ? ' (' + r.primer_dia + ' a ' + r.ultimo_dia + ')' : ' (' + r.primer_dia + ')') : '—' }),
+      el('td', { texto: numCom(r.rapidez_grupo) + ' · ' + numCom(r.rapidez_propia) })]);
+    fila.push(el('td', { texto: r.indicios.length ? '⚠ ' + r.indicios.length : '—' }));
+    tr.appendChild(el('tr', {}, fila));
+  });
+  det.appendChild(el('div', { clase: 'tabla' }, [tr]));
+  a.retos.forEach(function (r) {
+    if (!r.texto_pegado || !r.texto_pegado.length) return;
+    det.appendChild(el('details', {}, [el('summary', { texto: 'Texto pegado en el reto ' + (r.reto + 1) + ' (' + r.texto_pegado.length + (r.texto_pegado.length > 1 ? ' trozos)' : ' trozo)') })]
+      .concat(r.texto_pegado.map(function (p) {
+        return el('div', { clase: 'bloque' }, [el('div', { clase: 'suave', texto: fechaInf(p.f) + (p.recortado ? ' · recortado' : '') }),
+          el('pre', { style: 'white-space:pre-wrap;font-size:13px;margin:4px 0', texto: p.t || '' })]);
+      }))));
+  });
+
+  det.appendChild(h4('Historial de entregas y anulaciones'));
+  det.appendChild(a.historial.length ? listaHistorial(a.historial) : el('p', { clase: 'suave', texto: 'Sin cambios anotados.' }));
 }
 
 function pintarProgreso(v) {
@@ -653,6 +928,7 @@ function pintarProgreso(v) {
   var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
   v.appendChild(caja);
+  v.appendChild(tarjetaSeneca());
   srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
     vaciar(caja);
     var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) { return el('th', { texto: c.titulo }); })));
@@ -668,6 +944,32 @@ function pintarProgreso(v) {
     });
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
   });
+}
+
+/* Tabla para Séneca: alumnado («Apellidos, Nombre») × criterios de las sesiones de este grupo, nota con dos decimales */
+function tarjetaSeneca() {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargada = false;
+  var t = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: '📋 Notas por criterio (para Séneca)' })]), cuerpo]);
+  t.addEventListener('toggle', function () {
+    if (!t.open || cargada) return;
+    cargada = true;
+    srv('tablaNotasGrupo', GRUPO_SEL).then(function (T) {
+      vaciar(cuerpo);
+      if (!T.filas.length || !T.criterios.length) { cuerpo.appendChild(el('p', { texto: T.filas.length ? 'Este grupo aún no tiene criterios: abre alguna sesión de una SdA.' : 'Este grupo aún no tiene alumnado.' })); return; }
+      var nota = function (f, c) { return f.notas[c] == null ? '' : coma(f.notas[c]); };
+      var tsv = [['Alumno'].concat(T.criterios).join('\t')].concat(T.filas.map(function (f) {
+        return [f.nombre].concat(T.criterios.map(function (c) { return nota(f, c); })).join('\t');
+      })).join('\n');
+      var copiar = el('button', { clase: 'principal', texto: 'Copiar tabla', onclick: function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(function () { aviso('Tabla copiada: pégala en una hoja de cálculo.'); }, function () { aviso('No se pudo copiar: selecciona la tabla a mano.'); });
+      } });
+      cuerpo.appendChild(el('div', { clase: 'fila' }, [copiar, el('span', { clase: 'suave', texto: 'Nota de cada criterio con lo que hay hasta hoy (hueco = sin nota).' })]));
+      var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' })].concat(T.criterios.map(function (c) { return el('th', { texto: c }); })))]);
+      T.filas.forEach(function (f) { tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(T.criterios.map(function (c) { return el('td', { texto: nota(f, c) }); })))); });
+      cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+    });
+  });
+  return t;
 }
 
 var FILTRO_AV = 'pendientes';
@@ -845,102 +1147,14 @@ function pintarReflexion(r) {
   return c;
 }
 
-/* ---------- Validar: práctica × validación oral, con varias fórmulas ---------- */
-var EVAL_SEL = '';
-var NIVELES = [[1, 'Lo resuelve solo'], [0.8, 'Con una pista'], [0.6, 'Con ayuda'], [0.4, 'Le cuesta mucho'], [0.2, 'No lo entiende'], [0, 'No lo intenta']];
+/* ---------- Fórmulas de la nota (las usan las defensas) ---------- */
 function notaFormula(p, v, suelo) { return Math.round(p * (suelo + (1 - suelo) * v) * 10) / 10; }
 function coma(x) { return String(x).replace('.', ','); }
-function pintarValidar(v) {
-  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
-  v.appendChild(caja);
-  srv('validacionesDatos').then(function (VD) {
-    vaciar(caja);
-    caja.appendChild(el('p', { clase: 'suave', texto: 'Nota final = práctica × (suelo + (1 − suelo) × validación). La validación (0 a 1) es lo que ves en directo con un mini reto. El suelo dice cuánto conserva la práctica aunque la validación sea 0: 0 es la estricta y 0,5 la suave. Al alumnado no le llega nada de esto.' }));
-    /* Evaluación */
-    var selEv = el('select', { 'aria-label': 'Evaluación', onchange: function () { EVAL_SEL = selEv.value; pintar(); } });
-    selEv.appendChild(el('option', { value: '', texto: 'Elige una evaluación…' }));
-    VD.evaluaciones.forEach(function (e) { var o = el('option', { value: e.eval_id, texto: e.nombre }); if (e.eval_id === EVAL_SEL) o.selected = true; selEv.appendChild(o); });
-    var nueva = el('details', {}, [el('summary', { texto: 'Nueva evaluación' })]);
-    var nNombre = el('input', { type: 'text', placeholder: 'Nombre (p. ej. Python básico · S1)', 'aria-label': 'Nombre de la evaluación' });
-    var nRec = el('select', { 'aria-label': 'De dónde sale la nota de práctica' });
-    nRec.appendChild(el('option', { value: '', texto: 'Práctica: la escribo yo' }));
-    D.catalogo.forEach(function (c) { nRec.appendChild(el('option', { value: c.id, texto: 'Práctica: nota de ' + c.titulo })); });
-    var nFor = selectorFormula(VD.formulas, 'suave');
-    nueva.appendChild(el('div', { clase: 'fila' }, [nNombre, nRec, nFor, el('button', { clase: 'principal', texto: 'Crear', onclick: function () {
-      srv('guardarEvaluacion', { nombre: nNombre.value, rec_id: nRec.value, formula_id: nFor.value }).then(function (r) { EVAL_SEL = r.eval_id; pintar(); });
-    } })]));
-    caja.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('b', { texto: 'Evaluación:' }), selEv]), nueva]));
-    /* Fórmulas */
-    var lista = el('ul', {}, VD.formulas.map(function (f) { return el('li', { texto: f.nombre + ' · suelo ' + coma(f.suelo) + ' · ejemplo: práctica 8 y validación 0,5 → ' + coma(notaFormula(8, 0.5, f.suelo)) }); }));
-    var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
-    var fSuelo = el('input', { type: 'number', min: '0', max: '1', step: '0.05', placeholder: 'Suelo 0-1', inputmode: 'decimal', 'aria-label': 'Suelo de 0 a 1', style: 'width:7em' });
-    caja.appendChild(el('details', { clase: 'tarjeta' }, [el('summary', { texto: 'Fórmulas (' + VD.formulas.length + ')' }), lista,
-      el('div', { clase: 'fila' }, [fNombre, fSuelo, el('button', { texto: 'Añadir fórmula', onclick: function () {
-        srv('guardarFormula', { nombre: fNombre.value, suelo: fSuelo.value }).then(function () { aviso('Fórmula añadida.'); pintar(); });
-      } })])]));
-    var ev = VD.evaluaciones.filter(function (e) { return e.eval_id === EVAL_SEL; })[0];
-    if (!ev) return;
-    var porDefecto = selectorFormula(VD.formulas, ev.formula_id, function () {
-      srv('guardarEvaluacion', { eval_id: ev.eval_id, nombre: ev.nombre, rec_id: ev.rec_id, formula_id: porDefecto.value }).then(pintar);
-    });
-    caja.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Fórmula de esta evaluación:' }), porDefecto, el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
-    var filas = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando alumnado…' })]);
-    caja.appendChild(filas);
-    srv('validacionGrupo', ev.eval_id, GRUPO_SEL).then(function (al) {
-      vaciar(filas);
-      if (!al.length) { filas.appendChild(el('p', { texto: 'Este grupo aún no tiene alumnado.' })); return; }
-      al.forEach(function (a) { filas.appendChild(tarjetaValidar(a, ev, VD.formulas)); });
-    });
-  });
-}
 function selectorFormula(formulas, elegida, alCambiar) {
   var s = el('select', { 'aria-label': 'Fórmula', onchange: alCambiar || null });
   formulas.forEach(function (f) { var o = el('option', { value: f.formula_id, texto: f.nombre + ' (suelo ' + coma(f.suelo) + ')' }); if (f.formula_id === elegida) o.selected = true; s.appendChild(o); });
   return s;
 }
-function tarjetaValidar(a, ev, formulas) {
-  var est = { v: a.validacion, f: a.formula_id };
-  var practica = a.practica_auto
-    ? el('span', { texto: 'Práctica: ' + (a.practica == null ? 'sin nota (cuenta 0)' : coma(a.practica)) })
-    : el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de práctica', placeholder: 'Práctica 0-10', style: 'width:8em', value: a.practica == null ? null : String(a.practica), oninput: function () { pintarNotas(); } });
-  var niveles = el('div', { clase: 'fila' });
-  var otro = el('input', { type: 'number', min: '0', max: '1', step: '0.05', inputmode: 'decimal', 'aria-label': 'Validación de 0 a 1', placeholder: 'Otra', style: 'width:5.5em',
-    oninput: function () { var n = Number(String(otro.value).replace(',', '.')); if (otro.value !== '' && n >= 0 && n <= 1) { est.v = n; pintarNotas(); } } });
-  var notas = el('div', { clase: 'fila' });
-  var final = el('span', { clase: 'grande' });
-  var guardado = el('span', { clase: 'suave', texto: a.nota ? 'Guardada: ' + a.nota : 'Sin guardar' });
-  var coment = el('input', { type: 'text', placeholder: 'Nota para ti (opcional)', 'aria-label': 'Comentario', value: a.comentario || null, clase: 'crece' });
-  function p() { return a.practica_auto ? (a.practica || 0) : Number(String(practica.value).replace(',', '.')); }
-  function pintarNotas() {
-    vaciar(niveles);
-    NIVELES.forEach(function (n) {
-      niveles.appendChild(el('button', { clase: 'chip' + (est.v === n[0] ? ' elegida' : ''), title: n[1], texto: coma(n[0]) + ' · ' + n[1], onclick: function () { est.v = n[0]; otro.value = ''; pintarNotas(); } }));
-    });
-    niveles.appendChild(otro);
-    vaciar(notas);
-    var pv = p(), listo = est.v != null && !isNaN(pv) && pv >= 0 && pv <= 10;
-    formulas.forEach(function (f) {
-      notas.appendChild(el('button', { clase: 'chip' + (f.formula_id === est.f ? ' elegida' : ''), title: 'Usar esta fórmula para este alumno',
-        texto: f.nombre + ': ' + (listo ? coma(notaFormula(pv, est.v, f.suelo)) : '—'), onclick: function () { est.f = f.formula_id; pintarNotas(); } }));
-    });
-    var fe = formulas.filter(function (f) { return f.formula_id === est.f; })[0];
-    final.textContent = listo && fe ? coma(notaFormula(pv, est.v, fe.suelo)) : '—';
-  }
-  pintarNotas();
-  return el('div', { clase: 'tarjeta' }, [
-    el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: a.nombre }), guardado]),
-    el('div', { clase: 'fila' }, [practica, el('span', { clase: 'suave', texto: 'Validación:' })]),
-    niveles,
-    el('p', { clase: 'suave', style: 'margin:8px 0 4px', texto: 'Nota con cada fórmula (pulsa la que quieres usar):' }),
-    notas,
-    el('div', { clase: 'fila', style: 'margin-top:8px' }, [el('span', { texto: 'Nota final:' }), final, coment,
-      el('button', { clase: 'principal', texto: 'Guardar', onclick: function () {
-        srv('guardarValidacion', { eval_id: ev.eval_id, alu_id: a.alu_id, practica: a.practica_auto ? null : practica.value, validacion: est.v, formula_id: est.f, comentario: coment.value })
-          .then(function (r) { guardado.textContent = 'Guardada: ' + r.nota; aviso('Guardado.'); });
-      } })])
-  ]);
-}
-
 /* ---------- Defensas: configuración, propuesta de cada alumno y criterios de cada reto ---------- */
 var DEF_SEL = '';
 var ROL_DEF = { fuerte: '💪 Punto fuerte', debil: '🎯 Punto débil', docente: '✍ Añadido a mano' };
@@ -1002,7 +1216,7 @@ function pintarDefensas(v) {
     if (d) caja.appendChild(seccionCitas(d));
     if (d) caja.appendChild(seccionPropuestas(d, DD));
     if (d) caja.appendChild(seccionNotasDefensa(d));
-    caja.appendChild(seccionCriterios(d || null));
+    caja.appendChild(el('p', { clase: 'suave', texto: 'Los criterios de evaluación de cada reto se marcan en «SdA y sesiones», al final: salen solos de las sesiones que usan cada lab y ahí los cambias.' }));
   });
 }
 
@@ -1131,6 +1345,14 @@ function formDefensa(d, DD) {
     'Nota = práctica × (suelo + (1 − suelo) × validación); validación = peso de los retos × media de los retos + peso de las preguntas × media de estrellas / 5 (de 0 a 5 estrellas por pregunta).'));
   t.lastChild.appendChild(ejemplo);
   pintarEjemplo();
+  /* Fórmulas: antes estaban en «Validar», que se quitó (12-12-2026) porque hacía lo mismo que las defensas */
+  var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
+  var fSuelo = el('input', { type: 'number', min: '0', max: '1', step: '0.05', placeholder: 'Suelo 0-1', inputmode: 'decimal', 'aria-label': 'Suelo de 0 a 1', style: 'width:7em' });
+  t.appendChild(el('details', { clase: 'bloque' }, [el('summary', { texto: 'Fórmulas (' + DD.formulas.length + ')' }),
+    el('ul', {}, DD.formulas.map(function (f) { return el('li', { texto: f.nombre + ' · suelo ' + coma(f.suelo) + ' · ejemplo: práctica 8 y validación 0,5 → ' + coma(notaFormula(8, 0.5, f.suelo)) }); })),
+    el('div', { clase: 'fila' }, [fNombre, fSuelo, el('button', { texto: 'Añadir fórmula', onclick: function () {
+      srv('guardarFormula', { nombre: fNombre.value, suelo: fSuelo.value }).then(function () { aviso('Fórmula añadida.'); pintar(); });
+    } })])]));
 
   /* Guardar */
   var guardar = el('button', { clase: 'principal', texto: d ? 'Guardar cambios' : 'Crear defensa', onclick: function () {
@@ -1657,64 +1879,6 @@ function seccionNotasDefensa(d) {
   cargar();
   return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Notas por criterio y publicación' }),
     el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
-}
-
-/* Criterios de cada reto: lo automático (de las actividades) y las excepciones a mano */
-function seccionCriterios(d) {
-  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargado = false;
-  var det = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Criterios de evaluación de cada reto' })]),
-    el('p', { clase: 'suave', texto: 'Cada reto evalúa los criterios de las actividades en cuyas sesiones se usa su lab. Aquí los quitas o añades reto a reto (✍ = puesto a mano; tachado = quitado a mano, púlsalo para devolverlo). La práctica de un criterio es la media de sus retos: todos pesan lo mismo.' }), cuerpo]);
-  var labs = d ? Object.keys(d.retos_lab) : null;
-  det.addEventListener('toggle', function () {
-    if (!det.open || cargado) return;
-    cargado = true;
-    srv('retosCriteriosDatos').then(function (RC) {
-      vaciar(cuerpo);
-      var nombres = {}, conocidos = [];
-      RC.criterios.forEach(function (c) { nombres[c.codigo] = c.texto; if (conocidos.indexOf(c.codigo) < 0) conocidos.push(c.codigo); });
-      RC.labs.forEach(function (l) { l.retos.forEach(function (r) { r.auto.forEach(function (c) { if (conocidos.indexOf(c) < 0) conocidos.push(c); }); }); });
-      RC.labs.filter(function (l) { return !labs || labs.indexOf(l.id) >= 0; }).forEach(function (l) {
-        var dl = el('details', { style: 'margin:6px 0' }, [el('summary', {}, [el('b', { texto: '🧪 Lab ' + l.titulo })])]);
-        l.retos.forEach(function (r) { dl.appendChild(filaCriterios(r, conocidos, nombres)); });
-        cuerpo.appendChild(dl);
-      });
-      if (!conocidos.length) cuerpo.appendChild(el('p', { texto: 'Aún no hay criterios: importa una SdA con sus criterios en «SdA y sesiones».' }));
-    }, function () { cargado = false; });
-  });
-  return det;
-}
-function filaCriterios(r, conocidos, nombres) {
-  var fila = el('div', { clase: 'bloque' });
-  function guardarC(criterio, ligado) {
-    srv('guardarRetoCriterio', { reto: r.reto, criterio: criterio, ligado: ligado }).then(function (x) {
-      if (ligado === null) delete r.manual[criterio]; else r.manual[criterio] = ligado;
-      r.criterios = x.criterios; pintarF();
-    });
-  }
-  function pintarF() {
-    vaciar(fila);
-    var linea = el('div', { clase: 'fila', style: 'margin-top:4px' });
-    r.criterios.forEach(function (c) {
-      var auto = r.auto.indexOf(c) >= 0 && r.manual[c] !== true;
-      linea.appendChild(el('button', { clase: 'chip elegida', title: (nombres[c] || c) + (auto ? ' · Automático. Pulsa para quitarlo de este reto.' : ' · Puesto a mano. Pulsa para quitarlo.'),
-        texto: c + (auto ? '' : ' ✍') + ' ✕', onclick: function () { guardarC(c, r.auto.indexOf(c) >= 0 ? false : null); } }));
-    });
-    Object.keys(r.manual).filter(function (c) { return r.manual[c] === false; }).forEach(function (c) {
-      linea.appendChild(el('button', { clase: 'chip tachado', title: (nombres[c] || c) + ' · Quitado a mano. Pulsa para devolverlo.', texto: c, onclick: function () { guardarC(c, null); } }));
-    });
-    if (!r.criterios.length) linea.appendChild(el('span', { clase: 'suave', texto: 'Sin criterios: no cuenta en ninguna nota.' }));
-    var add = el('select', { 'aria-label': 'Añadir un criterio al reto ' + r.n });
-    add.appendChild(el('option', { value: '', texto: '＋ criterio…' }));
-    conocidos.filter(function (c) { return r.criterios.indexOf(c) < 0 && r.manual[c] !== false; }).forEach(function (c) {
-      add.appendChild(el('option', { value: c, texto: c + (nombres[c] ? ' · ' + nombres[c].slice(0, 70) : '') }));
-    });
-    add.addEventListener('change', function () { if (add.value) guardarC(add.value, true); });
-    linea.appendChild(add);
-    fila.appendChild(el('div', {}, [el('span', { texto: r.n + '. ' + r.titulo })]));
-    fila.appendChild(linea);
-  }
-  pintarF();
-  return fila;
 }
 
 /* ---------- Cuadros plegables del panel docente ----------
