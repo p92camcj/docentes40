@@ -48,7 +48,8 @@ var VERSIONES = {
     { v: '1.22.0.37', fecha: '2026-12-11', cambios: 'El profesor crea desde el aula las tareas de Classroom de un lab: elige los retos, ve los criterios que evalúan y pone la fecha de entrega.' },
     { v: '1.22.1.38', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada criterio de un alumno con todo lo que la forma (laboratorios, capturas, validaciones y defensas).' },
     { v: '1.23.0.39', fecha: '2026-12-12', cambios: 'Defensas más ágiles: por defecto, 2 preguntas orales (una por reto) sacadas del banco, distintas entre compañeros que defienden el mismo reto.' },
-    { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' }
+    { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' },
+    { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -60,13 +61,15 @@ var VERSIONES = {
     { v: '1.4.0.7', fecha: '2026-12-04', cambios: 'Colores de la terminal a elegir (Matrix, Ubuntu, Ámbar retro y más) y «Práctica» con tilde.', avisos: ['AV-MX5YCXBJ-N5DB', 'AV-MX792LFH-QNWU', 'AV-MX793TR7-HLZG'] },
     { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
     { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
-    { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' }
+    { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' },
+    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
     { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
     { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
-    { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' }
+    { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
+    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
@@ -96,7 +99,8 @@ var VERSIONES = {
     { v: '1.9.1.16', fecha: '2026-12-04', cambios: 'El reto 8 (Entrada de cine) pide escribir «Edad no válida» si la edad es negativa o mayor que 120.', avisos: ['AV-MX5T9435-W8GQ'] },
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
     { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
-    { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' }
+    { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' },
+    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }

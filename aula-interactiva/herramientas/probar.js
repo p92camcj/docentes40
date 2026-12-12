@@ -1590,7 +1590,7 @@ function ronda() {
     igual(l.getSheetByName('GRUPOS').d[1][1], 'TIC I A');
     igual(rc.d.length, 2, 'RETO_CRITERIOS intacta');
     igual(l.getSheetByName('RETOS_CRITERIOS').d, [['rec_id', 'reto', 'criterio']]);
-    igual(l.getSheetByName('HISTORIAL_ENTREGAS').d, [['alu_id', 'tarea_id', 'estado', 'fecha', 'origen']]);
+    igual(l.getSheetByName('HISTORIAL_ENTREGAS').d, [['alu_id', 'tarea_id', 'estado', 'fecha', 'origen', 'nota', 'detalle']]);
     igual(e.props.ESQUEMA_FIRMA, m.firmaEsquema_());
     /* La fila vieja se lee con las columnas nuevas vacías y se puede completar sin mover nada */
     const t = m.leer_('TAREAS')[0];
@@ -2094,6 +2094,99 @@ function ronda() {
     falla(() => h.sincronizarEntregas(), 'Solo para el docente');
     e.activo = DOCENTE; e.classroomFalla = false;
     sinDuplicados();
+  });
+  prueba('52. Tarea entregada: el servidor rechaza los cambios en sus retos y congela la nota; anular a tiempo los desbloquea y fuera de plazo queda anotado y siguen bloqueados (ciclo en el Taller)', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    e.alumnos['551655425723'] = ['ficticio@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-10T09:00:00Z');
+    const TALLER = 'G551655425723', FIC = h.leer_('ALUMNADO').filter(a => a.correo === 'ficticio@g.educaand.es')[0].alu_id;
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux,python' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    /* Tarea de Linux con los retos 1 y 2 (índices 0 y 1) y de Python con «hola» */
+    const tl = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1], vencimiento: '2026-12-20T23:59' });
+    const tp = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'python', retos: [0], vencimiento: '2026-12-20T23:59' });
+    const cwL = e.coursework[0].id, cwP = e.coursework[1].id;
+    const estado = (state, ts) => ({ stateHistory: { state, stateTimestamp: ts } });
+    const hist = id => h.leer_('HISTORIAL_ENTREGAS').filter(x => x.tarea_id === id).map(x => [x.estado, x.fecha, x.origen, x.nota]);
+    const como = c => { e.activo = c; };
+    const hechosLinux = () => JSON.parse(h.progresoDe_(FIC, 'linux').datos_json).hechos;
+    /* El alumno ficticio hace el reto 1 de Linux y «hola» de Python; sin entregar, todo se guarda */
+    como('ficticio@g.educaand.es');
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]).hechos, [0]);
+    h.aulaRecurso('python', 'guardarRetoPython', ['hola', 'print("hola")']);
+    let lab = h.aulaTareasLab('linux');
+    igual([lab.tareas.map(t => [t.tarea_id, t.entrega, t.bloqueada, t.claves]), lab.bloqueados, lab.superados], [[[tl.tarea_id, 'sin_entregar', false, ['0', '1']]], {}, ['0']]);
+    /* Entrega la de Linux en Classroom (con 1 de 2 retos) y abre el lab: se anota con la nota congelada (5) y sus retos se bloquean */
+    e.entregas[cwL] = [{ userId: 'U-ficticio', submissionHistory: [estado('CREATED', '2026-12-10T09:00:00Z'), estado('TURNED_IN', '2026-12-11T10:00:00Z')] }];
+    reloj('2026-12-11T10:01:00Z');
+    const pagina = h.doGet({ parameter: { r: 'linux' } }).html;
+    if (pagina.indexOf('__aulaTareasJs') < 0 || pagina.indexOf('"bloqueados":{"0":"' + tl.tarea_id + '","1":"' + tl.tarea_id + '"}') < 0) throw new Error('el lab no recibe la tarea entregada');
+    if (/\/\//.test(pagina.split('<script>')[1].split('</script>')[0])) throw new Error('doble barra en el puente');
+    if (/\/\/|innerHTML/.test(h.tareasJs_())) throw new Error('doble barra o innerHTML en el aviso de tareas');
+    igual(hist(tl.tarea_id), [['TURNED_IN', '2026-12-11T10:00:00.000Z', 'classroom', '5']]);
+    igual(JSON.parse(h.leer_('HISTORIAL_ENTREGAS')[0].detalle), { 0: 1, 1: 0 }, 'detalle por reto');
+    /* Rechazos: el reto 2 (en la tarea) no entra, el 3 (fuera de la tarea) sí; ni pistas de la tarea */
+    const r = h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2] }]);
+    igual([r.hechos, r.rechazados], [[0, 2], [1]]);
+    igual(hechosLinux(), [0, 2]);
+    falla(() => h.aulaRecurso('linux', 'aulaPista', [1, 2]), 'tarea ya entregada');
+    h.aulaRecurso('linux', 'aulaPista', [3, 2]);
+    igual(JSON.parse(h.progresoDe_(FIC, 'linux').datos_json).pistas, { 3: JSON.parse(h.progresoDe_(FIC, 'linux').datos_json).pistas[3] }, 'solo la pista del reto libre');
+    /* La copia del localStorage tampoco cambia los retos bloqueados (ni superados ni pistas); lo demás, sí */
+    igual(h.aulaGuardarLocal('linux', { 'linux-terminal-progreso': JSON.stringify({ hechos: [0, 1, 2], estados: { 1: 'x' } }),
+      'linux-terminal-pistas': JSON.stringify({ 1: { n: 2, pen: true }, 3: { n: 2, pen: true } }), 'linux-terminal-tema': '"dark"' }), { rechazados: ['1'] });
+    const local = JSON.parse(h.progresoDe_(FIC, 'linux').local_json);
+    igual([JSON.parse(local['linux-terminal-progreso']), JSON.parse(local['linux-terminal-pistas']), local['linux-terminal-tema']],
+      [{ hechos: [0, 2], estados: { 1: 'x' } }, { 3: { n: 2, pen: true } }, '"dark"']);
+    igual(h.aulaGuardarLocal('linux', { 'linux-terminal-progreso': JSON.stringify({ hechos: [0, 2], estados: {} }) }), true, 'sin cambios en lo bloqueado');
+    /* Python: «hola» libre hasta entregar; entregada, ni el código cambia (localStorage de Python: { id: fecha }) */
+    h.aulaRecurso('python', 'guardarRetoPython', ['hola', 'print("hola 2")']);
+    e.entregas[cwP] = [{ userId: 'U-ficticio', submissionHistory: [estado('TURNED_IN', '2026-12-11T10:30:00Z')] }];
+    reloj('2026-12-11T10:31:00Z');
+    igual(h.aulaTareasLab('python').bloqueados, { hola: tp.tarea_id });
+    falla(() => h.aulaRecurso('python', 'guardarRetoPython', ['hola', 'otro']), 'tarea ya entregada');
+    falla(() => h.aulaRecurso('python', 'usarPistaPython', ['hola', 2]), 'tarea ya entregada');
+    h.aulaRecurso('python', 'guardarRetoPython', ['saludo', 'x']);
+    igual(JSON.parse(h.progresoDe_(FIC, 'python').datos_json).codigos.hola, 'print("hola 2")', 'el código entregado no cambia');
+    igual(hist(tp.tarea_id).map(x => x[3]), ['10']);
+    h.aulaGuardarLocal('python', { 'python-basico-hechos': JSON.stringify({ saludo: 'a', doble: 'b' }) });
+    igual(Object.keys(JSON.parse(JSON.parse(h.progresoDe_(FIC, 'python').local_json)['python-basico-hechos'])).sort(), ['doble', 'hola', 'saludo'], 'hola sigue superado en la copia');
+    /* Anula a tiempo en Classroom: con «Comprobar» (aulaTareasLab) se desbloquean y puede seguir */
+    e.entregas[cwL][0].submissionHistory.push(estado('RECLAIMED_BY_STUDENT', '2026-12-12T09:00:00Z'));
+    reloj('2026-12-12T09:01:00Z');
+    lab = h.aulaTareasLab('linux');
+    igual([lab.tareas[0].entrega, lab.tareas[0].bloqueada, lab.bloqueados, lab.superados], ['anulada', false, {}, ['0', '2']]);
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [1] }]).rechazados, []);
+    igual(hechosLinux(), [0, 1, 2]);
+    /* Vuelve a entregar: nota congelada de nuevo (10) y otra vez bloqueados */
+    e.entregas[cwL][0].submissionHistory.push(estado('TURNED_IN', '2026-12-12T09:05:00Z'));
+    reloj('2026-12-12T09:06:00Z');
+    igual(h.aulaTareasLab('linux').tareas[0].entrega, 'entregada');
+    igual(hist(tl.tarea_id).map(x => [x[0], x[3]]), [['TURNED_IN', '5'], ['RECLAIMED_BY_STUDENT', ''], ['TURNED_IN', '10']]);
+    falla(() => h.aulaRecurso('linux', 'aulaPista', [0, 1]), 'tarea ya entregada');
+    /* Anula fuera de plazo (vence el 20 a las 23:59, hora de Madrid): queda anotado y siguen bloqueados */
+    e.entregas[cwL][0].submissionHistory.push(estado('RECLAIMED_BY_STUDENT', '2026-12-21T10:00:00Z'));
+    reloj('2026-12-21T10:01:00Z');
+    lab = h.aulaTareasLab('linux');
+    igual([lab.tareas[0].entrega, lab.tareas[0].bloqueada, Object.keys(lab.bloqueados)], ['anulada_tarde', true, ['0', '1']]);
+    igual(hist(tl.tarea_id).slice(-2).map(x => [x[0], x[1], x[2]]), [['RECLAIMED_BY_STUDENT', '2026-12-21T10:00:00.000Z', 'classroom'],
+      ['ANULADA_FUERA_DE_PLAZO', '2026-12-21T10:00:00.000Z', 'aula']]);
+    falla(() => h.aulaRecurso('linux', 'aulaPista', [1, 2]), 'tarea ya entregada');
+    h.aulaTareasLab('linux');
+    igual(hist(tl.tarea_id).length, 5, 'volver a sincronizar no duplica');
+    /* Una tarea cerrada bloquea sus retos también al docente en el Taller */
+    como(DOCENTE);
+    f('TAREAS', ['tarea_id'], { tarea_id: tp.tarea_id, estado: 'cerrada' });
+    falla(() => h.aulaRecurso('python', 'guardarRetoPython', ['hola', 'x']), 'tarea ya entregada');
+    h.aulaRecurso('python', 'guardarRetoPython', ['saludo', 'x']);
+    como('nadie@g.educaand.es');
+    falla(() => h.aulaTareasLab('linux'), 'ningún grupo');
+    como(DOCENTE);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

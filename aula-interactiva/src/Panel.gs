@@ -10,7 +10,7 @@ var FUNCIONES_GLOBALES = [
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
   'validacionesDatos', 'guardarFormula', 'guardarEvaluacion', 'validacionGrupo', 'guardarValidacion',
-  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
+  'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaTareasLab','aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
   'pistasDatos', 'guardarCostesPistas',
   /* defensas (docente) */
