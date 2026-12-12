@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {} };
+    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], classroomFalla: false };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -58,7 +58,13 @@ function entorno() {
     Classroom: { Courses: {
       list: () => ({ courses: [{ id: '551655425723', name: 'Taller' }, { id: '777', name: 'TIC I A' }] }),
       get: id => ({ id, name: id === '777' ? 'TIC I A' : 'Taller' }),
-      Students: { list: id => ({ students: (est.alumnos[id] || []).map(c => ({ profile: { emailAddress: c, name: { fullName: 'Nombre ' + c.split('@')[0] } } })) }) }
+      Students: { list: id => ({ students: (est.alumnos[id] || []).map(c => ({ profile: { emailAddress: c, name: { fullName: 'Nombre ' + c.split('@')[0] } } })) }) },
+      /* Tareas creadas (courseWork): se guardan en est.coursework; est.classroomFalla simula un error de la API */
+      CourseWork: { create: (cw, id) => {
+        if (est.classroomFalla) throw new Error('Classroom no responde');
+        const o = Object.assign({ id: 'CW' + (est.coursework.length + 1), courseId: id, alternateLink: 'https://classroom.google.com/c/' + id + '/a/CW' + (est.coursework.length + 1) }, JSON.parse(JSON.stringify(cw)));
+        est.coursework.push(o); return o;
+      } }
     } },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
@@ -1572,7 +1578,7 @@ function ronda() {
     m.doGet({ parameter: {} });
     igual(l.hojas.map(h => h.nombre).sort(), Object.keys(m.ESQUEMA).sort(), 'todas las hojas');
     if (l.hojas.length <= antes) throw new Error('no ha creado hojas');
-    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta'], 'columnas nuevas al final');
+    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace'], 'columnas nuevas al final');
     igual(vieja.d[1], ['T1', 'G1', 'linux', 'ojo'], 'datos de TAREAS');
     igual(l.getSheetByName('GRUPOS').d[1][1], 'TIC I A');
     igual(rc.d.length, 2, 'RETO_CRITERIOS intacta');
@@ -1591,7 +1597,7 @@ function ronda() {
     if (l.getSheetByName('AJUSTES')) throw new Error('migró sin cambiar el esquema');
     e.props.ESQUEMA_FIRMA = 'vieja'; m.hojasListas_ = {}; m.doGet({ parameter: {} });
     if (!l.getSheetByName('AJUSTES')) throw new Error('no migró con un esquema nuevo');
-    igual(vieja.d[0].length, 10, 'sin columnas repetidas');
+    igual(vieja.d[0].length, 12, 'sin columnas repetidas');
   });
   prueba('43. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
     const p = a => g.plazoPorDefecto_(a);
@@ -1773,7 +1779,7 @@ function ronda() {
     if (originales.length < 10 || apartados.length < 3) throw new Error('no se leen los retos o la teoría del lab');
     comprobarBanco('vonneumann', g.BANCO_PREGUNTAS_VONNEUMANN, originales, [], [], apartados);
   });
-  prueba('48. Oral de la defensa: 2 preguntas del banco (1 por reto); 6 alumnos con el mismo reto no repiten variante hasta agotar el banco', () => {
+  prueba('50. Oral de la defensa: 2 preguntas del banco (1 por reto); 6 alumnos con el mismo reto no repiten variante hasta agotar el banco', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });
     const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
@@ -1817,6 +1823,79 @@ function ronda() {
     igual(sin(h.calcularPropuesta_(h.defensa_(id), orden[5], h.repartoPropuesta_(1, 1, 1))), sin(props[5]));
     igual(sin(h.proponerRetosDefensa(id, orden[5], { nuevo: true })), sin(props[5]));
   });
+  prueba('49. Nota de cada criterio de un alumno: labs, entregas, validaciones y defensas, sin contar dos veces', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA';
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí' }, { alu_id: 'A-BBBBB', grupo_id: 'G1', activo: 'sí' }]);
+    /* SdA sin criterios; A1 (linux) sin criterios → linux solo por RETOS_CRITERIOS; A2 (binario y reflexión) → C.2;
+       A3 (python) → C.3 en sus 16 retos (automático); A4 → C.9 (sin nada que la evalúe) */
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: '' }, { sda_id: 'S', act: 'A2', criterios: 'C.2' },
+      { sda_id: 'S', act: 'A3', criterios: 'C.3' }, { sda_id: 'S', act: 'A4', criterios: 'C.9' }]);
+    f('CRITERIOS', ['codigo'], [{ codigo: 'C.1', texto: 'Criterio uno' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', recursos: 'linux' }, { ses_id: 'S2', sda_id: 'S', act: 'A2', recursos: 'binario,talentland' },
+      { ses_id: 'S3', sda_id: 'S', act: 'A3', recursos: 'python' }, { ses_id: 'S4', sda_id: 'S', act: 'A4', recursos: '' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], ['S1', 'S2', 'S3', 'S4'].map(s => ({ grupo_id: 'G1', ses_id: s, estado: 'abierta' })));
+    f('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [{ rec_id: 'linux', reto: '0', criterio: 'C.1' }, { rec_id: 'linux', reto: '0', criterio: 'C.2' },
+      { rec_id: 'linux', reto: '1', criterio: 'C.1' }, { rec_id: 'linux', reto: '2', criterio: 'C.1' }]);
+    /* Labs: linux 0 superado (10), 1 sin hacer (0), 2 con la pista 2 (7,5); python hola (10) y doble con la pista 2 (7,5) */
+    f('PROGRESO', ['alu_id', 'rec_id'], [
+      { alu_id: A, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 2], pistas: { 2: { n: 2, pen: true } } }), actualizado: '2026-12-01T10:00:00.000Z' },
+      { alu_id: A, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 1, doble: 1 }, pistas: { doble: { n: 2, pen: true } } }), actualizado: '2026-12-01T11:00:00.000Z' },
+      { alu_id: 'A-BBBBB', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2] }), actualizado: '2026-12-01T10:00:00.000Z' }]);
+    /* Entregas: binario 8,5 y reflexión 9 completadas; von Neumann (lab con retos) no se suma aparte; la pendiente no cuenta */
+    f('ENTREGAS', ['alu_id', 'rec_id'], [
+      { alu_id: A, rec_id: 'binario', estado: 'completado', nota: '8,5', fecha: '2026-12-02T09:00:00.000Z', revisada: '2026-12-02T12:00:00.000Z' },
+      { alu_id: A, rec_id: 'talentland', estado: 'completado', nota: '9', fecha: '2026-12-02T09:30:00.000Z', revisada: '2026-12-02T12:30:00.000Z' },
+      { alu_id: A, rec_id: 'vonneumann', estado: 'completado', nota: '9', retos: '9', revisada: '2026-12-02T13:00:00.000Z' },
+      { alu_id: 'A-BBBBB', rec_id: 'binario', estado: 'pendiente', nota: '' }]);
+    /* Validaciones: la de binario (6) sustituye a su entrega en C.2; la de práctica a mano no tiene lab ni criterio */
+    f('EVALUACIONES', ['eval_id'], [{ eval_id: 'E1', nombre: 'Validar binario', rec_id: 'binario', formula_id: 'suave' }, { eval_id: 'E2', nombre: 'A mano', rec_id: '', formula_id: 'suave' }]);
+    f('VALIDACIONES', ['eval_id', 'alu_id'], [{ eval_id: 'E1', alu_id: A, nota: '6', fecha: '2026-12-03T10:00:00.000Z' }, { eval_id: 'E2', alu_id: A, nota: '9', fecha: '2026-12-03T11:00:00.000Z' }]);
+    /* Defensa de Linux: cubre C.1 (6,4) → sustituye a los retos de linux en C.1, no en C.2 */
+    f('DEFENSAS', ['def_id'], [{ def_id: 'D1', nombre: 'Defensa Linux', grupos: 'G1', retos_lab: JSON.stringify({ linux: [0, 1, 2] }) }]);
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [
+      { alu_id: A, def_id: 'D1', criterio: 'C.1', nota: '6,4', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' },
+      { alu_id: A, def_id: 'D1', criterio: 'C.5', nota: '', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' },
+      { alu_id: 'A-BBBBB', def_id: 'D1', criterio: 'C.3', nota: '2', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' }]);
+
+    const r = h.notasCriteriosAlumno_(A), por = {};
+    r.criterios.forEach(c => { por[c.criterio] = c; });
+    igual(r.criterios.map(c => [c.criterio, c.nota, c.nota_texto, c.cuentan]), [
+      ['C.1', 6.4, '6,4', 1],   /* defensa 6,4; los retos de linux (10, 0, 7,5) sustituidos */
+      ['C.2', 8.3, '8,3', 3],   /* (linux reto 1: 10 + reflexión 9 + validación 6) / 3 = 8,33; la entrega de binario, sustituida */
+      ['C.3', 1.1, '1,1', 16],  /* python: (10 + 7,5 + 14 × 0) / 16 = 1,09 */
+      ['C.9', null, 'sin nota', 0]]);
+    igual(por['C.1'].texto, 'Criterio uno');
+    igual(por['C.1'].aportaciones.map(a => [a.origen, a.nombre, a.nota, a.fecha, a.sustituida]), [
+      ['lab', 'Terminal Linux · reto 1 «¿Dónde estoy?»', 10, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['lab', 'Terminal Linux · reto 2 «Mi primera carpeta»', 0, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['lab', 'Terminal Linux · reto 3 «Escribe un archivo»', 7.5, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['defensa', 'Defensa Linux', 6.4, '2026-12-05T10:00:00.000Z', '']]);
+    igual(por['C.2'].aportaciones.map(a => [a.origen, a.rec_id, a.nota, a.fecha, a.sustituida]), [
+      ['lab', 'linux', 10, '2026-12-01T10:00:00.000Z', ''],
+      ['entrega', 'binario', 8.5, '2026-12-02T12:00:00.000Z', 'sustituida por la validación «Validar binario»'],
+      ['entrega', 'talentland', 9, '2026-12-02T12:30:00.000Z', ''],
+      ['validacion', 'binario', 6, '2026-12-03T10:00:00.000Z', '']]);
+    igual(por['C.3'].aportaciones.filter(a => a.nota > 0).map(a => [a.nombre, a.nota]),
+      [['Python básico · reto 1 «Hola, mundo»', 10], ['Python básico · reto 3 «El doble»', 7.5]]);
+    igual(por['C.9'].aportaciones, []);
+    igual(r.criterios.some(c => c.aportaciones.some(a => a.rec_id === 'vonneumann' || a.nombre === 'A mano')), false, 'ni von Neumann aparte ni la validación a mano');
+    igual(por['C.5'], undefined, 'un criterio de la defensa sin nota no sale');
+    /* La media sale de las notas que se ven: cada aportación pesa lo mismo */
+    r.criterios.filter(c => c.cuentan).forEach(c => {
+      const l = c.aportaciones.filter(a => !a.sustituida);
+      igual(c.nota, Math.round(l.reduce((s, a) => s + a.nota, 0) / l.length * 10) / 10, c.criterio);
+    });
+    /* Otro alumno: su linux completo cuenta en C.1 (sin defensa); C.3 solo con la defensa ajena a sus labs */
+    const b = h.notasCriteriosAlumno_('A-BBBBB');
+    igual(b.criterios.map(c => [c.criterio, c.nota_texto]), [['C.1', '10'], ['C.2', '10'], ['C.3', '2'], ['C.9', 'sin nota']]);
+    falla(() => h.notasCriteriosAlumno_('A-X; y'), 'Identificador');
+    igual(typeof h.notasCriteriosAlumno, 'undefined', 'solo servidor: sin función global');
+  });
   /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
      Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */
   function comprobarBanco(rec, B, originales, gemelos, titGemelos, apartados) {
@@ -1842,6 +1921,88 @@ function ronda() {
     }));
     igual(fallos, []);
   }
+  prueba('48. Tareas de Classroom: en el Taller se elige lab y retos, salen sus criterios, se publica con fecha (en UTC), enlace e instrucciones, se guarda en TAREAS y no se repiten retos en el grupo', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    igual(JSON.parse(fs.readFileSync(path.join(SRC, 'appsscript.json'), 'utf8')).oauthScopes.indexOf('https://www.googleapis.com/auth/classroom.coursework.students') >= 0, true, 'permiso en appsscript.json');
+    igual(h.FUNCIONES_GLOBALES.filter(x => /^(tareasPanel|crearTareaClassroom)$/.test(x)), ['tareasPanel', 'crearTareaClassroom']);
+    igual(h.tareasPanel().grupos, [], 'sin grupos, nada que elegir');
+    h.anadirGrupo('551655425723', 'TIC I');
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('777', 'TIC I');
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Linux', materia_key: 'tic', criterios: 'TICO.1.2.1.' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'TICO.1.2.1.,S.A.1' });
+    f('CRITERIOS', ['codigo'], { materia_key: 'tic', codigo: 'TICO.1.2.1.', texto: 'Describir el hardware' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['TICO.1.2.1.'] });
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 2, criterios: ['TICO.1.2.1.', 'S.A.1'] });
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:00:00Z');
+    const TALLER = 'G551655425723', lab = h.tituloRecurso_('linux');
+    /* Panel: el Taller y Linux por defecto, fecha por defecto (segundo domingo, 23:59 local) y retos libres con sus criterios */
+    let p = h.tareasPanel();
+    igual([p.grupo_id, p.lab, p.vencimiento, p.retos.length, p.grupos.map(x => x.es_taller)], [TALLER, 'linux', '2026-12-20T23:59', 16, [true, false]]);
+    igual([p.retos[0].criterios, p.retos[2].criterios, p.retos[1].criterios, p.retos.every(r => r.ocupado === '')], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'S.A.1'], [], true]);
+    igual(p.tareas, []);
+    igual(p.lab_abierto, false, 'sesión sin abrir: el panel avisa');
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    igual(h.tareasPanel(TALLER, 'linux').lab_abierto, true, 'sesión abierta en el Taller');
+    /* Publicar con la fecha por defecto y título e instrucciones automáticos (retos repetidos y desordenados se arreglan) */
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [2, 0, '0'], vencimiento: p.vencimiento });
+    igual(e.coursework.length, 1, 'una tarea en Classroom');
+    const cw = e.coursework[0];
+    igual([cw.courseId, cw.title, cw.workType, cw.state, cw.maxPoints], ['551655425723', lab + ': retos 1 y 3', 'ASSIGNMENT', 'PUBLISHED', 10]);
+    igual([cw.dueDate, cw.dueTime], [{ year: 2026, month: 12, day: 20 }, { hours: 22, minutes: 59, seconds: 0, nanos: 0 }], 'fecha de entrega en UTC (23:59 en Madrid, invierno)');
+    igual(cw.materials, [{ link: { url: 'https://script.google.com/a/macros/g.educaand.es/s/X/exec?r=linux&g=' + TALLER } }], 'enlace al lab del grupo');
+    igual(cw.description.split('\n').slice(0, 3), ['Haz en el lab «' + lab + '» estos retos:', '1. ' + h.nombreReto_('linux', 0), '3. ' + h.nombreReto_('linux', 2)]);
+    igual(t1.criterios, [{ codigo: 'TICO.1.2.1.', texto: 'Describir el hardware', retos: [0, 2] }, { codigo: 'S.A.1', texto: '', retos: [2] }], 'criterios que se derivan, cada reto una vez');
+    let filas = h.leer_('TAREAS');
+    igual(filas.map(x => [x.tarea_id === t1.tarea_id, x.grupo_id, x.rec_id, x.retos, x.coursework_id, x.vencimiento, x.estado, x.titulo, x.enlace]),
+      [[true, TALLER, 'linux', '[0,2]', 'CW1', '2026-12-20T22:59:00.000Z', 'abierta', lab + ': retos 1 y 3', 'https://classroom.google.com/c/551655425723/a/CW1']]);
+    igual(filas[0].apertura, new Date(filas[0].apertura).toISOString(), 'apertura en ISO');
+    /* Otra tarea del mismo lab en el Taller: con un reto ya usado no se publica nada */
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [1, 2], vencimiento: '2026-12-20T23:59' }), 'Ya hay una tarea de este grupo con el reto 3');
+    igual(e.coursework.length, 1, 'nada en Classroom');
+    /* Con otros retos, sí: fecha editada en verano (UTC+2) y título e instrucciones propios */
+    const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [3, 1], vencimiento: '2027-06-30T18:30', titulo: 'Repaso', instrucciones: 'Hazlos con calma.\nSuerte' });
+    igual([e.coursework[1].title, e.coursework[1].description, e.coursework[1].dueDate, e.coursework[1].dueTime.hours, e.coursework[1].dueTime.minutes, t2.criterios],
+      ['Repaso', 'Hazlos con calma.\nSuerte', { year: 2027, month: 6, day: 30 }, 16, 30, []]);
+    p = h.tareasPanel(TALLER, 'linux');
+    igual(p.retos.filter(r => r.ocupado).map(r => [r.reto, r.ocupado === t1.tarea_id ? 't1' : r.ocupado === t2.tarea_id ? 't2' : '?']), [[0, 't1'], [1, 't2'], [2, 't1'], [3, 't2']]);
+    igual(p.tareas.map(x => [x.titulo, x.retos, x.lab, x.estado]), [[lab + ': retos 1 y 3', [0, 2], lab, 'abierta'], ['Repaso', [1, 3], lab, 'abierta']]);
+    /* En otro grupo o en otro lab, los mismos retos están libres */
+    igual(h.tareasPanel('G777', 'linux').retos.every(r => !r.ocupado), true);
+    igual(h.tareasPanel(TALLER, 'python').retos.every(r => !r.ocupado), true);
+    h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [0], vencimiento: '2026-12-20T23:59' });
+    igual([e.coursework[2].courseId, e.coursework[2].title], ['777', lab + ': reto 1']);
+    /* Una tarea antigua sin lista de retos ocupa todo el lab */
+    f('TAREAS', ['tarea_id'], { tarea_id: 'T-VIEJA', grupo_id: 'G777', rec_id: 'python', retos: '', estado: 'cerrada' });
+    igual(h.tareasPanel('G777', 'python').retos.every(r => r.ocupado === 'T-VIEJA'), true);
+    falla(() => h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'python', retos: [5], vencimiento: '2026-12-20T23:59' }), 'Ya hay una tarea');
+    /* Lo que no vale: no se crea nada ni en Classroom ni en TAREAS */
+    const n = [e.coursework.length, h.leer_('TAREAS').length];
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [], vencimiento: '2026-12-20T23:59' }), 'Elige al menos un reto');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [16], vencimiento: '2026-12-20T23:59' }), 'Reto no válido');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'binario', retos: [0], vencimiento: '2026-12-20T23:59' }), 'Lab no válido');
+    falla(() => h.crearTareaClassroom({ grupo_id: 'G999', rec_id: 'linux', retos: [5], vencimiento: '2026-12-20T23:59' }), 'Grupo desconocido');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: '2026-12-09T23:59' }), 'ya ha pasado');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: '2028-01-01T10:00' }), 'más de un año');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: 'mañana' }), 'no válida');
+    e.classroomFalla = true;
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: '2026-12-20T23:59' }), 'Classroom no responde');
+    e.classroomFalla = false;
+    igual([e.coursework.length, h.leer_('TAREAS').length], n, 'nada a medias');
+    /* La interfaz: script válido, usa las dos funciones y nada fuera de la lista blanca */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    const llamadas = (script.match(/srv\('(\w+)'/g) || []).map(x => x.slice(5, -1));
+    ['tareasPanel', 'crearTareaClassroom'].forEach(x => { if (llamadas.indexOf(x) < 0) throw new Error('la interfaz no usa ' + x); });
+    llamadas.forEach(x => { if (h.FUNCIONES_GLOBALES.indexOf(x) < 0) throw new Error('la interfaz llama a ' + x + ', que no está en la lista blanca'); });
+    /* El alumnado no puede */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.tareasPanel(), 'Solo para el docente');
+    falla(() => h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [3], vencimiento: '2026-12-20T23:59' }), 'Solo para el docente');
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

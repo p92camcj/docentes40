@@ -764,6 +764,36 @@ aula-interactiva/LEEME.md                        |   2 +
 - ¿Rango de preguntas por reto? → De 1 a 4 (antes de 2 a 4), por defecto 1. (decidió Claude)
 - ¿Qué guía ve el docente en «Defensas de hoy» para una pregunta del banco? → La respuesta de referencia y los criterios del banco («… Para darla por buena: …»). (decidió Claude)
 - ¿Qué versión lleva el cambio? → Aula 1.22.0.37 (algo nuevo). (decidió Claude)
+## 2026-12-11 10:45 · Calcular la nota de cada criterio de un alumno con su desglose de origen
+
+- Hecho por: Dukas (tarea t0c4cc5213514) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> ## Resumen He escrito el cálculo de la nota de cada criterio de un alumno con su desglose, pero **la tarea no está terminada del todo: no he podido ejecutar `probar.js`**. `node` pide una aprobación que nadie puede dar, igual que en las tareas anteriores. La prueba 48 nueva no se ha ejecutado nunca. **Qué hice** (commit `91f8204` en `orq/t0c4cc5213514`, sin push ni despliegue): - **`src/NotasCriterio.gs`** (solo servidor, sin función global): `notasCriteriosAlumno_(aluId)`. Para cada criterio devuelve la nota (media aritmética de un decimal, o «sin nota» si no hay aportaciones que cuenten). C…
+
+**Decisiones**
+- ¿La validación oral de un lab (VALIDACIONES) sustituye también a la práctica de ese lab en sus criterios, como hace la defensa? → A Sí: en cada criterio del lab, la nota de la validación sustituye a los retos (o a la entrega) de ese lab (decidió Julio)
+- En un lab con retos en el que el alumno ha trabajado, ¿cuentan como 0 los retos ligados al criterio que no ha hecho? → A Sí, como en la práctica de las defensas; un lab que no ha abierto nunca no cuenta (decidió Julio)
+- Hay dos mapas reto → criterio (el automático de las defensas por actividad/SdA con sus excepciones, y RETOS_CRITERIOS de las tareas). ¿Cuál manda en la nota por criterio? → RETOS_CRITERIOS manda reto a reto: si un reto tiene algún código ahí, se usan esos; si no, los del mapa automático (mapaRetosCriterios_). (decidió Claude)
+- ¿Cuenta aparte la entrega con capturas de un lab con retos (von Neumann)? → No: solo cuentan como «entrega» las de labs sin retos (binario, reflexión). (decidió Claude)
+- ¿Qué criterios salen en la lista de un alumno, incluidos los «sin nota»? → Los de las sesiones abiertas alguna vez en sus grupos (APERTURAS: actividad o, si no tiene, su SdA) más los que tengan alguna aportación. (decidió Claude)
+- ¿Con qué notas se hace la media? → Con las notas de cada aportación tal como se enseñan (un decimal); la media se redondea a un decimal. (decidió Claude)
+## 2026-12-11 10:44 · Crear desde el panel una tarea de Classroom vinculada a retos de un lab
+
+- Hecho por: Dukas (tarea t7a1377fd146f) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen He añadido una pestaña **«Tareas»** al panel del docente para crear tareas de Classroom a partir de retos de un lab. La simulación de `probar.js` pasa: **100/100 pruebas correctas** (dos rondas, con la 48 nueva). **Falta lo que no puedo hacer yo**: comprobar que la tarea aparece de verdad en la clase Taller de Classroom. Para eso Julio tiene que desplegar y volver a dar permiso a la app. Está en el commit `777e960` de la rama `orq/t7a1377fd146f`, sin push ni despliegue. **Qué hace** - **Elegir:** el docente elige grupo (los que tienen clase de Classroom, Taller incluido), lab y ret…
+
+**Decisiones**
+- ¿Dónde se crean las tareas de Classroom en el panel? → A Pestaña nueva «Tareas» (decidió Julio)
+- ¿El título y las instrucciones de la tarea se rellenan solos? → A Sí, rellenos y editables (decidió Julio)
+- ¿Qué pasa si el lab no está abierto en ninguna sesión del grupo? → A Avisar y dejar publicar (decidió Julio)
+- ¿Dónde va el código de crear tareas de Classroom? → Archivo nuevo src/TareasClassroom.gs (globales tareasPanel y crearTareaClassroom en la lista blanca) (decidió Claude)
+- ¿Se guardan el título y el enlace de Classroom de cada tarea? → Sí: columnas nuevas «titulo» y «enlace» al final de TAREAS (la migración las añade sola) (decidió Claude)
+- ¿Cuándo cuenta un reto como ya usado en el grupo? → Si está en cualquier tarea del mismo grupo y lab, abierta o cerrada; una fila antigua sin lista de retos ocupa todo el lab (decidió Claude)
+- ¿Se crea el courseWork dentro del bloqueo? → Sí: se comprueba de nuevo que ningún reto está ocupado, se crea en Classroom y se guarda la fila, todo en el mismo bloqueo (decidió Claude)
+- ¿Cómo es el courseWork? → ASSIGNMENT publicado, a todo el curso, 10 puntos, fecha y hora en UTC y un solo enlace al lab en el aula (?r=<lab>&g=<grupo>) (decidió Claude)
+- ¿Qué límites tiene la fecha de entrega? → Tiene que ser futura y como mucho a un año; se escribe en hora local (decidió Claude)
+- ¿Versión del aula? → 1.22.0.37 (menor: algo nuevo) (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -776,5 +806,20 @@ aula-interactiva/LEEME.md                 |  2 +-
  aula-interactiva/src/Interfaz.html        |  6 +--
  aula-interactiva/src/Versiones.gs         |  3 +-
  7 files changed, 139 insertions(+), 33 deletions(-)
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  73 +++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 160 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 4 files changed, 239 insertions(+), 1 deletion(-)
+aula-interactiva/LEEME.md               |   8 +-
+ aula-interactiva/docs/CLASSROOM.md      |   8 +-
+ aula-interactiva/herramientas/probar.js |  96 +++++++++++++++-
+ aula-interactiva/src/Hojas.gs           |   5 +-
+ aula-interactiva/src/Interfaz.html      | 103 ++++++++++++++++-
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/TareasClassroom.gs | 192 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ aula-interactiva/src/appsscript.json    |   1 +
+ 9 files changed, 407 insertions(+), 13 deletions(-)
 ```
 </details>

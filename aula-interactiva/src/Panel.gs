@@ -32,7 +32,9 @@ var FUNCIONES_GLOBALES = [
   /* horas de cierre y de informes (docente, Tareas.gs) */
   'ajustesTareas', 'guardarAjustesTareas',
   /* criterios o saberes de cada reto en las tareas (docente, Tareas.gs) */
-  'retosCriteriosTareas', 'guardarRetosCriteriosTareas'
+  'retosCriteriosTareas', 'guardarRetosCriteriosTareas',
+  /* crear tareas de Classroom sobre retos de un lab (docente, TareasClassroom.gs) */
+  'tareasPanel', 'crearTareaClassroom'
 ];
 
 function doGet(e) {
