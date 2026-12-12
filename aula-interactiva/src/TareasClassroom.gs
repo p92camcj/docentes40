@@ -26,7 +26,8 @@ function retosDeTarea_(t) {
 function tareasDeGrupo_(grupoId) {
   return leer_('TAREAS').filter(function (t) { return t.tarea_id && t.grupo_id === grupoId; }).map(function (t) {
     return { tarea_id: t.tarea_id, rec_id: t.rec_id, lab: tituloRecurso_(t.rec_id), retos: retosDeTarea_(t), titulo: t.titulo,
-      coursework_id: t.coursework_id, enlace: t.enlace, apertura: t.apertura, vencimiento: t.vencimiento, estado: t.estado };
+      coursework_id: t.coursework_id, enlace: t.enlace, apertura: t.apertura, vencimiento: t.vencimiento, estado: t.estado,
+      devuelta: t.devuelta || '' };
   });
 }
 

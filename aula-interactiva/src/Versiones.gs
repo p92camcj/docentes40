@@ -57,7 +57,8 @@ var VERSIONES = {
     { v: '1.28.1.46', fecha: '2026-12-12', cambios: 'Las teclas y lo que pegas solo se anotan cuando escribes en un editor o casilla del lab (no al pasar las diapositivas de la teoría).' },
     { v: '1.29.0.47', fecha: '2026-12-12', cambios: 'Al entregar o cerrarse una tarea se calcula tu nota en cada criterio (en la tarea y en toda la situación de aprendizaje): cada reto pesa lo mismo y los que no hiciste cuentan 0.' },
     { v: '1.30.0.48', fecha: '2026-12-12', cambios: 'Al entregar una tarea, tu profesor ve cómo la has trabajado (tiempo, intentos, pistas, teoría y lo pegado). No cambia tu nota: como mucho, te puede pedir que expliques un reto en el oral.' },
-    { v: '1.31.0.49', fecha: '2026-12-12', cambios: 'Tu profesor tiene un informe de cada tarea entregada para preparar el oral. No cambia tu nota.' }
+    { v: '1.31.0.49', fecha: '2026-12-12', cambios: 'Tu profesor tiene un informe de cada tarea entregada para preparar el oral. No cambia tu nota.' },
+    { v: '1.32.0.50', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, ves en el aula tu informe: notas por criterio explicadas, lo que has hecho bien, qué te recomienda y tu evolución.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

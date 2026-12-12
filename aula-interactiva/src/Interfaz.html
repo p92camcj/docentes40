@@ -138,6 +138,7 @@ function pintarAlumno(datos) {
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
   (datos.resultados_defensa || []).forEach(function (x) { v.appendChild(tarjetaResultadoDefensa(x)); });
+  (datos.informes || []).forEach(function (g) { v.appendChild(tarjetaInformesGrupo(g, datos.varios)); });
   vigilarDefensa(datos);
   (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
   if (!datos.sesiones.length) v.appendChild(el('div', { clase: 'tarjeta', texto: 'Ahora mismo no hay ninguna sesión abierta en tu grupo.' }));
@@ -206,6 +207,41 @@ function tarjetaResultadoDefensa(x) {
   t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
   if (x.comentario) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Comentario de tu profesor' }), el('p', { style: 'margin:2px 0 0;white-space:pre-wrap', texto: x.comentario })]));
   return t;
+}
+/* Informes formativos de las tareas devueltas (alumnado, InformeAlumno.gs): uno por tarea, agrupados por grupo (materia);
+   el más reciente, abierto. Sin indicios ni texto pegado: el servidor no los manda. */
+var TENDENCIA_TXT = { sube: '↑ sube', baja: '↓ baja', igual: '= igual' };
+function tarjetaInformesGrupo(g, varios) {
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📝 Mis informes de tareas' + (varios && g.grupo ? ' · ' + g.grupo : '') }),
+    el('p', { clase: 'suave', style: 'margin:0 0 4px', texto: 'Tu profesor ya ha revisado estas tareas. Solo los ves tú.' })]);
+  g.informes.forEach(function (x, i) { t.appendChild(informeTareaAlumno(x, i === 0)); });
+  return t;
+}
+function informeTareaAlumno(x, abierto) {
+  var d = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: x.titulo }), el('span', { clase: 'suave', texto: ' · 🧪 ' + x.lab + ' · revisada el ' + fechaInf(x.devuelta) })])]);
+  if (abierto) d.open = true;
+  if (x.medalla) d.appendChild(el('p', { style: 'margin:6px 0' }, [el('span', { style: 'font-size:22px;vertical-align:-3px', texto: x.medalla.icono }), ' Tu medalla en el lab: ', el('b', { texto: x.medalla.nombre }),
+    el('span', { clase: 'suave', texto: ' (' + x.medalla.retos + ' retos superados o más)' })]));
+  var crit = el('div', { clase: 'bloque' }, [el('b', { texto: 'Tus notas por criterio en esta tarea' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 4px', texto: 'Cada criterio es 10 × la media de sus retos: superado vale 1, con la pista 2 algo menos y sin superar 0. Todos los retos pesan lo mismo.' })]);
+  if (!x.criterios.length) crit.appendChild(el('p', { clase: 'suave', texto: 'Los retos de esta tarea aún no están ligados a ningún criterio.' }));
+  x.criterios.forEach(function (c) {
+    var ev = c.evolucion.length ? 'Antes: ' + c.evolucion.map(function (e) { return e.nota + ' («' + e.titulo + '»)'; }).join(' → ') + ' → ahora ' + c.nota + (c.tendencia ? ' ' + TENDENCIA_TXT[c.tendencia] : '') : '';
+    crit.appendChild(el('div', { style: 'margin:6px 0' }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null]),
+        el('span', { clase: 'grande', texto: c.nota })]),
+      el('ul', { style: 'margin:2px 0;padding-left:20px;font-size:14px' }, c.retos.map(function (r) { return el('li', { texto: 'Reto ' + r.numero + ' «' + r.titulo + '»: ' + r.texto }); })),
+      c.calculo ? el('small', { clase: 'suave', style: 'display:block', texto: 'Cálculo: ' + c.calculo }) : null,
+      ev ? el('small', { style: 'display:block', texto: '📈 ' + ev }) : null]));
+  });
+  d.appendChild(crit);
+  var lista = function (titulo, l) { return el('div', { clase: 'bloque' }, [el('b', { texto: titulo }), el('ul', { style: 'margin:4px 0 0;padding-left:20px' }, l.map(function (s) { return el('li', { texto: s }); }))]); };
+  if (x.bien.length) d.appendChild(lista('✅ Lo que has hecho bien', x.bien));
+  d.appendChild(lista('🎯 Qué te recomiendo', x.recomendaciones));
+  d.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '📈 Tu evolución' }), el('p', { style: 'margin:2px 0 0', texto: x.evolucion })]));
+  d.appendChild(el('div', { clase: 'bloque' }, [el('span', { texto: 'Nota de la tarea: ' }), el('b', { texto: x.nota || '—' }), el('span', { clase: 'suave', texto: ' (orientativa)' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: x.aviso_nota })]));
+  return d;
 }
 /* Con una cita hoy (o en curso), se mira cada 30 s si ha empezado o ha terminado, sin la barra de «Trabajando…» */
 var RELOJ_DEFENSA = null;
@@ -652,12 +688,28 @@ function pintarTareasDatos(caja, T) {
     var prorr = el('div', {}), informe = el('div', {});
     var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
     var botonI = el('button', { texto: '📊 Informe técnico', title: 'Notas, indicios, retos, lo pegado e historial de cada alumno' });
+    /* Informes formativos: el alumno ve el suyo desde que se publican (InformeAlumno.gs) */
+    var estadoD = el('div', { clase: 'suave' }), botonD = el('button', {});
+    var pintarDevuelta = function () {
+      estadoD.textContent = t.devuelta ? '📣 Informes publicados al alumnado el ' + fechaCorta(t.devuelta) : 'Informes formativos sin publicar: el alumnado aún no los ve.';
+      botonD.textContent = t.devuelta ? 'Retirar informes' : '📣 Publicar informes';
+      botonD.className = t.devuelta ? '' : 'principal';
+      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea' : 'Cada alumno con la entrega cerrada verá en el aula su informe formativo (solo el suyo)';
+    };
+    pintarDevuelta();
+    botonD.addEventListener('click', function () {
+      if (!t.devuelta && !confirm('¿Publicar los informes de «' + (t.titulo || t.tarea_id) + '»? Cada alumno con la entrega cerrada verá el suyo en el aula.')) return;
+      botonD.disabled = true;
+      srv('publicarInformesTarea', { tarea_id: t.tarea_id, publicar: !t.devuelta }).then(function (r) {
+        t.devuelta = r.devuelta; botonD.disabled = false; aviso(r.devuelta ? 'Informes publicados' : 'Informes retirados'); pintarDevuelta();
+      }, function () { botonD.disabled = false; });
+    });
     lt.appendChild(el('div', { clase: 'bloque' }, [
       el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
           el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
-            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') })]),
-        botonI, botonP,
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD]),
+        botonI, botonD, botonP,
         t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
       ]),
       prorr, informe
