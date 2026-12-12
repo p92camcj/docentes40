@@ -140,6 +140,7 @@ function pintarAlumno(datos) {
   if (datos.docente) v.appendChild(el('p', { clase: 'suave', texto: 'Así lo ve el alumnado del Taller.' }));
   if (datos.defensa_en_curso) v.appendChild(tarjetaDefensaEnCurso(datos.defensa_en_curso));
   (datos.resultados_defensa || []).forEach(function (x) { v.appendChild(tarjetaResultadoDefensa(x)); });
+  (datos.notas || []).forEach(function (g) { v.appendChild(tarjetaMisNotas(g, datos.varios || datos.notas.length > 1)); });
   (datos.informes || []).forEach(function (g) { v.appendChild(tarjetaInformesGrupo(g, datos.varios)); });
   vigilarDefensa(datos);
   (datos.defensas || []).forEach(function (df) { var c = el('div', { clase: 'tarjeta' }); pintarCitaAlumno(c, df); v.appendChild(c); });
@@ -218,6 +219,46 @@ function tarjetaInformesGrupo(g, varios) {
     el('p', { clase: 'suave', style: 'margin:0 0 4px', texto: 'Tu profesor ya ha revisado estas tareas. Solo los ves tú.' })]);
   g.informes.forEach(function (x, i) { t.appendChild(informeTareaAlumno(x, i === 0)); });
   return t;
+}
+/* Mis notas por criterio (alumnado, notasAlumno_): solo de los grupos publicados, calculadas al abrir el aula.
+   Nota final → competencias (desplegables) → criterios con sus aportaciones y la cuenta de cada media. */
+var ICONO_ORIGEN = { lab: '🧪', entrega: '📤', validacion: '✅', defensa: '🎓' };
+function tarjetaMisNotas(g, varios) {
+  var plural = function (n, uno, muchos) { return n + ' ' + (n === 1 ? uno : muchos); };
+  var t = el('div', { clase: 'tarjeta mis-notas' }, [el('h3', { texto: '📊 Mis notas por criterio' + (varios && g.grupo ? ' · ' + g.grupo : '') }),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Se calculan solas con lo que vas haciendo y están al día cada vez que entras. Cada criterio es la media de sus notas, cada competencia la media de sus criterios y la nota final la media de las competencias. Todo pesa lo mismo y lo que está «sin nota» no cuenta.' }),
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('b', { texto: 'Nota final' }), el('small', { clase: 'suave', style: 'display:block', texto: g.cuentan
+      ? 'Media de ' + plural(g.cuentan, 'competencia con nota', 'competencias con nota') + (g.cuentan > 1 ? ': ' + g.calculo : '') : 'Aún no tienes ninguna competencia con nota.' })]),
+      el('span', { clase: 'grande', texto: g.nota_texto })])]);
+  if (!g.competencias.length && !g.sin_competencia.length) t.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay criterios en esta materia.' }));
+  g.competencias.forEach(function (c) {
+    var d = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: c.competencia }), ' · ', el('b', { texto: c.nota_texto }),
+      el('span', { clase: 'suave', texto: c.cuentan ? ' · media de ' + plural(c.cuentan, 'criterio', 'criterios') : ' · aún sin nada que cuente' })])]);
+    if (c.cuentan > 1) d.appendChild(el('p', { clase: 'suave', style: 'margin:4px 0 0', texto: 'Cuenta: ' + c.calculo }));
+    c.criterios.forEach(function (x) { d.appendChild(criterioMisNotas(x)); });
+    t.appendChild(d);
+  });
+  if (g.sin_competencia.length) {
+    var o = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: 'Otros códigos' }), el('span', { clase: 'suave', texto: ' · saberes: se ven, pero no cuentan en la nota final' })])]);
+    g.sin_competencia.forEach(function (x) { o.appendChild(criterioMisNotas(x)); });
+    t.appendChild(o);
+  }
+  return t;
+}
+function criterioMisNotas(x) {
+  var d = el('div', { clase: 'criterio-nota', style: 'margin:8px 0 0 10px;padding-left:10px;border-left:3px solid var(--linea)' }, [
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('b', { texto: x.criterio }), x.texto ? el('small', { clase: 'suave', style: 'display:block', texto: x.texto }) : null]),
+      el('b', { style: 'font-size:18px', texto: x.nota_texto })])]);
+  if (!x.aportaciones.length) { d.appendChild(el('small', { clase: 'suave', texto: 'Sin nota: todavía no hay nada que lo evalúe.' })); return d; }
+  d.appendChild(el('ul', { style: 'margin:2px 0;padding-left:20px;font-size:14px' }, x.aportaciones.map(function (a) {
+    return el('li', { clase: a.sustituida ? 'suave' : '' }, [(ICONO_ORIGEN[a.origen] || '') + ' ' + a.origen_texto + ' · ' + a.nombre + ': ', el('b', { texto: a.nota_texto }),
+      a.sustituida ? ' (no cuenta: ' + a.sustituida + ')' : '']);
+  })));
+  if (x.cuentan) d.appendChild(el('small', { clase: 'suave', style: 'display:block', texto: x.cuentan > 1 ? 'Cuenta: ' + x.calculo : 'Solo cuenta una nota.' }));
+  if (x.cuentan && x.validadas < x.cuentan) d.appendChild(el('small', { style: 'display:block', texto: x.validadas
+    ? '✅ Validada hasta ahora: ' + x.nota_validada_texto + (x.validadas > 1 ? ' (' + x.calculo_validada + ')' : '') + ' · ⏳ previsiblemente ' + x.nota_texto + ' si se valida lo pendiente'
+    : '⏳ Previsible: ' + x.nota_texto + '. Aún no se ha validado (en una defensa) y, si estás en plazo, puedes mejorarla.' }));
+  return d;
 }
 function informeTareaAlumno(x, abierto) {
   var d = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: x.titulo }), el('span', { clase: 'suave', texto: ' · 🧪 ' + x.lab + ' · revisada el ' + fechaInf(x.devuelta) })])]);

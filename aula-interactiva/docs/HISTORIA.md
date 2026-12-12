@@ -105,6 +105,9 @@ el aula. Detalle de cada pieza en `LEEME.md` y `docs/CLASSROOM.md`.
 - 1.34.1.53: el circuito completo con el alumno ficticio pasa a ser la prueba 60 de `probar.js` (62 pruebas, 124/124);
   al recorrerlo salió que las tareas aún se creaban con 10 puntos y ahora se crean sin puntos. La lista de
   comprobación en el Taller real está en `docs/CLASSROOM.md`: pendiente de hacer tras desplegar y volver a autorizar.
+- 1.36.0.56: el alumno ve en su portada «📊 Mis notas por criterio» de cada materia publicada (nota final, competencias
+  y, al desplegarlas, criterios con sus aportaciones, la cuenta de cada media y la nota validada frente a la
+  previsible). Prueba 63, con los permisos.
 
 ## 3. Estado actual (a 2026-12-04)
 
@@ -144,8 +147,8 @@ notificaciones de versiones y sincronización con issues de GitHub.
 
 ## 5. Cómo se publica y se prueba
 
-- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 64 pruebas en dos rondas,
-  128/128 a 2026-12-12; la 34 es el recorrido completo de una defensa en el Taller y la 60 el de una tarea de
+- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 65 pruebas en dos rondas,
+  130/130 a 2026-12-12; la 34 es el recorrido completo de una defensa en el Taller y la 60 el de una tarea de
   Classroom, de crearla a devolverla). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
 - **Publicar**: solo Julio, en su PC: `cd aula-interactiva && node desplegar.js`. Copia las páginas de los Labs de
   `recursos/` a `src/R_*.html`, hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID
