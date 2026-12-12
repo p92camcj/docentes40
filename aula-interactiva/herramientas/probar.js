@@ -2445,6 +2445,83 @@ function ronda() {
     igual([llamadas.length, Object.keys(almacen).filter(k => k.indexOf('aula-tel-linux-') === 0)], [2, []], 'enviado: no queda nada pendiente');
     como(DOCENTE);
   });
+  prueba('55. Notas por criterio de cada tarea y acumulado de la SdA: criterios en varios retos, tareas y labs, pista con coste, retos sin hacer a 0 al cerrar, redondeo al final y nota orientativa', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    e.alumnos['551655425723'] = ['ficticio@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-12T09:00:00Z');
+    const TALLER = 'G551655425723', FIC = h.leer_('ALUMNADO').filter(a => a.correo === 'ficticio@g.educaand.es')[0].alu_id;
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1, C.2, C.3' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux,python' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    /* Criterios repartidos: C.1 en los retos 1, 2 y 3 de la tarea 1 y en el 4 de la tarea 2; C.2 en el 1 y en Python; C.3 en el 5 */
+    const marcar = (rec, reto, criterios) => h.guardarRetosCriteriosTareas({ rec_id: rec, reto, criterios });
+    marcar('linux', 0, ['C.1', 'C.2']); marcar('linux', 1, ['C.1']); marcar('linux', 2, ['C.1']);
+    marcar('linux', 3, ['C.1']); marcar('linux', 4, ['C.3']); marcar('python', 0, ['C.2']);
+    h.guardarCostesPistas({ retos: { 'linux:3': 0.25 } });
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1, 2], vencimiento: '2026-12-12T11:05' });
+    const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [3, 4], vencimiento: '2026-12-12T11:05' });
+    const t3 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'python', retos: [0], vencimiento: '2026-12-12T11:05' });
+    const cw1 = e.coursework[0].id;
+    const estado = (state, ts) => ({ stateHistory: { state, stateTimestamp: ts } });
+    const notas = id => h.leer_('NOTAS').filter(n => n.alu_id === FIC && n.tarea_id === id && !n.def_id).map(n => [n.criterio, n.nota]);
+    const sda = () => h.leer_('NOTAS').filter(n => n.alu_id === FIC && !n.tarea_id && !n.def_id && n.sda_id === 'S').map(n => [n.criterio, n.nota]);
+    const orientativa = id => h.leer_('HISTORIAL_ENTREGAS').filter(x => x.tarea_id === id && x.alu_id === FIC && x.nota).map(x => x.nota);
+    /* Hace los retos 1 y 2 de la tarea 1 (el 3 no) y el 4 con la pista 2 (vale 1 − 0,25); el 5 y Python, nada */
+    como('ficticio@g.educaand.es');
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1] }]);
+    h.aulaRecurso('linux', 'aulaPista', [3, 2]);
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [3] }]);
+    igual([notas(t1.tarea_id), sda()], [[], []], 'sin entregar no hay notas');
+    /* Entrega la tarea 1: C.1 = 10 × (1 + 1 + 0) / 3 = 6,67 → 6,7; C.2 = 10. Orientativa = (6,67 + 10) / 2 = 8,33 → 8,3
+       (redondeando antes saldría (6,7 + 10) / 2 = 8,35 → 8,4) */
+    e.entregas[cw1] = [{ userId: 'U-ficticio', submissionHistory: [estado('TURNED_IN', '2026-12-12T10:00:00Z')] }];
+    reloj('2026-12-12T10:01:00Z');
+    h.aulaTareasLab('linux');
+    igual(notas(t1.tarea_id), [['C.1', '6,7'], ['C.2', '10']]);
+    igual(orientativa(t1.tarea_id), ['8,3'], 'orientativa: media de los criterios, redondeada al final');
+    igual(sda(), [['C.1', '6,7'], ['C.2', '10']]);
+    const fila1 = h.leer_('NOTAS').filter(n => n.tarea_id === t1.tarea_id && n.criterio === 'C.1')[0];
+    igual([fila1.sda_id, fila1.calculada, fila1.enviada_classroom, fila1.enviada_seneca, JSON.parse(fila1.detalle).retos], ['S', 'sí', 'no', 'no', { 0: 1, 1: 1, 2: 0 }]);
+    /* Anula a tiempo: sus notas se quedan sin nota; vuelve a entregar igual: vuelven */
+    e.entregas[cw1][0].submissionHistory.push(estado('RECLAIMED_BY_STUDENT', '2026-12-12T10:02:00Z'));
+    reloj('2026-12-12T10:02:30Z');
+    h.aulaTareasLab('linux');
+    igual([notas(t1.tarea_id), sda()], [[['C.1', ''], ['C.2', '']], [['C.1', ''], ['C.2', '']]], 'anulada: sin nota');
+    e.entregas[cw1][0].submissionHistory.push(estado('TURNED_IN', '2026-12-12T10:03:00Z'));
+    reloj('2026-12-12T10:03:30Z');
+    h.aulaTareasLab('linux');
+    igual(notas(t1.tarea_id), [['C.1', '6,7'], ['C.2', '10']]);
+    /* Vence el plazo: las tareas 2 y 3 se cierran con lo hecho; los retos sin hacer cuentan 0 */
+    como(DOCENTE);
+    reloj('2026-12-12T11:00:00Z');
+    h.cerrarTareasVencidas();
+    igual(notas(t2.tarea_id), [['C.1', '7,5'], ['C.3', '0']], 'tarea 2: el reto 4 con la pista (0,75) y el 5 sin hacer');
+    igual(notas(t3.tarea_id), [['C.2', '0']], 'tarea 3 (Python) sin hacer');
+    igual([orientativa(t2.tarea_id), orientativa(t3.tarea_id)], [['3,8'], ['0']]);
+    /* Acumulado de la SdA: media de TODOS los retos, no de las medias de cada tarea.
+       C.1 = 10 × (1 + 1 + 0 + 0,75) / 4 = 6,875 → 6,9 (la media de las tareas daría (6,67 + 7,5) / 2 = 7,1); C.2 = (1 + 0) / 2 → 5 */
+    igual(sda(), [['C.1', '6,9'], ['C.2', '5'], ['C.3', '0']]);
+    igual(JSON.parse(h.leer_('NOTAS').filter(n => !n.tarea_id && n.sda_id === 'S' && n.criterio === 'C.1')[0].detalle),
+      { tareas: [t1.tarea_id, t2.tarea_id], retos: 4, suma: 2.75, media: 6.875 });
+    /* Idempotente: recalcular no escribe nada ni duplica filas */
+    const antes = h.leer_('NOTAS').length;
+    igual([h.recalcularNotasTareas_([FIC]), h.leer_('NOTAS').length], [0, antes]);
+    /* El docente cambia el criterio del reto 3 (de C.1 a C.3): las notas de las tareas siguen al mapa nuevo */
+    marcar('linux', 2, ['C.3']);
+    igual(notas(t1.tarea_id), [['C.1', '10'], ['C.2', '10'], ['C.3', '0']]);
+    igual(sda(), [['C.1', '9,2'], ['C.2', '5'], ['C.3', '0']], 'C.1 = (1 + 1 + 0,75) / 3 = 9,17');
+    /* Una prórroga después del cierre quita sus notas de esa tarea hasta el nuevo cierre */
+    h.prorrogaTarea({ tarea_id: t3.tarea_id, alu_id: FIC, vencimiento: '2026-12-13T11:00' });
+    igual([notas(t3.tarea_id), sda()], [[['C.2', '']], [['C.1', '9,2'], ['C.2', '10'], ['C.3', '0']]]);
+    /* Las notas de las defensas no se tocan; y el redondeo no falla con la coma flotante */
+    igual(h.leer_('NOTAS').filter(n => n.def_id).length, 0);
+    igual([h.redondeoNota_((0.85 + 0.64) / 2 * 10), h.redondeoNota_(8.25), h.redondeoNota_(6.875), h.redondeoNota_(2 / 3 * 10, 2)], [7.5, 8.3, 6.9, 6.67]);
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

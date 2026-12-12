@@ -91,7 +91,10 @@ function sincronizarTarea_(t, grupo) {
   });
   /* Nota congelada en cada entrega y anulaciones fuera de plazo (TareasBloqueo.gs) */
   if (cambios.length) cambios = completarCambiosTarea_(t, cambios);
-  return { nuevas: cambios.length ? anotarEntrega_(cambios) : 0, sin_alumno: sinAlumno };
+  var nuevas = cambios.length ? anotarEntrega_(cambios) : 0;
+  /* Entregas y anulaciones nuevas: notas por criterio de la tarea y de su SdA (NotasCriterio.gs) */
+  if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
+  return { nuevas: nuevas, sin_alumno: sinAlumno };
 }
 
 /**

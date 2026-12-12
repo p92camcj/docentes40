@@ -95,17 +95,19 @@ function cerrarTarea_(t, grupo, ahora) {
   }
   var hist = leer_('HISTORIAL_ENTREGAS').filter(function (f) { return f.tarea_id === t.tarea_id; });
   var alumnos = leer_('ALUMNADO').filter(function (a) { return a.alu_id && a.grupo_id === t.grupo_id && a.activo !== 'no'; });
-  var retos = retosDeTarea_(t), costes = null, cambios = [], quedan = 0;
+  var retos = retosDeTarea_(t), costes = null, crit = null, cambios = [], quedan = 0;
   alumnos.forEach(function (a) {
     var e = estadoEntregaTarea_(t, hist.filter(function (f) { return f.alu_id === a.alu_id; }));
     var v = new Date(e.vencimiento).getTime();
     if (!isNaN(v) && v > ahora) { quedan++; return; }
     if (e.estado !== 'sin_entregar' && e.estado !== 'anulada') return;
-    costes = costes || costesPistas_();
-    var n = notaTareaAlumno_(a.alu_id, t.rec_id, retos, costes);
+    costes = costes || costesPistas_(); crit = crit || criteriosRetosLab_(t.rec_id);
+    var n = notaTareaAlumno_(a.alu_id, t.rec_id, retos, costes, crit);
     cambios.push({ alu_id: a.alu_id, tarea_id: t.tarea_id, estado: ESTADO_CERRADA_PLAZO, fecha: e.vencimiento, origen: 'aula', nota: n.nota, detalle: n.detalle });
   });
   var nuevas = cambios.length ? anotarEntrega_(cambios) : 0;
+  /* Notas por criterio de la tarea y de su SdA (NotasCriterio.gs): los retos sin hacer ya cuentan 0 */
+  if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
   if (!quedan) conBloqueo_(function () { guardarFila_('TAREAS', ['tarea_id'], { tarea_id: t.tarea_id, estado: 'cerrada' }); });
   return { alumnos: nuevas, cerrada: !quedan };
 }
@@ -146,7 +148,7 @@ function prorrogaTarea(d) {
     v = vencimientoTarea_(d.vencimiento);
     if (t.vencimiento && new Date(v).getTime() <= new Date(t.vencimiento).getTime()) throw new Error('La prórroga tiene que acabar después del plazo de la tarea.');
   }
-  return conBloqueo_(function () {
+  var res = conBloqueo_(function () {
     var hist = leer_('HISTORIAL_ENTREGAS'), previas = filasProrroga_(hist.filter(function (f) { return f.alu_id === alu && f.tarea_id === id; }));
     /* La fecha de la fila es la de ahora, siempre posterior a la última prórroga (así manda y no se confunde con ella) */
     var ms = ahoraMs_(), ult = previas.length ? new Date(previas[previas.length - 1].fecha).getTime() : NaN;
@@ -155,4 +157,7 @@ function prorrogaTarea(d) {
     if (v && t.estado === 'cerrada') guardarFila_('TAREAS', ['tarea_id'], { tarea_id: id, estado: 'abierta' });
     return { tarea_id: id, prorrogas: listaProrrogas_(t, leer_('HISTORIAL_ENTREGAS')) };
   });
+  /* Con la prórroga, un cierre por plazo anterior deja de contar: sus notas por criterio se quitan hasta el nuevo cierre */
+  recalcularNotasTareas_([alu]);
+  return res;
 }

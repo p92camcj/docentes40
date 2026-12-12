@@ -158,6 +158,178 @@ function notasCriteriosAlumno_(aluId) {
   }) };
 }
 
+/* ---------- Notas por criterio de cada tarea de Classroom y acumulado de la SdA ---------- */
+/*
+ * Al entregar una tarea (TURNED_IN) o cerrarse por plazo (CERRADA_POR_PLAZO) se congela el valor de cada reto en
+ * HISTORIAL_ENTREGAS.detalle (TareasBloqueo.gs: valorRetoDatos_, con el coste de las pistas; sin hacer, 0). Con eso:
+ *   - nota de un criterio en la tarea = 10 × media aritmética de los retos de la tarea ligados a él;
+ *   - nota de un criterio en la SdA   = 10 × media aritmética de TODOS sus retos de todas las tareas congeladas de esa
+ *     SdA (cada reto pesa lo mismo: no es la media de las medias de cada tarea);
+ *   - nota orientativa de la tarea     = media aritmética de sus criterios (sin pesos; si sus retos no tienen ningún
+ *     criterio, 10 × media de sus retos). Es la de HISTORIAL_ENTREGAS.nota; no entra en ninguna media.
+ * Redondeo: siempre al final y una sola vez (redondeoNota_, un decimal, sin errores de coma flotante): las medias se
+ * hacen con los valores exactos, no con las notas ya redondeadas.
+ * Se guarda en NOTAS (calculada «sí», enviada_* «no»): fila con tarea_id por tarea y criterio; fila con sda_id y sin
+ * tarea_id ni def_id por SdA y criterio (el acumulado). Una entrega anulada a tiempo deja su fila sin nota.
+ */
+
+/** Redondeo de notas sin el error de coma flotante (7,45 → 7,5 aunque en binario sea 7,4499…). */
+function redondeoNota_(x, dec) {
+  var f = Math.pow(10, dec == null ? 1 : dec);
+  return Math.round(x * f + 1e-7) / f;
+}
+
+/** Índice del reto (desde 0) a partir de su clave en PROGRESO / detalle: el id en Python, el número en los demás. */
+function indiceDeClave_(rec, k) {
+  var cfg = CATALOGO[rec];
+  if (!cfg) return -1;
+  if (cfg.servidor === 'python') return (cfg.ids || []).indexOf(String(k));
+  var n = Number(k);
+  return String(k) !== '' && n === Math.floor(n) && n >= 0 && n < cfg.retos ? n : -1;
+}
+
+/**
+ * Cálculo de una tarea a partir del valor de cada reto. detalle: { clave: valor 0-1 }; crit: { índice: [códigos] }.
+ * { criterios: [{ criterio, retos: [claves], suma, n, media (0-10 exacta), nota (un decimal) }], media, nota }.
+ */
+function calculoNotasTarea_(rec, detalle, crit) {
+  var por = {}, orden = [], claves = Object.keys(detalle || {}), total = 0;
+  claves.forEach(function (k) {
+    var v = Number(detalle[k]) || 0;
+    total += v;
+    (crit[indiceDeClave_(rec, k)] || []).forEach(function (c) {
+      if (!por[c]) { por[c] = { criterio: c, retos: [], suma: 0, n: 0 }; orden.push(c); }
+      por[c].retos.push(k); por[c].suma += v; por[c].n++;
+    });
+  });
+  orden.sort(function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); });
+  var criterios = orden.map(function (c) {
+    var x = por[c]; x.media = x.suma / x.n * 10; x.nota = redondeoNota_(x.media); return x;
+  });
+  var media = criterios.length ? criterios.reduce(function (s, x) { return s + x.media; }, 0) / criterios.length
+    : (claves.length ? total / claves.length * 10 : 0);
+  return { criterios: criterios, media: media, nota: redondeoNota_(media) };
+}
+
+/** Códigos de una SdA: los suyos y los de sus actividades. */
+function codigosSda_(sdaId, sdas, acts) {
+  var s = sdas.filter(function (x) { return x.sda_id === sdaId; })[0], l = listaCodigos_(s && s.criterios);
+  acts.forEach(function (a) { if (a.sda_id === sdaId) l = l.concat(listaCodigos_(a.criterios)); });
+  return l;
+}
+
+/**
+ * SdA de un criterio en una tarea: entre las SdA de las sesiones que usan el lab (primero las abiertas en el grupo de
+ * la tarea), la primera que tiene ese código; si ninguna lo tiene, la primera; '' si el lab no está en ninguna sesión.
+ */
+function sdaCriterioTarea_(t, criterio, ctx) {
+  var k = t.grupo_id + '|' + t.rec_id, cands = ctx.cands[k];
+  if (!cands) {
+    var abiertas = {}, dentro = [], fuera = [];
+    ctx.aperturas.forEach(function (ap) { if (ap.grupo_id === t.grupo_id) abiertas[ap.ses_id] = true; });
+    ctx.sesiones.forEach(function (s) {
+      if (!s.sda_id || listaCodigos_(s.recursos).indexOf(t.rec_id) < 0) return;
+      var l = abiertas[s.ses_id] ? dentro : fuera;
+      if (l.indexOf(s.sda_id) < 0) l.push(s.sda_id);
+    });
+    cands = ctx.cands[k] = dentro.concat(fuera.filter(function (x) { return dentro.indexOf(x) < 0; }));
+  }
+  for (var i = 0; i < cands.length; i++) {
+    ctx.codigos[cands[i]] = ctx.codigos[cands[i]] || codigosSda_(cands[i], ctx.sdas, ctx.acts);
+    if (ctx.codigos[cands[i]].indexOf(criterio) >= 0) return cands[i];
+  }
+  return cands[0] || '';
+}
+
+/** Estados de la entrega con la nota ya congelada (cuentan para las notas por criterio). */
+var ENTREGAS_CONGELADAS = ['entregada', 'anulada_tarde', 'cerrada_plazo'];
+
+/**
+ * Notas por criterio de las tareas de unos alumnos (solo lo que leen; no escribe): { filas: [filas de NOTAS], alumnos }.
+ * Cada alumno, con todas sus tareas (de todos sus grupos), para que el acumulado de la SdA las tenga todas.
+ */
+function calculoNotasTareas_(aluIds) {
+  var ids = {};
+  (aluIds || []).forEach(function (a) { if (a) ids[a] = true; });
+  var tareas = leer_('TAREAS').filter(function (t) {
+    return t.tarea_id && CATALOGO[t.rec_id] && CATALOGO[t.rec_id].retos && (t.estado === 'abierta' || t.estado === 'cerrada');
+  });
+  var hist = leer_('HISTORIAL_ENTREGAS').filter(function (f) { return ids[f.alu_id]; });
+  var mapa = mapaRetosCriterios_(), critLab = {}, filas = [];
+  var ctx = { sesiones: leer_('SESIONES'), aperturas: leer_('APERTURAS'), sdas: leer_('SDA'), acts: leer_('ACTIVIDADES'), cands: {}, codigos: {} };
+  Object.keys(ids).forEach(function (alu) {
+    var acum = {}, ordenAcum = [];
+    tareas.forEach(function (t) {
+      var propias = hist.filter(function (f) { return f.alu_id === alu && f.tarea_id === t.tarea_id; });
+      if (!propias.length) return;
+      var e = estadoEntregaTarea_(t, propias), det = json_(e.detalle, null);
+      if (ENTREGAS_CONGELADAS.indexOf(e.estado) < 0 || !det || typeof det !== 'object') return;
+      critLab[t.rec_id] = critLab[t.rec_id] || criteriosRetosLab_(t.rec_id, mapa);
+      calculoNotasTarea_(t.rec_id, det, critLab[t.rec_id]).criterios.forEach(function (c) {
+        var sda = sdaCriterioTarea_(t, c.criterio, ctx), retos = {};
+        c.retos.forEach(function (k) { retos[k] = Number(det[k]) || 0; });
+        filas.push({ alu_id: alu, sda_id: sda, tarea_id: t.tarea_id, def_id: '', criterio: c.criterio, nota: coma_(c.nota),
+          detalle: JSON.stringify({ rec_id: t.rec_id, retos: retos, media: redondeoNota_(c.media, 4) }) });
+        if (!sda) return;
+        var k = sda + '|' + c.criterio;
+        if (!acum[k]) { acum[k] = { sda: sda, criterio: c.criterio, suma: 0, n: 0, tareas: [] }; ordenAcum.push(k); }
+        acum[k].suma += c.suma; acum[k].n += c.n;
+        if (acum[k].tareas.indexOf(t.tarea_id) < 0) acum[k].tareas.push(t.tarea_id);
+      });
+    });
+    ordenAcum.forEach(function (k) {
+      var a = acum[k], media = a.suma / a.n * 10;
+      filas.push({ alu_id: alu, sda_id: a.sda, tarea_id: '', def_id: '', criterio: a.criterio, nota: coma_(redondeoNota_(media)),
+        detalle: JSON.stringify({ tareas: a.tareas, retos: a.n, suma: redondeoNota_(a.suma, 4), media: redondeoNota_(media, 4) }) });
+    });
+  });
+  return { filas: filas, alumnos: Object.keys(ids) };
+}
+
+/**
+ * Calcula y guarda en NOTAS las notas por criterio de las tareas (y el acumulado de cada SdA) de unos alumnos. Las
+ * filas que ya no tienen nota (entrega anulada a tiempo, criterio quitado del reto) se quedan con la nota vacía. Solo
+ * escribe lo que cambia. Se llama al anotar entregas (EntregasClassroom.gs), al cerrar por plazo y con las prórrogas
+ * (TareasCierre.gs) y al cambiar los criterios de un reto (Tareas.gs). Devuelve cuántas filas ha escrito.
+ */
+var CLAVES_NOTAS_TAREA = ['alu_id', 'sda_id', 'tarea_id', 'def_id', 'criterio'];
+function recalcularNotasTareas_(aluIds) {
+  var calc = calculoNotasTareas_(aluIds);
+  if (!calc.alumnos.length) return 0;
+  return conBloqueo_(function () {
+    var previas = {}, nuevas = {}, escribir = [];
+    leer_('NOTAS').forEach(function (n) {
+      if (calc.alumnos.indexOf(n.alu_id) < 0 || n.def_id || (!n.tarea_id && !n.sda_id)) return;
+      previas[clave_(CLAVES_NOTAS_TAREA.map(function (c) { return n[c]; }))] = n;
+    });
+    calc.filas.forEach(function (o) {
+      var k = clave_(CLAVES_NOTAS_TAREA.map(function (c) { return o[c]; })), p = previas[k];
+      nuevas[k] = true;
+      if (p && p.nota === o.nota && p.detalle === o.detalle) return;
+      o.calculada = 'sí'; o.actualizado = ahora_();
+      if (!p) { o.enviada_classroom = 'no'; o.enviada_seneca = 'no'; }
+      escribir.push(o);
+    });
+    Object.keys(previas).forEach(function (k) {
+      var p = previas[k];
+      if (nuevas[k] || p.nota === '') return;
+      var o = { nota: '', detalle: '', actualizado: ahora_() };
+      CLAVES_NOTAS_TAREA.forEach(function (c) { o[c] = p[c]; });
+      escribir.push(o);
+    });
+    guardarFilas_('NOTAS', CLAVES_NOTAS_TAREA, escribir);
+    return escribir.length;
+  });
+}
+
+/** Alumnos con alguna entrega anotada en tareas de un lab (para recalcular al cambiar los criterios de sus retos). */
+function alumnosConTareasDe_(rec) {
+  var tareas = {}, alus = [];
+  leer_('TAREAS').forEach(function (t) { if (t.rec_id === rec) tareas[t.tarea_id] = true; });
+  leer_('HISTORIAL_ENTREGAS').forEach(function (f) { if (tareas[f.tarea_id] && alus.indexOf(f.alu_id) < 0) alus.push(f.alu_id); });
+  return alus;
+}
+
 /**
  * Tabla de notas de un grupo para pasarlas a Séneca (solo el docente): filas = alumnado activo («Apellidos, Nombre»,
  * por orden alfabético), columnas = criterios de las sesiones abiertas alguna vez en ESE grupo (así no se mezclan las

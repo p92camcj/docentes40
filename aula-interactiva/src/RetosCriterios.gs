@@ -70,11 +70,9 @@ function retosDeCriterio_(criterio, mapa) {
 
 /** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
 function valorReto_(reto, filasAlumno, costes) {
-  var p = reto.split(':'), rec = p[0], cfg = CATALOGO[rec], clave = clavesRetos_(rec)[Number(p[1])];
+  var p = reto.split(':'), rec = p[0], clave = clavesRetos_(rec)[Number(p[1])];
   var fila = filasAlumno.filter(function (x) { return x.rec_id === rec; })[0];
-  var d = json_(fila && fila.datos_json, {});
-  if (!superado_(d, cfg, clave)) return 0;
-  return d.pistas && d.pistas[clave] && d.pistas[clave].pen ? 1 - costePista_(rec, clave, costes) : 1;
+  return valorRetoDatos_(json_(fila && fila.datos_json, {}), rec, clave, costes);
 }
 
 /**
