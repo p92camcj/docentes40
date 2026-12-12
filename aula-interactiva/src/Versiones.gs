@@ -63,14 +63,16 @@ var VERSIONES = {
     { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
     { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' },
-    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.8.1.12', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab. Dentro del aula ya no sale «Zona del profesor» en «Mi nota».' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
     { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
     { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
     { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
-    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.3.1.6', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
@@ -101,7 +103,8 @@ var VERSIONES = {
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
     { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' },
-    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.12.1.21', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }

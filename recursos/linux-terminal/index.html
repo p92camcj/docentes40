@@ -1719,6 +1719,8 @@ $('form-alumno').addEventListener('submit', e => {
   alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota(); sincronizar();
 });
 $('enlace-profe').addEventListener('click', e => { e.preventDefault(); $('profe').hidden = !$('profe').hidden; });
+/* Dentro del aula, el profesor ve los retos en su panel: la comprobación de códigos solo hace falta en la versión pública */
+if (GAS) $('enlace-profe').parentElement.hidden = true;
 $('btn-profe').addEventListener('click', () => {
   const tb = $('profe-salida'); tb.textContent = '';
   $('profe-entrada').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {

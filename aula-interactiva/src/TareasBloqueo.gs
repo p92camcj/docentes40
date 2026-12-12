@@ -176,7 +176,8 @@ function tareasParaLab_(aluId, grupoId, rec, d) {
 }
 
 /**
- * JS del lab (solo si el puente puso window.__aulaTareas): aviso arriba con cada tarea del lab.
+ * JS del lab (solo si el puente puso window.__aulaTareas): aviso arriba con cada tarea del lab. Va al principio de la
+ * página, en su sitio (no flotando), para no tapar el menú del lab.
  *   Entregada (o anulada tarde, o cerrada): «Tarea entregada», sus retos en modo práctica sin nota y, si aún se puede,
  *   cómo anularla en Classroom. Sin entregar y con todos sus retos superados: enlace «Entregar en Classroom».
  * Al volver de Classroom (o con «↻ Comprobar») pregunta otra vez al servidor (aulaTareasLab) y avisa al lab con el
@@ -218,9 +219,9 @@ function tareasJs_() {
     '  }',
     '  function pintar() {',
     '    var lineas = T().tareas.map(linea).filter(Boolean);',
-    '    if (!caja) { caja = el("div", "position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99998;width:min(620px,calc(100% - 16px));box-sizing:border-box;' +
-      'background:#fff8e1;color:#3c2f00;border:1px solid #f0c36d;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 10px;font:14px system-ui,sans-serif");',
-    '      caja.id = "aula-tareas"; caja.setAttribute("role", "status"); document.body.appendChild(caja); }',
+    '    if (!caja) { caja = el("div", "position:relative;margin:6px auto;width:min(620px,calc(100% - 16px));box-sizing:border-box;' +
+      'background:#fff8e1;color:#3c2f00;border:1px solid #f0c36d;border-radius:12px;padding:6px 10px;font:14px system-ui,sans-serif");',
+    '      caja.id = "aula-tareas"; caja.setAttribute("role", "status"); document.body.insertBefore(caja, document.body.firstChild); }',
     '    caja.textContent = ""; caja.style.display = lineas.length ? "" : "none";',
     '    if (!lineas.length) return;',
     '    var B = "font:inherit;font-size:12px;border:1px solid #d9b25a;border-radius:12px;background:#fff;color:#3c2f00;padding:2px 8px;cursor:pointer;margin-left:6px";',
