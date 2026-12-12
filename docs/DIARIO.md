@@ -1203,3 +1203,50 @@ aula-interactiva/LEEME.md                 |   4 +
  11 files changed, 2079 insertions(+), 18 deletions(-)
 ```
 </details>
+
+## 2026-12-12 19:13 · Mostrar al alumno su informe formativo al devolver las calificaciones
+
+- Hecho por: Dukas (tarea t31a3e483a23a, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> No he tenido que cambiar nada. La opción que ha elegido Julio es la misma que la recomendada; en la lista solo la resumí en pocas palabras. En `aula-interactiva/src/Interfaz.html` (líneas 139-145), la portada del alumno ya pinta las tarjetas en este orden:
+>
+> 1. La defensa en curso.
+> 2. Los resultados de la defensa.
+> 3. «📝 Mis informes de tareas»: una tarjeta por grupo (materia), con el informe más reciente abierto y los anteriores plegados.
+> 4. Las tarjetas de reserva de cita de la defensa oral, que ya iban en ese sitio.
+> 5. Las sesiones.
+>
+> Como no ha cambiado código, no hay commit nuevo. El trabajo de la tarea sigue en `c7b72bd` y la última ejecución de `probar.js` dio 118/118.
+>
+> **Pendiente**, como ya estaba: desplegar (`node desplegar.js`) y comprobarlo en el Taller con el alumno ficticio:
+> 1. Entregar una tarea.
+> 2. En «Tareas», pulsar «📣 Publicar informes».
+> 3. Ver el informe en la portada del alumno.
+>
+> Devolver la entrega en Classroom y publicar el anuncio de la clase siguen siendo de la tarea en cola «Devolver notas e informes a Classroom».
+
+**Decisiones**
+- ¿Qué marca la «devolución» a partir de la cual el alumno ve su informe formativo? → A Botón «Publicar informes» que guarda TAREAS.devuelta, más el RETURNED de Classroom por alumno (decidió Julio)
+- ¿Dónde va la tarjeta de los informes en la portada del alumno? → A Arriba, después de la defensa en curso y sus resultados y antes de las sesiones; una tarjeta por grupo (materia), con el informe más reciente abierto y los anteriores plegados (decidió Julio)
+- ¿Qué medalla sale en el informe? → A La que tiene ahora en el lab (decidió Julio)
+- ¿Módulo nuevo o ampliar uno existente para el informe del alumno? → Archivo nuevo src/InformeAlumno.gs que solo lee y reutiliza NOTAS (notas por criterio de cada tarea), HISTORIAL_ENTREGAS (valor congelado), ANALISIS (solo pistas, intentos y teoría), los bancos de pr… (decidió Claude)
+- ¿Cómo se garantiza que un alumno no ve el informe de otro? → aulaInformesTareas() y alumnoDatos().informes no admiten parámetros: usan solo las filas de ALUMNADO de la cuenta que entra (exigirAlumno_/alumnosActuales_); la prueba 57 lo comprueba pasando el seud… (decidió Claude)
+- ¿Qué evolución se muestra? → Por criterio, la nota en las tareas anteriores ya devueltas del mismo grupo (con ↑/↓/=) y, de la tarea, los retos superados frente a la anterior (decidió Claude)
+- Textos de «lo que has hecho bien» y «recomendaciones» → Reglas fijas: todos superados, sin pistas, a la primera, con teoría, criterio ≥ 8, mejora; recomendaciones por reto sin superar o con pista 2 (con el apartado de la Teoría), ≥ 4 intentos, criterio < … (decidió Claude)
+- Versión → Aula 1.32.0.50 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  95 +++++++++++++
+ aula-interactiva/src/Hojas.gs           |   2 +-
+ aula-interactiva/src/InformeAlumno.gs   | 238 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  56 +++++++-
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Sesiones.gs        |   2 +-
+ aula-interactiva/src/TareasClassroom.gs |   3 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 9 files changed, 400 insertions(+), 7 deletions(-)
+```
+</details>
