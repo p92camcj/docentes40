@@ -214,6 +214,8 @@ function guardarRetosCriteriosTareas(d) {
     });
     conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, lista.length ? lista : [NINGUNO_CRITERIO]); });
   }
+  /* Las notas por criterio de las tareas ya entregadas de este lab siguen al mapa nuevo (NotasCriterio.gs) */
+  recalcularNotasTareas_(alumnosConTareasDe_(rec));
   var f = criteriosFinalesLab_(rec)[reto];
   return { rec_id: rec, reto: Number(reto), criterios: f.criterios, auto: f.auto };
 }

@@ -53,15 +53,23 @@ function costesDeLab_(rec) {
   return { lab: c.labs.hasOwnProperty(rec) ? c.labs[rec] : c.global, retos: retos };
 }
 
+/**
+ * Valor 0-1 de un reto (clave como en d.pistas) con los datos del lab de un alumno (d = PROGRESO.datos_json): 1 superado,
+ * 1 - coste si se hizo con la pista 2, 0 sin hacer. Es la única fuente: la usan notaRetos_, valorReto_ (criterios y
+ * defensas) y la nota de cada tarea (TareasBloqueo.gs).
+ */
+function valorRetoDatos_(d, rec, k, c) {
+  var cfg = CATALOGO[rec];
+  if (!cfg || k === '' || k == null || !superado_(d || {}, cfg, String(k))) return 0;
+  return d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, String(k), c || costesPistas_()) : 1;
+}
+
 /** Nota sobre 10: cada reto superado vale 1, o 1 - coste si se hizo con la pista 2. */
 function notaRetos_(d, rec, c) {
   var cfg = CATALOGO[rec]; if (!cfg || !cfg.retos) return 0;
   c = c || costesPistas_();
   var puntos = 0;
-  clavesRetos_(rec).forEach(function (k) {
-    if (!superado_(d, cfg, k)) return;
-    puntos += d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, k, c) : 1;
-  });
+  clavesRetos_(rec).forEach(function (k) { puntos += valorRetoDatos_(d, rec, k, c); });
   return Math.round(puntos / cfg.retos * 100) / 10;
 }
 /** Cuántos retos se han superado con la pista 2 (para el panel del docente). */

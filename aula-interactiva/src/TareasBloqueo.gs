@@ -13,8 +13,9 @@
  * Una tarea «cerrada» bloquea sus retos a todo el grupo. Las prórrogas individuales (fila PRORROGA) cambian el
  * vencimiento de ese alumno.
  *
- * Al anotar una entrega (TURNED_IN) se congela la nota de la tarea en HISTORIAL_ENTREGAS (columnas nota y detalle):
- * 10 × media aritmética del valor de sus retos (1 superado, 1 − coste con la pista 2, 0 sin hacer; todos pesan igual).
+ * Al anotar una entrega (TURNED_IN) se congela la nota de la tarea en HISTORIAL_ENTREGAS (columnas nota y detalle): el
+ * valor de cada reto (1 superado, 1 − coste con la pista 2, 0 sin hacer) y la nota orientativa, media aritmética de sus
+ * criterios (NotasCriterio.gs, que guarda además las notas por criterio en NOTAS).
  * aulaRecurso y aulaGuardarLocal (Recursos.gs) rechazan los cambios en los retos bloqueados.
  */
 var ESTADO_ANULADA_TARDE = 'ANULADA_FUERA_DE_PLAZO';
@@ -36,22 +37,22 @@ function claveDeIndice_(rec, i) {
  */
 function estadoEntregaTarea_(t, filas, ahoraMs) {
   var vIso = vencimientoAlumno_(t, filas), venc = vIso ? new Date(vIso).getTime() : NaN;
-  var r = { estado: 'sin_entregar', fecha: '', nota: '' };
+  var r = { estado: 'sin_entregar', fecha: '', nota: '', detalle: '' };
   filas.filter(function (f) { return f.estado === 'TURNED_IN' || f.estado === 'RECLAIMED_BY_STUDENT' || f.estado === ESTADO_CERRADA_PLAZO; })
     .map(function (f, i) { return { f: f, i: i, ms: new Date(f.fecha).getTime() }; })
     .sort(function (a, b) { return a.ms - b.ms || a.i - b.i; })
     .forEach(function (x) {
-      if (x.f.estado === 'TURNED_IN') { r = { estado: 'entregada', fecha: x.f.fecha, nota: x.f.nota || '' }; return; }
+      if (x.f.estado === 'TURNED_IN') { r = { estado: 'entregada', fecha: x.f.fecha, nota: x.f.nota || '', detalle: x.f.detalle || '' }; return; }
       if (x.f.estado === ESTADO_CERRADA_PLAZO) {
         /* Un cierre anterior a su vencimiento actual ya no cuenta: luego se le dio una prórroga */
-        if ((r.estado === 'sin_entregar' || r.estado === 'anulada') && !(x.ms < venc)) r = { estado: 'cerrada_plazo', fecha: x.f.fecha, nota: x.f.nota || '' };
+        if ((r.estado === 'sin_entregar' || r.estado === 'anulada') && !(x.ms < venc)) r = { estado: 'cerrada_plazo', fecha: x.f.fecha, nota: x.f.nota || '', detalle: x.f.detalle || '' };
         return;
       }
       if (r.estado !== 'entregada') return; /* anular sin haber entregado no cambia nada */
-      r = { estado: !isNaN(venc) && x.ms > venc ? 'anulada_tarde' : 'anulada', fecha: x.f.fecha, nota: r.nota };
+      r = { estado: !isNaN(venc) && x.ms > venc ? 'anulada_tarde' : 'anulada', fecha: x.f.fecha, nota: r.nota, detalle: r.detalle };
     });
   if (ahoraMs != null && (r.estado === 'sin_entregar' || r.estado === 'anulada') && !isNaN(venc) && ahoraMs > venc) {
-    r = { estado: 'cerrada_plazo', fecha: vIso, nota: '' };
+    r = { estado: 'cerrada_plazo', fecha: vIso, nota: '', detalle: '' };
   }
   r.vencimiento = vIso;
   return r;
@@ -89,19 +90,21 @@ function retosBloqueados_(aluId, grupoId, rec, tareas) {
 
 /**
  * Nota de una tarea con el progreso actual de un alumno: { nota: '7,5', detalle: '{"0":1,"2":0.75}' }.
- * Cada reto vale 1 superado, 1 − coste si lo hizo con la pista 2 y 0 sin hacer; la nota es 10 × su media aritmética.
+ * Cada reto vale lo que da valorRetoDatos_ (1 superado, 1 − coste si lo hizo con la pista 2, 0 sin hacer); el detalle
+ * guarda ese valor (dos decimales) por reto. La nota es la orientativa de la tarea (calculoNotasTarea_, NotasCriterio.gs):
+ * media aritmética de sus criterios o, si sus retos no tienen ninguno, 10 × media de sus retos.
+ * crit: { índice: [códigos] } del lab (criteriosRetosLab_); si no se da, se lee.
  */
-function notaTareaAlumno_(aluId, rec, retos, costes) {
+function notaTareaAlumno_(aluId, rec, retos, costes, crit) {
   var cfg = CATALOGO[rec];
   if (!cfg || !retos.length) return { nota: '', detalle: '' };
-  var p = progresoDe_(aluId, rec), d = json_(p && p.datos_json, {}), c = costes || costesPistas_(), detalle = {}, suma = 0;
+  var p = progresoDe_(aluId, rec), d = json_(p && p.datos_json, {}), c = costes || costesPistas_(), detalle = {};
   retos.forEach(function (i) {
-    var k = claveDeIndice_(rec, i), v = 0;
-    if (k !== '' && superado_(d, cfg, k)) v = d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, k, c) : 1;
-    v = Math.round(v * 100) / 100;
-    detalle[k] = v; suma += v;
+    var k = claveDeIndice_(rec, i);
+    detalle[k] = Math.round(valorRetoDatos_(d, rec, k, c) * 100) / 100;
   });
-  return { nota: String(Math.round(suma / retos.length * 100) / 10).replace('.', ','), detalle: JSON.stringify(detalle) };
+  var calc = calculoNotasTarea_(rec, detalle, crit || criteriosRetosLab_(rec));
+  return { nota: coma_(calc.nota), detalle: JSON.stringify(detalle) };
 }
 
 /**
@@ -109,7 +112,7 @@ function notaTareaAlumno_(aluId, rec, retos, costes) {
  * congelada y, por cada anulación después del vencimiento, añade la fila ANULADA_FUERA_DE_PLAZO (origen «aula»).
  */
 function completarCambiosTarea_(t, cambios) {
-  var retos = retosDeTarea_(t), costes = null, notas = {}, extra = [];
+  var retos = retosDeTarea_(t), costes = null, crit = null, notas = {}, extra = [];
   /* Vencimiento de cada alumno: el de la tarea o el de su prórroga (TareasCierre.gs) */
   var prorrogas = prorrogasTarea_(t.tarea_id), venceDe = function (alu) {
     var v = prorrogas[alu] || t.vencimiento;
@@ -121,7 +124,10 @@ function completarCambiosTarea_(t, cambios) {
   cambios.forEach(function (c) {
     if (c.estado === 'TURNED_IN') {
       if (anotada(c)) return;
-      if (!notas.hasOwnProperty(c.alu_id)) { costes = costes || costesPistas_(); notas[c.alu_id] = notaTareaAlumno_(c.alu_id, t.rec_id, retos, costes); }
+      if (!notas.hasOwnProperty(c.alu_id)) {
+        costes = costes || costesPistas_(); crit = crit || criteriosRetosLab_(t.rec_id);
+        notas[c.alu_id] = notaTareaAlumno_(c.alu_id, t.rec_id, retos, costes, crit);
+      }
       c.nota = notas[c.alu_id].nota; c.detalle = notas[c.alu_id].detalle;
     } else if (c.estado === 'RECLAIMED_BY_STUDENT' && !isNaN(venceDe(c.alu_id)) && new Date(c.fecha).getTime() > venceDe(c.alu_id)) {
       extra.push({ alu_id: c.alu_id, tarea_id: c.tarea_id, estado: ESTADO_ANULADA_TARDE, fecha: c.fecha, origen: 'aula' });

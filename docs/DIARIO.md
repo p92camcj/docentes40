@@ -1080,3 +1080,48 @@ aula-interactiva/LEEME.md                          |   4 +-
  8 files changed, 398 insertions(+), 184 deletions(-)
 ```
 </details>
+
+## 2026-12-12 14:30 · Calcular las notas por criterio y la nota orientativa de cada tarea
+
+- Hecho por: Dukas (tarea t877da44997de, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen
+>
+> Al entregar una tarea o cerrarse por plazo, el aula ya calcula la nota de cada criterio en esa tarea y en el acumulado de la SdA, y las guarda en NOTAS. También calcula la nota orientativa de la tarea. Las pruebas pasan: `node aula-interactiva/herramientas/probar.js` da **114/114 correctas** en las dos rondas, con la prueba 55 nueva. Está en el commit `ffa6719` de esta rama, sin push ni despliegue.
+>
+> **Qué hace**
+> - **Valor de cada reto:** ahora sale de una sola función, `valorRetoDatos_` (en `Pistas.gs`): 1 si está superado, 1 − coste si usó la pista 2 y 0 si no lo hizo. La usan `notaRetos_`, `valorReto_` y la nota de la tarea; antes eran tres copias del mismo cálculo. Ese valor se congela al entregar o al cerrar por plazo, así que los retos sin hacer cuentan 0 al cerrar.
+> - **Criterio en la tarea:** 10 × media de los retos de esa tarea ligados al criterio.
+> - **Criterio en la SdA:** 10 × media de todos sus retos en todas las tareas ya entregadas o cerradas de esa SdA, sin pesos. No es la media de las notas de cada tarea; en la prueba sale 6,9, mientras que la media de las tareas daría 7,1.
+> - **Nota orientativa de la tarea:** media de sus criterios. Queda guardada en el historial de entregas y no entra en ninguna media.
+> - **Redondeo:** a un decimal, una sola vez al final y con las medias exactas. Por ejemplo, 8,33 da 8,3; si se redondeara antes, saldría 8,4. Además evita el error de coma flotante.
+> - **Dónde se guarda:** NOTAS tiene una columna nueva, `tarea_id`, al …
+
+**Decisiones**
+- ¿Se envía a Classroom la nota orientativa de la tarea? → No: se calcula y se guarda en HISTORIAL_ENTREGAS.nota, pero no se envía (decidió Claude)
+- ¿De dónde sale el valor de cada reto? → Función única valorRetoDatos_ en Pistas.gs, usada por notaRetos_, valorReto_ y notaTareaAlumno_ (decidió Claude)
+- ¿Dónde va el cálculo de las notas por criterio de las tareas? → En NotasCriterio.gs (el módulo de notas por criterio), sin archivo nuevo ni globales nuevas (decidió Claude)
+- ¿Cómo se guardan en NOTAS? → Columna nueva tarea_id al final. Fila por alumno+tarea+criterio (con sda_id) y fila acumulada por alumno+SdA+criterio (sin tarea_id ni def_id). Clave: alu_id, sda_id, tarea_id, def_id, criterio (decidió Claude)
+- ¿El acumulado de la SdA es la media de las notas de cada tarea o la de todos los retos? → La de todos los retos asociados al criterio en las tareas congeladas de la SdA (decidió Claude)
+- ¿Cómo se redondea? → Un decimal, una sola vez al final y con las medias exactas; redondeoNota_ con un épsilon para evitar el error de coma flotante (decidió Claude)
+- ¿A qué SdA va un criterio de una tarea? → Entre las SdA de las sesiones que usan el lab (primero las abiertas en el grupo de la tarea), la primera que tiene ese código; si ninguna, la primera (decidió Claude)
+- ¿Qué nota orientativa tiene una tarea cuyos retos no tienen criterios? → 10 × media de sus retos (como antes) (decidió Claude)
+- ¿Cuándo se recalculan las notas por criterio? → Al anotar entregas o anulaciones, al cerrar por plazo, con una prórroga y al cambiar los criterios de un reto; solo se escribe lo que cambia y lo que deja de contar se queda sin nota (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   6 +-
+ aula-interactiva/herramientas/probar.js   |  77 +++++++++++++
+ aula-interactiva/src/EntregasClassroom.gs |   5 +-
+ aula-interactiva/src/Hojas.gs             |   8 +-
+ aula-interactiva/src/NotasCriterio.gs     | 172 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/Pistas.gs            |  16 ++-
+ aula-interactiva/src/RetosCriterios.gs    |   6 +-
+ aula-interactiva/src/Tareas.gs            |   2 +
+ aula-interactiva/src/TareasBloqueo.gs     |  40 ++++---
+ aula-interactiva/src/TareasCierre.gs      |  13 ++-
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 11 files changed, 314 insertions(+), 34 deletions(-)
+```
+</details>
