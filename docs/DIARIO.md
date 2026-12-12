@@ -1167,3 +1167,6 @@ aula-interactiva/LEEME.md                 |   4 +
  9 files changed, 446 insertions(+), 4 deletions(-)
 ```
 </details>
+## 2026-12-12 17:50 · Reflexión Talent Land: un borrador por materia (talentland 1.0.1.2, AV-MXKJ367D-HTUE)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Aviso de un alumno que está en Creación Digital y en TIC: al hacer la segunda reflexión salían las respuestas de la primera. El borrador del navegador era uno solo (`talent-land-borrador`) y tenía prioridad sobre lo del servidor. Ahora hay uno por materia (`talent-land-borrador-TIC` / `-CD`). Al cambiar de materia se trae el de la otra, o el formulario en blanco, y el borrador antiguo pasa a su materia. Dentro del aula, la materia se elige sola con la reflexión ya enviada en ese grupo o con el nombre del grupo. Comprobado en Chromium: migración, cambio TIC ↔ CD y recarga. probar.js 114/114.
