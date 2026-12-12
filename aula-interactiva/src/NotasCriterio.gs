@@ -44,7 +44,7 @@ function criteriosSesion_(s, acts, sdas) {
 }
 
 /** Reto → criterios para las notas: { 'linux:0': [códigos] } (RETOS_CRITERIOS manda reto a reto; si no, el mapa). */
-function criteriosDeRetos_() {
+function criteriosRetosNotas_() {
   var mapa = mapaRetosCriterios_(), r = {}, explicitos = {};
   labsConPistas_().forEach(function (rec) { explicitos[rec] = retosCriteriosDe_(rec); });
   Object.keys(mapa).forEach(function (k) {
@@ -71,7 +71,7 @@ function criteriosDeLab_(rec, deRetos, porSesiones) {
 function notasCriteriosAlumno_(aluId) {
   aluId = idSeguro_(aluId);
   var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA');
-  var deRetos = criteriosDeRetos_(), porSesiones = criteriosPorSesiones_(sesiones, acts, sdas), costes = costesPistas_();
+  var deRetos = criteriosRetosNotas_(), porSesiones = criteriosPorSesiones_(sesiones, acts, sdas), costes = costesPistas_();
   var progreso = leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId; });
   var porCriterio = {}, orden = [];
   var anadir = function (c, a) {
