@@ -75,7 +75,8 @@ var VERSIONES = {
     { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
     { v: '1.8.1.12', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab. Dentro del aula ya no sale «Zona del profesor» en «Mi nota».' },
     { v: '1.8.2.13', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código para entregar y la zona del profesor: tus retos ya se guardan solos en tu cuenta.' },
-    { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' }
+    { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' },
+    { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
