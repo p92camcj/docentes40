@@ -600,9 +600,9 @@ function ronda() {
     falla(() => h.puntosFuertesDebiles(A), 'Solo para el docente');
     falla(() => h.puntosFuertesDebilesGrupo('GT'), 'Solo para el docente');
   });
-  prueba('16. Disparadores (diario, avisos cada hora y entregas cada 15 min): uno de cada; actualiza todos los grupos y marca bajas', () => {
+  prueba('16. Disparadores (diario, avisos cada hora, entregas cada 15 min y cierre de tareas cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
-    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos', 'sincronizarEntregas']);
+    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos', 'sincronizarEntregas', 'cerrarTareasVencidas']);
     est.alumnos['777'] = ['ana@g.educaand.es'];
     const r = g.actualizarAlumnadoDiario();
     igual(r.map(x => [x.grupo, x.bajas]), [['Taller', 0], ['TIC I A', 1]]);
@@ -2185,6 +2185,119 @@ function ronda() {
     h.aulaRecurso('python', 'guardarRetoPython', ['saludo', 'x']);
     como('nadie@g.educaand.es');
     falla(() => h.aulaTareasLab('linux'), 'ningún grupo');
+    como(DOCENTE);
+  });
+  prueba('53. Cierre por plazo: tarea del Taller de pocos minutos, quien no entregó (o anuló) queda cerrado con su nota, las prórrogas se respetan y se trabaja por lotes', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    igual(e.disparadores.filter(x => x === 'cerrarTareasVencidas'), ['cerrarTareasVencidas'], 'disparador cada hora');
+    e.alumnos['551655425723'] = ['ficticio@g.educaand.es', 'otra@g.educaand.es', 'tercero@g.educaand.es'];
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.anadirGrupo('777', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-12T10:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const FIC = alu('ficticio@g.educaand.es'), OTRA = alu('otra@g.educaand.es'), TER = alu('tercero@g.educaand.es'), ANA = alu('ana@g.educaand.es');
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux,python' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    /* Tareas de Linux (retos 1 y 2) y de Python que vencen a las 11:05 de Madrid (10:05 UTC): cinco minutos */
+    const tl = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1], vencimiento: '2026-12-12T11:05' });
+    const tp = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'python', retos: [0], vencimiento: '2026-12-12T11:05' });
+    const cwL = e.coursework[0].id;
+    const estado = (state, ts) => ({ stateHistory: { state, stateTimestamp: ts } });
+    const hist = (id, a) => h.leer_('HISTORIAL_ENTREGAS').filter(x => x.tarea_id === id && (!a || x.alu_id === a)).map(x => [x.estado, x.fecha, x.origen, x.nota]);
+    const estadoTarea = id => h.leer_('TAREAS').filter(t => t.tarea_id === id)[0].estado;
+    const como = c => { e.activo = c; };
+    /* El ficticio hace el reto 1, entrega y anula a tiempo; otra hace los dos y entrega; tercero tendrá prórroga */
+    como('ficticio@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]);
+    como('otra@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1] }]);
+    e.entregas[cwL] = [
+      { userId: 'U-ficticio', submissionHistory: [estado('TURNED_IN', '2026-12-12T10:01:00Z'), estado('RECLAIMED_BY_STUDENT', '2026-12-12T10:02:00Z')] },
+      { userId: 'U-otra', submissionHistory: [estado('TURNED_IN', '2026-12-12T10:03:00Z')] },
+      { userId: 'U-tercero', submissionHistory: [estado('CREATED', '2026-12-12T10:00:00Z')] }];
+    como(DOCENTE);
+    /* Prórrogas: solo el docente, del grupo de la tarea, futura y después del plazo de la tarea */
+    falla(() => h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: ANA, vencimiento: '2026-12-13T11:00' }), 'no es de este grupo');
+    falla(() => h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: TER, vencimiento: '2026-12-12T11:04' }), 'después del plazo');
+    falla(() => h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: TER, vencimiento: '2026-12-12T09:00' }), 'ya ha pasado');
+    let p = h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: TER, vencimiento: '2026-12-13T11:00' });
+    igual(p.prorrogas.map(x => [x.alu_id, x.vencimiento]), [[TER, '2026-12-13T10:00:00.000Z']]);
+    /* Dar y quitar en el mismo instante: manda la última */
+    h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: OTRA, vencimiento: '2026-12-14T11:00' });
+    igual(h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: OTRA, vencimiento: '' }).prorrogas.map(x => x.alu_id), [TER], 'prórroga quitada');
+    let panel = h.tareasPanel(TALLER, 'linux');
+    igual([panel.tareas[0].prorrogas.map(x => x.alu_id), panel.alumnado.length], [[TER], 3]);
+    /* Antes del plazo, el disparador no cierra nada */
+    igual(h.cerrarTareasVencidas().tareas, 0);
+    /* Un minuto después del plazo, sin haber pasado el disparador: ya están bloqueados para quien no entregó */
+    reloj('2026-12-12T10:06:00Z');
+    como('ficticio@g.educaand.es');
+    let lab = h.aulaTareasLab('linux');
+    igual([lab.tareas[0].entrega, lab.tareas[0].bloqueada, lab.tareas[0].cerrada, Object.keys(lab.bloqueados)], ['cerrada_plazo', true, true, ['0', '1']]);
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [1] }]).rechazados, [1], 'después del plazo no entra');
+    if (h.tareasJs_().indexOf('Plazo terminado') < 0) throw new Error('el lab no explica el cierre por plazo');
+    /* Con prórroga, el tercero sigue: su plazo es el suyo */
+    como('tercero@g.educaand.es');
+    lab = h.aulaTareasLab('linux');
+    igual([lab.tareas[0].entrega, lab.tareas[0].bloqueada, lab.tareas[0].vencimiento], ['sin_entregar', false, '2026-12-13T10:00:00.000Z']);
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]).rechazados, []);
+    /* Pasa el disparador (por lotes: con el tiempo agotado solo hace una tarea y deja la otra para la vuelta siguiente) */
+    como(DOCENTE);
+    reloj('2026-12-12T11:00:00Z');
+    let r = h.cerrarTareasVencidas_({ limiteMs: -1 });
+    igual([r.tareas, r.pendientes, r.alumnos, r.cerradas], [1, 1, 1, 0], 'un lote: solo la tarea de Linux');
+    igual(hist(tl.tarea_id, FIC), [['TURNED_IN', '2026-12-12T10:01:00.000Z', 'classroom', '5'], ['RECLAIMED_BY_STUDENT', '2026-12-12T10:02:00.000Z', 'classroom', ''],
+      ['CERRADA_POR_PLAZO', '2026-12-12T10:05:00.000Z', 'aula', '5']], 'anuló a tiempo y no volvió a entregar: cerrada con su nota');
+    igual(JSON.parse(h.leer_('HISTORIAL_ENTREGAS').filter(x => x.estado === 'CERRADA_POR_PLAZO')[0].detalle), { 0: 1, 1: 0 });
+    igual(hist(tl.tarea_id, OTRA).map(x => x[0]), ['PRORROGA', 'PRORROGA', 'TURNED_IN'], 'entregó: no se cierra');
+    igual(hist(tl.tarea_id, TER).map(x => x[0]), ['PRORROGA'], 'con prórroga: aún no');
+    igual(estadoTarea(tl.tarea_id), 'abierta', 'sigue abierta mientras dure la prórroga');
+    r = h.cerrarTareasVencidas();
+    igual([r.tareas, r.pendientes, r.alumnos, r.cerradas], [2, 0, 3, 1], 'la vuelta siguiente: Python (nadie entregó) y Linux sin repetir');
+    igual(hist(tp.tarea_id).map(x => [x[0], x[3]]), [['CERRADA_POR_PLAZO', '0'], ['CERRADA_POR_PLAZO', '0'], ['CERRADA_POR_PLAZO', '0']]);
+    igual(estadoTarea(tp.tarea_id), 'cerrada');
+    if (!/^\d{4}-.* · \{/.test(e.props.CIERRE_ULTIMA)) throw new Error('sin resultado de la última vuelta');
+    r = h.cerrarTareasVencidas();
+    igual([r.tareas, r.alumnos], [1, 0], 'volver a pasar no duplica');
+    panel = h.tareasPanel(TALLER, 'linux');
+    igual(panel.tareas.map(t => t.cerradas_plazo), [1, 3]);
+    /* Vence la prórroga: se cierra el tercero con lo que hizo y la tarea entera */
+    reloj('2026-12-13T10:30:00Z');
+    r = h.cerrarTareasVencidas();
+    igual([r.alumnos, r.cerradas], [1, 1]);
+    igual(hist(tl.tarea_id, TER).slice(-1), [['CERRADA_POR_PLAZO', '2026-12-13T10:00:00.000Z', 'aula', '5']]);
+    igual(estadoTarea(tl.tarea_id), 'cerrada');
+    /* Prórroga después del cierre: la tarea se reabre, el ficticio puede seguir y al vencer se cierra otra vez con la nota nueva */
+    h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: FIC, vencimiento: '2026-12-14T12:00' });
+    igual(estadoTarea(tl.tarea_id), 'abierta');
+    como('ficticio@g.educaand.es');
+    lab = h.aulaTareasLab('linux');
+    igual([lab.tareas[0].entrega, lab.tareas[0].bloqueada, lab.tareas[0].cerrada], ['anulada', false, false], 'vuelve a como estaba: anulada a tiempo');
+    igual(h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [1] }]).rechazados, []);
+    como('otra@g.educaand.es');
+    igual(h.aulaTareasLab('linux').tareas[0].bloqueada, true, 'los demás siguen bloqueados');
+    como(DOCENTE);
+    reloj('2026-12-14T11:30:00Z');
+    r = h.cerrarTareasVencidas();
+    igual([r.alumnos, r.cerradas], [1, 1]);
+    igual(hist(tl.tarea_id, FIC).filter(x => x[0] === 'CERRADA_POR_PLAZO').map(x => [x[1], x[3]]),
+      [['2026-12-12T10:05:00.000Z', '5'], ['2026-12-14T11:00:00.000Z', '10']]);
+    /* Si Classroom falla poco después del plazo, la tarea espera a la vuelta siguiente */
+    const t3 = h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [2], vencimiento: '2026-12-14T12:40' });
+    reloj('2026-12-14T12:00:00Z');
+    e.classroomFalla = true;
+    r = h.cerrarTareasVencidas();
+    igual([r.alumnos, r.pendientes, r.errores.length, estadoTarea(t3.tarea_id)], [0, 1, 1, 'abierta']);
+    e.classroomFalla = false;
+    r = h.cerrarTareasVencidas();
+    igual([r.alumnos, r.cerradas, hist(t3.tarea_id).map(x => x[0])], [1, 1, ['CERRADA_POR_PLAZO']]);
+    /* El alumnado no puede */
+    como('ana@g.educaand.es');
+    falla(() => h.cerrarTareasVencidas(), 'Solo para el docente');
+    falla(() => h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: ANA, vencimiento: '2026-12-20T11:00' }), 'Solo para el docente');
     como(DOCENTE);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {

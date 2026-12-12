@@ -36,7 +36,9 @@ var FUNCIONES_GLOBALES = [
   /* crear tareas de Classroom sobre retos de un lab (docente, TareasClassroom.gs) */
   'tareasPanel', 'crearTareaClassroom',
   /* estado de las entregas de las tareas de Classroom: disparador periódico (docente, EntregasClassroom.gs) */
-  'sincronizarEntregas'
+  'sincronizarEntregas',
+  /* cierre de las tareas al vencer: disparador cada hora y prórrogas individuales (docente, TareasCierre.gs) */
+  'cerrarTareasVencidas', 'prorrogaTarea'
 ];
 
 function doGet(e) {
@@ -46,7 +48,7 @@ function doGet(e) {
     return ContentService.createTextOutput('No estás en ningún grupo del Aula interactiva. Entra con tu cuenta @' + DOMINIO +
       ' o pregunta a tu profesor.');
   }
-  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
+  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); asegurarDisparadorCierre_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
   /* defensa=1: modo defensa libre, solo el docente (al alumnado le enseñaría los retos gemelos fuera de su cita);
      defensa=<def_id>: la defensa en curso del alumno */
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false);

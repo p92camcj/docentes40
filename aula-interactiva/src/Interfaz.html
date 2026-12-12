@@ -645,15 +645,51 @@ function pintarTareasDatos(caja, T) {
 
   var lt = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Tareas de este grupo (' + T.tareas.length + ')' })]);
   if (!T.tareas.length) lt.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay ninguna.' }));
+  function fechaCorta(iso) { return iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha'; }
   T.tareas.slice().reverse().forEach(function (t) {
-    lt.appendChild(el('div', { clase: 'bloque fila' }, [
-      el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
-        el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
-          (t.vencimiento ? new Date(t.vencimiento).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha') + ' · ' + (t.estado || '') })]),
-      t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+    var prorr = el('div', {});
+    var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
+    lt.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [
+        el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
+          el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') })]),
+        botonP,
+        t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
+      ]),
+      prorr
     ]));
+    pintarProrrogas(prorr, t, false);
+    botonP.addEventListener('click', function () { pintarProrrogas(prorr, t, true); });
   });
   caja.appendChild(lt);
+
+  /* Prórrogas de una tarea: la lista (con «Quitar») y, si se pide, el formulario para dar una */
+  function pintarProrrogas(cajaP, t, conForm) {
+    vaciar(cajaP);
+    t.prorrogas.forEach(function (p) {
+      var quitar = el('button', { texto: 'Quitar', title: 'Vuelve al plazo de la tarea' });
+      quitar.addEventListener('click', function () { guardarProrroga(cajaP, t, p.alu_id, ''); });
+      cajaP.appendChild(el('div', { clase: 'fila suave' }, [el('span', { texto: '⏳ ' + p.nombre + ': hasta el ' + fechaCorta(p.vencimiento) }), quitar]));
+    });
+    if (!conForm) return;
+    if (!T.alumnado.length) { cajaP.appendChild(el('p', { clase: 'suave', texto: 'Este grupo no tiene alumnado.' })); return; }
+    var selA = el('select', { 'aria-label': 'Alumno' });
+    T.alumnado.forEach(function (a) { selA.appendChild(el('option', { value: a.alu_id, texto: a.nombre })); });
+    var hasta = el('input', { type: 'datetime-local', 'aria-label': 'Nuevo plazo' });
+    var dar = el('button', { clase: 'principal', texto: 'Dar prórroga' });
+    dar.addEventListener('click', function () {
+      if (!hasta.value) { aviso('Pon hasta cuándo.'); return; }
+      guardarProrroga(cajaP, t, selA.value, hasta.value);
+    });
+    cajaP.appendChild(el('div', { clase: 'fila' }, [selA, el('label', {}, ['hasta ', hasta]), dar,
+      el('span', { clase: 'suave', texto: 'En Classroom sigue la fecha de la tarea: su entrega saldrá «con retraso».' })]));
+  }
+  function guardarProrroga(cajaP, t, aluId, hasta) {
+    srv('prorrogaTarea', { tarea_id: t.tarea_id, alu_id: aluId, vencimiento: hasta }).then(function (r) {
+      t.prorrogas = r.prorrogas; aviso(hasta ? 'Prórroga guardada' : 'Prórroga quitada'); pintarProrrogas(cajaP, t, false);
+    }, function () {});
+  }
 }
 
 function pintarProgreso(v) {

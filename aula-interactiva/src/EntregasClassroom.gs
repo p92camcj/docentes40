@@ -13,7 +13,7 @@
  *
  * Alumno de Classroom → seudónimo: el userId de la entrega se busca en el alumnado del curso (Students.list, por correo
  * en ALUMNADO del grupo). El mapa { userId: alu_id } se guarda en CacheService (sin correos ni nombres).
- * Cada entrega congela la nota de la tarea y bloquea sus retos (TareasBloqueo.gs). Bloquear el lab al vencer, aparte.
+ * Cada entrega congela la nota de la tarea y bloquea sus retos (TareasBloqueo.gs). El cierre al vencer, en TareasCierre.gs.
  */
 
 var DISPARADOR_ENTREGAS_MIN = 15;
