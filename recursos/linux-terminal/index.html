@@ -239,7 +239,7 @@
           <tr><td>chmod</td><td>Cambia permisos: <code>chmod u+x f</code> (ejecutable para ti), <code>chmod o-r f</code> (los demás no leen), <code>chmod 640 f</code>.</td></tr>
           <tr><td>./script.sh</td><td>Ejecuta un programa de la carpeta actual (necesita permiso <code>x</code>).</td></tr>
           <tr><td>sudo orden</td><td>Ejecuta como administrador. <code>sudo apt update</code>, <code>sudo apt install tree</code>.</td></tr>
-          <tr><td>man orden</td><td>El manual de la orden (sal con <code>q</code>). También <code>orden --help</code>.</td></tr>
+          <tr><td>man orden <span class="nota">(p. ej. man ls)</span></td><td>El manual de la orden (sal con <code>q</code>). También <code>orden --help</code>.</td></tr>
         </table>
         <h3>Permisos en <code>ls -l</code></h3>
         <p class="mono">-rwxr-x---</p>
@@ -823,6 +823,8 @@ const ORDENES = {
   man(st, a) {
     if (!a[0]) return { err: '¿Qué página de manual desea?\n', code: 1 };
     const t = MANUAL[a[0]];
+    /* «orden» es el hueco de la chuleta, no una orden (aviso AV-MXKR791L-G8LS) */
+    if (!t && /^(orden|comando)$/i.test(a[0])) return { err: '«' + a[0] + '» es un hueco: cámbialo por el nombre de una orden. Por ejemplo: man ls  o  man cd\n', code: 16 };
     if (!t) return { err: 'No hay ninguna entrada de manual para ' + a[0] + '\n', code: 16 };
     return { out: a[0].toUpperCase() + '\n  ' + t + '\n', info: '(En la máquina virtual «man ' + a[0] + '» abre el manual completo: muévete con las flechas y sal con q.)\n' };
   },

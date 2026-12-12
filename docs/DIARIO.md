@@ -1333,3 +1333,6 @@ aula-interactiva/LEEME.md                   |   8 +-
  13 files changed, 475 insertions(+), 38 deletions(-)
 ```
 </details>
+## 2026-12-12 22:50 · Terminal Linux: «man orden» explica que «orden» es un hueco (linux 1.9.1.15, AV-MXKR791L-G8LS)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Un alumno escribió literalmente «man orden», como pone la chuleta, y le salía «No hay ninguna entrada de manual». Ahora `man orden` (o `man comando`) responde que «orden» es un hueco y pone ejemplos (man ls, man cd), y la chuleta muestra «p. ej. man ls». probar.js 120/120.
