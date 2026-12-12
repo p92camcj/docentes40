@@ -38,7 +38,9 @@ var FUNCIONES_GLOBALES = [
   /* estado de las entregas de las tareas de Classroom: disparador periódico (docente, EntregasClassroom.gs) */
   'sincronizarEntregas',
   /* cierre de las tareas al vencer: disparador cada hora y prórrogas individuales (docente, TareasCierre.gs) */
-  'cerrarTareasVencidas', 'prorrogaTarea'
+  'cerrarTareasVencidas', 'prorrogaTarea',
+  /* telemetría de los retos: lotes desde los labs (alumnado) y lectura con el texto pegado (docente, Telemetria.gs) */
+  'aulaTelemetria', 'telemetriaAlumno'
 ];
 
 function doGet(e) {

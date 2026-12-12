@@ -2300,6 +2300,135 @@ function ronda() {
     falla(() => h.prorrogaTarea({ tarea_id: tl.tarea_id, alu_id: ANA, vencimiento: '2026-12-20T11:00' }), 'Solo para el docente');
     como(DOCENTE);
   });
+  prueba('54. Telemetría de los retos: los lotes se suman, un lote repetido no cuenta dos veces, el texto pegado tiene límite y solo lo ve el docente; el navegador agrupa y reenvía', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    e.alumnos['551655425723'] = ['ficticio@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.ahoraMs_ = () => Date.parse('2026-12-12T10:00:00Z');
+    const TALLER = 'G551655425723', FIC = h.leer_('ALUMNADO').filter(a => a.correo === 'ficticio@g.educaand.es')[0].alu_id;
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', titulo: 'Sesión 1', recursos: 'linux,python,binario' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    const como = c => { e.activo = c; };
+    const fila = (rec, i) => h.leer_('TELEMETRIA').filter(x => x.alu_id === FIC && x.rec_id === rec && x.reto === String(i))[0];
+    const num = (x, cols) => cols.map(c => Number(x[c]));
+    const COLS = ['intentos', 'teoria_veces', 'teoria_seg', 'teclas', 'pegados', 'pegado_car', 'activo_seg'];
+    como('ficticio@g.educaand.es');
+    /* Aviso en la SdA: las sesiones con labs de retos lo llevan */
+    igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.telemetria]), [['linux', true], ['python', true], ['binario', false]]);
+    /* Primer lote: dos retos de Linux, dos intentos del reto 1 (el segundo bueno) y un pegado de 500 caracteres */
+    const largo = 'x'.repeat(500);
+    const lote1 = { id: 'abc123-1', retos: {
+      0: { inicio: '2026-12-12T09:50:00Z', dias: ['2026-12-12'], activo: 30, teoria_veces: 1, teoria_seg: 10, teclas: 40, pegados: 1, pegado_car: 500, textos: [largo] },
+      1: { inicio: '2026-12-12T09:55:00Z', dias: ['2026-12-12'], activo: 5, teclas: 3 } },
+      intentos: [{ n: 1, reto: 0, ok: false, respuesta: 'ls -l', fecha: '2026-12-12T09:51:00Z' }, { n: 2, reto: 0, ok: true, respuesta: 'pwd', fecha: '2026-12-12T09:52:00Z' }] };
+    const r1 = h.aulaTelemetria('linux', lote1);
+    igual([r1.retos, r1.intentos, r1.duplicado], [2, 2, false]);
+    if (JSON.stringify(r1).indexOf('xxx') >= 0) throw new Error('el alumno recibe el texto pegado');
+    igual(num(fila('linux', 0), COLS), [2, 1, 10, 40, 1, 500, 30]);
+    igual(fila('linux', 0).inicio, '2026-12-12T09:50:00.000Z');
+    igual(JSON.parse(fila('linux', 0).texto_pegado)[0].t.length, 300, 'cada trozo pegado, hasta 300 caracteres');
+    igual(h.leer_('INTENTOS').map(x => [x.intento_id, x.rec_id, x.puntos, x.respuesta, x.corregido_por]),
+      [['T-abc123.1', 'linux:0', '0', 'ls -l', 'lab'], ['T-abc123.2', 'linux:0', '1', 'pwd', 'lab']]);
+    /* Duplicados: el mismo lote otra vez (el lab no recibió la respuesta) no suma nada */
+    igual(h.aulaTelemetria('linux', lote1).duplicado, true);
+    igual(num(fila('linux', 0), COLS), [2, 1, 10, 40, 1, 500, 30], 'lote repetido');
+    igual([h.leer_('INTENTOS').length, h.leer_('TELEMETRIA').length], [2, 2]);
+    /* Suma: otro lote de otro día, con lo que había */
+    h.ahoraMs_ = () => Date.parse('2026-12-14T10:00:00Z');
+    h.aulaTelemetria('linux', { id: 'abc123-2', retos: { 0: { inicio: '2026-12-14T09:00:00Z', dias: ['2026-12-14'], activo: 60, teclas: 10 } },
+      intentos: [{ n: 3, reto: 0, ok: true, puntos: 0.5, fecha: '2026-12-14T09:01:00Z' }] });
+    igual(num(fila('linux', 0), COLS), [3, 1, 10, 50, 1, 500, 90]);
+    igual([fila('linux', 0).inicio, JSON.parse(fila('linux', 0).dias)], ['2026-12-12T09:50:00.000Z', ['2026-12-12', '2026-12-14']], 'el inicio es el primero; dos días distintos');
+    igual(h.leer_('INTENTOS')[2].puntos, '0,5');
+    /* Los intentos ya los lee el análisis de lo que costó cada reto */
+    igual(h.costeRetosAlumno_(FIC, ['linux:0'])[0].intentos, 3);
+    /* Límite: el texto pegado guardado no pasa de 2000 caracteres por reto; los caracteres pegados se siguen contando todos */
+    for (let i = 3; i < 12; i++) h.aulaTelemetria('linux', { id: 'abc123-' + i, retos: { 0: { pegados: 1, pegado_car: 300, textos: ['y'.repeat(300)] } } });
+    const textos = JSON.parse(fila('linux', 0).texto_pegado);
+    igual([textos.reduce((s, t) => s + t.t.length, 0), textos[textos.length - 1].recortado, Number(fila('linux', 0).pegado_car), Number(fila('linux', 0).pegados)],
+      [2000, true, 500 + 9 * 300, 10]);
+    /* Cifras fuera de lo razonable se acotan; retos que no existen y lotes sin id se descartan */
+    h.aulaTelemetria('linux', { id: 'abc123-20', retos: { 1: { activo: 1e9, teclas: -5 }, 99: { activo: 10 }, 'hola': { activo: 10 } } });
+    igual(num(fila('linux', 1), ['activo_seg', 'teclas']), [5 + 3600, 3]);
+    falla(() => h.aulaTelemetria('linux', { id: 'mal id', retos: {} }), 'Lote no válido');
+    falla(() => h.aulaTelemetria('binario', { id: 'abc123-21', retos: {} }), 'desconocido');
+    /* Python: la clave es el id del reto y se guarda con su índice */
+    h.aulaTelemetria('python', { id: 'pyt001-1', retos: { saludo: { activo: 15 } }, intentos: [{ n: 1, reto: 'saludo', ok: false, respuesta: 'print(nombre)' }] });
+    igual([fila('python', 1).activo_seg, h.leer_('INTENTOS').slice(-1)[0].rec_id], ['15', 'python:1']);
+    /* Pistas: las anota el servidor al darlas, solo la primera vez */
+    h.aulaRecurso('linux', 'aulaPista', [1, 1]);
+    const p1 = fila('linux', 1).pista1;
+    h.ahoraMs_ = () => Date.parse('2026-12-15T10:00:00Z');
+    h.aulaRecurso('linux', 'aulaPista', [1, 2]);
+    h.aulaRecurso('linux', 'aulaPista', [1, 2]);
+    igual([fila('linux', 1).pista1, fila('linux', 1).pista2, JSON.parse(fila('linux', 1).dias)], [p1, '2026-12-15T10:00:00.000Z', ['2026-12-12', '2026-12-14', '2026-12-15']]);
+    /* Retos de una tarea entregada (modo práctica): no suman */
+    como(DOCENTE);
+    const tl = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [2], vencimiento: '2026-12-20T23:59' });
+    e.entregas[e.coursework[0].id] = [{ userId: 'U-ficticio', submissionHistory: [{ stateHistory: { state: 'TURNED_IN', stateTimestamp: '2026-12-15T09:00:00Z' } }] }];
+    como('ficticio@g.educaand.es');
+    h.aulaTareasLab('linux');
+    igual(h.aulaTelemetria('linux', { id: 'abc123-30', retos: { 2: { activo: 50 }, 3: { activo: 5 } } }).ignorados, ['2']);
+    igual([fila('linux', 2), fila('linux', 3).activo_seg], [undefined, '5']);
+    if (!tl.tarea_id) throw new Error('sin tarea');
+    /* El texto pegado solo lo ve el docente */
+    falla(() => h.telemetriaAlumno(FIC, 'linux'), 'Solo para el docente');
+    como(DOCENTE);
+    const vista = h.telemetriaAlumno(FIC, 'linux');
+    igual([vista[0].reto, vista[0].titulo, vista[0].intentos, vista[0].n_dias, vista[0].texto_pegado[0].t.length], [0, '¿Dónde estoy?', 3, 2, 300]);
+    /* El lab lleva el recolector y el aviso; en defensa, no */
+    como('ficticio@g.educaand.es');
+    const pagina = h.doGet({ parameter: { r: 'linux' } }).html, js = h.telemetriaJs_();
+    if (pagina.indexOf('__aulaTel =') < 0 || pagina.indexOf('solo lo ve tu profesor') < 0) throw new Error('el lab no lleva la telemetría ni el aviso');
+    if (/\/\/|innerHTML/.test(js)) throw new Error('doble barra o innerHTML en el recolector');
+    como(DOCENTE);
+    if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('__aulaTel =') >= 0) throw new Error('telemetría en defensa');
+    como('ficticio@g.educaand.es');
+    /* El navegador: agrupa por reto, manda un lote, si falla lo guarda y lo reenvía con el mismo id */
+    const llamadas = [], timers = [], escuchas = {}, almacen = {};
+    function Storage() {}
+    Storage.prototype = { getItem(k) { return Object.prototype.hasOwnProperty.call(almacen, k) ? almacen[k] : null; }, setItem(k, v) { almacen[k] = String(v); },
+      removeItem(k) { delete almacen[k]; }, key(i) { return Object.keys(almacen)[i]; }, get length() { return Object.keys(almacen).length; } };
+    const runFalso = (ok, ko) => ({ withSuccessHandler: fn => runFalso(fn, ko), withFailureHandler: fn => runFalso(ok, fn),
+      aulaTelemetria: (rec, lote, grupo) => llamadas.push({ rec, lote: JSON.parse(JSON.stringify(lote)), grupo, ok, ko }) });
+    const doc = { visibilityState: 'visible', body: { firstChild: null, insertBefore(n) { doc.aviso = n; } },
+      addEventListener: (t, fn) => { (escuchas[t] = escuchas[t] || []).push(fn); },
+      createElement: () => ({ style: {}, setAttribute() {}, appendChild() {}, textContent: '' }) };
+    const win = { __aulaRun: runFalso(), __aulaRec: 'linux', __aulaGrupo: TALLER, __aulaBloqueado: c => c === '2', localStorage: new Storage(), addEventListener() {} };
+    const nav = { window: win, document: doc, Storage, Date, Math, JSON, String, Object, setInterval: fn => timers.push(fn), setTimeout: () => 0 };
+    vm.createContext(nav);
+    vm.runInContext(js, nav);
+    const T = win.__aulaTel, lanzar = (t, ev) => (escuchas[t] || []).forEach(fn => fn(Object.assign({ key: '', clipboardData: null }, ev)));
+    if (!doc.aviso) throw new Error('sin aviso en el lab');
+    T.reto(4);
+    'abc'.split('').forEach(k => lanzar('keydown', { key: k }));
+    lanzar('keydown', { key: 'Shift' });
+    lanzar('keydown', { key: 'v', ctrlKey: true });
+    lanzar('paste', { clipboardData: { getData: () => 'z'.repeat(400) } });
+    T.teoria(true); timers[0](); T.teoria(false); timers[0]();
+    T.intento(4, true, 'cat a');
+    T.reto(2); lanzar('keydown', { key: 'q' }); T.intento(2, true, 'x');
+    T.enviar();
+    igual(llamadas.length, 1);
+    const l1 = llamadas[0].lote, x4 = l1.retos['4'];
+    igual([Object.keys(l1.retos), x4.teclas, x4.pegados, x4.pegado_car, x4.textos[0].length, x4.teoria_veces, x4.teoria_seg, x4.activo, l1.intentos.length],
+      [['4'], 3, 1, 400, 300, 1, 5, 10, 1], 'agrupado en el navegador (sin el reto bloqueado)');
+    /* Falla: el lote se queda guardado; el siguiente envío repite el mismo id */
+    llamadas[0].ko(new Error('red'));
+    T.enviar();
+    igual([llamadas.length, llamadas[1].lote.id], [2, l1.id]);
+    /* El servidor lo recibe dos veces (por ejemplo, la primera sí llegó): cuenta una */
+    h.ahoraMs_ = () => Date.now();
+    h.aulaTelemetria('linux', llamadas[1].lote, TALLER);
+    igual(h.aulaTelemetria('linux', llamadas[1].lote, TALLER).duplicado, true);
+    igual(Number(fila('linux', 4).teclas), 3);
+    llamadas[1].ok(); T.enviar();
+    igual([llamadas.length, Object.keys(almacen).filter(k => k.indexOf('aula-tel-linux-') === 0)], [2, []], 'enviado: no queda nada pendiente');
+    como(DOCENTE);
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

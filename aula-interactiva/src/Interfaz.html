@@ -151,6 +151,8 @@ function pintarAlumno(datos) {
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
+    if (s.recursos.some(function (r) { return r.telemetria; })) t.appendChild(el('p', { clase: 'suave', style: 'margin:6px 0 0;font-size:13px',
+      texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
     v.appendChild(t);
   });
   var caja = el('div', {});

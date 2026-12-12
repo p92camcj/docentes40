@@ -59,6 +59,53 @@ abrir el lab. Poner notas y devolver, todavía no.
 - La nota que llega a Classroom sería la nota del aula; si va por criterios, cada criterio sigue siendo la media
   aritmética de sus notas (mismo peso siempre), y en Classroom solo se envía el resultado.
 
+## Telemetría de los retos (formato común)
+
+Para el informe de cada tarea hace falta saber **cómo** ha trabajado cada alumno cada reto, no solo si lo ha superado.
+Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. Código en `src/Telemetria.gs`; prueba 54.
+
+### Qué se guarda (una fila de TELEMETRIA por alumno, lab y reto)
+
+| Columna | Qué es | Quién lo anota |
+|---|---|---|
+| `alu_id`, `rec_id`, `reto` | Seudónimo, lab e índice del reto (desde 0, como en TAREAS y RETOS_CRITERIOS; en Python, la posición de su id). | — |
+| `inicio` | Primera vez que trabajó el reto (ISO). Se queda con la más antigua. | navegador |
+| `intentos` | Cuántas veces pulsó «Comprobar». Cada intento va además en **INTENTOS** (se reutiliza la hoja): `intento_id` `T-<sesión>.<n>`, `rec_id` `lab:índice`, `fecha`, `respuesta` (500 caracteres como mucho), `puntos` (1 bien, 0 mal, o de 0 a 1 si el lab lo da), `corregido_por` `lab`. RetosCoste.gs ya los lee. | navegador |
+| `pista1`, `pista2` | Cuándo abrió por primera vez cada pista (ISO). | **servidor**, al dar la pista (`aulaRecurso`) |
+| `teoria_veces`, `teoria_seg` | Cuántas veces abrió la teoría con el reto abierto y cuántos segundos activos la tuvo abierta. | navegador |
+| `teclas` | Teclas de escritura pulsadas (una letra, cifra o signo, o Intro; sin Ctrl, Alt ni Cmd). | navegador |
+| `pegados`, `pegado_car` | Veces que pegó y caracteres pegados en total (todos, aunque el texto se recorte). | navegador |
+| `texto_pegado` | JSON `[{ f, t, recortado? }]`: lo pegado, **300 caracteres por trozo y 2000 por alumno y reto** como mucho; lo que no cabe se recorta (`recortado: true`) y deja de guardarse, pero se sigue contando en `pegado_car`. **Solo lo ve el docente.** | navegador |
+| `activo_seg` | Segundos con la página a la vista y algo hecho (tecla, clic, rueda, toque) en el último minuto, de 5 en 5. | navegador |
+| `dias` | JSON con los días distintos (`AAAA-MM-DD`, hora local) en que trabajó el reto; como mucho 60. | navegador y servidor |
+| `lotes` | Los últimos 40 ids de lote sumados a esta fila (para no contar dos veces). | servidor |
+| `actualizado` | Última suma (ISO). | servidor |
+
+### Cómo llega: se agrupa en el navegador y se envía por lotes
+
+- El puente de cada lab (`telemetriaJs_`, no en modo defensa) ofrece `window.__aulaTel`:
+  `reto(clave)` al abrir un reto (`null` al salir), `intento(clave, ok, respuesta, puntos?)` en cada «Comprobar» y
+  `teoria(true | false)` al abrir o cerrar la teoría. `clave` es el número del reto (Linux, von Neumann) o su id (Python).
+  Teclas, pegados, tiempo activo y días los cuenta solo para el reto abierto. **Cada lab tiene que llamar a estas tres
+  funciones** (tareas «Registrar la telemetría en el lab de Python» y «… en los labs de Linux y von Neumann»).
+- Cada minuto, y al ocultar o cerrar la página, si hay algo nuevo, el navegador cierra un lote
+  `{ id: '<sesión>-<n>', retos: { <clave>: { inicio, dias, activo, teoria_veces, teoria_seg, teclas, pegados, pegado_car, textos } }, intentos: [{ n, reto, ok, puntos, respuesta, fecha }] }`,
+  lo guarda en el localStorage (`aula-tel-<lab>-…`) y lo manda con `aulaTelemetria(lab, lote, grupo)`. Si no llega la
+  respuesta, lo reenvía con **el mismo id** (también al volver a abrir el lab otro día); al décimo fallo lo descarta.
+- **Sin contar dos veces**: el servidor suma el lote dentro del bloqueo y apunta su id en cada fila; un id ya apuntado
+  no suma nada (`duplicado: true`). Los intentos van a INTENTOS con un id fijo, así que repetirlos tampoco duplica.
+- El servidor acota lo que llega (como mucho 3600 s activos, 50 000 teclas y 200 000 caracteres pegados por lote y reto)
+  y descarta retos que no existen. Los retos en modo práctica (tarea entregada o cerrada) **no suman** (`ignorados`).
+- `aulaTelemetria` nunca devuelve lo guardado. El docente lo lee con `telemetriaAlumno(alu_id, lab)` (con el texto
+  pegado); los indicadores y el informe del docente los harán las tareas siguientes del hito.
+
+### Aviso al alumnado
+
+- En el lab, arriba: «📊 Este lab anota cómo trabajas cada reto: …. El texto que pegues solo lo ve tu profesor.» La
+  primera vez sale completo; con «Entendido» queda en una línea («📊 Este lab anota cómo trabajas los retos · ver qué»)
+  que se puede volver a abrir.
+- En el aula, en cada sesión (de la SdA) con un lab de retos, una línea con lo mismo bajo sus labs.
+
 ## La prueba (`aula-interactiva/pruebas-classroom/`)
 
 Proyecto de Apps Script **aparte** (no se despliega con `desplegar.js` ni lo lee `probar.js`): no toca el libro ni la

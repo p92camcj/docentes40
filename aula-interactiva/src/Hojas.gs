@@ -54,7 +54,15 @@ var ESQUEMA = {
    */
   HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen', 'nota', 'detalle'],
   /* Ajustes del docente (clave → valor), con sus valores por defecto en AJUSTES_POR_DEFECTO (Tareas.gs) */
-  AJUSTES: ['clave', 'valor', 'actualizado']
+  AJUSTES: ['clave', 'valor', 'actualizado'],
+  /*
+   * Telemetría de los retos (Telemetria.gs; formato en docs/CLASSROOM.md): una fila por alumno, lab y reto (índice desde
+   * 0) con lo acumulado. inicio, pista1 y pista2 en ISO (la primera vez); teoria_seg y activo_seg en segundos;
+   * texto_pegado: JSON [{ f, t, recortado? }] (solo lo ve el docente); dias: JSON ['AAAA-MM-DD']; lotes: últimos ids
+   * de lote sumados (para no sumar dos veces). Los intentos, uno a uno, en INTENTOS (rec_id «lab:índice»).
+   */
+  TELEMETRIA: ['alu_id', 'rec_id', 'reto', 'inicio', 'intentos', 'pista1', 'pista2', 'teoria_veces', 'teoria_seg', 'teclas', 'pegados',
+    'pegado_car', 'texto_pegado', 'activo_seg', 'dias', 'lotes', 'actualizado']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
