@@ -2095,6 +2095,86 @@ function ronda() {
     e.activo = DOCENTE; e.classroomFalla = false;
     sinDuplicados();
   });
+  prueba('52. Retos terminados: al superar o entregar todos sus retos la cita pasa a «retos_hechos» con la hora; al cerrarla (Terminar, Cerrar todas o el estado) queda «hecha» sin oral pendiente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    const cita = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
+    reloj('2026-12-10T07:55:00Z');
+    /* Columna nueva al final de DEF_CITAS */
+    igual(h.ESQUEMA.DEF_CITAS.slice(-2), ['auto', 'retos_hechos']);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Taller', grupos: ['GT', 'G1'], retos_lab: { linux: 1, python: 1 }, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'DOCENTE', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:12:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA2', inicio: '2026-12-10T08:24:00Z' });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:1', preguntas: ['¿Qué hace mkdir -p?'] }, { reto: 'python:0', preguntas: ['¿Qué hace print?'] }] });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA1', retos: [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }] });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA2', retos: [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }] });
+    /* El alumno ficticio empieza; con un reto de dos superado, sigue «en curso» */
+    reloj('2026-12-10T08:01:00Z');
+    h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso');
+    igual(h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir -p ~/clase/apuntes' }), { reto: 'linux:1', superado: true, intentos: 1 });
+    igual(h.aulaDefensaResultado(id, 'python', 0, { superado: false, respuesta: 'print(1)' }), { reto: 'python:0', superado: false, intentos: 1 });
+    igual([cita('DOCENTE').estado, cita('DOCENTE').retos_hechos, h.aulaDefensaEnCurso().retos_hechos], ['en_curso', '', false]);
+    /* Entrega el segundo sin superarlo: ya ha terminado todos sus retos → «retos_hechos» con la hora */
+    reloj('2026-12-10T08:06:00Z');
+    igual(h.aulaDefensaResultado(id, 'python', 0, { superado: false, entregado: true, respuesta: 'print("Python")' }),
+      { reto: 'python:0', superado: false, intentos: 2, retos_hechos: true });
+    igual([cita('DOCENTE').estado, cita('DOCENTE').retos_hechos, cita('DOCENTE').empezada], ['retos_hechos', '2026-12-10T08:06:00.000Z', '2026-12-10T08:01:00.000Z']);
+    const lab = JSON.parse(h.leer_('DEF_ALUMNO').filter(x => x.alu_id === 'DOCENTE')[0].resultado_lab);
+    igual([lab['python:0'].entregado, !!lab['python:0'].entregado_en, lab['python:0'].superado], [true, true, false]);
+    /* Sigue viendo su defensa (le queda el oral) y puede seguir comprobando; la hora no cambia */
+    const v = h.aulaDefensaEnCurso();
+    igual([v.def_id, v.retos_hechos, v.retos.length], [id, true, 2]);
+    reloj('2026-12-10T08:07:00Z');
+    igual(h.aulaDefensaResultado(id, 'python', 0, { superado: true, respuesta: 'print("Python mola")' }).retos_hechos, true);
+    igual([cita('DOCENTE').estado, cita('DOCENTE').retos_hechos], ['retos_hechos', '2026-12-10T08:06:00.000Z']);
+    /* En «Defensas de hoy»: estado nuevo con su hora local, reloj y puntuable */
+    let H = h.defensasHoy();
+    igual(H.citas.map(c => [c.alu_id, c.estado, c.retos_hechos, c.empezada_ms]),
+      [['DOCENTE', 'retos_hechos', '09:06', Date.parse('2026-12-10T08:01:00Z')], ['A-AAAA1', 'reservada', '', null], ['A-AAAA2', 'reservada', '', null]]);
+    igual(h.defensaEnDirecto(id, 'DOCENTE').estado, 'retos_hechos');
+    /* Cerrar a mano con «Terminar y guardar»: queda «hecha» y el alumno deja de verla */
+    igual(h.terminarDefensa({ def_id: id, alu_id: 'DOCENTE', retos: ['linux:1', 'python:0'], resultado_retos: [1, 1], estrellas: [5, 5], comentario: '' }).estado, 'hecha');
+    igual([cita('DOCENTE').estado, h.aulaDefensaEnCurso()], ['hecha', null]);
+    /* Ana supera su único reto; «Cerrar todas las en curso» también cierra las de «retos_hechos» */
+    reloj('2026-12-10T08:13:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'en_curso');
+    e.activo = 'ana@g.educaand.es';
+    igual(h.aulaDefensaResultado(id, 'linux', 0, { superado: true, respuesta: 'ls' }).retos_hechos, true);
+    igual(h.aulaDefensaEnCurso().retos_hechos, true);
+    falla(() => h.aulaReservarCita(id, '2026-12-10T09:36'), 'ya ha empezado');
+    e.activo = DOCENTE;
+    igual(cita('A-AAAA1').estado, 'retos_hechos');
+    igual(h.cerrarDefensasEnCurso().cerradas, 1);
+    igual(cita('A-AAAA1').estado, 'hecha');
+    /* Bea: lo mismo y el docente la cierra con el estado («■ Terminar» de la tarjeta «Citas») */
+    reloj('2026-12-10T08:25:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA2', 'en_curso');
+    e.activo = 'bea@g.educaand.es';
+    h.aulaDefensaResultado(id, 'linux', 0, { superado: true, respuesta: 'ls' });
+    e.activo = DOCENTE;
+    igual(cita('A-AAAA2').estado, 'retos_hechos');
+    igual(h.estadoCitaDefensa(id, 'A-AAAA2', 'hecha').estado, 'hecha');
+    e.activo = 'bea@g.educaand.es';
+    igual(h.aulaDefensaEnCurso(), null);
+    falla(() => h.aulaDefensaResultado(id, 'linux', 0, { superado: true }), 'no está en curso');
+    e.activo = DOCENTE;
+    /* No queda ninguna pendiente de oral; volver a empezar una cita borra la hora anterior */
+    igual(h.leer_('DEF_CITAS').filter(c => c.estado === 'retos_hechos' || c.estado === 'en_curso').length, 0);
+    h.estadoCitaDefensa(id, 'A-AAAA2', 'en_curso');
+    igual([cita('A-AAAA2').estado, cita('A-AAAA2').retos_hechos], ['en_curso', '']);
+    igual(e.sinBloqueo, []);
+    /* La interfaz conoce el estado nuevo (sin «//» en el script) */
+    const pag = h.doGet({ parameter: {} }).html;
+    if (pag.indexOf('retos_hechos') < 0 || pag.indexOf('Retos terminados') < 0) throw new Error('la interfaz no muestra «retos terminados»');
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

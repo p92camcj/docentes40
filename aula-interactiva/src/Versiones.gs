@@ -48,7 +48,8 @@ var VERSIONES = {
     { v: '1.22.0.37', fecha: '2026-12-11', cambios: 'El profesor crea desde el aula las tareas de Classroom de un lab: elige los retos, ve los criterios que evalúan y pone la fecha de entrega.' },
     { v: '1.22.1.38', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada criterio de un alumno con todo lo que la forma (laboratorios, capturas, validaciones y defensas).' },
     { v: '1.23.0.39', fecha: '2026-12-12', cambios: 'Defensas más ágiles: por defecto, 2 preguntas orales (una por reto) sacadas del banco, distintas entre compañeros que defienden el mismo reto.' },
-    { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' }
+    { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' },
+    { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'En la defensa, cuando terminas todos tus retos te avisa de que solo te queda contestar las preguntas a tu profesor.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

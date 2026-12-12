@@ -16,7 +16,11 @@
 var DEFENSA_POR_DEFECTO = { plazas: 1, duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 /* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
 var PLAZAS_MAX = 10;
-var ESTADOS_CITA = ['reservada', 'en_curso', 'hecha', 'ausente', 'anulada'];
+/* retos_hechos: en curso, pero el alumno ya ha superado o entregado todos sus retos (falta el oral); hora en DEF_CITAS.retos_hechos */
+var ESTADOS_CITA = ['reservada', 'en_curso', 'retos_hechos', 'hecha', 'ausente', 'anulada'];
+/* Citas empezadas y aún sin cerrar: el alumno ve su defensa y, al cerrar, pasan a «hecha» */
+var CITA_EN_CURSO = ['en_curso', 'retos_hechos'];
+function citaEnCurso_(c) { return !!c && CITA_EN_CURSO.indexOf(c.estado) >= 0; }
 var ESTRELLAS_MAX = 5;
 /* Descriptores de la rúbrica de cada pregunta (0 a 5 estrellas); el panel «Defensas de hoy» los enseña al puntuar */
 var RUBRICA_ESTRELLAS = [
@@ -28,7 +32,7 @@ var RUBRICA_ESTRELLAS = [
   'Completo y preciso: lo explica con sus palabras y lo justifica.'
 ];
 /* Estados de la cita en los que ya se puede puntuar (iniciada; «hecha» permite corregir después) */
-var CITA_PUNTUABLE = ['en_curso', 'hecha'];
+var CITA_PUNTUABLE = ['en_curso', 'retos_hechos', 'hecha'];
 
 function defensa_(defId) {
   defId = idSeguro_(defId);
