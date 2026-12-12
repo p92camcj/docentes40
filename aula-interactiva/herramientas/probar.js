@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], classroomFalla: false };
+    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -58,13 +58,20 @@ function entorno() {
     Classroom: { Courses: {
       list: () => ({ courses: [{ id: '551655425723', name: 'Taller' }, { id: '777', name: 'TIC I A' }] }),
       get: id => ({ id, name: id === '777' ? 'TIC I A' : 'Taller' }),
-      Students: { list: id => ({ students: (est.alumnos[id] || []).map(c => ({ profile: { emailAddress: c, name: { fullName: 'Nombre ' + c.split('@')[0] } } })) }) },
+      Students: { list: id => { est.listasAlumnos = (est.listasAlumnos || 0) + 1; return { students: (est.alumnos[id] || []).map(c => ({ userId: 'U-' + c.split('@')[0], profile: { id: 'U-' + c.split('@')[0], emailAddress: c, name: { fullName: 'Nombre ' + c.split('@')[0] } } })) }; } },
       /* Tareas creadas (courseWork): se guardan en est.coursework; est.classroomFalla simula un error de la API */
       CourseWork: { create: (cw, id) => {
         if (est.classroomFalla) throw new Error('Classroom no responde');
         const o = Object.assign({ id: 'CW' + (est.coursework.length + 1), courseId: id, alternateLink: 'https://classroom.google.com/c/' + id + '/a/CW' + (est.coursework.length + 1) }, JSON.parse(JSON.stringify(cw)));
         est.coursework.push(o); return o;
-      } }
+      },
+      /* Entregas de cada courseWork: est.entregas[cwId] = [{ userId, state, submissionHistory }]; de 2 en 2 páginas */
+      StudentSubmissions: { list: (cid, cwId, op) => {
+        if (est.classroomFalla) throw new Error('Classroom no responde');
+        est.lecturasEntregas = (est.lecturasEntregas || 0) + 1;
+        const todas = JSON.parse(JSON.stringify(est.entregas[cwId] || [])), i = Number(op && op.pageToken || 0);
+        return { studentSubmissions: todas.slice(i, i + 2), nextPageToken: i + 2 < todas.length ? String(i + 2) : undefined };
+      } } }
     } },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
@@ -74,7 +81,7 @@ function entorno() {
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
     ScriptApp: { getProjectTriggers: () => est.disparadores.map(h => ({ getHandlerFunction: () => h })),
-      newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, everyHours: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
+      newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, everyHours: () => c, everyMinutes: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
       getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
     UrlFetchApp: { fetch: (url, op) => {
       const gh = est.gh, m = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+(\/[^?]*)(\?.*)?$/.exec(url), ruta = m[1], met = op.method;
@@ -610,9 +617,9 @@ function ronda() {
     falla(() => h.puntosFuertesDebiles(A), 'Solo para el docente');
     falla(() => h.puntosFuertesDebilesGrupo('GT'), 'Solo para el docente');
   });
-  prueba('16. Disparadores (diario y avisos cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
+  prueba('16. Disparadores (diario, avisos cada hora y entregas cada 15 min): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
-    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos']);
+    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos', 'sincronizarEntregas']);
     est.alumnos['777'] = ['ana@g.educaand.es'];
     const r = g.actualizarAlumnadoDiario();
     igual(r.map(x => [x.grupo, x.bajas]), [['Taller', 0], ['TIC I A', 1]]);
@@ -2002,6 +2009,91 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     falla(() => h.tareasPanel(), 'Solo para el docente');
     falla(() => h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [3], vencimiento: '2026-12-20T23:59' }), 'Solo para el docente');
+  });
+  prueba('51. Entregas de Classroom: entregar, anular y volver a entregar en el Taller deja 3 filas con su fecha; al abrir el lab y con el disparador, sin duplicados', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    igual(e.disparadores.filter(x => x === 'sincronizarEntregas'), ['sincronizarEntregas'], 'disparador periódico');
+    igual(h.FUNCIONES_GLOBALES.indexOf('sincronizarEntregas') >= 0, true);
+    e.alumnos['551655425723'] = ['ficticio@g.educaand.es'];
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.anadirGrupo('777', 'TIC I');
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const FIC = alu('ficticio@g.educaand.es'), ANA = alu('ana@g.educaand.es');
+    const t = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1], vencimiento: '2026-12-20T23:59' });
+    const cw = e.coursework[0].id;
+    const hist = () => h.leer_('HISTORIAL_ENTREGAS').map(f => [f.alu_id, f.tarea_id, f.estado, f.fecha, f.origen]);
+    const sinDuplicados = () => {
+      const k = hist().map(f => f.slice(0, 4).join('|'));
+      igual(k.filter((x, i) => k.indexOf(x) !== i), [], 'sin duplicados en HISTORIAL_ENTREGAS');
+    };
+    const estado = (state, ts) => ({ stateHistory: { state, stateTimestamp: ts, actorUserId: 'U-ficticio' } });
+    /* El alumno ficticio abre la tarea (CREATED, no es un cambio), entrega, anula y vuelve a entregar; hay una nota en el historial */
+    e.entregas[cw] = [{ userId: 'U-ficticio', state: 'TURNED_IN', submissionHistory: [
+      estado('CREATED', '2026-12-10T09:00:00.000Z'),
+      estado('TURNED_IN', '2026-12-11T10:00:00.123456Z'),
+      estado('RECLAIMED_BY_STUDENT', '2026-12-11T10:05:30Z'),
+      { gradeHistory: { pointsEarned: 5, gradeTimestamp: '2026-12-11T10:06:00Z' } },
+      estado('TURNED_IN', '2026-12-11T10:09:00Z')] }];
+    /* El docente abre el lab en el Taller: se sincroniza la tarea de ese grupo y lab */
+    if (!h.doGet({ parameter: { r: 'linux' } }).html) throw new Error('el lab no se abre');
+    igual(hist(), [
+      [FIC, t.tarea_id, 'TURNED_IN', '2026-12-11T10:00:00.123Z', 'classroom'],
+      [FIC, t.tarea_id, 'RECLAIMED_BY_STUDENT', '2026-12-11T10:05:30.000Z', 'classroom'],
+      [FIC, t.tarea_id, 'TURNED_IN', '2026-12-11T10:09:00.000Z', 'classroom']], '3 filas: entrega, anulación y nueva entrega');
+    /* Volver a abrir enseguida no llama a Classroom (CacheService); el disparador sí, y no duplica */
+    const lecturas = e.lecturasEntregas;
+    h.doGet({ parameter: { r: 'linux' } });
+    igual(e.lecturasEntregas, lecturas, 'dentro de la espera no se vuelve a leer');
+    let r = h.sincronizarEntregas();
+    igual([r.tareas, r.nuevas, r.errores], [1, 0, []]);
+    igual(hist().length, 3);
+    sinDuplicados();
+    if (!/^\d{4}-.* · \{/.test(e.props.ENTREGAS_ULTIMA)) throw new Error('sin resultado de la última vuelta');
+    /* El docente devuelve: solo entra la fila nueva */
+    e.entregas[cw][0].submissionHistory.push(estado('RETURNED', '2026-12-12T08:00:00Z'));
+    r = h.sincronizarEntregas();
+    igual([r.nuevas, hist().map(f => f[2])], [1, ['TURNED_IN', 'RECLAIMED_BY_STUDENT', 'TURNED_IN', 'RETURNED']]);
+    /* Otro grupo: varias páginas de entregas, un alumno que aún no está en el mapa (se recarga) y otro que no está en el aula */
+    const t2 = h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [0], vencimiento: '2026-12-20T23:59' });
+    const cw2 = e.coursework[1].id;
+    e.entregas[cw2] = [
+      { userId: 'U-ana', submissionHistory: [estado('TURNED_IN', '2026-12-11T11:00:00Z')] },
+      { userId: 'U-luis', submissionHistory: [estado('CREATED', '2026-12-10T09:00:00Z')] },
+      { userId: 'U-desconocido', submissionHistory: [estado('TURNED_IN', '2026-12-11T11:30:00Z')] }];
+    r = h.sincronizarEntregas();
+    igual([r.tareas, r.nuevas, r.sin_alumno], [2, 1, 1]);
+    igual(hist().filter(f => f[1] === t2.tarea_id), [[ANA, t2.tarea_id, 'TURNED_IN', '2026-12-11T11:00:00.000Z', 'classroom']]);
+    /* Una alumna anula y vuelve a entregar y abre el lab (abierto en su grupo): se anota al momento */
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Linux' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion('G777', 'S-A1-S1');
+    e.entregas[cw2][0].submissionHistory.push(estado('RECLAIMED_BY_STUDENT', '2026-12-12T09:00:00Z'), estado('TURNED_IN', '2026-12-12T09:10:00Z'));
+    e.cache = {};
+    e.activo = 'ana@g.educaand.es';
+    if (!h.doGet({ parameter: { r: 'linux' } }).html) throw new Error('el lab no se abre a la alumna');
+    e.activo = DOCENTE;
+    igual(hist().filter(f => f[1] === t2.tarea_id).map(f => [f[2], f[3]]), [['TURNED_IN', '2026-12-11T11:00:00.000Z'],
+      ['RECLAIMED_BY_STUDENT', '2026-12-12T09:00:00.000Z'], ['TURNED_IN', '2026-12-12T09:10:00.000Z']], 'anulación con su fecha');
+    igual(hist().filter(f => f[1] === t.tarea_id).length, 4, 'abrir el lab de G777 no lee la tarea del Taller');
+    /* Las tareas cerradas no se leen */
+    f('TAREAS', ['tarea_id'], { tarea_id: t.tarea_id, estado: 'cerrada' });
+    e.entregas[cw][0].submissionHistory.push(estado('TURNED_IN', '2026-12-12T10:00:00Z'));
+    r = h.sincronizarEntregas();
+    igual([r.tareas, r.nuevas], [1, 0]);
+    sinDuplicados();
+    /* Si Classroom falla: el disparador lo anota y el lab se abre igual */
+    e.classroomFalla = true; e.cache = {};
+    r = h.sincronizarEntregas();
+    igual([r.tareas, r.errores.length, /Classroom no responde/.test(r.errores[0])], [0, 1, true]);
+    e.activo = 'ana@g.educaand.es';
+    if (!h.doGet({ parameter: { r: 'linux' } }).html) throw new Error('el lab debe abrirse aunque Classroom falle');
+    falla(() => h.sincronizarEntregas(), 'Solo para el docente');
+    e.activo = DOCENTE; e.classroomFalla = false;
+    sinDuplicados();
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

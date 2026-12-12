@@ -36,6 +36,8 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
     }
   }
   defensa = defensa === true;
+  /* Estado de las entregas de las tareas de este grupo y lab (como mucho una vez cada pocos minutos; nunca falla) */
+  if (!defensa) sincronizarEntregasLab_(docente ? grupoTaller_() : alumno.grupo_id, rec);
   /* En modo defensa no viaja nada guardado del alumno (ni su localStorage ni su código) */
   var p = defensa ? null : progresoDe_(docente ? 'DOCENTE' : alumno.alu_id, rec);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();

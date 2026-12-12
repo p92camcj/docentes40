@@ -47,8 +47,11 @@ Cloud por defecto, así que:
 ### Llevarlo al aula
 
 **Hecho (2026-12-11): crear tareas.** Pestaña «Tareas» del panel (`src/TareasClassroom.gs`, ver `LEEME.md`): un
-courseWork por tarea, a todo el curso, con un solo enlace al lab en el aula (opción 1 de arriba). Leer entregas, poner
-notas y devolver, todavía no.
+courseWork por tarea, a todo el curso, con un solo enlace al lab en el aula (opción 1 de arriba).
+
+**Hecho (2026-12-12): leer entregas.** `src/EntregasClassroom.gs` (ver `LEEME.md`) guarda en HISTORIAL_ENTREGAS cada
+cambio del `stateHistory` (entregas, anulaciones y devoluciones con su fecha, sin duplicados), cada 15 minutos y al
+abrir el lab. Poner notas y devolver, todavía no.
 
 - `classroom.coursework.students` ya está en `oauthScopes` de `src/appsscript.json`. Al desplegar, Google pide otra vez
   permiso **solo al docente** (la webapp se ejecuta como quien la despliega; el alumnado no ve nada nuevo).
