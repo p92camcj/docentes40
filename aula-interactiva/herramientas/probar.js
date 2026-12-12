@@ -1770,6 +1770,79 @@ function ronda() {
     if (originales.length < 10 || apartados.length < 3) throw new Error('no se leen los retos o la teoría del lab');
     comprobarBanco('vonneumann', g.BANCO_PREGUNTAS_VONNEUMANN, originales, [], [], apartados);
   });
+  prueba('49. Nota de cada criterio de un alumno: labs, entregas, validaciones y defensas, sin contar dos veces', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA';
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí' }, { alu_id: 'A-BBBBB', grupo_id: 'G1', activo: 'sí' }]);
+    /* SdA sin criterios; A1 (linux) sin criterios → linux solo por RETOS_CRITERIOS; A2 (binario y reflexión) → C.2;
+       A3 (python) → C.3 en sus 16 retos (automático); A4 → C.9 (sin nada que la evalúe) */
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: '' }, { sda_id: 'S', act: 'A2', criterios: 'C.2' },
+      { sda_id: 'S', act: 'A3', criterios: 'C.3' }, { sda_id: 'S', act: 'A4', criterios: 'C.9' }]);
+    f('CRITERIOS', ['codigo'], [{ codigo: 'C.1', texto: 'Criterio uno' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', recursos: 'linux' }, { ses_id: 'S2', sda_id: 'S', act: 'A2', recursos: 'binario,talentland' },
+      { ses_id: 'S3', sda_id: 'S', act: 'A3', recursos: 'python' }, { ses_id: 'S4', sda_id: 'S', act: 'A4', recursos: '' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], ['S1', 'S2', 'S3', 'S4'].map(s => ({ grupo_id: 'G1', ses_id: s, estado: 'abierta' })));
+    f('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [{ rec_id: 'linux', reto: '0', criterio: 'C.1' }, { rec_id: 'linux', reto: '0', criterio: 'C.2' },
+      { rec_id: 'linux', reto: '1', criterio: 'C.1' }, { rec_id: 'linux', reto: '2', criterio: 'C.1' }]);
+    /* Labs: linux 0 superado (10), 1 sin hacer (0), 2 con la pista 2 (7,5); python hola (10) y doble con la pista 2 (7,5) */
+    f('PROGRESO', ['alu_id', 'rec_id'], [
+      { alu_id: A, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 2], pistas: { 2: { n: 2, pen: true } } }), actualizado: '2026-12-01T10:00:00.000Z' },
+      { alu_id: A, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 1, doble: 1 }, pistas: { doble: { n: 2, pen: true } } }), actualizado: '2026-12-01T11:00:00.000Z' },
+      { alu_id: 'A-BBBBB', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2] }), actualizado: '2026-12-01T10:00:00.000Z' }]);
+    /* Entregas: binario 8,5 y reflexión 9 completadas; von Neumann (lab con retos) no se suma aparte; la pendiente no cuenta */
+    f('ENTREGAS', ['alu_id', 'rec_id'], [
+      { alu_id: A, rec_id: 'binario', estado: 'completado', nota: '8,5', fecha: '2026-12-02T09:00:00.000Z', revisada: '2026-12-02T12:00:00.000Z' },
+      { alu_id: A, rec_id: 'talentland', estado: 'completado', nota: '9', fecha: '2026-12-02T09:30:00.000Z', revisada: '2026-12-02T12:30:00.000Z' },
+      { alu_id: A, rec_id: 'vonneumann', estado: 'completado', nota: '9', retos: '9', revisada: '2026-12-02T13:00:00.000Z' },
+      { alu_id: 'A-BBBBB', rec_id: 'binario', estado: 'pendiente', nota: '' }]);
+    /* Validaciones: la de binario (6) sustituye a su entrega en C.2; la de práctica a mano no tiene lab ni criterio */
+    f('EVALUACIONES', ['eval_id'], [{ eval_id: 'E1', nombre: 'Validar binario', rec_id: 'binario', formula_id: 'suave' }, { eval_id: 'E2', nombre: 'A mano', rec_id: '', formula_id: 'suave' }]);
+    f('VALIDACIONES', ['eval_id', 'alu_id'], [{ eval_id: 'E1', alu_id: A, nota: '6', fecha: '2026-12-03T10:00:00.000Z' }, { eval_id: 'E2', alu_id: A, nota: '9', fecha: '2026-12-03T11:00:00.000Z' }]);
+    /* Defensa de Linux: cubre C.1 (6,4) → sustituye a los retos de linux en C.1, no en C.2 */
+    f('DEFENSAS', ['def_id'], [{ def_id: 'D1', nombre: 'Defensa Linux', grupos: 'G1', retos_lab: JSON.stringify({ linux: [0, 1, 2] }) }]);
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [
+      { alu_id: A, def_id: 'D1', criterio: 'C.1', nota: '6,4', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' },
+      { alu_id: A, def_id: 'D1', criterio: 'C.5', nota: '', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' },
+      { alu_id: 'A-BBBBB', def_id: 'D1', criterio: 'C.3', nota: '2', calculada: 'sí', actualizado: '2026-12-05T10:00:00.000Z' }]);
+
+    const r = h.notasCriteriosAlumno_(A), por = {};
+    r.criterios.forEach(c => { por[c.criterio] = c; });
+    igual(r.criterios.map(c => [c.criterio, c.nota, c.nota_texto, c.cuentan]), [
+      ['C.1', 6.4, '6,4', 1],   /* defensa 6,4; los retos de linux (10, 0, 7,5) sustituidos */
+      ['C.2', 8.3, '8,3', 3],   /* (linux reto 1: 10 + reflexión 9 + validación 6) / 3 = 8,33; la entrega de binario, sustituida */
+      ['C.3', 1.1, '1,1', 16],  /* python: (10 + 7,5 + 14 × 0) / 16 = 1,09 */
+      ['C.9', null, 'sin nota', 0]]);
+    igual(por['C.1'].texto, 'Criterio uno');
+    igual(por['C.1'].aportaciones.map(a => [a.origen, a.nombre, a.nota, a.fecha, a.sustituida]), [
+      ['lab', 'Terminal Linux · reto 1 «¿Dónde estoy?»', 10, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['lab', 'Terminal Linux · reto 2 «Mi primera carpeta»', 0, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['lab', 'Terminal Linux · reto 3 «Escribe un archivo»', 7.5, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['defensa', 'Defensa Linux', 6.4, '2026-12-05T10:00:00.000Z', '']]);
+    igual(por['C.2'].aportaciones.map(a => [a.origen, a.rec_id, a.nota, a.fecha, a.sustituida]), [
+      ['lab', 'linux', 10, '2026-12-01T10:00:00.000Z', ''],
+      ['entrega', 'binario', 8.5, '2026-12-02T12:00:00.000Z', 'sustituida por la validación «Validar binario»'],
+      ['entrega', 'talentland', 9, '2026-12-02T12:30:00.000Z', ''],
+      ['validacion', 'binario', 6, '2026-12-03T10:00:00.000Z', '']]);
+    igual(por['C.3'].aportaciones.filter(a => a.nota > 0).map(a => [a.nombre, a.nota]),
+      [['Python básico · reto 1 «Hola, mundo»', 10], ['Python básico · reto 3 «El doble»', 7.5]]);
+    igual(por['C.9'].aportaciones, []);
+    igual(r.criterios.some(c => c.aportaciones.some(a => a.rec_id === 'vonneumann' || a.nombre === 'A mano')), false, 'ni von Neumann aparte ni la validación a mano');
+    igual(por['C.5'], undefined, 'un criterio de la defensa sin nota no sale');
+    /* La media sale de las notas que se ven: cada aportación pesa lo mismo */
+    r.criterios.filter(c => c.cuentan).forEach(c => {
+      const l = c.aportaciones.filter(a => !a.sustituida);
+      igual(c.nota, Math.round(l.reduce((s, a) => s + a.nota, 0) / l.length * 10) / 10, c.criterio);
+    });
+    /* Otro alumno: su linux completo cuenta en C.1 (sin defensa); C.3 solo con la defensa ajena a sus labs */
+    const b = h.notasCriteriosAlumno_('A-BBBBB');
+    igual(b.criterios.map(c => [c.criterio, c.nota_texto]), [['C.1', '10'], ['C.2', '10'], ['C.3', '2'], ['C.9', 'sin nota']]);
+    falla(() => h.notasCriteriosAlumno_('A-X; y'), 'Identificador');
+    igual(typeof h.notasCriteriosAlumno, 'undefined', 'solo servidor: sin función global');
+  });
   /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
      Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */
   function comprobarBanco(rec, B, originales, gemelos, titGemelos, apartados) {

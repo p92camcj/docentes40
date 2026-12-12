@@ -45,7 +45,8 @@ var VERSIONES = {
     { v: '1.20.3.34', fecha: '2026-12-11', cambios: 'Preparado, todavía sin usarse en pantalla, un banco de preguntas de Python (orales y escritas, con sus respuestas) para las defensas.' },
     { v: '1.21.0.35', fecha: '2026-12-11', cambios: 'El profesor puede elegir qué criterios o saberes evalúa cada reto de los laboratorios.' },
     { v: '1.21.1.36', fecha: '2026-12-11', cambios: 'Preparado, todavía sin usarse en pantalla, un banco de preguntas de von Neumann (orales y escritas, con sus respuestas) para las defensas.' },
-    { v: '1.22.0.37', fecha: '2026-12-11', cambios: 'El profesor crea desde el aula las tareas de Classroom de un lab: elige los retos, ve los criterios que evalúan y pone la fecha de entrega.' }
+    { v: '1.22.0.37', fecha: '2026-12-11', cambios: 'El profesor crea desde el aula las tareas de Classroom de un lab: elige los retos, ve los criterios que evalúan y pone la fecha de entrega.' },
+    { v: '1.22.1.38', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada criterio de un alumno con todo lo que la forma (laboratorios, capturas, validaciones y defensas).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
