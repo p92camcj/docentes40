@@ -24,6 +24,8 @@ var MEDALLAS_LABS = {
 };
 var AVISO_NOTA_ORIENTATIVA = 'Esta nota es orientativa: no entra en ninguna media. Tu nota se calcula por criterios y competencias, ' +
   'con la media de todos los retos de cada criterio a lo largo del curso.';
+/* Explicación de las notas por criterio (la misma en el aula y en el PDF, InformePdf.gs) */
+var EXPLICA_CRITERIOS_INFORME = 'Cada criterio es 10 × la media de sus retos: superado vale 1, con la pista 2 algo menos y sin superar 0. Todos los retos pesan lo mismo.';
 /* Intentos a partir de los que se recomienda ir más despacio */
 var INTENTOS_MUCHOS = 4;
 
@@ -88,7 +90,7 @@ function informesDe_(filas) {
     var notas = leer_('NOTAS').filter(function (n) { return alus[n.alu_id] && n.tarea_id && !n.def_id && n.nota !== ''; });
     var analisis = leer_('ANALISIS').filter(function (a) { return alus[a.alu_id] && a.estado && a.reto !== ''; });
     var prog = leer_('PROGRESO').filter(function (p) { return alus[p.alu_id]; });
-    var r = [];
+    var pdfs = enlacesPdfInformes_(alus), r = [];
     filas.forEach(function (fila) {
       var lista = [];
       tareas.forEach(function (t) {
@@ -104,7 +106,9 @@ function informesDe_(filas) {
       });
       lista.sort(function (a, b) { return new Date(a.e.fecha) - new Date(b.e.fecha); });
       var informes = lista.map(function (x, i) {
-        return informeTarea_(fila.alu_id, x, lista.slice(0, i), { notas: notas, analisis: analisis, prog: prog, textos: textos });
+        var inf = informeTarea_(fila.alu_id, x, lista.slice(0, i), { notas: notas, analisis: analisis, prog: prog, textos: textos });
+        inf.pdf = (pdfs[fila.alu_id] || {})[x.t.tarea_id] || '';
+        return inf;
       }).reverse();
       if (informes.length) r.push({ grupo_id: fila.grupo_id, grupo: grupos[fila.grupo_id] ? grupos[fila.grupo_id].nombre : '', informes: informes });
     });
@@ -202,7 +206,7 @@ function informeTarea_(alu, x, antes, ctx) {
   return { tarea_id: t.tarea_id, titulo: t.titulo || tituloTareaPorDefecto_(rec, retosDeTarea_(t)), rec_id: rec, lab: cfg.titulo,
     entrega: x.e.estado, fecha_entrega: x.e.fecha, devuelta: x.devuelta,
     nota: x.e.nota || '', aviso_nota: AVISO_NOTA_ORIENTATIVA,
-    criterios: criterios,
+    explica_criterios: EXPLICA_CRITERIOS_INFORME, criterios: criterios,
     retos: retos.map(function (r) { return { numero: r.numero, titulo: r.titulo, valor: coma_(r.valor), texto: textoValor_(r.valor) }; }),
     bien: bien, recomendaciones: reco, evolucion: evolucion,
     medalla: medallaLab_(rec, pg ? Number(pg.retos) || 0 : 0) };
@@ -228,11 +232,14 @@ function publicarInformesTarea(d) {
   exigirDocente_();
   d = d && typeof d === 'object' ? d : {};
   var id = idSeguro_(d.tarea_id), publicar = d.publicar !== false;
-  return conBloqueo_(function () {
+  var r = conBloqueo_(function () {
     var t = buscarFila_('TAREAS', ['tarea_id'], { tarea_id: id });
     if (!t) throw new Error('Tarea desconocida.');
     var fecha = publicar ? t.devuelta || ahora_() : '';
     if (fecha !== t.devuelta) guardarFila_('TAREAS', ['tarea_id'], { tarea_id: id, devuelta: fecha });
     return { tarea_id: id, devuelta: fecha };
   });
+  /* PDF de cada informe, solo para su alumno (InformePdf.gs); un fallo de Drive no deshace la publicación */
+  try { r.pdf = sincronizarPdfsTarea_(id); } catch (e) { r.pdf = { generados: 0, retirados: 0, errores: [{ alu_id: '', error: String(e && e.message || e) }], pendientes: 0 }; }
+  return r;
 }

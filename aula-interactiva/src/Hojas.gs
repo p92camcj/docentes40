@@ -73,7 +73,13 @@ var ESQUEMA = {
    * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota). oral_pedida (solo en la fila de la
    * tarea): JSON { fecha, retos } si el docente pide la validación oral (Validacion.gs); el recálculo no la toca.
    */
-  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado', 'oral_pedida']
+  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado', 'oral_pedida'],
+  /*
+   * PDF del informe formativo de cada alumno y tarea (InformePdf.gs): archivo_id en la carpeta «Informes del alumnado
+   * (PDF)» (se reutiliza al regenerar); generado: la última vez que se escribió; compartido: desde cuándo lo ve el
+   * alumno (vacío = sin acceso).
+   */
+  INFORMES_PDF: ['alu_id', 'tarea_id', 'archivo_id', 'generado', 'compartido']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */

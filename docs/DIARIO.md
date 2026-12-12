@@ -1250,3 +1250,35 @@ aula-interactiva/LEEME.md               |   4 +
  9 files changed, 400 insertions(+), 7 deletions(-)
 ```
 </details>
+
+## 2026-12-12 19:25 · Generar el PDF del informe del alumno con permisos restringidos
+
+- Hecho por: Dukas (tarea tc15171b6a2a4, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> Ya está hecho el PDF del informe del alumno, en el commit `1ba7f63` (aula 1.33.0.51). Las pruebas locales dan 120/120, pero aún no lo he probado contra el Drive real: está sin desplegar y falta la comprobación que da la tarea por terminada. **Qué hace** - **Mismo contenido que en el aula:** cada alumno tiene un PDF por tarea con los mismos apartados y textos que su informe del aula, porque sale de los mismos datos. No lleva emojis, porque Apps Script no los pinta bien al pasar a PDF. Como en el aula, no incluye indicios, rapidez, teclas ni texto pegado. - **Dónde se guarda:** en una carpeta n…
+
+**Decisiones**
+- ¿Cuándo se generan los PDF de los informes de una tarea? → A Solos al publicar, más «📄 Rehacer PDF» (decidió Julio)
+- ¿Ve el alumno un enlace a su PDF en el aula? → A Sí, enlace en el informe del aula (decidió Julio)
+- ¿Módulo nuevo o ampliar InformeAlumno.gs para el PDF? → Archivo nuevo src/InformePdf.gs que reutiliza informesDe_ (los mismos datos y textos del informe del aula); InformeAlumno.gs solo añade el enlace y llama a la sincronización al publicar o retirar (decidió Claude)
+- ¿Dónde se recuerda qué archivo es el PDF de cada alumno y tarea para reutilizarlo? → Hoja nueva INFORMES_PDF (alu_id, tarea_id, archivo_id, generado, compartido) (decidió Claude)
+- ¿Cómo se regenera el PDF sin crear otro archivo? → Sustituir el contenido con la API de Drive v3 (PATCH upload, uploadType=media) por UrlFetchApp con ScriptApp.getOAuthToken() (decidió Claude)
+- ¿Cómo se garantiza que solo el alumno y el docente lo abren? → Carpeta propia «Informes del alumnado (PDF)»; en cada archivo: acceso PRIVATE (sin dominio ni enlace), sin editores, no compartible por editores y el alumno como único lector; se comprueba al final y… (decidió Claude)
+- ¿Qué pasa con el PDF al retirar los informes? → Se le quita el acceso al alumno y el archivo se queda (sin compartir) para reutilizarlo al volver a publicar (decidió Claude)
+- Nombre y contenido del PDF → Archivo «Informe · <tarea> · <Apellidos, Nombre>.pdf»; cabecera con el nombre, grupo, lab y fecha de revisión; mismos apartados y textos que la tarjeta del aula, sin emojis (decidió Claude)
+- Versión → Aula 1.33.0.51 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   2 +
+ aula-interactiva/herramientas/probar.js | 114 ++++++++++++++++-
+ aula-interactiva/src/Hojas.gs           |   8 +-
+ aula-interactiva/src/InformeAlumno.gs   |  15 ++-
+ aula-interactiva/src/InformePdf.gs      | 210 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  32 +++--
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 8 files changed, 369 insertions(+), 19 deletions(-)
+```
+</details>
