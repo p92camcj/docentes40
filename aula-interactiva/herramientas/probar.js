@@ -2665,6 +2665,101 @@ function ronda() {
     /* Textos de duración */
     igual([h.duracionTexto_(45), h.duracionTexto_(200), h.duracionTexto_(3900), h.mediana_([5, 1, 3, 2])], ['45 s', '3 min 20 s', '1 h 5 min', 2.5]);
   });
+  prueba('57. Informe formativo: el alumno ficticio del Taller ve el suyo solo tras la devolución, con criterios explicados, lo que hizo bien, recomendaciones, evolución, nota orientativa y medalla; sin indicios ni pegado; nunca el de otro', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const correos = ['ficticio', 'b', 'c'].map(x => x + '@g.educaand.es');
+    e.alumnos['551655425723'] = correos;
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.anadirGrupo('777', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-14T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const [FIC, B] = correos.map(alu);
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    h.abrirSesion('G777', 'S-A1-S1');
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1, 2], vencimiento: '2026-12-20T23:59' });
+    /* El ficticio: reto 1 a la primera y sin pistas, el 2 con la pista 2 y 5 intentos, el 3 sin hacer; pega un texto */
+    como('ficticio@g.educaand.es');
+    h.aulaTelemetria('linux', { id: 'sesficx-1', retos: { 0: { activo: 200, teclas: 80, teoria_veces: 1, teoria_seg: 30 }, 1: { activo: 300, teclas: 10, pegados: 1, pegado_car: 300, textos: ['TEXTO-SECRETO-PEGADO'] } },
+      intentos: [{ n: 1, reto: 0, ok: true, fecha: '2026-12-14T08:00:00Z' }].concat([2, 3, 4, 5, 6].map(n => ({ n, reto: 1, ok: n === 6, fecha: '2026-12-14T08:1' + n + ':00Z' }))) });
+    h.aulaRecurso('linux', 'aulaPista', [1, 1]); h.aulaRecurso('linux', 'aulaPista', [1, 2]);
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 5, 6] }]);
+    como('b@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2] }]);
+    const est = (s, ts) => ({ stateHistory: { state: s, stateTimestamp: ts } });
+    e.entregas[e.coursework[0].id] = [{ userId: 'U-ficticio', submissionHistory: [est('TURNED_IN', '2026-12-14T10:00:00Z')] },
+      { userId: 'U-b', submissionHistory: [est('TURNED_IN', '2026-12-14T10:01:00Z')] }];
+    como(DOCENTE); reloj('2026-12-14T10:30:00Z'); h.sincronizarEntregas();
+    /* Entregada pero sin devolver: no ve nada */
+    const ver = c => { como(c); const r = h.aulaInformesTareas(); como(DOCENTE); return r; };
+    igual(ver('ficticio@g.educaand.es'), []);
+    como('ficticio@g.educaand.es'); igual(h.alumnoDatos().informes, []); como(DOCENTE);
+    /* El docente publica los informes de la tarea (TAREAS.devuelta); solo el docente puede */
+    como('ficticio@g.educaand.es'); falla(() => h.publicarInformesTarea({ tarea_id: t1.tarea_id }), 'Solo para el docente'); como(DOCENTE);
+    const pub = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    if (!pub.devuelta) throw new Error('sin fecha de devolución');
+    igual(h.publicarInformesTarea({ tarea_id: t1.tarea_id }).devuelta, pub.devuelta, 'publicar dos veces no cambia la fecha');
+    igual(h.tareasPanel(TALLER, 'linux').tareas[0].devuelta, pub.devuelta);
+    const gf = ver('ficticio@g.educaand.es');
+    igual([gf.length, gf[0].grupo_id, gf[0].informes.length], [1, TALLER, 1]);
+    const inf = gf[0].informes[0];
+    /* Criterio explicado: 10 × (1 + 0,75 + 0) / 3 = 5,8; nota orientativa con su aviso */
+    igual([inf.titulo !== '', inf.lab, inf.entrega, inf.nota], [true, 'Terminal Linux', 'entregada', '5,8']);
+    igual(inf.criterios.map(c => [c.criterio, c.texto, c.nota, c.calculo, c.retos.map(r => r.valor), c.evolucion, c.tendencia]),
+      [['C.1', 'Usa la terminal', '5,8', '10 × (1 + 0,75 + 0) / 3 = 5,8', ['1', '0,75', '0'], [], '']]);
+    if (inf.aviso_nota.indexOf('no entra en ninguna media') < 0 || inf.aviso_nota.indexOf('criterios y competencias') < 0) throw new Error('aviso de la nota orientativa');
+    /* Lo que hizo bien y recomendaciones concretas (con el apartado de la Teoría del banco) */
+    const n0 = h.CATALOGO.linux.nombres[0], n1 = h.CATALOGO.linux.nombres[1], n2 = h.CATALOGO.linux.nombres[2];
+    igual(inf.bien, ['Sin ninguna pista: «' + n0 + '».', 'A la primera: «' + n0 + '».', 'Consultaste la teoría y lo sacaste: «' + n0 + '». Buena costumbre.']);
+    igual(inf.recomendaciones.length, 2, 'el criterio (5,8) no baja de 5');
+    if (inf.recomendaciones[0].indexOf('«' + n1 + '» (reto 2 del lab): lo superaste con la pista 2') !== 0) throw new Error('recomendación de la pista 2: ' + inf.recomendaciones[0]);
+    if (inf.recomendaciones[1].indexOf('«' + n2 + '» (reto 3 del lab): sin superar. Repasa en la Teoría del lab «' + h.BANCO_PREGUNTAS_LINUX[2].escrita[0].apartado + '»') !== 0) throw new Error('recomendación sin superar: ' + inf.recomendaciones[1]);
+    if (inf.evolucion.indexOf('primer informe') < 0) throw new Error('evolución del primer informe');
+    /* Medalla: el lab Linux da la de bronce con 4 retos superados (lleva 4) */
+    igual(inf.medalla, { icono: '🥉', nombre: 'Bronce', retos: 4 });
+    /* Sin indicios, rapidez, teclas ni texto pegado */
+    const txt = JSON.stringify(gf);
+    ['TEXTO-SECRETO-PEGADO', 'indicio', 'pegad', 'rapidez', 'teclas', 'validacion_oral', FIC].forEach(x => { if (txt.indexOf(x) >= 0) throw new Error('el informe del alumno lleva «' + x + '»'); });
+    /* Nunca el de otro: cada cuenta ve solo el suyo (los argumentos no cuentan); quien no entregó y el otro grupo, nada */
+    const gb = ver('b@g.educaand.es');
+    igual([gb[0].informes.length, gb[0].informes[0].nota, gb[0].informes[0].medalla], [1, '10', null]);
+    como('ficticio@g.educaand.es'); igual(h.aulaInformesTareas({ alu_id: B }, B)[0].informes[0].nota, '5,8'); como(DOCENTE);
+    igual([ver('c@g.educaand.es'), ver('ana@g.educaand.es')], [[], []]);
+    igual(h.alumnoDatos().informes, [], 'el docente como alumno del Taller no tiene entregas');
+    /* Retirar: deja de verse */
+    igual(h.publicarInformesTarea({ tarea_id: t1.tarea_id, publicar: false }).devuelta, '');
+    igual(ver('ficticio@g.educaand.es'), []);
+    h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    /* Segunda tarea: la devuelve en Classroom solo al ficticio (RETURNED): él la ve y B no; evolución del criterio */
+    const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [3, 4], vencimiento: '2026-12-27T23:59' });
+    reloj('2026-12-21T09:00:00Z');
+    como('ficticio@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [3, 4] }]);
+    como('b@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [3] }]);
+    e.entregas[e.coursework[1].id] = [{ userId: 'U-ficticio', submissionHistory: [est('TURNED_IN', '2026-12-21T10:00:00Z'), est('RETURNED', '2026-12-21T11:00:00Z')] },
+      { userId: 'U-b', submissionHistory: [est('TURNED_IN', '2026-12-21T10:05:00Z')] }];
+    como(DOCENTE); reloj('2026-12-21T11:30:00Z'); h.sincronizarEntregas();
+    const g2 = ver('ficticio@g.educaand.es')[0].informes;
+    igual(g2.map(x => x.tarea_id), [t2.tarea_id, t1.tarea_id], 'el más reciente primero');
+    igual([g2[0].nota, g2[0].criterios[0].evolucion.map(x => x.nota), g2[0].criterios[0].tendencia], ['10', ['5,8'], 'sube']);
+    if (!g2[0].bien.some(x => x.indexOf('Has mejorado en C.1: de 5,8 a 10') === 0)) throw new Error('mejora en el criterio');
+    if (g2[0].evolucion.indexOf('Retos superados: 2 de 2') < 0 || g2[0].evolucion.indexOf('2 de 3') < 0) throw new Error('evolución: ' + g2[0].evolucion);
+    igual(g2[0].medalla.nombre, 'Bronce', '6 retos: sigue en bronce');
+    igual(ver('b@g.educaand.es')[0].informes.map(x => x.tarea_id), [t1.tarea_id], 'a B no se la han devuelto');
+    /* Las medallas son las de la página de cada lab, y un lab sin medallas no da ninguna */
+    const leerLab = d => fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', d, 'index.html'), 'utf8');
+    const deObj = html => { const s = html.slice(html.indexOf('const MEDALLAS'), html.indexOf('];', html.indexOf('const MEDALLAS'))); return [...s.matchAll(/\{ retos: (\d+), nombre: '([^']*)', icono: '([^']*)'/g)].map(m => [+m[1], m[3], m[2]]); };
+    const py = leerLab('python-basico'), lp = py.slice(py.indexOf('const MEDALLAS'), py.indexOf(';', py.indexOf('const MEDALLAS')));
+    igual(h.MEDALLAS_LABS.linux, deObj(leerLab('linux-terminal')), 'medallas de Linux');
+    igual(h.MEDALLAS_LABS.vonneumann, deObj(leerLab('von-neumann')), 'medallas de von Neumann');
+    igual(h.MEDALLAS_LABS.python, [...lp.matchAll(/\[(\d+), '([^']*)', '([^']*)'\]/g)].map(m => [+m[1], m[2], m[3]]), 'medallas de Python');
+    igual([h.medallaLab_('binario', 10), h.medallaLab_('linux', 3), h.medallaLab_('vonneumann', 10).nombre], [null, null, 'Diamante']);
+  });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
   });

@@ -44,7 +44,9 @@ var FUNCIONES_GLOBALES = [
   /* indicadores objetivos al entregar e indicios con umbrales configurables (docente, Analisis.gs) */
   'analisisTarea', 'umbralesAnalisis', 'guardarUmbralesAnalisis',
   /* informe técnico de una tarea: pedir la validación oral de un alumno (docente, Validacion.gs) */
-  'pedirValidacionOral'
+  'pedirValidacionOral',
+  /* informe formativo de cada tarea: el alumno ve el suyo tras la devolución; el docente lo publica (InformeAlumno.gs) */
+  'aulaInformesTareas', 'publicarInformesTarea'
 ];
 
 function doGet(e) {
