@@ -924,3 +924,4 @@ aula-interactiva/LEEME.md                     |   6 +
 > Julio: el alumnado entra siempre por el aula, nunca con el lab suelto. Se quitan de Linux el código LNX, «Copiar código», la zona del profesor y su comprobador, y de Python el cuadro «Para entregar» y el comprobador de códigos PY (las dos copias de Python). «Mi nota» se queda con nota, sesiones y medallas. Versiones: Linux 1.8.2.13, Python 1.12.2.22. Pruebas 108/108; sin errores de JavaScript al abrir «Mi nota» en los dos labs.
 **Decisiones**: en `aula-interactiva/DUKAS.md`, sección «Decisiones de Julio para los hitos del aula»: notas en la portada del aula y no en el lab, separar por materia (TIC y CDyPC), Classroom con nota orientativa e informe (Julio, tarjeta).
 **Pendiente**: retirar «Validar» y el formato de la exportación a Séneca, por decidir con Julio.
+> Desplegado a las 12:20 desde main 6fbe8f6: pruebas 108/108, despliegue @46 (con el visto bueno de Julio, tarjeta).
