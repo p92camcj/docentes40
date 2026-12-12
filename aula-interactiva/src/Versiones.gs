@@ -117,7 +117,8 @@ var VERSIONES = {
     { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' }
   ] },
   talentland: { historial: [
-    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }
+    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },
+    { v: '1.0.1.2', fecha: '2026-12-12', cambios: 'Si estás en TIC y en Creación Digital, cada reflexión guarda su propio borrador: al cambiar de materia ya no salen las respuestas de la otra.', avisos: ['AV-MXKJ367D-HTUE'] }
   ] }
 };
 
