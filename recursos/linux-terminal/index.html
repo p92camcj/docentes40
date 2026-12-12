@@ -126,7 +126,6 @@
   @media (max-width: 600px) { .notas { grid-template-columns: 1fr; } }
   .caja-nota { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 0.6rem; padding: 0.7rem; text-align: center; }
   .caja-nota b { display: block; font-size: 1.9rem; }
-  .codigo-entrega { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; padding: 0.5rem 0.8rem; border: 2px dashed var(--accent); border-radius: 0.5rem; display: inline-block; margin: 0.4rem 0; user-select: all; }
   .medallas { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .medalla { padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); opacity: 0.45; font-weight: 700; }
   .medalla.ganada { opacity: 1; border-color: var(--ok-border); }
@@ -309,20 +308,9 @@
         <div class="caja-nota">Nota de los retos<b id="nota-total">0</b></div>
       </div>
       <div class="medallas" id="medallas"></div>
-      <h3>Tu código para entregar</h3>
-      <p>Cópialo y entrégalo como te diga tu profesor (por ejemplo, en Classroom). Va ligado a tu nombre: si lo usa otra persona, no vale.</p>
-      <div class="codigo-entrega" id="codigo"></div>
-      <div class="fila"><button class="btn" id="btn-copiar">📋 Copiar código</button><button class="btn" id="btn-cambiar-nombre">✏️ Cambiar nombre</button></div>
+<button class="btn" id="btn-cambiar-nombre" style="margin-top:0.6rem">✏️ Cambiar nombre</button></div>
       <p class="nota" style="margin-top:0.6rem">Tu progreso se guarda en este navegador. Si cambias de ordenador, empezarás de cero: termina los retos en el mismo equipo.</p>
     </div>
-    <div class="tarjeta" id="profe" hidden>
-      <h2>Comprobar códigos (profesor)</h2>
-      <p class="nota">Pega una línea por alumno: <code>Nombre y apellido;CÓDIGO</code> (también vale con tabulador, como al copiar dos columnas de una hoja de cálculo).</p>
-      <textarea id="profe-entrada" placeholder="Ana García;LNX-00FF-AB12"></textarea>
-      <div class="fila" style="margin-top:0.5rem"><button class="btn primario" id="btn-profe">Comprobar</button></div>
-      <table class="tabla-cmd res" style="margin-top:0.6rem"><thead><tr><th>Alumno</th><th>Válido</th><th>S1</th><th>S2</th><th>Nota</th></tr></thead><tbody id="profe-salida"></tbody></table>
-    </div>
-    <footer><a href="#profe" id="enlace-profe">Zona del profesor</a></footer>
   </section>
 </main>
 
@@ -1505,20 +1493,8 @@ function juntarPistas(otras) {
 }
 
 function normalizar(n) { return (n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, '').replace(/\s+/g, ' ').trim(); }
-function huella(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
-function codigoDe(nombre, mascara) {
-  const hex = mascara.toString(16).toUpperCase().padStart(4, '0');
-  const c = (huella(normalizar(nombre) + '|' + hex + '|tic-linux-2026') % 1679616).toString(36).toUpperCase().padStart(4, '0');
-  return 'LNX-' + hex + '-' + c;
-}
-function leerCodigo(nombre, codigo) {
-  const m = (codigo || '').trim().toUpperCase().match(/^LNX-([0-9A-F]{4})-([0-9A-Z]{4})$/);
-  if (!m) return null; const mascara = parseInt(m[1], 16);
-  return codigoDe(nombre, mascara) === m[0] ? mascara : null;
-}
 function mascara() { return progreso.hechos.reduce((m, n) => m | (1 << n), 0); }
 function contar(m, s) { return RETOS.reduce((k, r, i) => k + ((r.s === s && (m >> i) & 1) ? 1 : 0), 0); }
-function notaDe(m) { const n = RETOS.reduce((k, r, i) => k + ((m >> i) & 1), 0); return Math.round(n / RETOS.length * 100) / 10; }
 /* Mi nota: los retos hechos con la pista 2 valen 1 - coste */
 function miNota() { const p = progreso.hechos.reduce((k, i) => k + (pistas[i] && pistas[i].pen ? 1 - costePista(i) : 1), 0); return Math.round(p / RETOS.length * 100) / 10; }
 function fmt(n) { return String(n).replace('.', ','); }
@@ -1703,32 +1679,15 @@ function pintarNota() {
   $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
   $('nota-s1').textContent = contar(m, 1) + '/8'; $('nota-s2').textContent = contar(m, 2) + '/8';
   $('nota-total').textContent = fmt(miNota());
-  $('codigo').textContent = alumno ? codigoDe(alumno.nombre, m) : '—';
   const md = $('medallas'); md.textContent = '';
   MEDALLAS.forEach(x => { const s = document.createElement('span'); s.className = 'medalla' + (progreso.hechos.length >= x.retos ? ' ganada' : ''); s.textContent = x.icono + ' ' + x.nombre + ' (' + x.retos + ')'; md.appendChild(s); });
 }
-$('btn-copiar').addEventListener('click', () => {
-  const t = $('codigo').textContent;
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('btn-copiar').textContent = '✔ Copiado'; setTimeout(() => $('btn-copiar').textContent = '📋 Copiar código', 1500); }).catch(() => { const r = document.createRange(); r.selectNodeContents($('codigo')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
-});
 function abrirAlumno() { $('nombre-alumno').value = alumno ? alumno.nombre : ''; $('grupo-alumno').value = alumno ? alumno.grupo : ''; $('m-alumno').classList.add('abierto'); setTimeout(() => $('nombre-alumno').focus(), 50); }
 $('btn-cambiar-nombre').addEventListener('click', abrirAlumno);
 $('form-alumno').addEventListener('submit', e => {
   e.preventDefault(); const nombre = $('nombre-alumno').value.trim().slice(0, 40), grupo = $('grupo-alumno').value.trim().slice(0, 12);
   if (!normalizar(nombre) || !grupo) return;
   alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota(); sincronizar();
-});
-$('enlace-profe').addEventListener('click', e => { e.preventDefault(); $('profe').hidden = !$('profe').hidden; });
-/* Dentro del aula, el profesor ve los retos en su panel: la comprobación de códigos solo hace falta en la versión pública */
-if (GAS) $('enlace-profe').parentElement.hidden = true;
-$('btn-profe').addEventListener('click', () => {
-  const tb = $('profe-salida'); tb.textContent = '';
-  $('profe-entrada').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
-    const [nombre, codigo] = l.split(/[;\t]/).map(x => (x || '').trim());
-    const m = leerCodigo(nombre, codigo); const tr = document.createElement('tr');
-    [nombre || '—', m === null ? '✘ no' : '✔ sí', m === null ? '' : contar(m, 1) + '/8', m === null ? '' : contar(m, 2) + '/8', m === null ? '' : fmt(notaDe(m))].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
-    tb.appendChild(tr);
-  });
 });
 
 function irA(v) {
@@ -1744,7 +1703,6 @@ $('btn-tema').addEventListener('click', () => {
 });
 (function inicio() {
   const t = leer('tema', null); if (t) document.documentElement.setAttribute('data-theme', t);
-  if (location.hash === '#profe') $('profe').hidden = false;
   if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
   prepararTeoria(); abrirReto(retoActual); pintarNota();
   if (DEFENSA) {
@@ -1768,7 +1726,7 @@ $('btn-tema').addEventListener('click', () => {
     irA('retos');
     return;
   }
-  irA(location.hash === '#profe' ? 'nota' : leer('vista', 'teoria'));
+  irA(leer('vista', 'teoria'));
   if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
   /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
   nube = '⏳'; pintarNota();

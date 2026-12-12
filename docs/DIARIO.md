@@ -918,3 +918,9 @@ aula-interactiva/LEEME.md                     |   6 +
 > Julio vio que la tarjeta amarilla «Tareas de Classroom» (TareasBloqueo.gs, `tareasJs_`) flotaba arriba (position:fixed) y tapaba el menú del lab sin dejar pulsar. Ahora va al principio de la página, en su sitio, y empuja el lab hacia abajo; von Neumann (body de alto fijo) pasa a body en columna con `.app` flex:1 para que no se corte. Comprobado con capturas en Linux, Python y von Neumann. Además, dentro del aula ya no sale «Zona del profesor» en «Mi nota» de Linux (era el comprobador de códigos de la versión pública; no da acceso a nada). Versiones: Linux 1.8.1.12, von Neumann 1.3.1.6, Python 1.12.1.21. Pruebas 108/108.
 **Pendiente**: poner la nota en Classroom y devolver la tarea desde el aula (docs/CLASSROOM.md: «todavía no»).
 > Desplegado a las 11:55 desde main 8c7e7d2: pruebas 108/108, despliegue @45.
+
+## 2026-12-12 12:30 · Fuera los códigos de entrega y la «Zona del profesor» de los labs; decisiones para los hitos del aula
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: el alumnado entra siempre por el aula, nunca con el lab suelto. Se quitan de Linux el código LNX, «Copiar código», la zona del profesor y su comprobador, y de Python el cuadro «Para entregar» y el comprobador de códigos PY (las dos copias de Python). «Mi nota» se queda con nota, sesiones y medallas. Versiones: Linux 1.8.2.13, Python 1.12.2.22. Pruebas 108/108; sin errores de JavaScript al abrir «Mi nota» en los dos labs.
+**Decisiones**: en `aula-interactiva/DUKAS.md`, sección «Decisiones de Julio para los hitos del aula»: notas en la portada del aula y no en el lab, separar por materia (TIC y CDyPC), Classroom con nota orientativa e informe (Julio, tarjeta).
+**Pendiente**: retirar «Validar» y el formato de la exportación a Séneca, por decidir con Julio.
