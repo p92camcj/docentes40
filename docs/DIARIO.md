@@ -1170,3 +1170,36 @@ aula-interactiva/LEEME.md                 |   4 +
 ## 2026-12-12 17:50 · Reflexión Talent Land: un borrador por materia (talentland 1.0.1.2, AV-MXKJ367D-HTUE)
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Aviso de un alumno que está en Creación Digital y en TIC: al hacer la segunda reflexión salían las respuestas de la primera. El borrador del navegador era uno solo (`talent-land-borrador`) y tenía prioridad sobre lo del servidor. Ahora hay uno por materia (`talent-land-borrador-TIC` / `-CD`). Al cambiar de materia se trae el de la otra, o el formulario en blanco, y el borrador antiguo pasa a su materia. Dentro del aula, la materia se elige sola con la reflexión ya enviada en ese grupo o con el nombre del grupo. Comprobado en Chromium: migración, cambio TIC ↔ CD y recarga. probar.js 114/114.
+
+## 2026-12-12 18:04 · Mostrar al docente el informe técnico por tarea y alumno
+
+- Hecho por: Dukas (tarea td5537158ee7a, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He añadido el informe técnico de cada tarea al panel docente y he hecho el commit (`9e1021c`, sin push ni despliegue). Falta un requisito para darla por terminada: **no lo he visto con los datos reales del alumno ficticio del Taller** ni he medido cuánto tarda con el libro real, porque desde aquí no puedo abrir el libro de producción. Hay que comprobarlo al desplegar. **Qué hace** - **Dónde está:** en «Tareas» → «Tareas de este grupo», cada tarea tiene un botón «📊 Informe técnico». El informe se carga solo al pulsarlo, así que la pestaña no tarda más en abrirse, y llega en una sola llamada a…
+
+**Decisiones**
+- ¿Dónde se abre el informe técnico de una tarea? → A Botón «📊 Informe técnico» en cada tarea de «Tareas de este grupo» (decidió Julio)
+- ¿Qué retos se apuntan al pulsar «Pedir validación oral»? → A Los retos con indicios o la tarea entera, con un solo clic (decidió Julio)
+- ¿Endpoint nuevo para el informe técnico o ampliar el que ya existe? → Ampliar analisisTarea (Analisis.gs) con nota orientativa, notas por criterio, historial, petición de oral y el resto del grupo (lista «otros») (decidió Claude)
+- ¿Dónde se guarda «Pedir validación oral» y qué tiene que ver con Validacion.gs? → Función global pedirValidacionOral en Validacion.gs; se guarda en una columna nueva al final, ANALISIS.oral_pedida, de la fila de la tarea, como { fecha, retos con indicios }. peticionesValidacionOra… (decidió Claude)
+- ¿Se puede pedir la validación oral de quien no tiene la entrega congelada? → No: solo de quien la tiene entregada, anulada fuera de plazo o cerrada por plazo; si después anula a tiempo, la petición se queda guardada pero no sale en la cola mientras no vuelva a contar (decidió Claude)
+- Versión → Aula 1.31.0.49 (menor: algo nuevo) (decidió Claude)
+- Orden de los alumnos en el informe → Alfabético, con ⚠ en la columna «Indicios» y el botón «Pedir validación oral» en azul cuando hay indicios (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+.chk-informe/captura.js                 |    6 +
+ .chk-informe/informe.html               | 1816 +++++++++++++++++++++++++++++++
+ .chk-informe/informe.png                |  Bin 0 -> 117389 bytes
+ aula-interactiva/LEEME.md               |    4 +-
+ aula-interactiva/herramientas/probar.js |   19 +
+ aula-interactiva/src/Analisis.gs        |   72 +-
+ aula-interactiva/src/Hojas.gs           |    5 +-
+ aula-interactiva/src/Interfaz.html      |  140 ++-
+ aula-interactiva/src/Panel.gs           |    4 +-
+ aula-interactiva/src/Validacion.gs      |   28 +
+ aula-interactiva/src/Versiones.gs       |    3 +-
+ 11 files changed, 2079 insertions(+), 18 deletions(-)
+```
+</details>
