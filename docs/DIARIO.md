@@ -1125,3 +1125,45 @@ aula-interactiva/LEEME.md                 |   6 +-
  11 files changed, 314 insertions(+), 34 deletions(-)
 ```
 </details>
+
+## 2026-12-12 17:47 · Calcular los indicadores objetivos de cada alumno al entregar
+
+- Hecho por: Dukas (tarea t6b584088f15c, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He terminado los indicadores objetivos de cada entrega, pero falta uno de los requisitos para dar la tarea por hecha: no lo he comprobado con datos reales del Taller. Desde aquí no puedo leer el libro de producción, y los datos del Taller los he simulado en las pruebas. Las pruebas pasan: `node aula-interactiva/herramientas/probar.js` da **116/116** en las dos rondas, con la prueba 56 nueva. Está en el commit `7374e69`, sin push ni despliegue.
+>
+> **Qué hace**
+> - **Cuándo se calcula:** al entregar una tarea en Classroom, al cerrarse por plazo y al dar una prórroga se recalcula la tarea entera, porque la mediana del grupo cambia con cada entrega. Solo escribe lo que cambia, y si una entrega deja de contar (por ejemplo, anulada a tiempo), sus filas se vacían. Si el cálculo falla, no frena la sincronización con Classroom; el error queda en la propiedad `ANALISIS_ULTIMA`.
+> - **Dónde se guarda:** en la hoja nueva ANALISIS, una fila por alumno, tarea y reto, y otra para la tarea entera.
+> - **Indicadores por reto:**
+>   - tiempo activo, intentos, pistas 1 y 2, y teoría consultada (veces y segundos);
+>   - teclas, pegados y el porcentaje de lo escrito que es pegado;
+>   - cuántos trozos de texto pegado hay, y los días distintos (el primero y el último);
+>   - rapidez: el tiempo dividido por la mediana de los compañeros que superaron ese reto, y dividido por la mediana de sus propios otros retos del lab.
+> - **Indicadores por tarea:** lo mismo sumado, los retos con indicios y una propuesta del tipo …
+
+**Decisiones**
+- ¿Dónde va el cálculo de los indicadores? → Archivo nuevo src/Analisis.gs y hoja nueva ANALISIS (no había nada que analizara la telemetría); reutiliza estadoEntregaTarea_, ENTREGAS_CONGELADAS, retosDeTarea_ y AJUSTES (decidió Claude)
+- ¿Qué filas tiene ANALISIS? → Una por alumno, tarea y reto (índice) y otra con reto vacío para la tarea; estado, indicadores e indicios en JSON, validacion_oral sí/no (decidió Claude)
+- ¿Con quién se compara la rapidez de un reto? → Grupo: mediana del tiempo activo de los DEMÁS alumnos de la tarea que superaron ese reto y tienen telemetría (mínimo 3). Propio: mediana de sus otros retos superados del mismo lab con telemetría (mín… (decidió Claude)
+- Umbrales por defecto de los indicios → pegado ≥ 50 % y ≥ 80 caracteres; rapidez ≤ 0,25 frente al grupo o a sí mismo; superado con < 20 s activos (decidió Claude)
+- ¿Dónde se guardan los umbrales? → En AJUSTES, clave umbrales_analisis (JSON), con globales umbralesAnalisis/guardarUmbralesAnalisis; sin pantalla todavía (decidió Claude)
+- ¿Se copia el texto pegado en ANALISIS? → No: solo el número de trozos; analisisTarea lo lee de TELEMETRIA (decidió Claude)
+- ¿Cuándo se recalcula? → Toda la tarea al anotar entregas o cierres por plazo y con una prórroga; también al cambiar los umbrales. Un fallo no para la sincronización (queda en ANALISIS_ULTIMA) (decidió Claude)
+- Versión → Aula 1.30.0.48 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   4 +
+ aula-interactiva/docs/CLASSROOM.md        |   3 +-
+ aula-interactiva/herramientas/probar.js   | 124 ++++++++++++
+ aula-interactiva/src/Analisis.gs          | 300 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/EntregasClassroom.gs |   2 +
+ aula-interactiva/src/Hojas.gs             |   8 +-
+ aula-interactiva/src/Panel.gs             |   4 +-
+ aula-interactiva/src/TareasCierre.gs      |   2 +
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 9 files changed, 446 insertions(+), 4 deletions(-)
+```
+</details>
