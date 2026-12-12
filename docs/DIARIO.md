@@ -1282,3 +1282,54 @@ aula-interactiva/LEEME.md               |   2 +
  8 files changed, 369 insertions(+), 19 deletions(-)
 ```
 </details>
+
+## 2026-12-12 22:44 · Devolver notas e informes a Classroom a mano y de forma automática
+
+- Hecho por: Dukas (tarea te973939cdccc, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He hecho la devolución a Classroom a mano y automática, pero **sin poner nota**, a diferencia de lo que pedía la tarea. La tarea todavía no se puede dar por terminada: no la he probado en el Taller y falta desplegar. Las pruebas locales (`node aula-interactiva/herramientas/probar.js`) dan **122/122** en las dos rondas. Commit `d1390bb` (aula 1.34.0.52), sin push ni despliegue.
+>
+> **Qué hace**
+> - **Botón:** el «📣 Publicar informes» que ya había se llama ahora «📣 Devolver y publicar informes». No he creado un botón aparte para no tener dos que hagan lo mismo.
+>   - Marca la tarea como devuelta.
+>   - En Classroom devuelve la entrega de cada alumno con la entrega cerrada, sin nota. Las que ya estaban devueltas no se tocan.
+>   - Marca `enviada_classroom` como «sí» en las notas de esa tarea.
+>   - Publica **un solo** anuncio en la clase: «La tarea «…» ya está revisada: mira tu informe en el aula virtual», con el enlace al aula.
+>   - Genera los PDF.
+> - **Vía automática:** un disparador cada hora devuelve la tarea el viernes siguiente al cierre, a la hora de informes (15:00 por defecto), si el docente no lo ha hecho antes.
+>   - Completa lo que haya fallado o quedado a medias, y a quien entrega o se cierra por plazo más tarde (por ejemplo, con prórroga).
+>   - Trabaja por lotes.
+>   - Si un error no se arregla, deja de reintentar a las 5 vueltas.
+> - **Panel:** cada tarea muestra cuántas entregas se han devuelto, si el anuncio está publicado, los errores con el nombre del alumno y la fecha en que se…
+
+**Decisiones**
+- La tarea pide poner assignedGrade con la nota orientativa al devolver; las decisiones de Julio del 12-12 dicen Classroom sin nota. ¿Qué se hace? → Devolver sin nota (return con el cuerpo vacío, sin assignedGrade) y publicar el anuncio de la clase, como dicen las decisiones de Julio en DUKAS.md (decidió Claude)
+- ¿Se adjunta el PDF del informe a la entrega de Classroom de cada alumno? → No: el alumno abre su PDF desde el informe del aula (enlace que ya existía) y el anuncio lleva al aula (decidió Claude)
+- ¿Botón nuevo «Devolver calificaciones» o reutilizar «📣 Publicar informes»? → Reutilizar el mismo botón y la misma global publicarInformesTarea, rebautizado «📣 Devolver y publicar informes», más «↻ Completar la devolución» solo si la última vuelta quedó a medias (decidió Claude)
+- ¿Dónde va la lógica de devolución y cómo se guarda el resultado? → Archivo nuevo src/DevolucionClassroom.gs y dos columnas nuevas al final de TAREAS: anuncio_id (el anuncio, una vez por tarea) y devolucion (JSON con el resumen de la última vuelta, alumnos hechos, er… (decidió Claude)
+- ¿Disparador nuevo o aprovechar el de cierre de cada hora? → Disparador propio devolverInformesPendientes cada hora (se crea solo, como los demás), con resultado en la propiedad DEVOLUCION_ULTIMA (decidió Claude)
+- ¿Qué fecha usa la devolución automática? → El viernes siguiente al día (local) del vencimiento de la tarea, a AJUSTES.hora_informe (15:00 por defecto); un cierre en viernes pasa al viernes siguiente. Se devuelve aunque alguien tenga prórroga;… (decidió Claude)
+- ¿Qué significa enviada_classroom en NOTAS si no se envía nota? → «sí» en las filas de NOTAS de la tarea de cada alumno cuya entrega ya está devuelta en Classroom (o que no tiene entrega allí): su informe ha llegado (decidió Claude)
+- ¿Qué pasa al retirar los informes de una tarea que el aula ya devolvió? → Se vacía TAREAS.devuelta (en Classroom siguen devueltas, la API no lo deshace), el RETURNED que puso el aula ya no enseña el informe y la tarea no se devuelve sola otra vez (decidió Claude)
+- ¿Cuántas veces reintenta el disparador una devolución con errores? → Hasta 5 vueltas seguidas (una por hora); después solo con el botón «↻ Completar la devolución», que vuelve a empezar la cuenta (decidió Claude)
+- Versión → Aula 1.34.0.52 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                   |   8 +-
+ aula-interactiva/docs/CLASSROOM.md          |   6 +
+ aula-interactiva/herramientas/probar.js     | 137 ++++++++++++++-
+ aula-interactiva/src/DevolucionClassroom.gs | 251 ++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs               |   5 +-
+ aula-interactiva/src/InformeAlumno.gs       |  26 ++-
+ aula-interactiva/src/InformePdf.gs          |  10 +-
+ aula-interactiva/src/Interfaz.html          |  51 ++++--
+ aula-interactiva/src/Panel.gs               |   6 +-
+ aula-interactiva/src/Tareas.gs              |   2 +-
+ aula-interactiva/src/TareasClassroom.gs     |   7 +-
+ aula-interactiva/src/Versiones.gs           |   3 +-
+ aula-interactiva/src/appsscript.json        |   1 +
+ 13 files changed, 475 insertions(+), 38 deletions(-)
+```
+</details>
