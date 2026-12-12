@@ -902,3 +902,7 @@ aula-interactiva/LEEME.md                     |   6 +
 ## 2026-12-12 10:50 · Aula interactiva desplegada (5ea093e, despliegue @42)
 > Con el visto bueno de Julio: `node desplegar.js` desde 5ea093e, pruebas 106/106, despliegue @42 en la misma URL. Entran el oral con 2 preguntas distintas por alumno, la nota por criterio con su desglose y la sincronización de entregas de Classroom (la pestaña «Tareas» ya estaba en @41). Al abrir Julio la URL se crea el disparador de sincronización cada 15 min.
 **Pendiente**: probar en el Taller con Classroom real (entregar, anular, volver a entregar). Main 197c58a (aula 1.24.0.41, bloqueo de retos de tareas entregadas) **no** está desplegado: espera el visto bueno de Julio.
+
+## 2026-12-12 10:50 · Aula interactiva desplegada (aula 1.24.0.41, despliegue @43)
+> Con el visto bueno de Julio: `node desplegar.js` desde main (1802af6), pruebas 108/108, despliegue @43 en la misma URL. Entra el bloqueo de los retos de una tarea entregada (se desbloquean si el alumno anula a tiempo).
+**Pendiente**: Julio abre la URL para crear el disparador de sincronización y prueba en el Taller entregar, anular y volver a entregar.
