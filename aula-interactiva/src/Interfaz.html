@@ -78,6 +78,8 @@
   .pizarra .cita { display:flex; gap:18px; font-size:clamp(22px,3vw,38px); font-variant-numeric:tabular-nums; padding:2px 10px; border-radius:8px; }
   .pizarra .cita.pasada { opacity:.35; }
   .pizarra .cita.ahora { background:var(--acento); color:var(--tarjeta); }
+  button.enlace { border:0; background:none; padding:0; border-radius:0; color:var(--acento); text-align:left; }
+  button.enlace:hover { text-decoration:underline; }
   .tarjeta.plegable { position:relative; padding-right:44px; }
   button.plegar { position:absolute; top:8px; right:8px; width:30px; height:30px; padding:0; border-radius:50%; font-size:14px; line-height:1; color:var(--suave); }
   button.plegar:hover { color:var(--acento); border-color:var(--acento); }
@@ -408,12 +410,10 @@ function pintarGrupos(v) {
   D.grupos.forEach(function (g) {
     var nivel = el('select', { onchange: function () { srv('cambiarGrupo', g.grupo_id, { nivel: nivel.value }).then(recargar); } });
     ['básico', 'ampliado'].forEach(function (n) { var o = el('option', { value: n, texto: 'Nivel ' + n }); if (n === g.nivel) o.selected = true; nivel.appendChild(o); });
-    var notas = el('input', { type: 'checkbox', onchange: function () { srv('cambiarGrupo', g.grupo_id, { alumnos_ven_notas: notas.checked }).then(recargar); } });
-    notas.checked = g.alumnos_ven_notas;
     v.appendChild(el('div', { clase: 'tarjeta' }, [
       el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: g.nombre }), g.es_taller ? el('span', { clase: 'insignia', texto: 'Taller' }) : null]),
       el('p', { clase: 'suave', texto: g.alumnos + ' alumnos' }),
-      el('div', { clase: 'fila' }, [nivel, el('label', {}, [notas, ' El alumnado ve sus notas']),
+      el('div', { clase: 'fila' }, [nivel,
         el('button', { texto: 'Actualizar alumnado', onclick: function (e) { e.target.disabled = true;
           srv('sincronizarAlumnado', g.grupo_id).then(function (r) { aviso(r.alumnos + ' alumnos (' + r.altas + ' altas, ' + r.bajas + ' bajas)'); recargar(); }); } })])
     ]));
@@ -928,6 +928,7 @@ function pintarProgreso(v) {
   var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
   v.appendChild(caja);
+  v.appendChild(tarjetaCompetencias());
   v.appendChild(tarjetaSeneca());
   srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
     vaciar(caja);
@@ -944,6 +945,89 @@ function pintarProgreso(v) {
     });
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
   });
+}
+
+/*
+ * Notas por competencias del grupo (notasCompetenciasGrupo, calculadas al abrir): alumno × competencias y nota final;
+ * al pulsar un alumno, competencia → criterio → aportaciones. «📣 Publicar» / «Retirar» por grupo con cambiarGrupo
+ * (GRUPOS.alumnos_ven_notas): una vez publicadas, el alumno las ve siempre al día.
+ */
+function tarjetaCompetencias() {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargada = false;
+  var t = el('details', { clase: 'tarjeta', id: 'notas-competencias' }, [el('summary', {}, [el('b', { texto: '🎓 Notas por competencias' })]), cuerpo]);
+  var cargar = function () { srv('notasCompetenciasGrupo', GRUPO_SEL).then(function (T) { pintarCompetencias(cuerpo, T, cargar); }); };
+  t.addEventListener('toggle', function () {
+    if (!t.open || cargada) return;
+    cargada = true;
+    cargar();
+  });
+  return t;
+}
+function pintarCompetencias(cuerpo, T, recargarla) {
+  vaciar(cuerpo);
+  var estado = el('span', { clase: 'crece ' + (T.publicado ? 'abierta' : 'suave'), texto: T.publicado
+    ? '✅ Publicadas: el alumnado de ' + T.grupo + ' ve sus notas en el aula, siempre al día.'
+    : 'Sin publicar: el alumnado de ' + T.grupo + ' aún no ve estas notas.' });
+  var boton = el('button', { clase: T.publicado ? '' : 'principal', texto: T.publicado ? 'Retirar' : '📣 Publicar', onclick: function (e) {
+    if (!confirm(T.publicado ? '¿Retirar las notas de ' + T.grupo + '? El alumnado deja de verlas en el aula.'
+      : '¿Publicar las notas de ' + T.grupo + '? Cada alumno verá en el aula su nota por competencias y criterios, y se irá actualizando sola.')) return;
+    e.target.disabled = true;
+    srv('cambiarGrupo', T.grupo_id, { alumnos_ven_notas: !T.publicado }).then(function () {
+      aviso(T.publicado ? 'Notas retiradas: el alumnado ya no las ve.' : 'Notas publicadas: el alumnado ya las ve.');
+      recargarla();
+    }, function () { e.target.disabled = false; });
+  } });
+  cuerpo.appendChild(el('div', { clase: 'fila' }, [estado, boton]));
+  if (!T.filas.length) { cuerpo.appendChild(el('p', { texto: 'Este grupo aún no tiene alumnado.' })); return; }
+  cuerpo.appendChild(el('p', { clase: 'suave', texto: T.competencias.length
+    ? 'Medias aritméticas: cada criterio pesa lo mismo en su competencia y cada competencia lo mismo en la nota final; lo que está «sin nota» no cuenta. Pulsa un alumno para ver de dónde sale.'
+    : 'Este grupo aún no tiene criterios con competencia: abre alguna sesión de una SdA o liga criterios a los retos.' }));
+  var cols = T.competencias.length + 2;
+  var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' })].concat(T.competencias.map(function (c) { return el('th', { texto: c }); }), [el('th', { texto: 'Nota final' })]))]);
+  T.filas.forEach(function (f) {
+    var porCe = {}, abierto = null;
+    f.competencias.forEach(function (c) { porCe[c.competencia] = c; });
+    var nombre = el('button', { clase: 'enlace', 'aria-expanded': 'false', texto: f.nombre, title: 'Ver el desglose' });
+    var tr = el('tr', {}, [el('td', {}, [nombre])].concat(T.competencias.map(function (ce) {
+      return el('td', { texto: porCe[ce] ? porCe[ce].nota_texto : 'sin nota' });
+    }), [el('td', {}, [el('b', { texto: f.nota_texto })])]));
+    nombre.addEventListener('click', function () {
+      if (abierto) { abierto.parentNode.removeChild(abierto); abierto = null; nombre.setAttribute('aria-expanded', 'false'); return; }
+      abierto = el('tr', { clase: 'desglose' }, [el('td', { colspan: String(cols) }, [desgloseNotas(f)])]);
+      tr.parentNode.insertBefore(abierto, tr.nextSibling);
+      nombre.setAttribute('aria-expanded', 'true');
+    });
+    tabla.appendChild(tr);
+  });
+  cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+}
+/* Desglose de un alumno: nota final → competencias → criterios → aportaciones («sin nota» donde no hay nada que cuente) */
+function desgloseNotas(f) {
+  var plural = function (n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); };
+  var caja = el('div', {}, [el('p', { style: 'margin:4px 0' }, [el('b', { texto: 'Nota final: ' + f.nota_texto }), el('span', { clase: 'suave', texto: f.cuentan
+    ? ' · media de ' + plural(f.cuentan, 'competencia con nota', 'competencias con nota') : ' · ninguna competencia tiene nota todavía' })])]);
+  f.competencias.forEach(function (c) {
+    var b = el('div', { clase: 'bloque' }, [el('div', {}, [el('b', { texto: c.competencia + ': ' + c.nota_texto }), el('span', { clase: 'suave', texto: c.cuentan
+      ? ' · media de ' + plural(c.cuentan, 'criterio con nota', 'criterios con nota') : ' · ningún criterio con nota: no cuenta en la nota final' })])]);
+    c.criterios.forEach(function (x) { b.appendChild(criterioDesglose(x)); });
+    caja.appendChild(b);
+  });
+  if (f.sin_competencia.length) {
+    var o = el('div', { clase: 'bloque' }, [el('div', {}, [el('b', { texto: 'Otros códigos' }), el('span', { clase: 'suave', texto: ' · saberes y códigos sin competencia: se ven, pero no cuentan en la nota final' })])]);
+    f.sin_competencia.forEach(function (x) { o.appendChild(criterioDesglose(x)); });
+    caja.appendChild(o);
+  }
+  return caja;
+}
+function criterioDesglose(x) {
+  var d = el('div', { style: 'margin:6px 0 0 14px' }, [el('div', {}, [el('b', { texto: x.criterio + ': ' + x.nota_texto }),
+    x.texto ? el('span', { clase: 'suave', texto: ' · ' + x.texto }) : null])]);
+  if (x.aviso) d.appendChild(el('div', { clase: 'aviso-def', texto: '⚠ ' + x.aviso }));
+  if (!x.aportaciones.length) { d.appendChild(el('div', { clase: 'suave', texto: 'Sin nota: todavía no hay nada que lo evalúe.' })); return d; }
+  d.appendChild(el('ul', { style: 'margin:2px 0;padding-left:20px' }, x.aportaciones.map(function (a) {
+    return el('li', { clase: a.sustituida ? 'suave' : '' }, [a.origen_texto + ' · ' + a.nombre + ': ' + coma(a.nota) + (a.sustituida ? ' (' + a.sustituida + ': no cuenta)' : '')]);
+  })));
+  return d;
 }
 
 /* Tabla para Séneca: alumnado («Apellidos, Nombre») × criterios de las sesiones de este grupo, nota con dos decimales */
