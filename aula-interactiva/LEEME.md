@@ -59,7 +59,9 @@ Cualquiera ve el historial pulsando el número de versión. Las versiones mayore
 
 **Banco de preguntas de von Neumann** (`src/BancoPreguntasVonNeumann.gs`, solo datos, mismo formato): por cada uno de los 10 retos del lab (no tiene gemelos), de 3 a 4 variantes orales y de 3 a 4 escritas, con respuesta, criterios y el apartado (título de una de las tres tarjetas de «1. Cómo funciona» de `recursos/von-neumann`). Un reto sin teoría en los apuntes llevaría `sinPregunta` (el motivo) y las listas vacías, en vez de preguntas inventadas; hoy ninguno lo necesita. La prueba 47 lo comprueba con `comprobarBanco`, como la 41 y la 46. Aún no lo usa ninguna pantalla.
 
-## Retos y criterios de evaluación (se editan en «Defensas» → «Criterios de evaluación de cada reto»)
+## Retos y criterios de evaluación (se editan en «SdA y sesiones» → «Criterios o saberes de cada reto»)
+
+Una sola pantalla y una sola fuente (1.25.0.42): `criteriosFinalesLab_` (Tareas.gs). Cada reto sale con los automáticos de abajo; si el docente marca o quita algo, lo de RETOS_CRITERIOS manda en ese reto (una lista vacía se guarda como `-`, «ninguno»), y «↺ Automático» lo borra. Tareas de Classroom, notas por criterio (`criteriosRetosNotas_`) y defensas (`mapaRetosCriteriosFinal_`) usan lo mismo. La antigua sección de Defensas ya no se muestra; `retosCriteriosDatos`/`guardarRetoCriterio` y RETO_CRITERIOS siguen y sus excepciones entran en lo automático.
 
 `src/RetosCriterios.gs`, solo docente. Cada reto (`lab:índice`, desde 0) hereda los criterios de las actividades en cuyas sesiones se usa su lab (`SESIONES.recursos` → `ACTIVIDADES.criterios`; si la actividad no tiene, los de su SdA). La hoja RETO_CRITERIOS guarda las excepciones reto a reto (`ligado` «sí» añade, «no» quita, vacío vuelve a lo automático); la excepción siempre manda. Práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados (1 superado, 1 − coste si usó la pista 2, 0 sin hacer); cada reto pesa lo mismo y un criterio sin retos no da nota. Globales: `retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`.
 

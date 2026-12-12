@@ -906,3 +906,8 @@ aula-interactiva/LEEME.md                     |   6 +
 ## 2026-12-12 10:50 · Aula interactiva desplegada (aula 1.24.0.41, despliegue @43)
 > Con el visto bueno de Julio: `node desplegar.js` desde main (1802af6), pruebas 108/108, despliegue @43 en la misma URL. Entra el bloqueo de los retos de una tarea entregada (se desbloquean si el alumno anula a tiempo).
 **Pendiente**: Julio abre la URL para crear el disparador de sincronización y prueba en el Taller entregar, anular y volver a entregar.
+
+## 2026-12-12 11:40 · Una sola pantalla para los criterios de cada reto (aula 1.25.0.42)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio asoció el lab Linux a las sesiones de la actividad A4 (TICO.1.2.2.) y la tarjeta de «SdA y sesiones» no lo marcaba en los retos. Había dos pantallas que no se hablaban: la de Defensas (automática, RETO_CRITERIOS) y la de tareas (solo a mano, RETOS_CRITERIOS). Ahora hay una: `criteriosFinalesLab_` (Tareas.gs) da a cada reto lo marcado a mano si lo hay (vacío = «-», ninguno) y si no lo automático; «↺ Automático» vuelve a lo de las sesiones. La usan tareas de Classroom, notas por criterio y defensas. La sección de Defensas se quita de la interfaz (el servidor sigue). Pruebas 46 y 48 actualizadas, 108/108.
+**Decisiones**: una sola pantalla en «SdA y sesiones», con lo automático marcado y editable (Julio, tarjeta).

@@ -117,7 +117,7 @@ que sigue disponible: si se usa, borra la propuesta).
    cambiar textos, añadir o quitar preguntas (hasta 6), subir/bajar, quitar o añadir retos (hasta 5). «Guardar cambios»
    (`guardarPropuestaDefensa`, que ahora admite `motivo` por reto y marca `motivo_editado`), «Deshacer cambios» y
    «↻ Rehacer» (`proponerRetosDefensa` con `nuevo`). Con nota puesta se ve pero no se edita.
-4. **Criterios de evaluación de cada reto** (plegable; `retosCriteriosDatos` y `guardarRetoCriterio`): los de los labs
+4. ~~**Criterios de evaluación de cada reto**~~ (desde 1.25.0.42 se editan en «SdA y sesiones»; antes, plegable con `retosCriteriosDatos` y `guardarRetoCriterio`): los de los labs
    de la defensa, cada uno con sus criterios. Pulsar uno lo quita del reto; uno quitado a mano sale tachado y se
    devuelve pulsándolo; «＋ criterio…» liga otro. Cada reto pesa lo mismo en la nota del criterio.
 

@@ -475,8 +475,8 @@ function tarjetaRetosCriteriosTareas() {
   }
   cargar();
   return el('div', { clase: 'tarjeta' }, [
-    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto (tareas)' }), selLab]),
-    el('p', { clase: 'suave', texto: 'Marca en cada reto los criterios o saberes que evalúa. Salen de la SdA y las actividades de las sesiones que usan este lab. Sin pesos: la nota de un criterio es la media de todas sus notas.' }),
+    el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto' }), selLab]),
+    el('p', { clase: 'suave', texto: 'Cada reto sale marcado solo con los criterios de las actividades (o de la SdA) de las sesiones que usan este lab. Puedes quitar o añadir a mano; «↺ Automático» lo devuelve a lo de las sesiones. Es lo que usan las tareas de Classroom, las notas por criterio y las defensas. Sin pesos: la nota de un criterio es la media de todos sus retos.' }),
     cuerpo
   ]);
 }
@@ -494,29 +494,38 @@ function pintarRetosCriterios(cuerpo, R) {
 }
 function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
   var estado = el('span', { clase: 'suave' });
+  var volver = el('button', { texto: '↺ Automático', title: 'Volver a los criterios de las sesiones que usan este lab' });
   var marcas = codigos.map(function (c) {
     var o = nombres[c], m = el('input', { type: 'checkbox', value: c });
     m.checked = r.criterios.indexOf(c) >= 0;
-    m.addEventListener('change', guardarR);
+    m.addEventListener('change', function () { enviar({ rec_id: lab, reto: r.reto, criterios: elegidos() }); });
     return el('label', { clase: 'recurso', title: o ? (o.texto || 'Saber u otro código de la SdA') : 'Ya no está en la SdA de este lab: si lo quitas, no podrás volver a marcarlo.' }, [m, c + (o ? '' : ' ⚠')]);
   });
   function cajas() { return marcas.map(function (l) { return l.firstChild; }); }
-  function guardarR() {
-    var elegidos = cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; });
+  function elegidos() { return cajas().filter(function (m) { return m.checked; }).map(function (m) { return m.value; }); }
+  function pintarEstado() {
+    estado.textContent = (r.auto ? 'Automático' : 'A mano') + (r.criterios.length ? '' : ' · sin criterios');
+    volver.hidden = r.auto;
+  }
+  function enviar(datos) {
     cajas().forEach(function (m) { m.disabled = true; });
+    volver.disabled = true;
     estado.textContent = 'Guardando…';
-    srv('guardarRetosCriteriosTareas', { rec_id: lab, reto: r.reto, criterios: elegidos }).then(function (x) {
-      r.criterios = x.criterios;
+    srv('guardarRetosCriteriosTareas', datos).then(function (x) {
+      r.criterios = x.criterios; r.auto = x.auto;
       cajas().forEach(function (m) { m.checked = x.criterios.indexOf(m.value) >= 0; m.disabled = false; });
-      estado.textContent = x.criterios.length ? 'Guardado' : 'Guardado · sin criterios';
+      volver.disabled = false;
+      pintarEstado();
     }, function () {
       cajas().forEach(function (m) { m.checked = r.criterios.indexOf(m.value) >= 0; m.disabled = false; });
+      volver.disabled = false;
       estado.textContent = 'No se ha guardado';
     });
   }
-  if (!r.criterios.length) estado.textContent = 'Sin criterios';
+  volver.addEventListener('click', function () { enviar({ rec_id: lab, reto: r.reto, automatico: true }); });
+  pintarEstado();
   return el('div', { clase: 'bloque' }, [
-    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado]),
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
     el('div', {}, marcas)
   ]);
 }
@@ -1002,7 +1011,7 @@ function pintarDefensas(v) {
     if (d) caja.appendChild(seccionCitas(d));
     if (d) caja.appendChild(seccionPropuestas(d, DD));
     if (d) caja.appendChild(seccionNotasDefensa(d));
-    caja.appendChild(seccionCriterios(d || null));
+    caja.appendChild(el('p', { clase: 'suave', texto: 'Los criterios de evaluación de cada reto se marcan en «SdA y sesiones», al final: salen solos de las sesiones que usan cada lab y ahí los cambias.' }));
   });
 }
 
@@ -1657,64 +1666,6 @@ function seccionNotasDefensa(d) {
   cargar();
   return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Notas por criterio y publicación' }),
     el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
-}
-
-/* Criterios de cada reto: lo automático (de las actividades) y las excepciones a mano */
-function seccionCriterios(d) {
-  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), cargado = false;
-  var det = el('details', { clase: 'tarjeta' }, [el('summary', {}, [el('b', { texto: 'Criterios de evaluación de cada reto' })]),
-    el('p', { clase: 'suave', texto: 'Cada reto evalúa los criterios de las actividades en cuyas sesiones se usa su lab. Aquí los quitas o añades reto a reto (✍ = puesto a mano; tachado = quitado a mano, púlsalo para devolverlo). La práctica de un criterio es la media de sus retos: todos pesan lo mismo.' }), cuerpo]);
-  var labs = d ? Object.keys(d.retos_lab) : null;
-  det.addEventListener('toggle', function () {
-    if (!det.open || cargado) return;
-    cargado = true;
-    srv('retosCriteriosDatos').then(function (RC) {
-      vaciar(cuerpo);
-      var nombres = {}, conocidos = [];
-      RC.criterios.forEach(function (c) { nombres[c.codigo] = c.texto; if (conocidos.indexOf(c.codigo) < 0) conocidos.push(c.codigo); });
-      RC.labs.forEach(function (l) { l.retos.forEach(function (r) { r.auto.forEach(function (c) { if (conocidos.indexOf(c) < 0) conocidos.push(c); }); }); });
-      RC.labs.filter(function (l) { return !labs || labs.indexOf(l.id) >= 0; }).forEach(function (l) {
-        var dl = el('details', { style: 'margin:6px 0' }, [el('summary', {}, [el('b', { texto: '🧪 Lab ' + l.titulo })])]);
-        l.retos.forEach(function (r) { dl.appendChild(filaCriterios(r, conocidos, nombres)); });
-        cuerpo.appendChild(dl);
-      });
-      if (!conocidos.length) cuerpo.appendChild(el('p', { texto: 'Aún no hay criterios: importa una SdA con sus criterios en «SdA y sesiones».' }));
-    }, function () { cargado = false; });
-  });
-  return det;
-}
-function filaCriterios(r, conocidos, nombres) {
-  var fila = el('div', { clase: 'bloque' });
-  function guardarC(criterio, ligado) {
-    srv('guardarRetoCriterio', { reto: r.reto, criterio: criterio, ligado: ligado }).then(function (x) {
-      if (ligado === null) delete r.manual[criterio]; else r.manual[criterio] = ligado;
-      r.criterios = x.criterios; pintarF();
-    });
-  }
-  function pintarF() {
-    vaciar(fila);
-    var linea = el('div', { clase: 'fila', style: 'margin-top:4px' });
-    r.criterios.forEach(function (c) {
-      var auto = r.auto.indexOf(c) >= 0 && r.manual[c] !== true;
-      linea.appendChild(el('button', { clase: 'chip elegida', title: (nombres[c] || c) + (auto ? ' · Automático. Pulsa para quitarlo de este reto.' : ' · Puesto a mano. Pulsa para quitarlo.'),
-        texto: c + (auto ? '' : ' ✍') + ' ✕', onclick: function () { guardarC(c, r.auto.indexOf(c) >= 0 ? false : null); } }));
-    });
-    Object.keys(r.manual).filter(function (c) { return r.manual[c] === false; }).forEach(function (c) {
-      linea.appendChild(el('button', { clase: 'chip tachado', title: (nombres[c] || c) + ' · Quitado a mano. Pulsa para devolverlo.', texto: c, onclick: function () { guardarC(c, null); } }));
-    });
-    if (!r.criterios.length) linea.appendChild(el('span', { clase: 'suave', texto: 'Sin criterios: no cuenta en ninguna nota.' }));
-    var add = el('select', { 'aria-label': 'Añadir un criterio al reto ' + r.n });
-    add.appendChild(el('option', { value: '', texto: '＋ criterio…' }));
-    conocidos.filter(function (c) { return r.criterios.indexOf(c) < 0 && r.manual[c] !== false; }).forEach(function (c) {
-      add.appendChild(el('option', { value: c, texto: c + (nombres[c] ? ' · ' + nombres[c].slice(0, 70) : '') }));
-    });
-    add.addEventListener('change', function () { if (add.value) guardarC(add.value, true); });
-    linea.appendChild(add);
-    fila.appendChild(el('div', {}, [el('span', { texto: r.n + '. ' + r.titulo })]));
-    fila.appendChild(linea);
-  }
-  pintarF();
-  return fila;
 }
 
 /* ---------- Cuadros plegables del panel docente ----------
