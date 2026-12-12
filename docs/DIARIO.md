@@ -969,3 +969,37 @@ aula-interactiva/LEEME.md                 |  11 ++-
  10 files changed, 379 insertions(+), 27 deletions(-)
 ```
 </details>
+
+## 2026-12-12 14:12 · Definir y guardar la telemetría de los retos en el servidor
+
+- Hecho por: Dukas (tarea t54d7af085686, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He dejado definida y guardada en el servidor la telemetría de los retos. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → **112/112**, con la prueba 54 nueva) y está en el commit `35eac2f` de la rama. No he hecho push ni despliegue. Los labs todavía no envían nada: falta que cada uno llame al recolector (lo hacen dos tareas que ya están en cola). **Qué hace** - **Hoja nueva `TELEMETRIA`**, una fila por alumno, lab y reto. Guarda: inicio, intentos, primera vez de la pista 1 y de la 2, teoría consultada (veces y segundos), teclas, veces y caracteres pegados, texto pegado, seg…
+
+**Decisiones**
+- ¿Cómo se ve en el lab el aviso de que se registra la telemetría? → A Recuadro azul arriba del lab, completo la primera vez; con «Entendido» queda en una línea que se puede abrir (decidió Julio)
+- ¿Dónde se guarda la telemetría? → Hoja nueva TELEMETRIA (una fila por alumno, lab y reto, acumulada) y cada intento en la hoja INTENTOS ya existente (rec_id «lab:índice») (decidió Claude)
+- ¿Cómo se evita contar dos veces? → Cada lote lleva un id «sesión-n»; el servidor guarda en cada fila los últimos 40 ids sumados e ignora uno repetido; los intentos tienen id fijo T-<sesión>.<n> (decidió Claude)
+- ¿Quién anota las pistas? → El servidor, al darlas en aulaRecurso (primera fecha de la pista 1 y de la 2) (decidió Claude)
+- Límites del texto pegado → 300 caracteres por trozo y 2000 por alumno y reto; pegado_car sigue contando todo (decidió Claude)
+- ¿Cuenta lo que se hace en modo práctica (tarea ya entregada o cerrada)? → No: esos retos se ignoran (decidió Claude)
+- Qué es tiempo activo → De 5 en 5 s, con la página a la vista y alguna tecla, clic, rueda o toque en el último minuto, para el reto abierto (decidió Claude)
+- Lectura para el docente → Global telemetriaAlumno(alu_id, lab), solo docente, con el texto pegado; sin pantalla (decidió Claude)
+- Versión → Aula 1.28.0.45 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/docs/CLASSROOM.md      |  47 ++++++
+ aula-interactiva/herramientas/probar.js | 129 +++++++++++++++
+ aula-interactiva/src/Hojas.gs           |  10 +-
+ aula-interactiva/src/Interfaz.html      |   2 +
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Recursos.gs        |   4 +-
+ aula-interactiva/src/Sesiones.gs        |   2 +-
+ aula-interactiva/src/Telemetria.gs      | 268 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 10 files changed, 468 insertions(+), 5 deletions(-)
+```
+</details>

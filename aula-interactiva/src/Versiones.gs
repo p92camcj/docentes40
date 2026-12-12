@@ -52,7 +52,8 @@ var VERSIONES = {
     { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' },
     { v: '1.25.0.42', fecha: '2026-12-12', cambios: 'Profesorado: una sola pantalla para los criterios de cada reto (en «SdA y sesiones»), que sale ya marcada con los de las sesiones que usan el lab y se puede cambiar a mano.' },
     { v: '1.26.0.43', fecha: '2026-12-12', cambios: 'Profesorado: en «Progreso», la tabla de notas por criterio del grupo para pasar a Séneca (Apellidos, Nombre × criterios, con dos decimales, lista para copiar). Se quita la pestaña «Validar», que hacía lo mismo que las defensas; las fórmulas pasan a «Defensas».' },
-    { v: '1.27.0.44', fecha: '2026-12-12', cambios: 'Las tareas de Classroom se cierran solas al acabar el plazo: quien no ha entregado queda con lo que tenía hecho y sus retos pasan a modo práctica. El profesorado puede dar prórrogas a un alumno desde «Tareas».' }
+    { v: '1.27.0.44', fecha: '2026-12-12', cambios: 'Las tareas de Classroom se cierran solas al acabar el plazo: quien no ha entregado queda con lo que tenía hecho y sus retos pasan a modo práctica. El profesorado puede dar prórrogas a un alumno desde «Tareas».' },
+    { v: '1.28.0.45', fecha: '2026-12-12', cambios: 'Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría, teclas y lo que pegas) para que tu profesor vea cómo te ha ido. Lo avisan el lab y el aula; el texto que pegues solo lo ve tu profesor.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

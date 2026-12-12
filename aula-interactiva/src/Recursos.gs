@@ -50,7 +50,8 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
     cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas }) + '\n' + avisosJs_() +
-    (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_())) + '</script>';
+    (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_()) +
+      (labsTelemetria_().indexOf(rec) >= 0 ? '\n' + telemetriaJs_() : '')) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
   return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
@@ -172,6 +173,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       var ant = d.pistas[pid] || { n: 0, pen: false };
       /* La pista 2 solo cuenta si se abre antes de superar el reto; nunca se quita */
       if (n > ant.n) d.pistas[pid] = { n: n, pen: !!ant.pen || (n === 2 && !superado_(d, cfg, pid)), fecha: ahora_() };
+      if (n > ant.n) anotarPistaTelemetria_(yo.alu_id, rec, pid, n);
       retos = retosDe_(d, cfg);
     }
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
