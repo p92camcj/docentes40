@@ -735,3 +735,46 @@ aula-interactiva/LEEME.md                        |   2 +
  4 files changed, 337 insertions(+), 2 deletions(-)
 ```
 </details>
+
+## 2026-12-12 04:01 · Reducir el oral a 2 preguntas con estrellas, distintas entre alumnos
+
+- Hecho por: Dukas (tarea td2fdd690ee08) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> La opción que ha elegido Julio es la misma que ya estaba aplicada (la A, ahora con el texto completo). No hace falta cambiar código: el commit `d5a1256` ya funciona así. He vaciado `.orquestador/provisionales.json` porque ya no queda nada por confirmar.
+>
+> **Qué hace la rama** (`orq/td2fdd690ee08`, sin push ni despliegue):
+> - `calcularPropuesta_` saca por defecto 2 preguntas orales del banco, una por reto, que se puntúan con estrellas. Las preguntas por reto pueden ir de 1 a 4.
+> - Si varios alumnos defienden el mismo reto en la misma defensa, cada uno recibe la variante que menos ha salido entre sus compañeros. Solo se repiten cuando se acaba el banco, y los empates se deshacen siempre igual con `mezclaFija_`.
+> - Una propuesta guardada no cambia al proponer la de otro alumno, y las que ya tienen nota no se tocan.
+> - En «Defensas de hoy», cada pregunta del banco enseña su respuesta y sus criterios.
+> - El aula pasa a la versión 1.22.0.37.
+> - He añadido la prueba 48 (6 alumnos con el mismo reto) y he adaptado la 28 y la del recorrido completo de una defensa.
+>
+> **Decisión confirmada**: las defensas ya creadas no se tocan. El valor nuevo (1 pregunta por reto) vale para las defensas nuevas. En una defensa que ya existe, Julio pone 1 en su formulario y pulsa «Proponer» otra vez para quien no tenga nota. (Lo decidió Julio.)
+>
+> **Cómo lo comprobé**: solo leyendo el código. **No he podido ejecutar las pruebas**, porque `node` pide una aprobación que nadie puede dar.
+>
+> **Pendiente**:
+> - Ejecutar `n…
+
+**Decisiones**
+- Las defensas ya creadas guardan «3 preguntas por reto» en la hoja. ¿Se pasan a 1? → A No tocarlas: el nuevo valor por defecto (1) vale para las defensas nuevas; en las existentes, Julio cambia el número a 1 en el formulario de la defensa y pulsa «Proponer» de nuevo a quien no tenga … (decidió Julio)
+- ¿Cómo se consigue que las variantes sean distintas entre alumnos sin dejar de ser estables? → Cada alumno coge primero las variantes del banco de su reto que menos han salido en las propuestas ya guardadas de los demás alumnos de la defensa; empates con mezclaFija_(defensa|alumno|reto|variant… (decidió Claude)
+- ¿Qué pasa si se piden más preguntas por reto que variantes tiene el banco, o el reto no tiene banco? → Se completa con las plantillas de antes (Explica…, ¿Y si…?, ¿Qué te costó…?), sin repetir. (decidió Claude)
+- ¿Rango de preguntas por reto? → De 1 a 4 (antes de 2 a 4), por defecto 1. (decidió Claude)
+- ¿Qué guía ve el docente en «Defensas de hoy» para una pregunta del banco? → La respuesta de referencia y los criterios del banco («… Para darla por buena: …»). (decidió Claude)
+- ¿Qué versión lleva el cambio? → Aula 1.22.0.37 (algo nuevo). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |  2 +-
+ aula-interactiva/docs/DEFENSAS.md         | 15 ++++--
+ aula-interactiva/herramientas/probar.js   | 85 +++++++++++++++++++++++++------
+ aula-interactiva/src/DefensasGuia.gs      |  4 +-
+ aula-interactiva/src/DefensasPropuesta.gs | 57 ++++++++++++++++++---
+ aula-interactiva/src/Interfaz.html        |  6 +--
+ aula-interactiva/src/Versiones.gs         |  3 +-
+ 7 files changed, 139 insertions(+), 33 deletions(-)
+```
+</details>
