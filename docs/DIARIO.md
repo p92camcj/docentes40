@@ -1396,3 +1396,33 @@ aula-interactiva/LEEME.md               |   6 +-
  6 files changed, 175 insertions(+), 12 deletions(-)
 ```
 </details>
+
+## 2026-12-12 23:47 · Mostrar al docente las notas por criterio y publicarlas por grupo
+
+- Hecho por: Dukas (tarea tbd98bb10cd5d, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> He terminado la tarjeta del docente con las notas por competencias y los botones para publicarlas y retirarlas por grupo. Está en el commit `d5982e6` (aula **1.35.0.55**), sin push ni despliegue. Hay un límite importante: **el alumno todavía no ve nada al publicar**, porque su tarjeta es la tarea «Mostrar al alumno su nota por competencias y criterios con su origen», que sigue en cola. ## Qué hice - **Tarjeta «🎓 Notas por competencias»** en la pestaña «Progreso», encima de «Notas por criterio (para Séneca)». Se pliega y usa el mismo selector de grupo. - Muestra una tabla alumno × competencia…
+
+**Decisiones**
+- La casilla «El alumnado ve sus notas» de la pestaña «Grupos» guardaba lo mismo que los nuevos botones «📣 Publicar» / «Retirar» (GRUPOS.alumnos_ven_notas). ¿Qué hacemos con ella? → A Quitarla: se publica y se retira solo desde «Progreso» → «Notas por competencias», viendo las notas (decidió Julio)
+- ¿Dónde va la tarjeta del docente con las notas por competencias? → A En «Progreso», encima de «Notas por criterio (para Séneca)», con el mismo selector de grupo (decidió Julio)
+- La tarjeta del alumno con sus notas publicadas, ¿la hago aquí o en la tarea en cola «Mostrar al alumno su nota por competencias y criterios con su origen»? → A En la tarea en cola: aquí solo dejo el servidor (notasPublicadasAlumno_, por grupo y al día) y la prueba (decidió Julio)
+- ¿Columna nueva en GRUPOS para publicar las notas o reutilizar alumnos_ven_notas? → Reutilizar GRUPOS.alumnos_ven_notas con cambiarGrupo (ya existente y en la lista blanca); sin función global nueva para publicar (decidió Claude)
+- ¿Cómo se separan las notas por materia (grupo)? → notaFinalAlumno_(alu, grupo) filtra con la misma regla que la tabla para Séneca (ambitoNotasGrupo_ / criterioDelGrupo_), y además una defensa solo cuenta en los grupos que la incluyen (decidió Claude)
+- ¿Se guarda una foto de las notas al publicar? → No: se calculan al pedirlas (panel y alumno), así el alumno las ve siempre al día (decidió Claude)
+- ¿El alumno ficticio del Taller sale en la tabla? → Sí, como «Docente (prueba)», igual que en defensas e informes (decidió Claude)
+- Versión → aula 1.35.0.55 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/docs/HISTORIA.md       |   4 +-
+ aula-interactiva/herramientas/probar.js |  74 ++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  90 ++++++++++++++++++++++++-
+ aula-interactiva/src/NotasCriterio.gs   | 116 ++++++++++++++++++++++++++------
+ aula-interactiva/src/Panel.gs           |   2 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 7 files changed, 266 insertions(+), 29 deletions(-)
+```
+</details>
