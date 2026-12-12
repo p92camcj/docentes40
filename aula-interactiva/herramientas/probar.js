@@ -901,7 +901,7 @@ function ronda() {
     new Function(script);
     if (script.indexOf("['defensas', 'Defensas']") < 0) throw new Error('sin pestaña Defensas');
     const llamadas = (script.match(/srv\('(\w+)'/g) || []).map(x => x.slice(5, -1));
-    ['defensasDatos', 'guardarDefensa', 'proponerRetosDefensaTodos', 'defensaDetalle', 'guardarPropuestaDefensa', 'proponerRetosDefensa', 'retosCriteriosDatos', 'guardarRetoCriterio']
+    ['defensasDatos', 'guardarDefensa', 'proponerRetosDefensaTodos', 'defensaDetalle', 'guardarPropuestaDefensa', 'proponerRetosDefensa']
       .forEach(n => { if (llamadas.indexOf(n) < 0) throw new Error('la interfaz no usa ' + n); });
     llamadas.forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('la interfaz llama a ' + n + ', que no está en la lista blanca'); });
     /* Los huecos que calcula la interfaz son los del servidor; y el día siguiente salta el fin de semana */
@@ -1685,7 +1685,7 @@ function ronda() {
     let d = h.retosCriteriosTareas('linux');
     igual([d.lab, d.labs.map(l => l.id), d.retos.length], ['linux', ['linux', 'vonneumann', 'python'], 16]);
     igual(d.opciones.map(o => [o.codigo, o.tipo, o.texto]), [['TICO.1.2.1.', 'criterio', 'Describir el hardware'], ['S.A.1', 'saber', ''], ['TICO.1.3.1.', 'criterio', 'Usar el sistema operativo']]);
-    igual(d.retos.every(r => r.criterios.length === 0), true, 'al principio, nada');
+    igual(d.retos.every(r => r.auto && r.criterios.join() === 'TICO.1.2.1.,S.A.1'), true, 'al principio, los automáticos de la actividad A1');
     igual(h.retosCriteriosTareas('vonneumann').opciones, [], 'lab sin sesiones: sin opciones');
     igual(h.retosCriteriosTareas().lab, 'linux', 'sin lab, el primero');
     /* Guardar: uno o varios, y los repetidos se guardan una vez */
@@ -1694,12 +1694,22 @@ function ronda() {
     h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['S.A.1', 'TICO.1.2.1.'] });
     /* Recargar: lo guardado vuelve tal cual */
     d = h.retosCriteriosTareas('linux');
-    igual([d.retos[0].criterios, d.retos[3].criterios, d.retos[1].criterios], [['TICO.1.2.1.', 'S.A.1'], ['TICO.1.3.1.'], []]);
+    igual([d.retos[0].criterios, d.retos[3].criterios, d.retos[1].criterios], [['TICO.1.2.1.', 'S.A.1'], ['TICO.1.3.1.'], ['TICO.1.2.1.', 'S.A.1']]);
+    igual([d.retos[0].auto, d.retos[3].auto, d.retos[1].auto], [false, false, true], 'lo marcado a mano manda; el resto, automático');
     igual(h.retosCriteriosDe_('linux'), { 0: ['TICO.1.2.1.', 'S.A.1'], 3: ['TICO.1.3.1.'] });
     /* Quitar uno, quitarlos todos y volver a poner: las filas vacías se reutilizan */
     igual(h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['S.A.1'] }).criterios, ['S.A.1']);
-    igual(h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 3, criterios: [] }).criterios, []);
+    let x = h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 3, criterios: [] });
+    igual([x.criterios, x.auto], [[], false], 'quitarlos todos: a mano, sin ninguno (no vuelve a lo automático)');
+    igual(h.retosCriteriosDe_('linux'), { 0: ['S.A.1'], 3: [] });
+    igual(h.retosCriteriosTareas('linux').retos[3].criterios, [], 'al recargar sigue sin ninguno');
+    /* «↺ Automático»: vuelve a los de las sesiones y deja la fila libre */
+    x = h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 3, automatico: true });
+    igual([x.criterios, x.auto], [['TICO.1.2.1.', 'S.A.1'], true]);
     igual(h.retosCriteriosDe_('linux'), { 0: ['S.A.1'] });
+    /* Las notas y las defensas usan lo mismo */
+    igual([h.criteriosRetosNotas_()['linux:0'], h.criteriosRetosNotas_()['linux:3']], [['S.A.1'], ['TICO.1.2.1.', 'S.A.1']]);
+    igual(h.mapaRetosCriteriosFinal_()['linux:0'].criterios, ['S.A.1']);
     h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 5, criterios: ['TICO.1.3.1.', 'TICO.1.2.1.'] });
     igual(h.leer_('RETOS_CRITERIOS').length, 3, 'sin filas de más');
     /* Aunque la hoja traiga un repetido (escrito a mano), al guardar ese reto queda una sola vez */
@@ -1949,7 +1959,7 @@ function ronda() {
     /* Panel: el Taller y Linux por defecto, fecha por defecto (segundo domingo, 23:59 local) y retos libres con sus criterios */
     let p = h.tareasPanel();
     igual([p.grupo_id, p.lab, p.vencimiento, p.retos.length, p.grupos.map(x => x.es_taller)], [TALLER, 'linux', '2026-12-20T23:59', 16, [true, false]]);
-    igual([p.retos[0].criterios, p.retos[2].criterios, p.retos[1].criterios, p.retos.every(r => r.ocupado === '')], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'S.A.1'], [], true]);
+    igual([p.retos[0].criterios, p.retos[2].criterios, p.retos[1].criterios, p.retos.every(r => r.ocupado === '')], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'S.A.1'], ['TICO.1.2.1.', 'S.A.1'], true], 'el reto 1, con los automáticos');
     igual(p.tareas, []);
     igual(p.lab_abierto, false, 'sesión sin abrir: el panel avisa');
     h.abrirSesion(TALLER, 'S-A1-S1');
@@ -1973,7 +1983,8 @@ function ronda() {
     /* Con otros retos, sí: fecha editada en verano (UTC+2) y título e instrucciones propios */
     const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [3, 1], vencimiento: '2027-06-30T18:30', titulo: 'Repaso', instrucciones: 'Hazlos con calma.\nSuerte' });
     igual([e.coursework[1].title, e.coursework[1].description, e.coursework[1].dueDate, e.coursework[1].dueTime.hours, e.coursework[1].dueTime.minutes, t2.criterios],
-      ['Repaso', 'Hazlos con calma.\nSuerte', { year: 2027, month: 6, day: 30 }, 16, 30, []]);
+      ['Repaso', 'Hazlos con calma.\nSuerte', { year: 2027, month: 6, day: 30 }, 16, 30,
+        [{ codigo: 'TICO.1.2.1.', texto: 'Describir el hardware', retos: [1, 3] }, { codigo: 'S.A.1', texto: '', retos: [1, 3] }]], 'retos sin marcar: los automáticos');
     p = h.tareasPanel(TALLER, 'linux');
     igual(p.retos.filter(r => r.ocupado).map(r => [r.reto, r.ocupado === t1.tarea_id ? 't1' : r.ocupado === t2.tarea_id ? 't2' : '?']), [[0, 't1'], [1, 't2'], [2, 't1'], [3, 't2']]);
     igual(p.tareas.map(x => [x.titulo, x.retos, x.lab, x.estado]), [[lab + ': retos 1 y 3', [0, 2], lab, 'abierta'], ['Repaso', [1, 3], lab, 'abierta']]);

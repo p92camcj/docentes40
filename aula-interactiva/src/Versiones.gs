@@ -49,7 +49,8 @@ var VERSIONES = {
     { v: '1.22.1.38', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada criterio de un alumno con todo lo que la forma (laboratorios, capturas, validaciones y defensas).' },
     { v: '1.23.0.39', fecha: '2026-12-12', cambios: 'Defensas más ágiles: por defecto, 2 preguntas orales (una por reto) sacadas del banco, distintas entre compañeros que defienden el mismo reto.' },
     { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' },
-    { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' }
+    { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' },
+    { v: '1.25.0.42', fecha: '2026-12-12', cambios: 'Profesorado: una sola pantalla para los criterios de cada reto (en «SdA y sesiones»), que sale ya marcada con los de las sesiones que usan el lab y se puede cambiar a mano.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

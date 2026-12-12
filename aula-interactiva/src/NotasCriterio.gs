@@ -11,8 +11,8 @@
  *                 tienen lab y no se ligan a ningún criterio.
  *   - defensa:    la nota de cada criterio de una defensa cerrada (NOTAS con def_id).
  *
- * Reto → criterios: los de RETOS_CRITERIOS si el reto tiene alguno (se eligen reto a reto); si no, los del mapa de las
- * defensas (actividad o SdA de las sesiones del lab, con sus excepciones; mapaRetosCriterios_). Lab sin retos → los de
+ * Reto → criterios: los finales de criteriosFinalesLab_ (Tareas.gs): los marcados a mano en «SdA y sesiones» si el reto
+ * tiene alguno; si no, los automáticos (actividad o SdA de las sesiones del lab, con sus excepciones). Lab sin retos → los de
  * la actividad (o la SdA) de las sesiones que lo usan. Validación → los criterios de su lab.
  *
  * Sin contar dos veces: la defensa y la validación ya llevan dentro la práctica de su lab, así que en cada criterio que
@@ -43,14 +43,10 @@ function criteriosSesion_(s, acts, sdas) {
   return cods;
 }
 
-/** Reto → criterios para las notas: { 'linux:0': [códigos] } (RETOS_CRITERIOS manda reto a reto; si no, el mapa). */
+/** Reto → criterios para las notas: { 'linux:0': [códigos] } (los finales: lo marcado a mano manda; si no, lo automático). */
 function criteriosRetosNotas_() {
-  var mapa = mapaRetosCriterios_(), r = {}, explicitos = {};
-  labsConPistas_().forEach(function (rec) { explicitos[rec] = retosCriteriosDe_(rec); });
-  Object.keys(mapa).forEach(function (k) {
-    var p = k.split(':'), e = explicitos[p[0]][p[1]];
-    r[k] = e && e.length ? e.slice() : mapa[k].criterios.slice();
-  });
+  var mapa = mapaRetosCriteriosFinal_(), r = {};
+  Object.keys(mapa).forEach(function (k) { r[k] = mapa[k].criterios.slice(); });
   return r;
 }
 

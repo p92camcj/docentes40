@@ -47,7 +47,7 @@ function nombreReto_(rec, i) { return (CATALOGO[rec].nombres || [])[i] || 'Reto 
  * Cada reto cuenta una vez en cada uno de sus criterios (mismo peso siempre).
  */
 function criteriosDeRetos_(rec, retos) {
-  var m = retosCriteriosDe_(rec), textos = {}, lista = [], pos = {};
+  var m = criteriosRetosLab_(rec), textos = {}, lista = [], pos = {};
   opcionesCriteriosLab_(rec).forEach(function (o) { textos[o.codigo] = o.texto; });
   retos.forEach(function (r) {
     (m[r] || []).forEach(function (c) {
@@ -134,7 +134,7 @@ function tareasPanel(grupoId, recId) {
     vencimiento: localInput_(plazoPorDefecto_(ahoraMs_())), hora_cierre: ajuste_('hora_cierre') };
   if (!grupos.length) return r;
   var g = grupoId ? grupoTarea_(grupoId) : grupoTarea_(grupos[0].grupo_id);
-  var rec = recId ? labTareaSeguro_(recId) : labs[0].id, m = retosCriteriosDe_(rec), ocupados = retosOcupados_(g.grupo_id, rec);
+  var rec = recId ? labTareaSeguro_(recId) : labs[0].id, m = criteriosRetosLab_(rec), ocupados = retosOcupados_(g.grupo_id, rec);
   r.grupo_id = g.grupo_id;
   r.lab = rec;
   for (var i = 0; i < CATALOGO[rec].retos; i++) {

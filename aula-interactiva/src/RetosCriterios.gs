@@ -64,7 +64,7 @@ function mapaRetosCriterios_() {
 
 /** Retos ligados a un criterio (según el mapa final). */
 function retosDeCriterio_(criterio, mapa) {
-  mapa = mapa || mapaRetosCriterios_();
+  mapa = mapa || mapaRetosCriteriosFinal_();
   return Object.keys(mapa).filter(function (k) { return mapa[k].criterios.indexOf(criterio) >= 0; });
 }
 
@@ -94,7 +94,7 @@ function practicaCriterio(aluId, criterio) {
   exigirDocente_();
   aluId = idSeguro_(aluId); criterio = idSeguro_(criterio);
   if (!leer_('ALUMNADO').some(function (a) { return a.alu_id === aluId; })) throw new Error('Alumno desconocido.');
-  var mapa = mapaRetosCriterios_(), n = practicaCriterio_(aluId, criterio, mapa);
+  var mapa = mapaRetosCriteriosFinal_(), n = practicaCriterio_(aluId, criterio, mapa);
   return { criterio: criterio, retos: retosDeCriterio_(criterio, mapa).length, practica: n === null ? '' : coma_(n) };
 }
 

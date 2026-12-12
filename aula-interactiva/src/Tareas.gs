@@ -98,15 +98,49 @@ function anotarEntrega_(cambios) {
   });
 }
 
-/** Criterios o saberes de cada reto de un lab en las tareas: { reto: [códigos] } (sin pesos). */
+/**
+ * Criterios o saberes marcados a mano en cada reto de un lab: { reto: [códigos] } (sin pesos). Un reto aparece si tiene
+ * alguna fila; la marca NINGUNO_CRITERIO («-») = «a mano, sin ninguno» (lista vacía, pero no vuelve a lo automático).
+ */
+var NINGUNO_CRITERIO = '-';
 function retosCriteriosDe_(recId) {
   var m = {};
   leer_('RETOS_CRITERIOS').forEach(function (f) {
     if (f.rec_id !== recId || f.reto === '' || !f.criterio) return;
     (m[f.reto] = m[f.reto] || []);
-    if (m[f.reto].indexOf(f.criterio) < 0) m[f.reto].push(f.criterio);
+    if (f.criterio !== NINGUNO_CRITERIO && m[f.reto].indexOf(f.criterio) < 0) m[f.reto].push(f.criterio);
   });
   return m;
+}
+
+/**
+ * Criterios finales de cada reto de un lab (una sola fuente para tareas, notas y defensas): los marcados a mano si el
+ * reto tiene alguno (o la marca «ninguno»); si no, los automáticos (actividad o SdA de las sesiones que usan el lab,
+ * con sus excepciones; mapaRetosCriterios_). { reto: { criterios: [códigos], auto: true|false } }.
+ */
+function criteriosFinalesLab_(recId, mapa) {
+  mapa = mapa || mapaRetosCriterios_();
+  var m = retosCriteriosDe_(recId), r = {};
+  for (var i = 0; i < CATALOGO[recId].retos; i++) {
+    var aMano = m.hasOwnProperty(String(i)), auto = mapa[recId + ':' + i];
+    r[i] = { criterios: aMano ? m[String(i)].slice() : (auto ? auto.criterios.slice() : []), auto: !aMano };
+  }
+  return r;
+}
+/** Solo las listas: { reto: [códigos] }. */
+function criteriosRetosLab_(recId, mapa) {
+  var f = criteriosFinalesLab_(recId, mapa), r = {};
+  Object.keys(f).forEach(function (i) { r[i] = f[i].criterios; });
+  return r;
+}
+/** El mapa reto → criterios (mapaRetosCriterios_) con los criterios finales (lo marcado a mano manda). */
+function mapaRetosCriteriosFinal_() {
+  var mapa = mapaRetosCriterios_();
+  labsConPistas_().forEach(function (rec) {
+    var f = criteriosFinalesLab_(rec, mapa);
+    Object.keys(f).forEach(function (i) { var k = rec + ':' + i; if (mapa[k]) mapa[k].criterios = f[i].criterios.slice(); });
+  });
+  return mapa;
 }
 
 /**
@@ -150,16 +184,17 @@ function labTareaSeguro_(rec) {
  */
 function retosCriteriosTareas(recId) {
   exigirDocente_();
-  var labs = labsTareas_(), rec = recId ? labTareaSeguro_(recId) : labs[0].id, cfg = CATALOGO[rec], m = retosCriteriosDe_(rec);
+  var labs = labsTareas_(), rec = recId ? labTareaSeguro_(recId) : labs[0].id, cfg = CATALOGO[rec], m = criteriosFinalesLab_(rec);
   var retos = [];
-  for (var i = 0; i < cfg.retos; i++) retos.push({ reto: i, n: i + 1, titulo: (cfg.nombres || [])[i] || 'Reto ' + (i + 1), criterios: m[i] || [] });
+  for (var i = 0; i < cfg.retos; i++) retos.push({ reto: i, n: i + 1, titulo: (cfg.nombres || [])[i] || 'Reto ' + (i + 1), criterios: m[i].criterios, auto: m[i].auto });
   return { labs: labs, lab: rec, titulo: tituloRecurso_(rec), opciones: opcionesCriteriosLab_(rec), retos: retos };
 }
 
 /**
- * Guarda los criterios o saberes de un reto: { rec_id, reto (índice desde 0), criterios: [códigos] }. Sustituye a los
- * que tenía; los repetidos se guardan una sola vez. Cada código tiene que ser de la SdA de alguna sesión del lab (o
- * estar ya guardado en ese reto, para poder conservarlo). Devuelve { rec_id, reto, criterios } tal como quedan.
+ * Guarda los criterios o saberes de un reto: { rec_id, reto (índice desde 0), criterios: [códigos] } o
+ * { rec_id, reto, automatico: true } para volver a lo automático. Lo guardado sustituye a lo que tenía (también a lo
+ * automático); una lista vacía se guarda como «ninguno». Cada código tiene que ser de la SdA de alguna sesión del lab
+ * o estar ya en ese reto (marcado o automático). Devuelve { rec_id, reto, criterios, auto } tal como quedan.
  */
 function guardarRetosCriteriosTareas(d) {
   exigirDocente_();
@@ -167,15 +202,20 @@ function guardarRetosCriteriosTareas(d) {
   var rec = labTareaSeguro_(d.rec_id), t = String(d.reto == null ? '' : d.reto).trim();
   if (!/^\d+$/.test(t) || Number(t) >= CATALOGO[rec].retos) throw new Error('Reto no válido.');
   var reto = String(Number(t)), validos = opcionesCriteriosLab_(rec).map(function (o) { return o.codigo; });
-  var actuales = retosCriteriosDe_(rec)[reto] || [], lista = [];
-  if (!Array.isArray(d.criterios)) throw new Error('Faltan los criterios.');
-  d.criterios.forEach(function (c) {
-    c = idSeguro_(c);
-    if (validos.indexOf(c) < 0 && actuales.indexOf(c) < 0) throw new Error('No es un criterio ni un saber de la SdA de este lab: ' + c);
-    if (lista.indexOf(c) < 0) lista.push(c);
-  });
-  conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, lista); });
-  return { rec_id: rec, reto: Number(reto), criterios: retosCriteriosDe_(rec)[reto] || [] };
+  var actuales = criteriosFinalesLab_(rec)[reto].criterios, lista = [];
+  if (d.automatico === true) {
+    conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, []); });
+  } else {
+    if (!Array.isArray(d.criterios)) throw new Error('Faltan los criterios.');
+    d.criterios.forEach(function (c) {
+      c = idSeguro_(c);
+      if (validos.indexOf(c) < 0 && actuales.indexOf(c) < 0) throw new Error('No es un criterio ni un saber de la SdA de este lab: ' + c);
+      if (lista.indexOf(c) < 0) lista.push(c);
+    });
+    conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, lista.length ? lista : [NINGUNO_CRITERIO]); });
+  }
+  var f = criteriosFinalesLab_(rec)[reto];
+  return { rec_id: rec, reto: Number(reto), criterios: f.criterios, auto: f.auto };
 }
 
 /**
