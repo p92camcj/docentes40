@@ -1336,3 +1336,46 @@ aula-interactiva/LEEME.md                   |   8 +-
 ## 2026-12-12 22:50 · Terminal Linux: «man orden» explica que «orden» es un hueco (linux 1.9.1.15, AV-MXKR791L-G8LS)
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Un alumno escribió literalmente «man orden», como pone la chuleta, y le salía «No hay ninguna entrada de manual». Ahora `man orden` (o `man comando`) responde que «orden» es un hueco y pone ejemplos (man ls, man cd), y la chuleta muestra «p. ej. man ls». probar.js 120/120.
+
+## 2026-12-12 22:47 · Probar el circuito completo en Taller, documentar y anotar en el diario
+
+- Hecho por: Dukas (tarea t8aaf6b7df8d5, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen
+>
+> **La tarea no está terminada del todo.** Las pruebas locales pasan enteras, pero la lista de comprobación en el Taller real está sin hacer. Para hacerla hay que desplegar, y eso no puedo hacerlo yo. Le toca a Julio.
+>
+> **Qué hice** (commit `fda0e74`, aula 1.34.1.53, sin push ni despliegue):
+> - **Prueba 60 nueva en `probar.js`**: recorre el circuito entero con el alumno ficticio del Taller y Classroom simulado:
+>   1. Crear la tarea con el enlace al aula.
+>   2. Hacer los retos: uno mirando la teoría y otro pegando texto y pidiendo las dos pistas.
+>   3. Entregar: los retos se bloquean y la nota orientativa queda en 5,8.
+>   4. Anular: se desbloquean.
+>   5. Volver a entregar: la nota pasa a 9,2.
+>   6. Cierre por plazo de una segunda tarea.
+>   7. Informe técnico: sale el indicio de pegado con su texto y se puede pedir la validación oral.
+>   8. Antes de devolver, el alumno no ve ningún informe.
+>   9. Devolución a mano: entregas devueltas sin nota, un solo anuncio, PDF que solo abre el alumno e informe sin indicios ni texto pegado.
+>   10. Devolución sola el viernes a las 15:00 de la tarea cerrada por plazo.
+>   11. Al repetir, no se duplican devoluciones ni anuncios.
+> - **Fallo encontrado y corregido:** las tareas se seguían creando en Classroom con 10 puntos, en contra de la decisión de Julio («Classroom sin puntuación»). Ahora se crean sin puntos (`TareasClassroom.gs`). Las tareas que ya existen no cambian.
+> - **Documentación:**
+>   - `docs/CLASSROOM.md`: lista de comprobación numerada (…
+
+**Decisiones**
+- Al recorrer el circuito, las tareas de Classroom se creaban con 10 puntos, contra la decisión de Julio («Classroom sin puntuación: las tareas se crean sin puntos»). ¿Se corrige en esta tarea? → Sí: crearTareaClassroom ya no manda maxPoints (tarea sin calificar en Classroom); las tareas ya creadas no se tocan. Aula 1.34.1.53 (corrección). (decidió Claude)
+- ¿Cómo se prueba el circuito completo sin poder desplegar ni entrar en el Taller real? → Prueba 60 nueva en probar.js que recorre todo seguido con Classroom simulado, más una lista de comprobación numerada en docs/CLASSROOM.md para que Julio la haga en el Taller real tras desplegar. (decidió Claude)
+- ¿Se añade la entrada de docs/DIARIO.md que pide la tarea? → No la escribo yo: la añade Dukas a partir del resumen, como dicen sus instrucciones. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/docs/CLASSROOM.md      |  40 +++++++++++-
+ aula-interactiva/docs/HISTORIA.md       |  20 +++++-
+ aula-interactiva/herramientas/probar.js | 109 +++++++++++++++++++++++++++++++-
+ aula-interactiva/src/TareasClassroom.gs |   9 +--
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 6 files changed, 175 insertions(+), 12 deletions(-)
+```
+</details>
