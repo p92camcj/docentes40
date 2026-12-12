@@ -861,3 +861,34 @@ aula-interactiva/LEEME.md                 |   4 +
  7 files changed, 237 insertions(+), 11 deletions(-)
 ```
 </details>
+
+## 2026-12-12 10:30 · Marcar la cita como «retos terminados» al acabar los retos de la defensa
+
+- Hecho por: Dukas (tarea t3abdb13fe46e) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> Hecho. Cuando el alumno termina todos los retos de su defensa, la cita pasa a «retos_hechos» con la hora, y al cerrarla queda «hecha». Las pruebas dan **108/108 correctas** en las dos rondas (`node aula-interactiva/herramientas/probar.js`), contando la prueba nueva 52. Está en el commit `cea4651` de la rama `orq/t3abdb13fe46e`, sin push ni despliegue. **Qué cambia** - **Columna nueva:** `retos_hechos`, al final de DEF_CITAS. La primera visita del docente después de desplegar la añade sola. - **Al terminar los retos:** cuando todos los retos de la defensa están superados o entregados, la cita …
+
+**Decisiones**
+- Cuando el alumno termina todos sus retos (cita «retos_hechos»), ¿sigue viendo su defensa en el aula? → A Sí: sigue viendo sus retos y preguntas, con el aviso, y puede seguir comprobando (decidió Julio)
+- ¿Qué cuenta como «entregar» un reto en la defensa, si hoy los labs solo mandan «superado»? → aulaDefensaResultado acepta { entregado: true }: el reto queda entregado (entregado, entregado_en en resultado_lab) aunque no esté superado; terminado = superado o entregado. (decidió Claude)
+- ¿Cómo se trata «retos_hechos» en el resto del código que miraba «en_curso»? → Lista CITA_EN_CURSO = ['en_curso', 'retos_hechos'] con citaEnCurso_(c) (y citaAbierta en la interfaz): ver la defensa, guardar resultados, puntuar, reloj, sondeo cada 5 s, «No presentado» y cerrar to… (decidió Claude)
+- ¿Qué hora se guarda en DEF_CITAS.retos_hechos y cuándo se borra? → ISO de la primera vez que terminó todos sus retos (no cambia si sigue comprobando); se vacía al volver a empezar la cita. (decidió Claude)
+- ¿Qué es cerrar la cita «sola»? → Las vías de cierre que ya existen: «Terminar y guardar» (terminarDefensa), «■ Terminar»/desplegable (estadoCitaDefensa) y «Cerrar las … en curso» (cerrarDefensasEnCurso). No se ha añadido un cierre a… (decidió Claude)
+- ¿Qué versión lleva? → aula 1.24.0.41 (algo nuevo para el alumnado: el aviso de que solo le queda el oral). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  2 +-
+ aula-interactiva/docs/DEFENSAS.md       | 10 ++++-
+ aula-interactiva/herramientas/probar.js | 80 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Defensas.gs        |  8 +++-
+ aula-interactiva/src/DefensasCitas.gs   |  7 +--
+ aula-interactiva/src/DefensasEnCurso.gs | 34 +++++++++++---
+ aula-interactiva/src/DefensasHoy.gs     |  4 +-
+ aula-interactiva/src/Hojas.gs           |  2 +-
+ aula-interactiva/src/Interfaz.html      | 27 ++++++-----
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 10 files changed, 149 insertions(+), 28 deletions(-)
+```
+</details>
