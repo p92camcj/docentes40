@@ -917,3 +917,4 @@ aula-interactiva/LEEME.md                     |   6 +
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Julio vio que la tarjeta amarilla «Tareas de Classroom» (TareasBloqueo.gs, `tareasJs_`) flotaba arriba (position:fixed) y tapaba el menú del lab sin dejar pulsar. Ahora va al principio de la página, en su sitio, y empuja el lab hacia abajo; von Neumann (body de alto fijo) pasa a body en columna con `.app` flex:1 para que no se corte. Comprobado con capturas en Linux, Python y von Neumann. Además, dentro del aula ya no sale «Zona del profesor» en «Mi nota» de Linux (era el comprobador de códigos de la versión pública; no da acceso a nada). Versiones: Linux 1.8.1.12, von Neumann 1.3.1.6, Python 1.12.1.21. Pruebas 108/108.
 **Pendiente**: poner la nota en Classroom y devolver la tarea desde el aula (docs/CLASSROOM.md: «todavía no»).
+> Desplegado a las 11:55 desde main 8c7e7d2: pruebas 108/108, despliegue @45.
