@@ -862,6 +862,18 @@ aula-interactiva/LEEME.md                 |   4 +
 ```
 </details>
 
+## 2026-12-12 10:30 · Calcular la nota por competencia y la nota final del alumno
+
+- Hecho por: Dukas (tarea t50aa453224d0) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> Ya está hecho el cálculo de la nota por competencia y de la nota final. Las pruebas pasan todas: **108/108 correctas** en las dos rondas, con la nueva prueba 52. Está en el commit `155dc01`, sin push ni despliegue. **Qué hace** (`aula-interactiva/src/NotasCriterio.gs`, solo servidor, sin pantalla todavía) - **Competencia de cada criterio** (`competenciaDeCriterio_`): es el número antes del último punto. Así, `1.5` da CE1 y un código de Séneca como `CYR.1.2.1.` da CE2. - Si el código no da la competencia (un solo número, como `C.7`, o un saber), se usa la columna `ce` de CRITERIOS. - Si el cód…
+
+**Decisiones**
+- Los códigos que no tienen competencia (saberes, o criterios como C.9 sin CRITERIOS.ce), ¿cuentan en la nota final? → A No cuentan: se ven aparte, en «sin_competencia», con su nota, pero la final es solo la media de las competencias (decidió Julio)
+- ¿Cómo se saca la competencia de los códigos reales de Séneca (CYR.1.2.1.), que tienen varios números? → El número que va antes del último punto, sin contar el punto final (CYR.1.2.1. → CE2; 1.5 → CE1). (decidió Claude)
+- ¿Qué pasa si la competencia del código no coincide con CRITERIOS.ce, o si el código no la da? → Si no coinciden, manda el código y el criterio lleva un aviso con las dos. Si el código no la da (un solo número o un saber), vale CRITERIOS.ce. (decidió Claude)
+- ¿Se usan las notas redondeadas o las exactas para hacer las medias? → Las que se ven, con un decimal: competencia = media de las notas de criterio que se ven, y final = media de las notas de competencia que se ven. (decidió Claude)
+- ¿Nombres y dónde va el código? → notaFinalAlumno_, competenciaDeCriterio_ y mediaNotas_ en NotasCriterio.gs, solo servidor; prueba 52; aula 1.23.2.41 (sin cambio visible). (decidió Claude)
 ## 2026-12-12 10:29 · Bloquear los retos de una tarea entregada y desbloquearlos al anular a tiempo
 
 - Hecho por: Dukas (tarea te81b7e302b66) · Hito: Integración con classroom (para el 2026-12-10)
@@ -882,6 +894,11 @@ aula-interactiva/LEEME.md                 |   4 +
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md               |  2 ++
+ aula-interactiva/herramientas/probar.js | 61 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 58 +++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 4 files changed, 123 insertions(+), 1 deletion(-)
 aula-interactiva/LEEME.md                     |   6 +
  aula-interactiva/herramientas/probar.js       |  95 ++++++++-
  aula-interactiva/src/EntregasClassroom.gs     |  12 +-
