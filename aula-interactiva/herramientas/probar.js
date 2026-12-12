@@ -2393,6 +2393,13 @@ function ronda() {
     ['t.reto(actual)', 't.reto(null)', 't.teoria(true)', 't.teoria(false)', 't.intento(id, ok, cod, puntos)', 'telIntento(r.id, !fallo, cod'].forEach(s => {
       if (py.indexOf(s) < 0) throw new Error('el lab de Python no llama a ' + s);
     });
+    /* Linux y von Neumann, igual (reto abierto, teoría y cada «Comprobar» con su respuesta y puntos) */
+    const labTel = { 'linux-terminal': ['t.reto(retoActual)', 't.reto(null)', 't.teoria(true)', 't.teoria(false)', 'telIntento(retoActual, r.ok)', 'vistaTel = v; telVista()'],
+      'von-neumann': ['t.reto(retoSel)', 't.reto(reto ? reto.n : null)', 't.teoria(true)', 't.teoria(false)', 't.intento(i, ok, prog, puntos)', 'telIntento(reto.n, !fallo, escribirPrograma(programa.mem)', 'vistaTel = id; telVista()'] };
+    Object.keys(labTel).forEach(d => {
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', d, 'index.html'), 'utf8');
+      labTel[d].forEach(s => { if (src.indexOf(s) < 0) throw new Error('el lab ' + d + ' no llama a ' + s); });
+    });
     /* El navegador: agrupa por reto, manda un lote, si falla lo guarda y lo reenvía con el mismo id */
     const llamadas = [], timers = [], escuchas = {}, almacen = {};
     function Storage() {}

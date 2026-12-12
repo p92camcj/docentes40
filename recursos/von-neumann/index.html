@@ -1356,7 +1356,7 @@ function pintarRetos() {
     const s = document.createElement('span'); s.textContent = hecho ? '✓' : (abierto ? '▶' : '🔒');
     if (bloqueado(n)) { s.textContent += ' 📌'; b.title = 'Tarea entregada: modo práctica, sin nota'; }
     b.append(a, t, s);
-    b.onclick = () => { if (abierto) { retoSel = n; pintarRetos(); } };
+    b.onclick = () => { if (abierto) { retoSel = n; pintarRetos(); telVista(); } };
     esc.appendChild(b);
   });
   const def = RETOS[retoSel];
@@ -1402,27 +1402,47 @@ function salirDeReto() {
   $('banda-reto').classList.remove('activa');
   cargarEjemplo(EJEMPLOS[0].id);
   actualizarSelector();
+  telVista();
 }
+/* Telemetría del aula (solo dentro del aula y nunca en defensa): el recolector del puente cuenta teclas, pegados y
+   tiempo del reto abierto; aquí se le dice cuál es, si se mira la teoría y cada «Comprobar». Las pistas las anota el
+   servidor (aulaPista). El reto abierto es el elegido en «Retos» (enunciado y pistas) y el que se resuelve en el
+   simulador; sigue abierto si desde ahí se va a la teoría (cuenta como consultada). En el simulador libre no hay reto. */
+let vistaTel = null;
+function tel() { return window.__aulaDefensa ? null : window.__aulaTel || null; }
+function telVista() {
+  const t = tel(); if (!t) return;
+  if (vistaTel === 'v-retos') { t.teoria(false); t.reto(retoSel); }
+  else if (vistaTel === 'v-teoria') t.teoria(true);
+  else { t.teoria(false); t.reto(reto ? reto.n : null); }
+}
+function telIntento(i, ok, prog, puntos) { const t = tel(); if (t) t.intento(i, ok, prog, puntos); }
 function comprobarReto() {
   parar();
   const def = reto.def;
   const bdAnt = BD; BD = def.bd;
-  let fallo = null;
+  /* Se prueban todos los juegos de datos (para los puntos del intento); el mensaje es el del primero que falla */
+  let fallo = null, pasados = 0;
   for (const caso of def.casos) {
     const mem = copiaMem(programa.mem);
     const base = memDeReto(def, caso);
     reto.bloqueadas.forEach(i => { mem[i] = base[i]; });
     const e = ejecutarEntero(mem);
     const nombres = Object.entries(def.datos).map(([, [k]]) => k + ' = ' + caso[k]).join(', ');
-    if (e.error) { fallo = 'Con ' + nombres + ' la máquina se para con un error: ' + e.error; break; }
-    if (!e.fin) { fallo = 'Con ' + nombres + ' el programa no termina.'; break; }
-    for (const [dir, f] of Object.entries(def.res)) {
-      const esperado = f(caso);
-      if (e.mem[+dir].v !== esperado) { fallo = 'Con ' + nombres + ' en @' + dir + ' debería quedar ' + esperado + ', pero queda ' + e.mem[+dir].v + '.'; break; }
+    let mal = null;
+    if (e.error) mal = 'Con ' + nombres + ' la máquina se para con un error: ' + e.error;
+    else if (!e.fin) mal = 'Con ' + nombres + ' el programa no termina.';
+    else {
+      for (const [dir, f] of Object.entries(def.res)) {
+        const esperado = f(caso);
+        if (e.mem[+dir].v !== esperado) { mal = 'Con ' + nombres + ' en @' + dir + ' debería quedar ' + esperado + ', pero queda ' + e.mem[+dir].v + '.'; break; }
+      }
     }
-    if (fallo) break;
+    if (!mal) pasados++; else if (!fallo) fallo = mal;
   }
   BD = bdAnt;
+  /* Puntos del intento: parte de los juegos de datos con los que funciona (1 si con todos); respuesta: el programa en texto */
+  telIntento(reto.n, !fallo, escribirPrograma(programa.mem), Math.round(pasados / def.casos.length * 100) / 100);
   const cuerpo = $('res-cuerpo'); cuerpo.textContent = '';
   const acc = $('res-acciones'); acc.textContent = '';
   const div = document.createElement('div');
@@ -1544,6 +1564,7 @@ function irAVista(id) {
   if (id === 'v-retos') pintarRetos();
   if (id === 'v-sim') requestAnimationFrame(pintarBuses);
   try { localStorage.setItem(ALMACEN + 'vista', id); } catch (e) { /* sin almacenamiento */ }
+  vistaTel = id; telVista();
 }
 document.querySelectorAll('.pestana[data-vista]').forEach(b => b.addEventListener('click', () => irAVista(b.dataset.vista)));
 $('volver-reto').onclick = () => { $('volver-reto').hidden = true; document.querySelectorAll('#v-teoria .tarjeta').forEach(t => t.classList.remove('resaltada')); irAVista('v-retos'); };
