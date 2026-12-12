@@ -54,7 +54,8 @@
   input, textarea, select { font: inherit; color: var(--text-main); background: var(--bg-surface); }
   .mono { font-family: var(--font-mono); }
 
-  .app { display: flex; flex-direction: column; height: 100%; }
+  body { display: flex; flex-direction: column; }
+  .app { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
   /* Barra superior */
   .top-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 1rem; background: var(--bg-surface); border-bottom: 2px solid var(--border-color); box-shadow: var(--shadow-sm); }
