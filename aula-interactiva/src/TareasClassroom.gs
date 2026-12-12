@@ -143,6 +143,17 @@ function tareasPanel(grupoId, recId) {
   }
   r.opciones = opcionesCriteriosLab_(rec).map(function (o) { return { codigo: o.codigo, texto: o.texto }; });
   r.tareas = tareasDeGrupo_(g.grupo_id);
+  /* Prórrogas de cada tarea y alumnado del grupo para darlas (TareasCierre.gs) */
+  var hist = r.tareas.length ? leer_('HISTORIAL_ENTREGAS') : [], alumnado = leer_('ALUMNADO');
+  r.tareas.forEach(function (t) {
+    t.prorrogas = listaProrrogas_(t, hist, alumnado);
+    var cerrados = {};
+    hist.forEach(function (f) { if (f.tarea_id === t.tarea_id && f.estado === ESTADO_CERRADA_PLAZO) cerrados[f.alu_id] = true; });
+    t.cerradas_plazo = Object.keys(cerrados).length;
+  });
+  r.alumnado = alumnado.filter(function (a) { return a.grupo_id === g.grupo_id && a.activo !== 'no'; })
+    .map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre || a.alu_id }; })
+    .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
   r.enlace = enlaceLabTarea_(rec, g.grupo_id);
   /* El alumnado solo entra por el enlace si el lab está abierto en alguna sesión del grupo */
   r.lab_abierto = recursoAbierto_(g.grupo_id, rec);

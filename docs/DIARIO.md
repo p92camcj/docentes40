@@ -932,3 +932,40 @@ aula-interactiva/LEEME.md                     |   6 +
 **Decisiones**: Julio (12:42): tareas de Classroom sin puntuación y sin devolver (salvo que haga falta para ver el informe); en «Mis notas», nota validada y nota previsible por criterio; menos es más. Todo apuntado en `aula-interactiva/DUKAS.md`.
 **Pendiente**: la columna «Apellidos, Nombre» se rellena en la próxima sincronización del alumnado (diaria, o con «Sincronizar» en Grupos). Mientras tanto sale el nombre completo.
 > Desplegado a las 12:47 desde main de526d1: pruebas 108/108, despliegue @47 (con el visto bueno de Julio, tarjeta).
+
+## 2026-12-12 14:04 · Cerrar automáticamente las tareas al vencer el plazo
+
+- Hecho por: Dukas (tarea t5e1cf4f429b4, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> No he tenido que cambiar nada: la opción que eligió Julio es la que ya estaba hecha en la rama. Cada tarea de «Tareas» → «Tareas de este grupo» tiene el botón «⏳ Prórroga…», donde se eligen el alumno y el nuevo plazo, con la lista de prórrogas debajo y «Quitar» en cada una. He vuelto a pasar las pruebas: **110/110** en las dos rondas de `probar.js`. El código sigue en el commit `2c5cf85` de la rama `orq/t5e1cf4f429b4`, sin push ni despliegue. Solo he quitado esa pregunta de `.orquestador/provisionales.json`, que git ignora, así que no hay commit nuevo. **Decisiones** - ¿Dónde da el docente un…
+
+**Decisiones**
+- ¿Dónde da el docente una prórroga a un alumno? → A Botón «⏳ Prórroga…» en cada tarea de «Tareas» → «Tareas de este grupo» (alumno y nuevo plazo), con la lista de prórrogas y «Quitar» (decidió Julio)
+- ¿Se puede dar una prórroga cuando la tarea ya se ha cerrado? → A Sí, reabre solo para ese alumno (decidió Julio)
+- ¿Se puede dar una prórroga cuando la tarea ya se ha cerrado? → A Sí, reabre solo para ese alumno (decidió Julio)
+- ¿Dónde se guardan las prórrogas individuales? → Fila PRORROGA (origen docente) en HISTORIAL_ENTREGAS con el nuevo plazo en «detalle»; manda la última; vacío = sin prórroga (decidió Claude)
+- ¿Cómo se registra el cierre por plazo? → Fila CERRADA_POR_PLAZO (origen aula) con fecha = vencimiento del alumno y la nota y el detalle congelados como en TURNED_IN (decidió Claude)
+- ¿Se bloquean los retos antes de que pase el disparador horario? → Sí: estadoEntregaTarea_ con la hora actual da «cerrada_plazo» al vencer; el disparador solo anota y congela la nota (decidió Claude)
+- ¿Cómo se trabaja por lotes? → No se empieza otra tarea tras 4,5 minutos; las que quedan, en la vuelta siguiente (sin disparador de continuación) (decidió Claude)
+- ¿Qué pasa si Classroom falla al cerrar? → La tarea espera a la vuelta siguiente (por si alguien entregó justo antes), salvo que haga más de un día que venció: entonces se cierra igual (decidió Claude)
+- ¿Cuándo pasa la tarea a «cerrada»? → Cuando ya nadie del grupo tiene prórroga pendiente; mientras, sigue «abierta» (y se sigue sincronizando con Classroom) (decidió Claude)
+- ¿Código nuevo o en un archivo existente? → Archivo nuevo src/TareasCierre.gs (globales cerrarTareasVencidas y prorrogaTarea en la lista blanca); TareasBloqueo.gs usa el vencimiento de cada alumno (decidió Claude)
+- Texto del lab al cerrar por plazo → «🔒 Plazo terminado: «…». Se ha cerrado al acabar el plazo y cuenta como entregada con lo que tenías hecho. Sus retos… están en modo práctica» (decidió Claude)
+- Versión → Aula 1.27.0.44 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |  11 ++-
+ aula-interactiva/herramientas/probar.js   | 117 +++++++++++++++++++++-
+ aula-interactiva/src/EntregasClassroom.gs |   2 +-
+ aula-interactiva/src/Hojas.gs             |   4 +-
+ aula-interactiva/src/Interfaz.html        |  46 ++++++++-
+ aula-interactiva/src/Panel.gs             |   6 +-
+ aula-interactiva/src/TareasBloqueo.gs     |  48 ++++++---
+ aula-interactiva/src/TareasCierre.gs      | 158 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/TareasClassroom.gs   |  11 +++
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 10 files changed, 379 insertions(+), 27 deletions(-)
+```
+</details>
