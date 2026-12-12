@@ -42,7 +42,9 @@ var FUNCIONES_GLOBALES = [
   /* telemetría de los retos: lotes desde los labs (alumnado) y lectura con el texto pegado (docente, Telemetria.gs) */
   'aulaTelemetria', 'telemetriaAlumno',
   /* indicadores objetivos al entregar e indicios con umbrales configurables (docente, Analisis.gs) */
-  'analisisTarea', 'umbralesAnalisis', 'guardarUmbralesAnalisis'
+  'analisisTarea', 'umbralesAnalisis', 'guardarUmbralesAnalisis',
+  /* informe técnico de una tarea: pedir la validación oral de un alumno (docente, Validacion.gs) */
+  'pedirValidacionOral'
 ];
 
 function doGet(e) {
