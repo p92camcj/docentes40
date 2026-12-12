@@ -13,7 +13,7 @@
  *
  * Alumno de Classroom → seudónimo: el userId de la entrega se busca en el alumnado del curso (Students.list, por correo
  * en ALUMNADO del grupo). El mapa { userId: alu_id } se guarda en CacheService (sin correos ni nombres).
- * Bloquear el lab al vencer la tarea queda fuera de aquí.
+ * Cada entrega congela la nota de la tarea y bloquea sus retos (TareasBloqueo.gs). Bloquear el lab al vencer, aparte.
  */
 
 var DISPARADOR_ENTREGAS_MIN = 15;
@@ -48,10 +48,12 @@ function sincronizarEntregas_(op) {
   });
   var res = { tareas: 0, nuevas: 0, sin_alumno: 0, saltadas: 0, errores: [] };
   tareas.forEach(function (t) {
-    var clave = 'entregas_sync_' + t.tarea_id;
-    if (op.espera && cache && cache.get(clave)) { res.saltadas++; return; }
+    var clave = 'entregas_sync_' + t.tarea_id, ahora = ahoraMs_();
+    /* La marca guarda cuándo se sincronizó: cada llamada decide con su propia espera (abrir el lab, «Comprobar de nuevo») */
+    var antes = op.espera && cache ? new Date(cache.get(clave) || '').getTime() : NaN;
+    if (op.espera && !isNaN(antes) && ahora - antes < op.espera * 1000) { res.saltadas++; return; }
     /* Se marca antes de llamar a Classroom: si abren el lab muchos a la vez, solo uno sincroniza */
-    if (cache) try { cache.put(clave, ahora_(), op.espera || ESPERA_ENTREGAS_LAB_S); } catch (e) { /* sin caché, se sigue */ }
+    if (cache) try { cache.put(clave, new Date(ahora).toISOString(), Math.max(op.espera || 0, ESPERA_ENTREGAS_LAB_S)); } catch (e) { /* sin caché, se sigue */ }
     try {
       var r = sincronizarTarea_(t, grupos[t.grupo_id]);
       res.tareas++; res.nuevas += r.nuevas; res.sin_alumno += r.sin_alumno;
@@ -87,6 +89,8 @@ function sincronizarTarea_(t, grupo) {
       cambios.push({ alu_id: alu, tarea_id: t.tarea_id, estado: String(e.state), fecha: e.stateTimestamp, origen: 'classroom' });
     });
   });
+  /* Nota congelada en cada entrega y anulaciones fuera de plazo (TareasBloqueo.gs) */
+  if (cambios.length) cambios = completarCambiosTarea_(t, cambios);
   return { nuevas: cambios.length ? anotarEntrega_(cambios) : 0, sin_alumno: sinAlumno };
 }
 

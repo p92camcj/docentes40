@@ -1495,6 +1495,9 @@ let practica = (DEFENSA ? null : leer('practica', null)) || estadoNuevo();
 let retoActual = DEFENSA ? MIOS[0] : leer('reto', 0);
 /* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
 let pistas = DEFENSA ? {} : leer('pistas', {});
+/* Tarea de Classroom entregada (lo dice el aula): sus retos quedan en modo práctica, sin nota y sin guardar nada */
+function bloqueado(i) { return !DEFENSA && typeof window.__aulaBloqueado === 'function' && window.__aulaBloqueado(i); }
+const pistasPractica = {};
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(k => { const a = pistas[k] || { n: 0, pen: false }, b = otras[k] || {};
     pistas[k] = { n: Math.max(a.n || 0, +b.n || 0), pen: !!(a.pen || b.pen) }; });
@@ -1563,7 +1566,9 @@ function pintarMapa() {
   RETOS.forEach((r, i) => {
     if (!MIOS.includes(i)) return;
     const b = document.createElement('button'); b.textContent = progreso.hechos.includes(i) ? '✔' : String(i + 1);
-    b.title = (i + 1) + '. ' + r.titulo; b.setAttribute('aria-label', 'Reto ' + (i + 1) + ': ' + r.titulo + (progreso.hechos.includes(i) ? ' (superado)' : ''));
+    const pr = bloqueado(i) ? ' (entregado: modo práctica)' : '';
+    b.title = (i + 1) + '. ' + r.titulo + pr; b.setAttribute('aria-label', 'Reto ' + (i + 1) + ': ' + r.titulo + (progreso.hechos.includes(i) ? ' (superado)' : '') + pr);
+    if (pr) b.style.outline = '2px dashed #d9a400';
     if (progreso.hechos.includes(i)) b.classList.add('hecho'); if (i === retoActual) b.classList.add('actual');
     b.addEventListener('click', () => abrirReto(i));
     $('mapa-' + r.s).appendChild(b);
@@ -1593,9 +1598,15 @@ function informarDefensa(i, ok) {
 }
 function irMio(paso) { const k = MIOS.indexOf(retoActual) + paso; if (k >= 0 && k < MIOS.length) abrirReto(MIOS[k]); }
 function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
+function pintarCabeceraReto() {
+  const n = retoActual;
+  $('reto-num').textContent = cabeceraReto(n) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '') + (bloqueado(n) ? ' · 📌 Tarea entregada: modo práctica, sin nota' : '');
+}
+/* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
+window.addEventListener('aula-tareas', () => { if (!DEFENSA) { pintarCabeceraReto(); pintarMapa(); } });
 function abrirReto(n) {
   retoActual = n; guardar('reto', n); const r = RETOS[n];
-  $('reto-num').textContent = cabeceraReto(n) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '');
+  pintarCabeceraReto();
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';
   r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
@@ -1607,6 +1618,7 @@ function abrirReto(n) {
 $('btn-comprobar').addEventListener('click', () => {
   const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
   if (!r.ok) { estado('mal', '✘ ' + r.msg); informarDefensa(retoActual, false); return; }
+  if (bloqueado(retoActual)) { estado('ok', '✔ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota.'); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
   if (nuevo) { progreso.hechos.push(retoActual); progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso); sincronizar(); }
   const ultimo = MIOS.indexOf(retoActual) === MIOS.length - 1;
@@ -1619,13 +1631,15 @@ $('btn-comprobar').addEventListener('click', () => {
 });
 function subirPista(i, n) { if (GAS && !DEFENSA) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
 function usarPista(i, n) {
+  if (bloqueado(i)) { pistasPractica[i] = Math.max(pistasPractica[i] || 0, n); return; }
   const a = pistas[i] || { n: 0, pen: false };
   if (a.n >= n) return;
   pistas[i] = { n, pen: a.pen || (n === 2 && !progreso.hechos.includes(i)) }; guardar('pistas', pistas); subirPista(i, n);
 }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
 function pintarPistas() {
-  const i = retoActual, r = RETOS[i], c = $('pistas-reto'), u = pistas[i] || { n: 0, pen: false };
+  const i = retoActual, r = RETOS[i], c = $('pistas-reto'), pr = bloqueado(i), g = pistas[i] || { n: 0, pen: false };
+  const u = pr ? { n: Math.max(g.n || 0, pistasPractica[i] || 0), pen: !!g.pen } : g;
   c.textContent = '';
   const p1 = PISTAS1[i] || ['Repasa la teoría de esta sesión.', []];
   const a = el('p'); a.append(el('b', '', '💡 Pista 1 (no resta): '), p1[0]); c.appendChild(a);
@@ -1644,7 +1658,7 @@ function pintarPistas() {
   ver.addEventListener('click', () => {
     d2.textContent = '';
     const hecho = progreso.hechos.includes(i), gratis = costePista(i) === 0;
-    d2.appendChild(el('p', 'ojo', hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
+    d2.appendChild(el('p', 'ojo', pr ? 'Modo práctica: este reto está en una tarea entregada, así que la pista 2 no cambia tu nota.' : hecho ? 'Ya has superado este reto, así que la pista 2 no te resta nada.'
       : gratis ? 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?'
       : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(i) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?'));
     const f = el('div', 'fila'), no = el('button', 'btn', 'Mejor sigo intentándolo'), si = el('button', 'btn', 'Sí, ver la pista 2');

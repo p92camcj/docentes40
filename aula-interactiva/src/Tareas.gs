@@ -79,7 +79,9 @@ function anotarEntrega_(cambios) {
     var f = new Date(c.fecha || ahora_());
     if (isNaN(f.getTime())) throw new Error('Fecha no válida en el historial de entregas');
     var o = { alu_id: textoSeguro_(c.alu_id, 40), tarea_id: textoSeguro_(c.tarea_id, 80), estado: textoSeguro_(c.estado, 40),
-      fecha: f.toISOString(), origen: String(c.origen || '') };
+      fecha: f.toISOString(), origen: String(c.origen || ''),
+      /* Nota de la tarea congelada al entregar (TareasBloqueo.gs) */
+      nota: textoSeguro_(c.nota, 10), detalle: textoSeguro_(c.detalle, 1000) };
     if (!o.alu_id || !o.tarea_id || !o.estado) throw new Error('Faltan el alumno, la tarea o el estado');
     if (ORIGENES_ENTREGA.indexOf(o.origen) < 0) throw new Error('Origen no válido: ' + o.origen);
     return o;
