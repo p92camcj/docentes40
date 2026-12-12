@@ -94,6 +94,8 @@ function sincronizarTarea_(t, grupo) {
   var nuevas = cambios.length ? anotarEntrega_(cambios) : 0;
   /* Entregas y anulaciones nuevas: notas por criterio de la tarea y de su SdA (NotasCriterio.gs) */
   if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
+  /* Indicadores objetivos de la tarea (Analisis.gs): la mediana del grupo cambia con cada entrega */
+  if (nuevas) recalcularAnalisisSeguro_([t.tarea_id]);
   return { nuevas: nuevas, sin_alumno: sinAlumno };
 }
 

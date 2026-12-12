@@ -107,7 +107,8 @@ Todos los labs con retos (Linux, von Neumann y Python) usan el mismo formato. C�
 - El servidor acota lo que llega (como mucho 3600 s activos, 50 000 teclas y 200 000 caracteres pegados por lote y reto)
   y descarta retos que no existen. Los retos en modo práctica (tarea entregada o cerrada) **no suman** (`ignorados`).
 - `aulaTelemetria` nunca devuelve lo guardado. El docente lo lee con `telemetriaAlumno(alu_id, lab)` (con el texto
-  pegado); los indicadores y el informe del docente los harán las tareas siguientes del hito.
+  pegado). Los indicadores de cada entrega salen de aquí (`src/Analisis.gs`, hoja ANALISIS; ver `LEEME.md`); el
+  informe del docente lo hará otra tarea del hito.
 
 ### Aviso al alumnado
 

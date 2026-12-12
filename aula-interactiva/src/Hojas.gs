@@ -66,7 +66,13 @@ var ESQUEMA = {
    * de lote sumados (para no sumar dos veces). Los intentos, uno a uno, en INTENTOS (rec_id «lab:índice»).
    */
   TELEMETRIA: ['alu_id', 'rec_id', 'reto', 'inicio', 'intentos', 'pista1', 'pista2', 'teoria_veces', 'teoria_seg', 'teclas', 'pegados',
-    'pegado_car', 'texto_pegado', 'activo_seg', 'dias', 'lotes', 'actualizado']
+    'pegado_car', 'texto_pegado', 'activo_seg', 'dias', 'lotes', 'actualizado'],
+  /*
+   * Indicadores objetivos al entregar una tarea (Analisis.gs): una fila por alumno, tarea y reto (índice desde 0) y otra
+   * con reto vacío para la tarea entera. estado: el de la entrega congelada (vacío = ya no cuenta); indicadores e
+   * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota).
+   */
+  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */

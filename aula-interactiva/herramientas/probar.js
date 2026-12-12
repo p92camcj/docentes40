@@ -2259,6 +2259,9 @@ function ronda() {
     igual([r.tareas, r.pendientes, r.alumnos, r.cerradas], [2, 0, 3, 1], 'la vuelta siguiente: Python (nadie entregó) y Linux sin repetir');
     igual(hist(tp.tarea_id).map(x => [x[0], x[3]]), [['CERRADA_POR_PLAZO', '0'], ['CERRADA_POR_PLAZO', '0'], ['CERRADA_POR_PLAZO', '0']]);
     igual(estadoTarea(tp.tarea_id), 'cerrada');
+    /* El cierre por plazo también deja los indicadores (Analisis.gs): sin telemetría, sin indicios */
+    igual(h.leer_('ANALISIS').filter(x => x.tarea_id === tp.tarea_id).map(x => [x.estado, x.validacion_oral, JSON.parse(x.indicadores).sin_telemetria]),
+      [0, 1, 2].map(() => [['cerrada_plazo', 'no', true], ['cerrada_plazo', 'no', true]]).flat());
     if (!/^\d{4}-.* · \{/.test(e.props.CIERRE_ULTIMA)) throw new Error('sin resultado de la última vuelta');
     r = h.cerrarTareasVencidas();
     igual([r.tareas, r.alumnos], [1, 0], 'volver a pasar no duplica');
@@ -2521,6 +2524,127 @@ function ronda() {
     /* Las notas de las defensas no se tocan; y el redondeo no falla con la coma flotante */
     igual(h.leer_('NOTAS').filter(n => n.def_id).length, 0);
     igual([h.redondeoNota_((0.85 + 0.64) / 2 * 10), h.redondeoNota_(8.25), h.redondeoNota_(6.875), h.redondeoNota_(2 / 3 * 10, 2)], [7.5, 8.3, 6.9, 6.67]);
+  });
+  prueba('56. Indicadores objetivos al entregar: tiempo, intentos, pistas, teoría, pegado, días y rapidez frente al grupo y a sí mismo; indicios con umbrales, sin telemetría y un solo alumno', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const correos = ['ficticio', 'b', 'c', 'd', 'sintel'].map(x => x + '@g.educaand.es');
+    e.alumnos['551655425723'] = correos;
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.anadirGrupo('777', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-14T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const [FIC, B, C, D, SIN] = correos.map(alu), ANA = alu('ana@g.educaand.es');
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    h.abrirSesion('G777', 'S-A1-S1');
+    const tarea = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1, 2], vencimiento: '2026-12-20T23:59' });
+    const sola = h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos: [0], vencimiento: '2026-12-20T23:59' });
+    /* Antes de nadie entregue, no hay análisis */
+    igual(h.leer_('ANALISIS').length, 0);
+    let n = 0;
+    const tel = (correo, retos, intentos) => { como(correo); h.aulaTelemetria('linux', { id: 'ses' + correo.split('@')[0].replace(/\W/g, '') + 'x-' + (++n), retos, intentos: intentos || [] }); };
+    const normal = (seg) => ({ activo: seg, teclas: 100, dias: ['2026-12-14'] });
+    /* Tres compañeros normales: retos 0, 1, 2 (de la tarea) y 3 (fuera), todo superado y escrito a mano */
+    [[B, 'b', 300, 600, 200], [C, 'c', 360, 500, 250], [D, 'd', 420, 700, 300]].forEach(([, x, t0, t1, t2]) => {
+      tel(x + '@g.educaand.es', { 0: normal(t0), 1: normal(t1), 2: normal(t2), 3: normal(300) },
+        [{ n: 1, reto: 0, ok: false, fecha: '2026-12-14T08:50:00Z' }, { n: 2, reto: 0, ok: true, fecha: '2026-12-14T08:51:00Z' }]);
+      h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }]);
+    });
+    /* El ficticio: reto 0 en 30 s pegando casi todo; reto 1 normal, con la pista 1 y la teoría, en dos días; reto 2 en 10 s; reto 3 fuera */
+    tel('ficticio@g.educaand.es', {
+      0: { activo: 30, teclas: 10, pegados: 2, pegado_car: 400, textos: ['ls -la /etc', 'cat x'], dias: ['2026-12-13'] },
+      1: { activo: 400, teclas: 120, teoria_veces: 2, teoria_seg: 60, dias: ['2026-12-13'] },
+      2: { activo: 10, teclas: 5, dias: ['2026-12-14'] }, 3: normal(400) },
+      [{ n: 1, reto: 0, ok: true, fecha: '2026-12-13T10:00:00Z' }, { n: 2, reto: 1, ok: false, fecha: '2026-12-13T10:05:00Z' },
+        { n: 3, reto: 1, ok: false, fecha: '2026-12-13T10:06:00Z' }, { n: 4, reto: 1, ok: true, fecha: '2026-12-13T10:07:00Z' }]);
+    tel('ficticio@g.educaand.es', { 1: { activo: 150, teclas: 30, dias: ['2026-12-14'] } });
+    h.aulaRecurso('linux', 'aulaPista', [1, 1]);
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }]);
+    /* Uno sin telemetría (lo hizo antes de que existiera): solo el reto 1 superado */
+    como('sintel@g.educaand.es'); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]);
+    /* Todos entregan en Classroom */
+    const est = (s, ts) => ({ stateHistory: { state: s, stateTimestamp: ts } });
+    e.entregas[e.coursework[0].id] = correos.map((c, i) => ({ userId: 'U-' + c.split('@')[0], submissionHistory: [est('TURNED_IN', '2026-12-14T10:0' + i + ':00Z')] }));
+    como(DOCENTE);
+    reloj('2026-12-14T10:30:00Z');
+    h.sincronizarEntregas();
+    const fila = (a, reto, t) => h.leer_('ANALISIS').filter(x => x.alu_id === a && x.tarea_id === (t || tarea.tarea_id) && x.reto === reto)[0];
+    const ind = (a, reto, t) => JSON.parse(fila(a, reto, t).indicadores), indicios = (a, reto, t) => JSON.parse(fila(a, reto, t).indicios).map(x => x.clave);
+    igual(h.leer_('ANALISIS').filter(x => x.tarea_id === tarea.tarea_id).length, 5 * 4, 'una fila por alumno y reto y otra por tarea');
+    /* Cada indicador del ficticio, reto a reto */
+    const r0 = ind(FIC, '0'), r1 = ind(FIC, '1'), r2 = ind(FIC, '2');
+    igual([r0.tiempo_seg, r0.intentos, r0.pista1, r0.pegados, r0.pegado_car, r0.pegado_pct, r0.textos_pegados, r0.dias, r0.superado, r0.sin_telemetria],
+      [30, 1, false, 2, 400, 0.98, 2, 1, true, false]);
+    igual([r1.tiempo_seg, r1.intentos, r1.pista1, r1.pista2, r1.teoria_veces, r1.teoria_seg, r1.teclas, r1.pegado_pct, r1.dias, r1.primer_dia, r1.ultimo_dia],
+      [550, 3, true, false, 2, 60, 150, 0, 2, '2026-12-13', '2026-12-14']);
+    /* Rapidez: reto 0 frente a la mediana de B, C y D (360 s) y frente a sus otros retos (550, 10 y 400 → 400 s) */
+    igual([r0.n_grupo, r0.mediana_grupo_seg, r0.rapidez_grupo, r0.n_propios, r0.mediana_propia_seg, r0.rapidez_propia], [3, 360, 0.08, 3, 400, 0.08]);
+    igual([r1.rapidez_grupo, r1.rapidez_propia], [0.92, 18.33], 'reto 1: 550 s frente a 600 del grupo y a 30 de la mediana propia (30, 10, 400)');
+    igual(indicios(FIC, '0'), ['pegado', 'rapido_grupo', 'rapido_propio']);
+    igual(indicios(FIC, '1'), [], 'el reto 1 es normal');
+    igual(indicios(FIC, '2'), ['rapido_grupo', 'rapido_propio', 'poco_tiempo']);
+    igual(r2.rapidez_grupo, 0.04);
+    if (JSON.parse(fila(FIC, '0').indicios)[0].texto.indexOf('Pegó el 98 %') < 0) throw new Error('texto del indicio de pegado');
+    /* La tarea entera: sumas, días sin repetir, rapidez frente al grupo (590 s frente a la mediana de 1100, 1110 y 1420) y propuesta */
+    const tt = ind(FIC, '');
+    igual([tt.tiempo_seg, tt.intentos, tt.pistas1, tt.teoria_veces, tt.pegado_car, tt.pegado_pct, tt.dias, tt.primer_dia, tt.retos_con_indicios, tt.n_grupo, tt.mediana_grupo_seg, tt.rapidez_grupo, tt.rapidez_propia],
+      [590, 4, 1, 2, 400, 0.71, 2, '2026-12-13', [0, 2], 3, 1110, 0.53, 0.08]);
+    igual(indicios(FIC, ''), ['pegado'], 'en la tarea, el 71 % pegado (400 de 565)');
+    igual([fila(FIC, '').validacion_oral, tt.propuesta], ['sí', 'Validar en el oral: reto 1 «¿Dónde estoy?», reto 3 «' + h.CATALOGO.linux.nombres[2] + '»']);
+    /* Un compañero normal no tiene indicios ni propuesta */
+    igual([fila(B, '').validacion_oral, indicios(B, '0'), indicios(B, '1'), indicios(B, '2'), ind(B, '').propuesta], ['no', [], [], [], '']);
+    igual([ind(C, '0').mediana_grupo_seg, ind(C, '0').rapidez_grupo], [300, 1.2], 'para C, los demás son 30, 300 y 420 (el sin telemetría no cuenta)');
+    /* Sin telemetría: nada que valorar, sin indicios; las pistas salen del progreso y la tarea queda marcada */
+    igual([ind(SIN, '0').sin_telemetria, ind(SIN, '0').superado, ind(SIN, '1').superado, indicios(SIN, '0'), ind(SIN, '').sin_telemetria, fila(SIN, '').validacion_oral],
+      [true, true, false, [], true, 'no']);
+    if (ind(SIN, '0').hasOwnProperty('tiempo_seg')) throw new Error('sin telemetría no hay tiempo');
+    /* No resta nota: la nota congelada y las notas por criterio no cambian por los indicios */
+    igual(h.leer_('HISTORIAL_ENTREGAS').filter(x => x.alu_id === FIC && x.tarea_id === tarea.tarea_id && x.estado === 'TURNED_IN')[0].nota, '10');
+    /* Un solo alumno (la tarea del otro grupo): sin mediana del grupo ni ese indicio; frente a sí mismo sí */
+    como('ana@g.educaand.es');
+    h.aulaTelemetria('linux', { id: 'anaana-1', retos: { 0: { activo: 20, teclas: 30 }, 1: normal(300), 2: normal(320), 3: normal(280) } });
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }]);
+    e.entregas[e.coursework[1].id] = [{ userId: 'U-ana', submissionHistory: [est('TURNED_IN', '2026-12-14T11:00:00Z')] }];
+    como(DOCENTE);
+    reloj('2026-12-14T11:10:00Z');
+    h.sincronizarEntregas();
+    const a0 = ind(ANA, '0', sola.tarea_id);
+    igual([a0.n_grupo, a0.mediana_grupo_seg, a0.rapidez_grupo, a0.mediana_propia_seg, a0.rapidez_propia], [0, null, null, 300, 0.07]);
+    igual(indicios(ANA, '0', sola.tarea_id), ['rapido_propio'], 'sin indicio de grupo');
+    igual(ind(ANA, '', sola.tarea_id).rapidez_grupo, null);
+    /* Umbrales configurables: el docente los cambia (validados) y se recalcula; quitar la rapidez propia deja a Ana sin indicios */
+    igual(h.umbralesAnalisis().umbrales.rapidez_propia, 0.25);
+    falla(() => h.guardarUmbralesAnalisis({ rapidez_propia: 2 }), 'no válido');
+    falla(() => h.guardarUmbralesAnalisis({ inventado: 1 }), 'desconocido');
+    igual(h.guardarUmbralesAnalisis({ rapidez_propia: '0,05', tiempo_min_seg: 5 }).rapidez_propia, 0.05);
+    igual([indicios(ANA, '0', sola.tarea_id), fila(ANA, '', sola.tarea_id).validacion_oral], [[], 'no']);
+    igual(indicios(FIC, '2'), ['rapido_grupo', 'rapido_propio'], 'con 5 s de mínimo ya no es «poco tiempo»; 10/400 = 0,03 sigue por debajo de 0,05');
+    h.guardarUmbralesAnalisis({ rapidez_propia: 0.25, tiempo_min_seg: 20 });
+    igual(indicios(FIC, '2'), ['rapido_grupo', 'rapido_propio', 'poco_tiempo']);
+    /* Idempotente: recalcular no escribe nada */
+    igual(h.recalcularAnalisisTareas_(), 0);
+    /* Anular a tiempo: sus filas se vacían (la entrega ya no cuenta) */
+    e.entregas[e.coursework[1].id][0].submissionHistory.push(est('RECLAIMED_BY_STUDENT', '2026-12-14T11:20:00Z'));
+    reloj('2026-12-14T11:30:00Z');
+    h.sincronizarEntregas();
+    igual([fila(ANA, '', sola.tarea_id).estado, fila(ANA, '0', sola.tarea_id).indicadores], ['', '']);
+    /* Lectura del docente: por alumno, con el texto pegado; el alumnado no puede */
+    const vista = h.analisisTarea(tarea.tarea_id);
+    const vf = vista.alumnos.filter(a => a.alu_id === FIC)[0];
+    igual([vista.alumnos.length, vf.retos.length, vf.tarea.validacion_oral, vf.retos[0].texto_pegado.map(x => x.t), vf.retos[0].indicios.length], [5, 3, 'sí', ['ls -la /etc', 'cat x'], 3]);
+    igual(h.analisisTarea(sola.tarea_id).alumnos, [], 'la entrega anulada no sale');
+    como('ficticio@g.educaand.es');
+    falla(() => h.analisisTarea(tarea.tarea_id), 'Solo para el docente');
+    falla(() => h.guardarUmbralesAnalisis({}), 'Solo para el docente');
+    como(DOCENTE);
+    /* Textos de duración */
+    igual([h.duracionTexto_(45), h.duracionTexto_(200), h.duracionTexto_(3900), h.mediana_([5, 1, 3, 2])], ['45 s', '3 min 20 s', '1 h 5 min', 2.5]);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');
