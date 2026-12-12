@@ -111,10 +111,12 @@ function solucionDefensa_(reto) {
   return l && l[Number(p[1])] ? l[Number(p[1])] : '';
 }
 
-/** Lo que se espera en una pregunta de un reto (o '' si la pregunta no es de las plantillas). */
+/** Lo que se espera en una pregunta de un reto: la respuesta y los criterios del banco oral, la guía de la plantilla o ''. */
 function guiaPregunta_(reto, titulo, texto) {
   var p = String(reto).split(':'), lab = p[0], i = Number(p[1]), t = String(texto || '').trim();
   var explica = textoPlantilla_(PLANTILLAS_PREGUNTAS.explica[lab] || PLANTILLAS_PREGUNTAS.explica.otro, titulo);
+  var banco = oralesBanco_(lab, i).filter(function (q) { return q.pregunta === t; })[0];
+  if (banco) return banco.respuesta + ' Para darla por buena: ' + banco.criterios.join(' ');
   if (t === explica) return GUIA_GENERICA.explica;
   if (t === textoPlantilla_(PLANTILLAS_PREGUNTAS.costo, titulo)) return GUIA_GENERICA.costo;
   if (t === textoPlantilla_(PLANTILLAS_PREGUNTAS.extra, titulo)) return GUIA_GENERICA.extra;

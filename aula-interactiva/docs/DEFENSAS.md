@@ -73,7 +73,7 @@ que sigue disponible: si se usa, borra la propuesta).
 
 1. **Qué retos entran.** En la defensa, `retos_elegidos` (lista `lab:índice` de sus labs; vacío = todos) y cuántos
    se proponen: `n_fuertes` y `n_debiles` (por defecto 1 y 1; de 1 a 5 en total) con `preguntas_reto` preguntas cada
-   uno (2-4, por defecto 3). Se pasan a `guardarDefensa`; `proponerRetosDefensa` admite cambiarlos para un alumno.
+   uno (1-4, por defecto 1: 2 preguntas en total). Se pasan a `guardarDefensa`; `proponerRetosDefensa` admite cambiarlos para un alumno.
 2. **Cómo se elige** (con el coste de `RetosCoste.gs`):
    - Fuertes: superados, del que menos le costó al que más. Débiles: con algo hecho (superado, intentos o pistas),
      del que más le costó al que menos. Primero los que el análisis marca como «fuerte» o «débil»; si no llegan, los
@@ -84,10 +84,15 @@ que sigue disponible: si se usa, borra la propuesta).
    - Orden de la cita: primero los fuertes, después los débiles.
 3. **Versión**: el gemelo si existe (título en `GEMELOS_DEFENSA`, que la prueba 28 compara con los labs); si no, el
    original (von Neumann).
-4. **Preguntas** (plantillas de `PLANTILLAS_PREGUNTAS` y `PREGUNTAS_YSI`): «Explica qué hace cada orden / línea /
-   instrucción…», un «¿Y si…?» propio de cada reto de Linux y Python (en von Neumann, uno general), «¿Qué te costó de
-   … y cómo lo resolviste?» y «¿En qué otra situación usarías…?». El débil pregunta antes qué le costó; el fuerte, el
-   «¿Y si…?».
+4. **Preguntas**: salen de las variantes orales del banco del lab (`BancoPreguntas*.gs`; se puntúan con estrellas,
+   una por pregunta). Dentro de una defensa, cada alumno coge primero las variantes de su reto que menos han salido en
+   las propuestas ya guardadas de los demás: si varios defienden el mismo reto, sus variantes son distintas y solo se
+   repiten cuando el banco se agota. Los empates, con la mezcla fija (defensa + alumno + reto + variante). Proponer a
+   un alumno no cambia la propuesta guardada de otro. En «Defensas de hoy», la guía de cada pregunta del banco es su
+   respuesta y sus criterios. Si el reto no tiene banco (o va «sin pregunta») o se piden más preguntas que variantes,
+   se completa con las plantillas de `PLANTILLAS_PREGUNTAS` y `PREGUNTAS_YSI`: «Explica qué hace cada orden / línea /
+   instrucción…», un «¿Y si…?» propio de cada reto, «¿Qué te costó de … y cómo lo resolviste?» y «¿En qué otra
+   situación usarías…?» (el débil pregunta antes qué le costó; el fuerte, el «¿Y si…?»).
 5. **Dónde se guarda**: DEF_ALUMNO, columna `propuesta` (cada reto con rol, tipo, coste, motivo, versión y
    preguntas), y además `retos` y `preguntas` (todas seguidas: las estrellas de `guardarDefensaAlumno` van una por
    pregunta, y al puntuar sin reenviar las preguntas se conservan). `defensaDetalle` la devuelve.

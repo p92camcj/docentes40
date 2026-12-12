@@ -8,14 +8,20 @@
  *   Primero los que el análisis marca como fuerte o débil; si no llegan, los siguientes de cada lista. Nunca se repite
  *   un reto. Los retos sin hacer no se proponen: si no hay bastantes, la propuesta sale más corta y lo dice en «aviso».
  *   Los empates se deshacen con una mezcla fija de defensa + alumno + reto: misma entrada, misma propuesta.
- * Cada reto lleva su versión para la defensa (el gemelo si lo hay; si no, el original) y de 2 a 4 preguntas
- * (preguntas_reto, por defecto 3) sacadas de plantillas; el docente las revisa y edita con guardarPropuestaDefensa.
+ * Cada reto lleva su versión para la defensa (el gemelo si lo hay; si no, el original) y de 1 a 4 preguntas
+ * (preguntas_reto, por defecto 1: 2 preguntas en total) sacadas del banco oral del lab (BancoPreguntas*.gs); si el
+ * reto no tiene banco o no llegan sus variantes, se completa con las plantillas. El docente las revisa y edita con
+ * guardarPropuestaDefensa.
+ *   Variantes distintas entre alumnos: dentro de una defensa, cada alumno coge primero las variantes del reto que
+ *   menos han salido en las propuestas ya guardadas de los demás; así solo se repiten cuando el banco se agota. Los
+ *   empates se deshacen con mezclaFija_ (defensa + alumno + reto + variante): con los mismos datos, las mismas
+ *   preguntas. Una propuesta guardada no cambia al proponer la de otro alumno.
  *
  * Se guarda en DEF_ALUMNO: «propuesta» (lista de retos con sus preguntas), «retos» (sus claves) y «preguntas» (todas
  * seguidas, en el mismo orden: las estrellas de guardarDefensaAlumno van una por pregunta).
  */
-var PROPUESTA_POR_DEFECTO = { n_fuertes: 1, n_debiles: 1, preguntas_reto: 3 };
-var PROPUESTA_MAX_RETOS = 5, PREGUNTAS_RETO_MIN = 2, PREGUNTAS_RETO_MAX = 4, PREGUNTAS_EDITADAS_MAX = 6;
+var PROPUESTA_POR_DEFECTO = { n_fuertes: 1, n_debiles: 1, preguntas_reto: 1 };
+var PROPUESTA_MAX_RETOS = 5, PREGUNTAS_RETO_MIN = 1, PREGUNTAS_RETO_MAX = 4, PREGUNTAS_EDITADAS_MAX = 6;
 
 /** Títulos de los retos gemelos (los mismos que el objeto GEMELOS de cada lab; la prueba 28 lo comprueba). */
 var GEMELOS_DEFENSA = {
@@ -90,6 +96,44 @@ function preguntasReto_(lab, i, titulo, rol, n) {
   return (rol === 'debil' ? [explica, costo, ysi, extra] : [explica, ysi, costo, extra]).slice(0, n);
 }
 
+/** Variantes orales del banco del reto i de un lab ([] si el lab no tiene banco o el reto va «sin pregunta»). */
+function oralesBanco_(lab, i) {
+  var bancos = {
+    linux: typeof BANCO_PREGUNTAS_LINUX !== 'undefined' ? BANCO_PREGUNTAS_LINUX : null,
+    python: typeof BANCO_PREGUNTAS_PYTHON !== 'undefined' ? BANCO_PREGUNTAS_PYTHON : null,
+    vonneumann: typeof BANCO_PREGUNTAS_VONNEUMANN !== 'undefined' ? BANCO_PREGUNTAS_VONNEUMANN : null
+  };
+  var b = bancos[lab] && bancos[lab][i];
+  return b && b.reto === i && Array.isArray(b.oral) ? b.oral : [];
+}
+
+/** Cuántas veces ha salido cada pregunta de cada reto en las propuestas guardadas de los demás alumnos de la defensa. */
+function usosPreguntasDefensa_(defId, aluId) {
+  var usos = {};
+  leer_('DEF_ALUMNO').forEach(function (f) {
+    if (f.def_id !== defId || f.alu_id === aluId) return;
+    var p = json_(f.propuesta, null);
+    ((p && p.retos) || []).forEach(function (r) {
+      var u = usos[r.reto] = usos[r.reto] || {};
+      (r.preguntas || []).forEach(function (t) { u[t] = (u[t] || 0) + 1; });
+    });
+  });
+  return usos;
+}
+
+/**
+ * n preguntas de un reto: primero las variantes del banco oral que menos han salido (usos: { texto: veces }), con los
+ * empates deshechos por la semilla; si faltan, las plantillas que no estén ya.
+ */
+function preguntasPropuesta_(lab, i, titulo, rol, n, usos, semilla) {
+  var veces = function (q) { return usos[q.pregunta] || 0; };
+  var orden = oralesBanco_(lab, i).map(function (q, k) { return { pregunta: q.pregunta, azar: mezclaFija_(semilla + '|' + k) }; })
+    .sort(function (a, b) { return veces(a) - veces(b) || a.azar - b.azar; });
+  var l = orden.slice(0, n).map(function (q) { return q.pregunta; });
+  preguntasReto_(lab, i, titulo, rol, PREGUNTAS_RETO_MAX).forEach(function (t) { if (l.length < n && l.indexOf(t) < 0) l.push(t); });
+  return l;
+}
+
 /** Versión del reto para la defensa: el gemelo si lo hay; si no, el original. */
 function versionDefensa_(reto) {
   var p = reto.split(':'), lab = p[0], i = Number(p[1]);
@@ -156,14 +200,15 @@ function calcularPropuesta_(d, aluId, reparto) {
   coger(debiles, 'debil', reparto.n_debiles, true);
   coger(fuertes, 'fuerte', reparto.n_fuertes, false);
   coger(debiles, 'debil', reparto.n_debiles, false);
-  var retos = [];
+  var retos = [], usos = usosPreguntasDefensa_(d.def_id, aluId);
   /* Primero los fuertes (empezar por lo que domina), después los débiles */
   ['fuerte', 'debil'].forEach(function (rol) {
     elegidos[rol].forEach(function (x) {
       var v = versionDefensa_(x.reto);
       retos.push({ reto: x.reto, lab: x.lab, n: x.n, titulo: v.titulo, version: v.version, titulo_defensa: v.titulo_defensa,
         rol: rol, tipo: x.tipo, coste: x.coste, motivo: x.motivo,
-        preguntas: preguntasReto_(x.lab, x.n - 1, v.titulo_defensa, rol, reparto.preguntas_reto) });
+        preguntas: preguntasPropuesta_(x.lab, x.n - 1, v.titulo_defensa, rol, reparto.preguntas_reto, usos[x.reto] || {},
+          d.def_id + '|' + aluId + '|' + x.reto) });
     });
   });
   var pedidos = reparto.n_fuertes + reparto.n_debiles, aviso = '';

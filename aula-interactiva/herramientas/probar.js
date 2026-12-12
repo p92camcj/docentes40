@@ -735,11 +735,11 @@ function ronda() {
     falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:99'] }), 'Reto no válido');
     falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, retos_elegidos: ['python:0'] }), 'no es de un laboratorio');
     falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, n_fuertes: 3, n_debiles: 3 }), 'de 1 a 5');
-    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, preguntas_reto: 5 }), 'de 2 a 4');
+    falla(() => h.guardarDefensa({ nombre: 'X', grupos: ['G1'], retos_lab: { linux: 1 }, preguntas_reto: 5 }), 'de 1 a 4');
     const elegidos = ['linux:0', 'linux:1', 'linux:2', 'linux:5', 'linux:7', 'python:0', 'vonneumann:0'];
     const id = h.guardarDefensa({ nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 2, python: 1, vonneumann: 1 }, retos_elegidos: elegidos.join(',') }).def_id;
     let d = h.defensa_(id);
-    igual([d.retos_elegidos, d.n_fuertes, d.n_debiles, d.preguntas_reto], [elegidos, 1, 1, 3], 'por defecto uno fuerte y otro débil');
+    igual([d.retos_elegidos, d.n_fuertes, d.n_debiles, d.preguntas_reto], [elegidos, 1, 1, 1], 'por defecto uno fuerte y otro débil, con una pregunta cada uno');
     h.guardarDefensa({ def_id: id, nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 2, python: 1, vonneumann: 1 } });
     igual(h.defensa_(id).retos_elegidos, elegidos, 'cambiar la defensa sin retos_elegidos los conserva');
     /* Por defecto: el fuerte primero (uno de los superados sin coste) y el débil, el que más le costó entre los que hizo algo */
@@ -748,10 +748,15 @@ function ronda() {
     if (['linux:0', 'linux:2', 'python:0', 'vonneumann:0'].indexOf(p.retos[0].reto) < 0) throw new Error('fuerte inesperado: ' + p.retos[0].reto);
     const deb = p.retos[1];
     igual([deb.reto, deb.tipo, deb.motivo, deb.version, deb.titulo, deb.titulo_defensa], ['linux:5', 'debil', 'sin superar tras 2 intentos', 'gemelo', 'Limpieza', 'Limpieza del escritorio']);
-    igual(deb.preguntas, ['Explica qué hace cada orden que has escrito en «Limpieza del escritorio».', '¿Qué te costó de «Limpieza del escritorio» y cómo lo resolviste?',
-      '¿Y si intentas borrar una carpeta que no está vacía sin -r? ¿Qué pasa y por qué?']);
-    igual(p.retos[0].preguntas.length, 3);
-    if (!/^¿Y si/.test(p.retos[0].preguntas[1])) throw new Error('el fuerte pregunta antes el «¿Y si…?»');
+    /* Por defecto, 2 preguntas en total: una por reto, del banco oral del lab */
+    const oral = k => { const [lab, i] = k.split(':'); return h.oralesBanco_(lab, Number(i)).map(q => q.pregunta); };
+    igual(p.retos.map(x => x.preguntas.length), [1, 1]);
+    p.retos.forEach(x => { if (oral(x.reto).indexOf(x.preguntas[0]) < 0) throw new Error('pregunta fuera del banco oral: ' + x.reto); });
+    /* Sin banco (u otro lab) o si faltan variantes, las plantillas: el fuerte pregunta antes el «¿Y si…?» */
+    igual(h.preguntasPropuesta_('otro', 0, 'T', 'fuerte', 2, {}, 's'), ['Explica qué has hecho en «T» y por qué.', '¿Y si cambiaran los datos de «T»? ¿Qué tendrías que cambiar en tu solución?']);
+    const cinco = h.preguntasPropuesta_('linux', 5, 'Limpieza del escritorio', 'debil', 4, {}, 's'), b5 = oral('linux:5');
+    igual([cinco.slice(0, b5.length).sort(), cinco.length, new Set(cinco).size], [b5.slice(0, 4).sort(), 4, 4]);
+    if (b5.length < 4 && cinco[b5.length] !== 'Explica qué hace cada orden que has escrito en «Limpieza del escritorio».') throw new Error('no completa con las plantillas');
     /* Se guarda en DEF_ALUMNO: retos, preguntas seguidas (para las estrellas) y la propuesta; el detalle la devuelve */
     let fila = h.leer_('DEF_ALUMNO').filter(x => x.def_id === id && x.alu_id === A)[0];
     igual([JSON.parse(fila.retos), JSON.parse(fila.preguntas)], [p.retos.map(x => x.reto), p.retos[0].preguntas.concat(deb.preguntas)]);
@@ -760,7 +765,7 @@ function ronda() {
     igual(h.proponerRetosDefensa(id, A), p);
     const sin = x => x.retos.map(r => [r.reto, r.rol, r.version, r.preguntas]);
     igual(sin(h.proponerRetosDefensa(id, A, { nuevo: true })), sin(p));
-    igual(sin(h.calcularPropuesta_(h.defensa_(id), A, h.repartoPropuesta_(1, 1, 3))), sin(p));
+    igual(sin(h.calcularPropuesta_(h.defensa_(id), A, h.repartoPropuesta_(1, 1, 1))), sin(p));
     /* Más retos: nunca repite; el gemelo cuando lo hay (Python), el original si no (von Neumann); sin hacer no se propone */
     const q = h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 2, n_debiles: 3, preguntas_reto: 2 });
     const ks = q.retos.map(x => x.reto);
@@ -772,8 +777,10 @@ function ronda() {
     igual(todo.retos.filter(x => x.rol === 'fuerte').map(x => x.reto).sort(), ['linux:0', 'linux:2', 'python:0', 'vonneumann:0']);
     igual([por('python:0').version, por('python:0').titulo_defensa, por('vonneumann:0').version, por('vonneumann:0').titulo_defensa],
       ['gemelo', 'Python mola', 'original', 'Sumar']);
-    igual(por('vonneumann:0').preguntas[0], 'Explica qué hace cada instrucción de tu programa de «Sumar».');
-    todo.retos.forEach(x => igual(x.preguntas.length, 4, x.reto));
+    todo.retos.forEach(x => {
+      const b = oral(x.reto);
+      igual([x.preguntas.length, new Set(x.preguntas).size, x.preguntas.slice(0, b.length).sort()], [4, 4, b.slice(0, 4).sort()], x.reto);
+    });
     /* Pocos retos hechos: propuesta más corta con aviso; sin datos, vacía y sin error */
     igual(h.proponerRetosDefensa(id, A, { nuevo: true, n_fuertes: 0, n_debiles: 5 }).retos.length, 5);
     const corta = h.proponerRetosDefensa(id, C, { n_fuertes: 1, n_debiles: 4 });
@@ -783,7 +790,7 @@ function ronda() {
       .concat([{ reto: 'linux:7', preguntas: ['¿Cómo crearías la carpeta juego?'] }]) });
     igual([completa.retos.length, completa.aviso, completa.retos[4].rol, completa.retos[4].motivo, completa.retos[4].version], [5, '', 'docente', 'sin hacer', 'gemelo']);
     igual(h.proponerRetosDefensa(id, B), Object.assign({}, h.proponerRetosDefensa(id, B), { retos: [], aviso: 'No tiene ningún reto hecho de los elegidos para esta defensa.' }));
-    falla(() => h.proponerRetosDefensa(id, A, { nuevo: true, preguntas_reto: 1 }), 'de 2 a 4');
+    falla(() => h.proponerRetosDefensa(id, A, { nuevo: true, preguntas_reto: 0 }), 'de 1 a 4');
     falla(() => h.proponerRetosDefensa(id, 'A-NADIE'), 'Alumno desconocido');
     /* Toda la defensa: solo a quien no tiene propuesta */
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-NUEVO', grupo_id: 'G1', activo: 'sí' });
@@ -1316,7 +1323,7 @@ function ronda() {
     igual(h.proponerRetosDefensaTodos(id), [{ alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], aviso: '' }]);
     const p = h.defensaDetalle(id).alumnado[0].propuesta;
     igual(p.retos.map(x => [x.reto, x.rol, x.version, x.titulo_defensa, x.preguntas.length]),
-      [['linux:0', 'fuerte', 'gemelo', 'Explora Descargas', 3], ['linux:5', 'debil', 'gemelo', 'Limpieza del escritorio', 3]]);
+      [['linux:0', 'fuerte', 'gemelo', 'Explora Descargas', 1], ['linux:5', 'debil', 'gemelo', 'Limpieza del escritorio', 1]]);
     igual(p.retos[1].motivo, 'sin superar tras 2 intentos');
 
     /* 3. Reservar desde el aula como alumno ficticio (el docente es «DOCENTE» en el Taller) */
@@ -1345,7 +1352,7 @@ function ronda() {
     const enCurso = h.alumnoDatos();
     igual([enCurso.defensa_en_curso.def_id, enCurso.defensas[0].cita.estado], [id, 'en_curso']);
     igual(h.aulaDefensaEnCurso().retos.map(r => [r.reto, r.titulo, r.gemelo, r.preguntas.length, r.superado]),
-      [['linux:0', 'Explora Descargas', true, 3, false], ['linux:5', 'Limpieza del escritorio', true, 3, false]]);
+      [['linux:0', 'Explora Descargas', true, 1, false], ['linux:5', 'Limpieza del escritorio', true, 1, false]]);
 
     /* 6. Resolver un gemelo: el lab abre solo sus retos, sin su localStorage; cada «Comprobar» va a la defensa */
     const pl = h.doGet({ parameter: { r: 'linux', defensa: id } }).html;
@@ -1358,11 +1365,13 @@ function ronda() {
     igual(h.aulaDefensaEnCurso().retos.map(r => r.superado), [false, true]);
     igual(progreso(), antes, 'PROGRESO no cambia');
 
-    /* 7. Puntuar en directo: 6 preguntas (3 por reto) y terminar */
+    /* 7. Puntuar en directo: 2 preguntas del banco oral (1 por reto), con su respuesta y criterios como guía, y terminar */
     const X = h.defensaEnDirecto(id, 'DOCENTE');
-    igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas.length, X.resultado_lab['linux:5'].intentos], ['en_curso', [['linux:0', [0, 1, 2]], ['linux:5', [3, 4, 5]]], 6, 2]);
-    /* Defensa = 10 × (0,6 × 1 + 0,4 × (24/6)/5) = 9,2; nota = 2,5 × (0,5 + 0,5 × 0,92) = 2,4 */
-    igual(h.terminarDefensa({ def_id: id, alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], resultado_retos: [1, 1], estrellas: [5, 4, 4, 3, 3, 5], comentario: 'Bien defendido' }),
+    igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas.length, X.resultado_lab['linux:5'].intentos], ['en_curso', [['linux:0', [0]], ['linux:5', [1]]], 2, 2]);
+    const q0 = h.oralesBanco_('linux', 0).filter(q => q.pregunta === X.preguntas[0])[0];
+    igual(X.guias[0], q0.respuesta + ' Para darla por buena: ' + q0.criterios.join(' '));
+    /* Defensa = 10 × (0,6 × 1 + 0,4 × (8/2)/5) = 9,2; nota = 2,5 × (0,5 + 0,5 × 0,92) = 2,4 */
+    igual(h.terminarDefensa({ def_id: id, alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], resultado_retos: [1, 1], estrellas: [5, 3], comentario: 'Bien defendido' }),
       { practica: '2,5', nota: '2,4', nota_defensa: '9,2', estado: 'hecha' });
     igual([h.defensasHoy().citas[0].estado, h.aulaDefensaEnCurso()], ['hecha', null]);
     const n = h.leer_('NOTAS').filter(x => x.def_id === id);
@@ -1769,6 +1778,50 @@ function ronda() {
     const apartados = tit(vn.slice(vn.indexOf('id="v-teoria"'), vn.indexOf('id="v-sim"')), /<h2>([^<]*)<\/h2>/g);
     if (originales.length < 10 || apartados.length < 3) throw new Error('no se leen los retos o la teoría del lab');
     comprobarBanco('vonneumann', g.BANCO_PREGUNTAS_VONNEUMANN, originales, [], [], apartados);
+  });
+  prueba('50. Oral de la defensa: 2 preguntas del banco (1 por reto); 6 alumnos con el mismo reto no repiten variante hasta agotar el banco', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC' });
+    const ids = ['A-SEIS1', 'A-SEIS2', 'A-SEIS3', 'A-SEIS4', 'A-SEIS5', 'A-SEIS6'];
+    /* Los seis superaron los retos 0 y 5 de Linux; uno más (con nota) ya defendió con la propuesta antigua de 3 preguntas */
+    ids.concat(['A-NOTA']).forEach(x => {
+      f('ALUMNADO', ['alu_id'], { alu_id: x, grupo_id: 'G1', activo: 'sí' });
+      f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: x, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 5] }) });
+    });
+    const id = h.guardarDefensa({ nombre: 'Oral', grupos: ['G1'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:0', 'linux:5'] }).def_id;
+    const vieja = { retos: [{ reto: 'linux:5', preguntas: ['P1', 'P2', 'P3'] }], aviso: '' };
+    f('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: id, alu_id: 'A-NOTA', propuesta: JSON.stringify(vieja), retos: '["linux:5"]',
+      preguntas: '["P1","P2","P3"]', estrellas: '[4,4,4]', nota: '8' });
+    const filaNota = () => JSON.stringify(h.leer_('DEF_ALUMNO').filter(x => x.alu_id === 'A-NOTA')[0]);
+    const antesNota = filaNota();
+    /* En el orden en que se hicieron */
+    const orden = h.proponerRetosDefensaTodos(id).map(x => x.alu_id);
+    igual(orden.slice().sort(), ids);
+    igual(filaNota(), antesNota, 'la propuesta con nota no se toca');
+    const props = orden.map(a => h.proponerRetosDefensa(id, a));
+    props.forEach(p => {
+      igual(p.retos.map(r => r.reto).sort(), ['linux:0', 'linux:5']);
+      igual(h.preguntasSeguidas_(p.retos).length, 2, '2 preguntas en total');
+    });
+    /* Por cada reto: las variantes salen del banco y no se repiten hasta agotarlo (después, repartidas por igual) */
+    ['linux:0', 'linux:5'].forEach(k => {
+      const banco = h.oralesBanco_('linux', Number(k.split(':')[1])).map(q => q.pregunta);
+      const salen = props.map(p => p.retos.filter(r => r.reto === k)[0].preguntas[0]);
+      salen.forEach(q => { if (banco.indexOf(q) < 0) throw new Error('pregunta fuera del banco: ' + q); });
+      for (let m = 1; m <= salen.length; m++) {
+        const veces = banco.map(q => salen.slice(0, m).filter(x => x === q).length);
+        if (Math.max.apply(null, veces) - Math.min.apply(null, veces) > 1) throw new Error(k + ': se repite una variante sin agotar el banco (' + veces + ')');
+      }
+      igual(new Set(salen.slice(0, banco.length)).size, Math.min(banco.length, salen.length), k + ': las primeras, todas distintas');
+    });
+    /* Estables: pedirla otra vez devuelve la guardada; no se rehace a nadie; recalcularla con lo mismo da lo mismo */
+    igual(orden.map(a => h.proponerRetosDefensa(id, a)), props);
+    igual(h.proponerRetosDefensaTodos(id), []);
+    const sin = x => x.retos.map(r => [r.reto, r.preguntas]);
+    igual(sin(h.calcularPropuesta_(h.defensa_(id), orden[5], h.repartoPropuesta_(1, 1, 1))), sin(props[5]));
+    igual(sin(h.proponerRetosDefensa(id, orden[5], { nuevo: true })), sin(props[5]));
   });
   prueba('49. Nota de cada criterio de un alumno: labs, entregas, validaciones y defensas, sin contar dos veces', () => {
     const { ctx: h } = entorno();
