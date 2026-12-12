@@ -462,7 +462,7 @@ function tarjetaAjustesTareas() {
   return el('div', { clase: 'tarjeta' }, [
     el('h3', { texto: 'Horas de cierre y de informes' }),
     el('div', { clase: 'fila' }, [el('label', {}, ['Plazo por defecto: domingo a las ', cierre]),
-      el('label', {}, ['Informes automáticos: el viernes siguiente al cierre, a las ', informe]), guardar]),
+      el('label', {}, ['Devolución automática (sin nota) e informes: el viernes siguiente al cierre, a las ', informe]), guardar]),
     msg
   ]);
 }
@@ -690,14 +690,30 @@ function pintarTareasDatos(caja, T) {
     var prorr = el('div', {}), informe = el('div', {});
     var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
     var botonI = el('button', { texto: '📊 Informe técnico', title: 'Notas, indicios, retos, lo pegado e historial de cada alumno' });
-    /* Informes formativos: el alumno ve el suyo desde que se publican (InformeAlumno.gs) */
-    var estadoD = el('div', { clase: 'suave' }), botonD = el('button', {}), estadoPdf = el('div', { clase: 'suave' });
+    /* Informes formativos: el alumno ve el suyo desde que se devuelve la tarea (InformeAlumno.gs); la devolución en
+       Classroom sin nota, el anuncio y la automática, en DevolucionClassroom.gs */
+    var estadoD = el('div', { clase: 'suave' }), estadoCl = el('div', { clase: 'suave' }), botonD = el('button', {}), estadoPdf = el('div', { clase: 'suave' });
+    var botonRe = el('button', { texto: '↻ Completar la devolución', title: 'Vuelve a intentar lo que falló o quedó pendiente; lo ya devuelto no se repite' });
     var botonPdf = el('button', { texto: '📄 Rehacer PDF', title: 'Vuelve a generar el PDF del informe de cada alumno (el mismo archivo), compartido solo con él' });
     var pintarDevuelta = function () {
-      estadoD.textContent = t.devuelta ? '📣 Informes publicados al alumnado el ' + fechaCorta(t.devuelta) : 'Informes formativos sin publicar: el alumnado aún no los ve.';
-      botonD.textContent = t.devuelta ? 'Retirar informes' : '📣 Publicar informes';
+      var dv = t.devolucion;
+      if (t.devuelta) estadoD.textContent = '📣 Devuelta el ' + fechaCorta(t.devuelta) + ': cada alumno con la entrega cerrada ve su informe en el aula.';
+      else if (dv) estadoD.textContent = 'Informes retirados: el alumnado no los ve y la tarea ya no se devolverá sola.';
+      else estadoD.textContent = 'Sin devolver: el alumnado aún no ve su informe.' + (t.devolucion_auto ? ' Se devolverá sola el ' + fechaCorta(t.devolucion_auto) + ' si no lo haces antes.' : '');
+      var partes = [];
+      if (dv) {
+        partes.push('Classroom: ' + dv.devueltas + ' devueltas sin nota' + (dv.ya ? ', ' + dv.ya + ' ya lo estaban' : '') + (dv.sin_classroom ? ', ' + dv.sin_classroom + ' sin entrega en Classroom' : ''));
+        partes.push(t.anunciada ? 'anuncio publicado en la clase' : 'anuncio sin publicar');
+        if (dv.pendientes) partes.push(dv.pendientes + ' pendientes (se completan solas en la próxima hora)');
+        if (dv.n_errores) partes.push('⚠ ' + dv.n_errores + ' con error: ' + dv.errores.map(function (x) { return (x.alumno ? x.alumno + ': ' : '') + x.error; }).join(' · '));
+        partes.push('última vuelta el ' + fechaCorta(dv.fecha) + (dv.origen === 'auto' ? ' (automática)' : ''));
+      }
+      estadoCl.textContent = partes.join(' · ');
+      estadoCl.style.color = dv && dv.n_errores ? '#c5221f' : '';
+      botonD.textContent = t.devuelta ? 'Retirar informes' : '📣 Devolver y publicar informes';
       botonD.className = t.devuelta ? '' : 'principal';
-      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea' : 'Cada alumno con la entrega cerrada verá en el aula su informe formativo (solo el suyo) y su PDF';
+      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea en el aula (en Classroom sigue devuelta)' : 'Devuelve sin nota en Classroom la entrega de cada alumno con la entrega cerrada, publica el anuncio en la clase y cada uno verá su informe en el aula (solo el suyo) y su PDF';
+      botonRe.style.display = t.devuelta && dv && !dv.completa ? '' : 'none';
       botonPdf.style.display = t.devuelta ? '' : 'none';
     };
     /* Resumen de los PDF (InformePdf.gs): generados, retirados, errores y lo que queda para otra vuelta */
@@ -710,13 +726,22 @@ function pintarTareasDatos(caja, T) {
       estadoPdf.textContent = partes.join(' · ') + '. Cada PDF solo lo puede abrir su alumno.';
     };
     pintarDevuelta();
+    var devolver = function (publicar, boton) {
+      boton.disabled = true;
+      if (publicar) estadoCl.textContent = 'Devolviendo en Classroom y generando los PDF…';
+      srv('publicarInformesTarea', { tarea_id: t.tarea_id, publicar: publicar }).then(function (r) {
+        t.devuelta = r.devuelta; boton.disabled = false;
+        if (r.devolucion) { t.devolucion = r.devolucion; t.anunciada = t.anunciada || r.devolucion.anuncio === 'publicado' || r.devolucion.anuncio === 'ya'; }
+        aviso(!publicar ? 'Informes retirados' : r.devolucion && r.devolucion.n_errores ? 'Devuelta con errores: mira el detalle' : 'Tarea devuelta e informes publicados');
+        pintarDevuelta(); pintarPdf(r.pdf);
+      }, function () { boton.disabled = false; pintarDevuelta(); });
+    };
     botonD.addEventListener('click', function () {
-      if (!t.devuelta && !confirm('¿Publicar los informes de «' + (t.titulo || t.tarea_id) + '»? Cada alumno con la entrega cerrada verá el suyo en el aula y su PDF.')) return;
-      botonD.disabled = true;
-      srv('publicarInformesTarea', { tarea_id: t.tarea_id, publicar: !t.devuelta }).then(function (r) {
-        t.devuelta = r.devuelta; botonD.disabled = false; aviso(r.devuelta ? 'Informes publicados' : 'Informes retirados'); pintarDevuelta(); pintarPdf(r.pdf);
-      }, function () { botonD.disabled = false; });
+      if (!t.devuelta && !confirm('¿Devolver «' + (t.titulo || t.tarea_id) + '»? En Classroom se devuelve sin nota la entrega de cada alumno con la entrega cerrada y se publica un anuncio en la clase; cada uno verá su informe en el aula y su PDF.')) return;
+      if (t.devuelta && !confirm('¿Retirar los informes de «' + (t.titulo || t.tarea_id) + '»? El alumnado deja de verlos en el aula; en Classroom las entregas siguen devueltas y el anuncio se queda.')) return;
+      devolver(!t.devuelta, botonD);
     });
+    botonRe.addEventListener('click', function () { devolver(true, botonRe); });
     botonPdf.addEventListener('click', function () {
       botonPdf.disabled = true; estadoPdf.textContent = 'Generando los PDF…';
       srv('pdfsInformesTarea', { tarea_id: t.tarea_id }).then(function (p) { botonPdf.disabled = false; pintarPdf(p); },
@@ -726,8 +751,8 @@ function pintarTareasDatos(caja, T) {
       el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
           el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
-            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD, estadoPdf]),
-        botonI, botonD, botonPdf, botonP,
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD, estadoCl, estadoPdf]),
+        botonI, botonD, botonRe, botonPdf, botonP,
         t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
       ]),
       prorr, informe

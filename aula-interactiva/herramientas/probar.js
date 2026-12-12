@@ -93,9 +93,27 @@ function entorno() {
       StudentSubmissions: { list: (cid, cwId, op) => {
         if (est.classroomFalla) throw new Error('Classroom no responde');
         est.lecturasEntregas = (est.lecturasEntregas || 0) + 1;
+        (est.entregas[cwId] || []).forEach(s => { if (!s.id) s.id = 'S-' + s.userId; });
         const todas = JSON.parse(JSON.stringify(est.entregas[cwId] || [])), i = Number(op && op.pageToken || 0);
         return { studentSubmissions: todas.slice(i, i + 2), nextPageToken: i + 2 < todas.length ? String(i + 2) : undefined };
-      } } }
+      },
+      /* Devolver (DevolucionClassroom.gs): pasa a RETURNED y lo anota en su historial; est.devolverFalla: userIds que fallan */
+      return: (cuerpo, cid, cwId, id) => {
+        const s = (est.entregas[cwId] || []).filter(x => x.id === id)[0];
+        if (!s) throw new Error('NOT_FOUND');
+        if ((est.devolverFalla || []).indexOf(s.userId) >= 0) throw new Error('PERMISSION_DENIED');
+        if (JSON.stringify(cuerpo) !== '{}') throw new Error('cuerpo no vacío: ' + JSON.stringify(cuerpo));
+        est.devoluciones = (est.devoluciones || []).concat([cwId + ':' + s.userId]);
+        s.state = 'RETURNED'; (s.submissionHistory = s.submissionHistory || []).push({ stateHistory: { state: 'RETURNED', stateTimestamp: new Date(est.ahoraClassroom || Date.now()).toISOString() } });
+        return {};
+      } } },
+      /* Anuncios de la clase (DevolucionClassroom.gs): est.anuncios; est.anuncioFalla simula un error */
+      Announcements: { create: (a, cid) => {
+        est.intentosAnuncio = (est.intentosAnuncio || 0) + 1;
+        if (est.anuncioFalla) throw new Error('Sin permiso para anuncios');
+        const o = Object.assign({ id: 'AN' + ((est.anuncios || []).length + 1), courseId: cid }, JSON.parse(JSON.stringify(a)));
+        est.anuncios = (est.anuncios || []).concat([o]); return o;
+      } }
     } },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
@@ -631,9 +649,9 @@ function ronda() {
     falla(() => h.puntosFuertesDebiles(A), 'Solo para el docente');
     falla(() => h.puntosFuertesDebilesGrupo('GT'), 'Solo para el docente');
   });
-  prueba('16. Disparadores (diario, avisos cada hora, entregas cada 15 min y cierre de tareas cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
+  prueba('16. Disparadores (diario, avisos cada hora, entregas cada 15 min, cierre de tareas y devolución cada hora): uno de cada; actualiza todos los grupos y marca bajas', () => {
     g.doGet({ parameter: {} }); g.doGet({ parameter: {} });
-    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos', 'sincronizarEntregas', 'cerrarTareasVencidas']);
+    igual(est.disparadores, ['actualizarAlumnadoDiario', 'sincronizarAvisos', 'sincronizarEntregas', 'cerrarTareasVencidas', 'devolverInformesPendientes']);
     est.alumnos['777'] = ['ana@g.educaand.es'];
     const r = g.actualizarAlumnadoDiario();
     igual(r.map(x => [x.grupo, x.bajas]), [['Taller', 0], ['TIC I A', 1]]);
@@ -1599,7 +1617,7 @@ function ronda() {
     m.doGet({ parameter: {} });
     igual(l.hojas.map(h => h.nombre).sort(), Object.keys(m.ESQUEMA).sort(), 'todas las hojas');
     if (l.hojas.length <= antes) throw new Error('no ha creado hojas');
-    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace'], 'columnas nuevas al final');
+    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace', 'anuncio_id', 'devolucion'], 'columnas nuevas al final');
     igual(vieja.d[1], ['T1', 'G1', 'linux', 'ojo'], 'datos de TAREAS');
     igual(l.getSheetByName('GRUPOS').d[1][1], 'TIC I A');
     igual(rc.d.length, 2, 'RETO_CRITERIOS intacta');
@@ -1618,7 +1636,7 @@ function ronda() {
     if (l.getSheetByName('AJUSTES')) throw new Error('migró sin cambiar el esquema');
     e.props.ESQUEMA_FIRMA = 'vieja'; m.hojasListas_ = {}; m.doGet({ parameter: {} });
     if (!l.getSheetByName('AJUSTES')) throw new Error('no migró con un esquema nuevo');
-    igual(vieja.d[0].length, 12, 'sin columnas repetidas');
+    igual(vieja.d[0].length, 14, 'sin columnas repetidas');
   });
   prueba('43. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
     const p = a => g.plazoPorDefecto_(a);
@@ -2863,6 +2881,115 @@ function ronda() {
     e.carpetaPdf.lectores = [];
     /* Escape del HTML: un título con < y & no rompe la plantilla */
     if (h.htmlInformePdf_(Object.assign({}, inf, { titulo: 'a<b>&c' }), { nombre: 'X', grupo: '' }).indexOf('a&lt;b&gt;&amp;c') < 0) throw new Error('sin escapar');
+  });
+  prueba('59. Devolver en Classroom: a mano y sola el viernes a la hora de informes, sin nota, con un anuncio por tarea; repetirlo no duplica, los errores se ven en el panel y se reintentan, y retirar no vuelve a devolver', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const correos = ['ficticio', 'b', 'c'].map(x => x + '@g.educaand.es');
+    e.alumnos['551655425723'] = correos;
+    h.anadirGrupo('551655425723', 'TIC I');
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2026-12-14T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const [FIC, B, C] = correos.map(alu), [cF, cB, cC] = correos;
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1], vencimiento: '2026-12-20T23:59' });
+    const t2 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [2, 3], vencimiento: '2026-12-20T23:59' });
+    const [cw1, cw2] = e.coursework.map(x => x.id);
+    como(cF); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }]);
+    como(cB); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 2] }]);
+    const st = (s, ts) => ({ stateHistory: { state: s, stateTimestamp: ts } });
+    e.entregas[cw1] = [{ userId: 'U-ficticio', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:00:00Z')] },
+      { userId: 'U-b', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:01:00Z')] },
+      { userId: 'U-c', state: 'CREATED', submissionHistory: [] }];
+    e.entregas[cw2] = [{ userId: 'U-ficticio', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:02:00Z')] },
+      { userId: 'U-b', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-14T10:03:00Z')] }];
+    como(DOCENTE); reloj('2026-12-14T10:30:00Z'); h.sincronizarEntregas();
+    const ver = c => { como(c); const r = h.aulaInformesTareas(); como(DOCENTE); return r; };
+    const tareasDe = c => (ver(c)[0] || { informes: [] }).informes.map(x => x.tarea_id).sort();
+    const fila = id => h.leer_('TAREAS').filter(x => x.tarea_id === id)[0];
+    const devs = cw => (e.devoluciones || []).filter(x => x.indexOf(cw + ':') === 0).sort();
+    const enviadas = (a, id) => h.leer_('NOTAS').filter(n => n.alu_id === a && n.tarea_id === id).map(n => n.enviada_classroom);
+    /* Fecha de la automática: el viernes siguiente al cierre (domingo 20) a la hora de informes (15:00 en Madrid) */
+    igual(h.fechaDevolucionAuto_(fila(t1.tarea_id)), '2026-12-25T14:00:00.000Z');
+    igual(h.fechaDevolucionAuto_({ vencimiento: '2026-12-18T22:00:00.000Z' }), '2026-12-25T14:00:00.000Z', 'un cierre en viernes pasa al viernes siguiente');
+    igual(h.fechaDevolucionAuto_({ vencimiento: '2026-12-19T22:00:00.000Z' }), '2026-12-25T14:00:00.000Z', 'un cierre en sábado, al viernes siguiente');
+    h.guardarAjuste_('hora_informe', '09:30');
+    igual(h.fechaDevolucionAuto_(fila(t1.tarea_id)), '2026-12-25T08:30:00.000Z');
+    h.guardarAjuste_('hora_informe', '15:00');
+    igual(h.tareasPanel(TALLER, 'linux').tareas.filter(x => x.tarea_id === t1.tarea_id)[0].devolucion_auto, '2026-12-25T14:00:00.000Z');
+    /* Solo el docente */
+    como(cF); falla(() => h.devolverInformesPendientes(), 'Solo para el docente'); como(DOCENTE);
+    /* A mano (t2), con un error de Classroom en la entrega de B: se ve en el panel con su nombre */
+    e.devolverFalla = ['U-b'];
+    const r2 = h.publicarInformesTarea({ tarea_id: t2.tarea_id });
+    igual([r2.devuelta !== '', r2.devolucion.devueltas, r2.devolucion.n_errores, r2.devolucion.completa, r2.devolucion.anuncio, r2.devolucion.origen], [true, 1, 1, false, 'publicado', 'docente']);
+    igual(devs(cw2), [cw2 + ':U-ficticio']);
+    igual(e.anuncios.map(a => [a.courseId, a.state, a.text, a.materials[0].link.url]),
+      [['551655425723', 'PUBLISHED', 'La tarea «' + t2.titulo + '» ya está revisada: mira tu informe en el aula virtual.', h.urlApp_()]]);
+    /* Sin nota: el servicio simulado no tiene patch (assignedGrade) y el return lleva el cuerpo vacío */
+    if (e.coursework.some(x => x.assignedGrade !== undefined)) throw new Error('nota en Classroom');
+    const nF = enviadas(FIC, t2.tarea_id), nB = enviadas(B, t2.tarea_id);
+    igual([nF.length > 0, nF.every(x => x === 'sí'), nB.length > 0, nB.every(x => x === 'no')], [true, true, true, true], 'enviada_classroom solo de lo devuelto');
+    const p2 = h.tareasPanel(TALLER, 'linux').tareas.filter(x => x.tarea_id === t2.tarea_id)[0];
+    igual([p2.anunciada, p2.devolucion.n_errores, p2.devolucion.errores[0].alumno !== '' && p2.devolucion.errores[0].alumno !== B, /PERMISSION_DENIED/.test(p2.devolucion.errores[0].error), p2.devolucion.hechos],
+      [true, 1, true, true, undefined], 'error con el nombre, sin la lista interna');
+    igual([tareasDe(cF), tareasDe(cB)], [[t2.tarea_id], [t2.tarea_id]], 'los dos ven su informe aunque falle Classroom');
+    /* El disparador lo completa: solo devuelve lo que faltaba y no repite el anuncio */
+    e.devolverFalla = [];
+    igual(h.devolverInformesPendientes(), { automaticas: 0, completadas: 1, pendientes: 0, errores: [] });
+    igual([devs(cw2), e.anuncios.length, JSON.parse(fila(t2.tarea_id).devolucion).completa], [[cw2 + ':U-b', cw2 + ':U-ficticio'], 1, true]);
+    igual(enviadas(B, t2.tarea_id).every(x => x === 'sí'), true);
+    igual(h.devolverInformesPendientes(), { automaticas: 0, completadas: 0, pendientes: 0, errores: [] }, 'ya no queda nada');
+    if (!e.props.DEVOLUCION_ULTIMA) throw new Error('sin DEVOLUCION_ULTIMA');
+    /* Al cerrar por plazo, C (no entregó) pasa a tener informe en t2: se completa solo (sin entrega en Classroom) */
+    reloj('2026-12-21T09:00:00Z'); h.cerrarTareasVencidas();
+    const r21 = h.devolverInformesPendientes();
+    igual([r21.automaticas, r21.completadas, r21.errores], [0, 1, []], 't1 aún no ha llegado a su fecha; t2 se completa');
+    igual([tareasDe(cC), devs(cw2).length, e.anuncios.length], [[t2.tarea_id], 2, 1]);
+    reloj('2026-12-25T13:59:00Z');
+    igual(h.devolverInformesPendientes().automaticas, 0, 'un minuto antes, no');
+    igual(fila(t1.tarea_id).devuelta, '');
+    /* Por lotes: sin tiempo, no se devuelve nada y queda pendiente */
+    const g1 = h.leer_('GRUPOS').filter(x => x.grupo_id === TALLER)[0];
+    const lote = h.devolverEntregasClassroom_(fila(t1.tarea_id), g1, [FIC, B], 0);
+    igual([lote.devueltas, lote.pendientes, devs(cw1)], [0, 2, []]);
+    /* Sola, en su fecha: devuelve las tres (C cerrada por plazo), un anuncio y marca devuelta */
+    reloj('2026-12-25T14:00:00Z');
+    igual(h.devolverInformesPendientes(), { automaticas: 1, completadas: 0, pendientes: 0, errores: [] });
+    const d1 = JSON.parse(fila(t1.tarea_id).devolucion);
+    igual([fila(t1.tarea_id).devuelta !== '', d1.origen, d1.devueltas, d1.completa, devs(cw1), e.anuncios.length],
+      [true, 'auto', 3, true, [cw1 + ':U-b', cw1 + ':U-c', cw1 + ':U-ficticio'], 2]);
+    igual([tareasDe(cF), tareasDe(cC)], [[t1.tarea_id, t2.tarea_id].sort(), [t1.tarea_id, t2.tarea_id].sort()]);
+    igual(enviadas(FIC, t1.tarea_id).every(x => x === 'sí'), true);
+    /* Repetirlo (disparador o botón) no duplica nada */
+    igual(h.devolverInformesPendientes(), { automaticas: 0, completadas: 0, pendientes: 0, errores: [] });
+    const otra = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    igual([otra.devolucion.devueltas, otra.devolucion.ya, otra.devolucion.anuncio, devs(cw1).length, e.anuncios.length], [0, 3, 'ya', 3, 2]);
+    /* Retirar t2: el alumnado deja de verlo aunque Classroom diga RETURNED, y no se vuelve a devolver sola */
+    h.publicarInformesTarea({ tarea_id: t2.tarea_id, publicar: false });
+    h.anotarEntrega_({ alu_id: FIC, tarea_id: t2.tarea_id, estado: 'RETURNED', fecha: '2026-12-25T14:05:00Z', origen: 'classroom' });
+    igual(tareasDe(cF), [t1.tarea_id]);
+    igual([h.devolverInformesPendientes().completadas, fila(t2.tarea_id).devuelta, devs(cw2).length], [0, '', 2]);
+    /* Un fallo que no se arregla (anuncio sin permiso): el disparador lo reintenta como mucho 5 vueltas */
+    const t3 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [4], vencimiento: '2026-12-27T23:59' });
+    const cw3 = e.coursework[2].id;
+    como(cF); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [4] }]); como(DOCENTE);
+    e.entregas[cw3] = [{ userId: 'U-ficticio', state: 'TURNED_IN', submissionHistory: [st('TURNED_IN', '2026-12-25T14:10:00Z')] }];
+    reloj('2026-12-25T14:20:00Z'); h.sincronizarEntregas();
+    e.anuncioFalla = true; e.intentosAnuncio = 0;
+    const r3 = h.publicarInformesTarea({ tarea_id: t3.tarea_id });
+    igual([r3.devolucion.anuncio, r3.devolucion.n_errores, r3.devolucion.intentos, devs(cw3)], ['error', 1, 1, [cw3 + ':U-ficticio']]);
+    for (let i = 0; i < 6; i++) h.devolverInformesPendientes();
+    igual([e.intentosAnuncio, JSON.parse(fila(t3.tarea_id).devolucion).intentos, devs(cw3).length], [5, 5, 1]);
+    e.anuncioFalla = false;
+    const r3b = h.publicarInformesTarea({ tarea_id: t3.tarea_id });
+    igual([r3b.devolucion.anuncio, r3b.devolucion.completa, r3b.devolucion.intentos, e.anuncios.length], ['publicado', true, 0, 3]);
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

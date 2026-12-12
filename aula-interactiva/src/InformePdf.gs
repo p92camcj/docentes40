@@ -9,7 +9,8 @@
  * - Permisos: el docente es el propietario y el alumno, lector; nadie más. Nunca el dominio ni «cualquiera con el
  *   enlace». Se fuerzan y se comprueban después de cada escritura; si la carpeta está compartida con alguien (sus
  *   permisos pasarían a los PDF), no se genera nada.
- * - Se sincroniza al publicar o retirar los informes de una tarea (publicarInformesTarea) y con «📄 Rehacer PDF»
+ * - Se sincroniza al devolver la tarea (DevolucionClassroom.gs: botón o disparador), al retirar los informes
+ *   (publicarInformesTarea) y con «📄 Rehacer PDF»
  *   (pdfsInformesTarea): quien ve su informe tiene su PDF al día; a quien ya no lo ve se le quita el acceso (el
  *   archivo se queda, sin compartir, para reutilizarlo).
  */
@@ -136,9 +137,10 @@ function nombrePdfInforme_(x, nombre) {
  * Sincroniza los PDF de una tarea: a cada alumno activo del grupo que ya ve su informe (InformeAlumno.gs) le genera o
  * rehace su PDF (mismo archivo) y lo comparte solo con él; a quien tenía PDF compartido y ya no ve el informe le quita
  * el acceso. Devuelve { generados, retirados, errores, pendientes }. Las llamadas a Drive van fuera del bloqueo.
+ * hasta (opcional): instante (ms) a partir del cual no se genera ninguno más (por defecto, LIMITE_PDF_MS desde ahora).
  */
-function sincronizarPdfsTarea_(tareaId) {
-  var inicio = Date.now(), t = leer_('TAREAS').filter(function (x) { return x.tarea_id === tareaId; })[0];
+function sincronizarPdfsTarea_(tareaId, hasta) {
+  var limitePdf = hasta || Date.now() + LIMITE_PDF_MS, t = leer_('TAREAS').filter(function (x) { return x.tarea_id === tareaId; })[0];
   if (!t) throw new Error('Tarea desconocida.');
   var grupo = (leer_('GRUPOS').filter(function (g) { return g.grupo_id === t.grupo_id; })[0] || {}).nombre || '';
   var alumnos = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === t.grupo_id && a.activo !== 'no' && a.correo; });
@@ -168,7 +170,7 @@ function sincronizarPdfsTarea_(tareaId) {
       } catch (e) { res.errores.push({ alu_id: a.alu_id, error: String(e && e.message || e) }); }
       return;
     }
-    if (Date.now() - inicio > LIMITE_PDF_MS) { res.pendientes++; return; }
+    if (Date.now() > limitePdf) { res.pendientes++; return; }
     try {
       var nombre = a.apellidos_nombre || a.nombre || a.correo;
       var pdf = Utilities.newBlob(htmlInformePdf_(x, { nombre: nombre, grupo: grupo }), 'text/html', 'informe.html')

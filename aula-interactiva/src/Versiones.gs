@@ -59,7 +59,8 @@ var VERSIONES = {
     { v: '1.30.0.48', fecha: '2026-12-12', cambios: 'Al entregar una tarea, tu profesor ve cómo la has trabajado (tiempo, intentos, pistas, teoría y lo pegado). No cambia tu nota: como mucho, te puede pedir que expliques un reto en el oral.' },
     { v: '1.31.0.49', fecha: '2026-12-12', cambios: 'Tu profesor tiene un informe de cada tarea entregada para preparar el oral. No cambia tu nota.' },
     { v: '1.32.0.50', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, ves en el aula tu informe: notas por criterio explicadas, lo que has hecho bien, qué te recomienda y tu evolución.' },
-    { v: '1.33.0.51', fecha: '2026-12-12', cambios: 'Tu informe de cada tarea revisada también está en PDF: solo puedes abrirlo tú, con tu cuenta.' }
+    { v: '1.33.0.51', fecha: '2026-12-12', cambios: 'Tu informe de cada tarea revisada también está en PDF: solo puedes abrirlo tú, con tu cuenta.' },
+    { v: '1.34.0.52', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, Classroom te la devuelve y te avisa con un anuncio: tu informe está en el aula.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

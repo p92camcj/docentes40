@@ -53,6 +53,12 @@ courseWork por tarea, a todo el curso, con un solo enlace al lab en el aula (opc
 cambio del `stateHistory` (entregas, anulaciones y devoluciones con su fecha, sin duplicados), cada 15 minutos y al
 abrir el lab. Poner notas y devolver, todavía no.
 
+**Hecho (2026-12-12): devolver sin nota y anuncio.** `src/DevolucionClassroom.gs` (ver `LEEME.md`): por decisión de
+Julio no se pone `assignedGrade`; se llama a `return` (por su nombre o `return_`) con el cuerpo vacío para cada alumno
+con informe, se publica un anuncio por tarea (`Courses.Announcements.create`, permiso `classroom.announcements`) con el
+enlace al aula, a mano y de forma automática (viernes siguiente al cierre a la hora de informes). El PDF del informe no
+se adjunta a la entrega: `modifyAttachments` está sin probar y el alumno lo abre desde el aula.
+
 - `classroom.coursework.students` ya está en `oauthScopes` de `src/appsscript.json`. Al desplegar, Google pide otra vez
   permiso **solo al docente** (la webapp se ejecuta como quien la despliega; el alumnado no ve nada nuevo).
 - Las fechas de entrega van en UTC: convertir desde `Europe/Madrid` (en invierno, 23:59 es 22:59 UTC).

@@ -145,8 +145,13 @@ function tareasPanel(grupoId, recId) {
   r.opciones = opcionesCriteriosLab_(rec).map(function (o) { return { codigo: o.codigo, texto: o.texto }; });
   r.tareas = tareasDeGrupo_(g.grupo_id);
   /* Prórrogas de cada tarea y alumnado del grupo para darlas (TareasCierre.gs) */
-  var hist = r.tareas.length ? leer_('HISTORIAL_ENTREGAS') : [], alumnado = leer_('ALUMNADO');
+  var hist = r.tareas.length ? leer_('HISTORIAL_ENTREGAS') : [], alumnado = leer_('ALUMNADO'), nombres = {}, filasT = {};
+  alumnado.forEach(function (a) { nombres[a.alu_id] = a.nombre || a.alu_id; });
+  leer_('TAREAS').forEach(function (x) { filasT[x.tarea_id] = x; });
   r.tareas.forEach(function (t) {
+    /* Devolución en Classroom: resumen de la última y fecha de la automática (DevolucionClassroom.gs) */
+    var dv = devolucionPanel_(filasT[t.tarea_id], nombres);
+    t.devolucion = dv.devolucion; t.devolucion_auto = dv.devolucion_auto; t.anunciada = dv.anunciada;
     t.prorrogas = listaProrrogas_(t, hist, alumnado);
     var cerrados = {};
     hist.forEach(function (f) { if (f.tarea_id === t.tarea_id && f.estado === ESTADO_CERRADA_PLAZO) cerrados[f.alu_id] = true; });

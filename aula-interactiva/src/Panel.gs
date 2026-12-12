@@ -48,7 +48,9 @@ var FUNCIONES_GLOBALES = [
   /* informe formativo de cada tarea: el alumno ve el suyo tras la devolución; el docente lo publica (InformeAlumno.gs) */
   'aulaInformesTareas', 'publicarInformesTarea',
   /* PDF del informe de cada alumno, compartido solo con él (docente, InformePdf.gs) */
-  'pdfsInformesTarea'
+  'pdfsInformesTarea',
+  /* devolución en Classroom sin nota, anuncio y devolución automática cada hora (docente, DevolucionClassroom.gs) */
+  'devolverInformesPendientes'
 ];
 
 function doGet(e) {
@@ -58,7 +60,7 @@ function doGet(e) {
     return ContentService.createTextOutput('No estás en ningún grupo del Aula interactiva. Entra con tu cuenta @' + DOMINIO +
       ' o pregunta a tu profesor.');
   }
-  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); asegurarDisparadorCierre_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
+  if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); asegurarDisparadorCierre_(); asegurarDisparadorDevolucion_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
   /* defensa=1: modo defensa libre, solo el docente (al alumnado le enseñaría los retos gemelos fuera de su cita);
      defensa=<def_id>: la defensa en curso del alumno */
   if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false);
