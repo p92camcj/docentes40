@@ -823,3 +823,41 @@ aula-interactiva/LEEME.md               |   8 +-
  9 files changed, 407 insertions(+), 13 deletions(-)
 ```
 </details>
+
+## 2026-12-12 04:05 · Sincronizar el estado de las entregas y registrar las anulaciones
+
+- Hecho por: Dukas (tarea t0b24c587948c) · Hito: Integración con classroom (para el 2026-12-10)
+
+> La sincronización ya funciona en la simulación de `probar.js`: **106/106 pruebas correctas** en las dos rondas, con la nueva prueba 51. Falta probarla contra el Classroom de verdad: hay que desplegar y hacer a mano en el Taller lo de entregar, anular y volver a entregar. Está en el commit `c9f98e1` de la rama `orq/t0b24c587948c`, sin push ni despliegue.
+>
+> **Qué hace**
+> - Un archivo nuevo, `aula-interactiva/src/EntregasClassroom.gs`, lee las entregas de cada tarea abierta y apunta en HISTORIAL_ENTREGAS cada cambio de su historial: entrega, anulación y devolución, cada uno con la fecha que da Classroom.
+> - No repite filas. Las llamadas a Classroom van antes del bloqueo y solo la escritura va dentro de `conBloqueo_`.
+> - **Cada 15 minutos**, con un disparador nuevo (`sincronizarEntregas`, ya en la lista blanca). Se crea solo la primera vez que abres la URL después de desplegar. El resultado de la última vuelta queda en la propiedad `ENTREGAS_ULTIMA`.
+> - **Al abrir un lab**, el alumno o tú en el Taller: solo se miran las tareas de ese grupo y lab, como mucho una vez cada 5 minutos por tarea (con `CacheService`). Si Classroom falla, el lab se abre igual.
+> - Para pasar de la cuenta de Classroom al seudónimo se cruza el alumnado del curso por correo con la hoja ALUMNADO. Esa tabla se guarda 6 horas en caché, sin correos ni nombres.
+>
+> **Cómo lo comprobé** (prueba 51, con un Classroom simulado)
+> - En el Taller, entregar, anular y volver a entregar deja **3 filas correctas** con sus fechas.
+> - …
+
+**Decisiones**
+- ¿Qué estados del stateHistory se anotan en HISTORIAL_ENTREGAS? → Todos menos CREATED (y STATE_UNSPECIFIED): TURNED_IN, RECLAIMED_BY_STUDENT, RETURNED y los demás que dé Classroom. (decidió Claude)
+- ¿Cada cuánto se ejecuta el disparador periódico? → Cada 15 minutos (sincronizarEntregas), creado solo al abrir el docente la URL, como los otros disparadores. (decidió Claude)
+- ¿Qué se sincroniza al abrir el lab y con qué límite? → Solo las tareas abiertas de ese grupo y lab, como mucho una vez cada 5 minutos por tarea (marca en CacheService antes de llamar a Classroom); si falla, el lab se abre igual. (decidió Claude)
+- ¿Cómo se pasa del userId de Classroom al seudónimo? → Students.list del curso cruzado por correo con ALUMNADO del grupo; el mapa { userId: alu_id } (sin correos ni nombres) se guarda 6 h en CacheService y se recarga si aparece un userId desconocido. Sin… (decidió Claude)
+- ¿Dónde va el código y qué versión lleva? → Archivo nuevo src/EntregasClassroom.gs (global sincronizarEntregas en la lista blanca); aula 1.23.1.40 (sin cambio visible). (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   4 +
+ aula-interactiva/docs/CLASSROOM.md        |   7 +-
+ aula-interactiva/herramientas/probar.js   | 104 +++++++++++++++++++++++--
+ aula-interactiva/src/EntregasClassroom.gs | 122 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs             |   6 +-
+ aula-interactiva/src/Recursos.gs          |   2 +
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 7 files changed, 237 insertions(+), 11 deletions(-)
+```
+</details>
