@@ -40,8 +40,29 @@ function entorno() {
   };
   const archivo = (id) => ({ getBlob: () => ({ getDataAsString: () => est.archivos[id] }), moveTo() {} });
   const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
-  const carpeta = { getId: () => 'CARPETA', getFilesByName: () => iter([archivo('indice')]),
-    createFolder: () => carpeta, createFile: b => { est.capturas.push(b); return { getId: () => 'F' + est.capturas.length }; } };
+  /*
+   * PDF en Drive (InformePdf.gs): est.drive[id] = { nombre, contenido, acceso, editores, lectores, papelera }. Un archivo
+   * nuevo sale con est.accesoPorDefecto (como un dominio que comparte por defecto) y hereda los permisos de la carpeta
+   * (est.carpetaPdf). est.puedeAbrir(id, correo): si esa cuenta lo abriría.
+   */
+  est.drive = {}; est.carpetaPdf = { acceso: 'PRIVATE', editores: [], lectores: [] }; est.accesoPorDefecto = 'DOMAIN_WITH_LINK'; est.subidasDrive = 0;
+  est.puedeAbrir = (id, c) => { const a = est.drive[id]; return !a.papelera && (c === DOCENTE || a.lectores.indexOf(c) >= 0 || a.editores.indexOf(c) >= 0 || (a.acceso !== 'PRIVATE' && /@g\.educaand\.es$/.test(c))); };
+  const usuarios = l => l.map(c => ({ getEmail: () => c }));
+  const permisos = a => ({ getOwner: () => ({ getEmail: () => DOCENTE }), getSharingAccess: () => a.acceso, setSharing(x) { a.acceso = x; return this; },
+    getEditors: () => usuarios(a.editores), getViewers: () => usuarios(a.lectores), isTrashed: () => !!a.papelera });
+  const pdf = id => { const a = est.drive[id]; return Object.assign(permisos(a), { getId: () => id, getName: () => a.nombre, setName(n) { a.nombre = n; return this; },
+    setShareableByEditors() { return this; }, removeEditor(c) { a.editores = a.editores.filter(x => x !== c); return this; },
+    removeViewer(c) { a.lectores = a.lectores.filter(x => x !== c); return this; }, addViewer(c) { a.lectores.push(c); return this; } }); };
+  const carpeta = Object.assign(permisos(est.carpetaPdf), { getId: () => 'CARPETA', getFilesByName: () => iter([archivo('indice')]),
+    createFolder: () => carpeta, createFile: b => {
+      if (b.tipo === 'application/pdf') {
+        const id = 'PDF' + (Object.keys(est.drive).length + 1);
+        est.drive[id] = { nombre: b.nombre, contenido: b.b, acceso: est.accesoPorDefecto, editores: est.carpetaPdf.editores.slice(), lectores: est.carpetaPdf.lectores.slice() };
+        return pdf(id);
+      }
+      est.capturas.push(b); return { getId: () => 'F' + est.capturas.length };
+    } });
+  const blob = (b, tipo, nombre) => ({ b, tipo, nombre, getAs(t) { return blob(b, t, nombre); }, setName(n) { this.nombre = n; return this; }, getName() { return this.nombre; }, getBytes() { return this.b; } });
   const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
@@ -52,7 +73,10 @@ function entorno() {
     LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
     DriveApp: {
-      getFileById: id => archivo(id), getFolderById: () => carpeta,
+      Access: { PRIVATE: 'PRIVATE', DOMAIN: 'DOMAIN', DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK', ANYONE: 'ANYONE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
+      Permission: { NONE: 'NONE', VIEW: 'VIEW', EDIT: 'EDIT' },
+      getFileById: id => { if (est.drive[id]) return pdf(id); if (/^PDF/.test(id)) throw new Error('No existe'); return archivo(id); },
+      getFolderById: () => carpeta,
       getFoldersByName: () => iter([carpeta])
     },
     Classroom: { Courses: {
@@ -82,8 +106,15 @@ function entorno() {
     ContentService: { createTextOutput: t => ({ texto: t }) },
     ScriptApp: { getProjectTriggers: () => est.disparadores.map(h => ({ getHandlerFunction: () => h })),
       newTrigger: h => { const c = { timeBased: () => c, everyDays: () => c, everyHours: () => c, everyMinutes: () => c, atHour: () => c, create: () => { est.disparadores.push(h); } }; return c; },
-      getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }) },
+      getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/X/exec' }), getOAuthToken: () => 'TOKEN' },
     UrlFetchApp: { fetch: (url, op) => {
+      /* Drive: sustituir el contenido de un archivo (InformePdf.gs) */
+      const dm = /^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\/([^?]+)\?uploadType=media/.exec(url);
+      if (dm) {
+        const a = est.drive[decodeURIComponent(dm[1])];
+        if (!a || op.method !== 'patch' || op.headers.Authorization !== 'Bearer TOKEN') return { getResponseCode: () => 404, getContentText: () => '' };
+        a.contenido = op.payload; est.subidasDrive++; return { getResponseCode: () => 200, getContentText: () => '{}' };
+      }
       const gh = est.gh, m = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+(\/[^?]*)(\?.*)?$/.exec(url), ruta = m[1], met = op.method;
       const cuerpo = op.payload ? JSON.parse(op.payload) : null; gh.llamadas.push(met + ' ' + ruta);
       const r = (c, o) => ({ getResponseCode: () => c, getContentText: () => o === undefined ? '' : JSON.stringify(o) });
@@ -97,7 +128,7 @@ function entorno() {
       if (cuerpo.labels) i.labels = cuerpo.labels.map(n => ({ name: n })); i.state = cuerpo.state || i.state; i.state_reason = cuerpo.state_reason || null; return r(200, i);
     } },
     Logger: { log() {} },
-    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: (b, tipo, nombre) => ({ b, tipo, nombre }),
+    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: blob,
       formatDate: (d, tz, f) => { if (f !== FORMATO) throw new Error('formato no simulado: ' + f); const p = partes(d, tz); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; },
       parseDate: (s, tz, f) => {
         const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s); if (f !== FORMATO || !m) throw new Error('fecha no simulada: ' + s);
@@ -2759,6 +2790,79 @@ function ronda() {
     igual(h.MEDALLAS_LABS.vonneumann, deObj(leerLab('von-neumann')), 'medallas de von Neumann');
     igual(h.MEDALLAS_LABS.python, [...lp.matchAll(/\[(\d+), '([^']*)', '([^']*)'\]/g)].map(m => [+m[1], m[2], m[3]]), 'medallas de Python');
     igual([h.medallaLab_('binario', 10), h.medallaLab_('linux', 3), h.medallaLab_('vonneumann', 10).nombre], [null, null, 'Diamante']);
+  });
+  prueba('58. PDF del informe: al publicar, uno por alumno con la plantilla del aula, solo él (lector) y el docente lo abren, nunca el dominio; al rehacerlo se reutiliza el mismo archivo; retirar quita el acceso', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const correos = ['ficticio', 'b', 'c'].map(x => x + '@g.educaand.es');
+    e.alumnos['551655425723'] = correos;
+    h.anadirGrupo('551655425723', 'TIC I');
+    h.ahoraMs_ = () => Date.parse('2026-12-14T09:00:00Z');
+    const TALLER = 'G551655425723', alu = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id;
+    const [FIC, B] = correos.map(alu), [cF, cB, cC] = correos, OTRA = 'ana@g.educaand.es';
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    const como = c => { e.activo = c; };
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Labs', criterios: 'C.1' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    const t1 = h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [0, 1], vencimiento: '2026-12-20T23:59' });
+    como(cF); h.aulaTelemetria('linux', { id: 'sespdfx-1', retos: { 1: { activo: 30, pegados: 1, pegado_car: 300, textos: ['TEXTO-SECRETO-PEGADO'] } }, intentos: [] });
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1] }]);
+    como(cB); h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]);
+    const st = (s, ts) => ({ stateHistory: { state: s, stateTimestamp: ts } });
+    e.entregas[e.coursework[0].id] = [{ userId: 'U-ficticio', submissionHistory: [st('TURNED_IN', '2026-12-14T10:00:00Z')] },
+      { userId: 'U-b', submissionHistory: [st('TURNED_IN', '2026-12-14T10:01:00Z')] }];
+    como(DOCENTE); h.ahoraMs_ = () => Date.parse('2026-12-14T10:30:00Z'); h.sincronizarEntregas();
+    /* Sin publicar: ningún PDF; solo el docente puede pedirlos */
+    igual(h.pdfsInformesTarea({ tarea_id: t1.tarea_id }), { generados: 0, retirados: 0, errores: [], pendientes: 0 });
+    igual(Object.keys(e.drive), []);
+    como(cF); falla(() => h.pdfsInformesTarea({ tarea_id: t1.tarea_id }), 'Solo para el docente'); como(DOCENTE);
+    /* Publicar: un PDF por alumno con la entrega cerrada (c no entregó), aunque el dominio comparta por defecto */
+    const pub = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    igual([pub.pdf.generados, pub.pdf.errores, pub.pdf.pendientes], [2, [], 0]);
+    const filas = () => h.leer_('INFORMES_PDF').map(r => [r.alu_id, r.archivo_id, r.compartido !== '']);
+    const fila = a => h.leer_('INFORMES_PDF').filter(r => r.alu_id === a)[0];
+    const idF = fila(FIC).archivo_id, idB = fila(B).archivo_id;
+    igual(filas().sort(), [[FIC, idF, true], [B, idB, true]].sort());
+    const abren = id => [cF, cB, cC, OTRA, DOCENTE].filter(c => e.puedeAbrir(id, c));
+    igual([abren(idF), abren(idB)], [[cF, DOCENTE], [cB, DOCENTE]], 'solo su alumno y el docente');
+    igual([e.drive[idF].acceso, e.drive[idF].lectores, e.drive[idF].editores], ['PRIVATE', [cF], []]);
+    /* La misma plantilla que el aula: mismos apartados y textos; sin indicios ni pegado */
+    const ver = c => { como(c); const r = h.aulaInformesTareas(); como(DOCENTE); return r; };
+    const inf = ver(cF)[0].informes[0], html = String(e.drive[idF].contenido);
+    const nomF = h.leer_('ALUMNADO').filter(a => a.alu_id === FIC)[0];
+    igual(e.drive[idF].nombre, ('Informe · ' + inf.titulo + ' · ' + (nomF.apellidos_nombre || nomF.nombre)).replace(/:/g, '-') + '.pdf', 'nombre del archivo');
+    [inf.titulo, 'Tus notas por criterio en esta tarea', inf.explica_criterios, 'C.1', 'Usa la terminal', inf.criterios[0].calculo, 'Qué te recomiendo',
+      'Tu evolución', h.escHtml_(inf.evolucion), 'Nota de la tarea: <b>' + inf.nota + '</b>', inf.aviso_nota].concat(inf.bien.map(h.escHtml_), inf.recomendaciones.map(h.escHtml_))
+      .forEach(x => { if (html.indexOf(x) < 0) throw new Error('al PDF le falta «' + x + '»'); });
+    ['TEXTO-SECRETO-PEGADO', 'indicio', 'pegad', 'rapidez', 'teclas', FIC].forEach(x => { if (html.indexOf(x) >= 0) throw new Error('el PDF lleva «' + x + '»'); });
+    if (String(e.drive[idB].contenido).indexOf(inf.criterios[0].calculo) >= 0) throw new Error('el PDF de B lleva el cálculo del ficticio');
+    /* El alumno ve el enlace a su PDF (solo el suyo) */
+    igual([inf.pdf, ver(cB)[0].informes[0].pdf], ['https://drive.google.com/file/d/' + idF + '/view', 'https://drive.google.com/file/d/' + idB + '/view']);
+    /* Alguien lo comparte a mano con otra cuenta y con el dominio: al rehacerlo, mismo archivo, contenido nuevo y permisos cerrados */
+    e.drive[idF].lectores.push(cB); e.drive[idF].editores.push(OTRA); e.drive[idF].acceso = 'DOMAIN'; e.drive[idF].contenido = 'viejo';
+    const re = h.pdfsInformesTarea({ tarea_id: t1.tarea_id });
+    igual([re.generados, Object.keys(e.drive).length, e.subidasDrive, fila(FIC).archivo_id], [2, 2, 2, idF], 'reutiliza los dos archivos');
+    igual([abren(idF), String(e.drive[idF].contenido) === html], [[cF, DOCENTE], true]);
+    /* Retirar los informes: nadie más que el docente abre los PDF; el archivo se queda y se reutiliza al volver a publicar */
+    const ret = h.publicarInformesTarea({ tarea_id: t1.tarea_id, publicar: false });
+    igual([ret.pdf.retirados, abren(idF), abren(idB), fila(FIC).compartido], [2, [DOCENTE], [DOCENTE], '']);
+    h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    igual([Object.keys(e.drive).length, abren(idF), fila(FIC).archivo_id], [2, [cF, DOCENTE], idF]);
+    /* Un PDF borrado (en la papelera) se vuelve a crear y se anota el nuevo */
+    e.drive[idB].papelera = true;
+    h.pdfsInformesTarea({ tarea_id: t1.tarea_id });
+    const idB2 = fila(B).archivo_id;
+    igual([idB2 !== idB, abren(idB2)], [true, [cB, DOCENTE]]);
+    /* Si la carpeta está compartida (sus permisos pasarían a los PDF), no se genera nada; publicar no falla */
+    e.carpetaPdf.lectores.push(OTRA);
+    falla(() => h.pdfsInformesTarea({ tarea_id: t1.tarea_id }), 'está compartida');
+    const p2 = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
+    igual([p2.devuelta !== '', p2.pdf.generados, p2.pdf.errores.length], [true, 0, 1]);
+    e.carpetaPdf.lectores = [];
+    /* Escape del HTML: un título con < y & no rompe la plantilla */
+    if (h.htmlInformePdf_(Object.assign({}, inf, { titulo: 'a<b>&c' }), { nombre: 'X', grupo: '' }).indexOf('a&lt;b&gt;&amp;c') < 0) throw new Error('sin escapar');
   });
   prueba('15.La URL de la app siempre lleva el dominio educaand', () => {
     igual(g.urlApp_(), 'https://script.google.com/a/macros/g.educaand.es/s/X/exec');

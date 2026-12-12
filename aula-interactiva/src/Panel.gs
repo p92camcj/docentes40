@@ -46,7 +46,9 @@ var FUNCIONES_GLOBALES = [
   /* informe técnico de una tarea: pedir la validación oral de un alumno (docente, Validacion.gs) */
   'pedirValidacionOral',
   /* informe formativo de cada tarea: el alumno ve el suyo tras la devolución; el docente lo publica (InformeAlumno.gs) */
-  'aulaInformesTareas', 'publicarInformesTarea'
+  'aulaInformesTareas', 'publicarInformesTarea',
+  /* PDF del informe de cada alumno, compartido solo con él (docente, InformePdf.gs) */
+  'pdfsInformesTarea'
 ];
 
 function doGet(e) {

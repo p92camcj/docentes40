@@ -220,10 +220,12 @@ function tarjetaInformesGrupo(g, varios) {
 function informeTareaAlumno(x, abierto) {
   var d = el('details', { clase: 'bloque' }, [el('summary', {}, [el('b', { texto: x.titulo }), el('span', { clase: 'suave', texto: ' · 🧪 ' + x.lab + ' · revisada el ' + fechaInf(x.devuelta) })])]);
   if (abierto) d.open = true;
+  if (x.pdf) d.appendChild(el('p', { style: 'margin:6px 0' }, [el('a', { href: x.pdf, target: '_blank', rel: 'noopener', texto: '📄 Abrir el informe en PDF' }),
+    el('span', { clase: 'suave', texto: ' (solo puedes abrirlo tú, con tu cuenta)' })]));
   if (x.medalla) d.appendChild(el('p', { style: 'margin:6px 0' }, [el('span', { style: 'font-size:22px;vertical-align:-3px', texto: x.medalla.icono }), ' Tu medalla en el lab: ', el('b', { texto: x.medalla.nombre }),
     el('span', { clase: 'suave', texto: ' (' + x.medalla.retos + ' retos superados o más)' })]));
   var crit = el('div', { clase: 'bloque' }, [el('b', { texto: 'Tus notas por criterio en esta tarea' }),
-    el('p', { clase: 'suave', style: 'margin:2px 0 4px', texto: 'Cada criterio es 10 × la media de sus retos: superado vale 1, con la pista 2 algo menos y sin superar 0. Todos los retos pesan lo mismo.' })]);
+    el('p', { clase: 'suave', style: 'margin:2px 0 4px', texto: x.explica_criterios })]);
   if (!x.criterios.length) crit.appendChild(el('p', { clase: 'suave', texto: 'Los retos de esta tarea aún no están ligados a ningún criterio.' }));
   x.criterios.forEach(function (c) {
     var ev = c.evolucion.length ? 'Antes: ' + c.evolucion.map(function (e) { return e.nota + ' («' + e.titulo + '»)'; }).join(' → ') + ' → ahora ' + c.nota + (c.tendencia ? ' ' + TENDENCIA_TXT[c.tendencia] : '') : '';
@@ -689,27 +691,43 @@ function pintarTareasDatos(caja, T) {
     var botonP = el('button', { texto: '⏳ Prórroga…', title: 'Más plazo para un alumno: hasta entonces su tarea no se cierra' });
     var botonI = el('button', { texto: '📊 Informe técnico', title: 'Notas, indicios, retos, lo pegado e historial de cada alumno' });
     /* Informes formativos: el alumno ve el suyo desde que se publican (InformeAlumno.gs) */
-    var estadoD = el('div', { clase: 'suave' }), botonD = el('button', {});
+    var estadoD = el('div', { clase: 'suave' }), botonD = el('button', {}), estadoPdf = el('div', { clase: 'suave' });
+    var botonPdf = el('button', { texto: '📄 Rehacer PDF', title: 'Vuelve a generar el PDF del informe de cada alumno (el mismo archivo), compartido solo con él' });
     var pintarDevuelta = function () {
       estadoD.textContent = t.devuelta ? '📣 Informes publicados al alumnado el ' + fechaCorta(t.devuelta) : 'Informes formativos sin publicar: el alumnado aún no los ve.';
       botonD.textContent = t.devuelta ? 'Retirar informes' : '📣 Publicar informes';
       botonD.className = t.devuelta ? '' : 'principal';
-      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea' : 'Cada alumno con la entrega cerrada verá en el aula su informe formativo (solo el suyo)';
+      botonD.title = t.devuelta ? 'El alumnado deja de ver su informe de esta tarea' : 'Cada alumno con la entrega cerrada verá en el aula su informe formativo (solo el suyo) y su PDF';
+      botonPdf.style.display = t.devuelta ? '' : 'none';
+    };
+    /* Resumen de los PDF (InformePdf.gs): generados, retirados, errores y lo que queda para otra vuelta */
+    var pintarPdf = function (p) {
+      if (!p) { estadoPdf.textContent = ''; return; }
+      var partes = ['📄 PDF: ' + p.generados + ' generados o rehechos'];
+      if (p.retirados) partes.push(p.retirados + ' con el acceso retirado');
+      if (p.pendientes) partes.push(p.pendientes + ' pendientes (vuelve a pulsar «Rehacer PDF»)');
+      if (p.errores.length) partes.push(p.errores.length + ' con error: ' + p.errores[0].error);
+      estadoPdf.textContent = partes.join(' · ') + '. Cada PDF solo lo puede abrir su alumno.';
     };
     pintarDevuelta();
     botonD.addEventListener('click', function () {
-      if (!t.devuelta && !confirm('¿Publicar los informes de «' + (t.titulo || t.tarea_id) + '»? Cada alumno con la entrega cerrada verá el suyo en el aula.')) return;
+      if (!t.devuelta && !confirm('¿Publicar los informes de «' + (t.titulo || t.tarea_id) + '»? Cada alumno con la entrega cerrada verá el suyo en el aula y su PDF.')) return;
       botonD.disabled = true;
       srv('publicarInformesTarea', { tarea_id: t.tarea_id, publicar: !t.devuelta }).then(function (r) {
-        t.devuelta = r.devuelta; botonD.disabled = false; aviso(r.devuelta ? 'Informes publicados' : 'Informes retirados'); pintarDevuelta();
+        t.devuelta = r.devuelta; botonD.disabled = false; aviso(r.devuelta ? 'Informes publicados' : 'Informes retirados'); pintarDevuelta(); pintarPdf(r.pdf);
       }, function () { botonD.disabled = false; });
+    });
+    botonPdf.addEventListener('click', function () {
+      botonPdf.disabled = true; estadoPdf.textContent = 'Generando los PDF…';
+      srv('pdfsInformesTarea', { tarea_id: t.tarea_id }).then(function (p) { botonPdf.disabled = false; pintarPdf(p); },
+        function () { botonPdf.disabled = false; estadoPdf.textContent = ''; });
     });
     lt.appendChild(el('div', { clase: 'bloque' }, [
       el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('b', { texto: t.titulo || t.tarea_id }),
           el('div', { clase: 'suave', texto: t.lab + ' · retos ' + lista(t.retos.map(function (i) { return i + 1; })) + ' · entrega ' +
-            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD]),
-        botonI, botonD, botonP,
+            fechaCorta(t.vencimiento) + ' · ' + (t.estado || '') + (t.cerradas_plazo ? ' · ' + t.cerradas_plazo + ' cerradas por plazo' : '') }), estadoD, estadoPdf]),
+        botonI, botonD, botonPdf, botonP,
         t.enlace ? el('a', { href: t.enlace, target: '_blank', rel: 'noopener', texto: 'Abrir en Classroom' }) : null
       ]),
       prorr, informe
