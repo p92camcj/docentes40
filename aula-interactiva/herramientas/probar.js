@@ -2387,6 +2387,12 @@ function ronda() {
     como(DOCENTE);
     if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('__aulaTel =') >= 0) throw new Error('telemetría en defensa');
     como('ficticio@g.educaand.es');
+    /* El lab de Python avisa al recolector del reto abierto, de la teoría y de cada «Comprobar» (las dos copias iguales) */
+    const py = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'index.html'), 'utf8');
+    if (py !== fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'apps-script', 'Index.html'), 'utf8')) throw new Error('apps-script/Index.html no es copia de index.html');
+    ['t.reto(actual)', 't.reto(null)', 't.teoria(true)', 't.teoria(false)', 't.intento(id, ok, cod, puntos)', 'telIntento(r.id, !fallo, cod'].forEach(s => {
+      if (py.indexOf(s) < 0) throw new Error('el lab de Python no llama a ' + s);
+    });
     /* El navegador: agrupa por reto, manda un lote, si falla lo guarda y lo reenvía con el mismo id */
     const llamadas = [], timers = [], escuchas = {}, almacen = {};
     function Storage() {}
@@ -2404,8 +2410,11 @@ function ronda() {
     const T = win.__aulaTel, lanzar = (t, ev) => (escuchas[t] || []).forEach(fn => fn(Object.assign({ key: '', clipboardData: null }, ev)));
     if (!doc.aviso) throw new Error('sin aviso en el lab');
     T.reto(4);
-    'abc'.split('').forEach(k => lanzar('keydown', { key: k }));
+    'abc'.split('').forEach(k => lanzar('keydown', { key: k, target: { tagName: k === 'c' ? 'INPUT' : 'TEXTAREA' } }));
     lanzar('keydown', { key: 'Shift' });
+    /* Solo cuenta lo que se escribe en un campo: el espacio al pasar una diapositiva (sobre un botón o el cuerpo) no */
+    lanzar('keydown', { key: ' ', target: { tagName: 'BODY' } });
+    lanzar('paste', { target: { tagName: 'DIV' }, clipboardData: { getData: () => 'fuera' } });
     lanzar('keydown', { key: 'v', ctrlKey: true });
     lanzar('paste', { clipboardData: { getData: () => 'z'.repeat(400) } });
     T.teoria(true); timers[0](); T.teoria(false); timers[0]();

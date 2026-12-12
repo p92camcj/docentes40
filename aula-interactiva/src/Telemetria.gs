@@ -185,7 +185,9 @@ function telemetriaAlumno(aluId, rec) {
  * Recolector del navegador (va detrás del puente en Linux, von Neumann y Python, nunca en defensa). Los labs avisan con
  * window.__aulaTel.reto(clave) al abrir un reto (null al salir), .intento(clave, ok, respuesta, puntos?) en cada
  * «Comprobar» y .teoria(true | false) al abrir o cerrar la teoría. Teclas, pegados, tiempo activo y días los cuenta
- * solo, para el reto abierto. Cada minuto (y al ocultar o cerrar la página) manda un lote; el lote pendiente se guarda
+ * solo, para el reto abierto (teclas y pegados, solo en campos donde se escribe: input, textarea o editable; así no
+ * cuentan, por ejemplo, el espacio o las flechas al pasar diapositivas). Escucha en captura y sin preventDefault, así
+ * que no cambia el deshacer ni el autocompletado de los labs. Cada minuto (y al ocultar o cerrar la página) manda un lote; el lote pendiente se guarda
  * en el localStorage y se reenvía hasta que el servidor responde (el servidor no lo suma dos veces).
  * También pinta arriba el aviso de que se registra.
  */
@@ -212,9 +214,10 @@ function telemetriaJs_() {
     '    enviar: function () { enviar(); }',
     '  };',
     '  ["pointerdown", "wheel", "touchstart", "input", "scroll"].forEach(function (t) { document.addEventListener(t, function () { ultimo = Date.now(); }, true); });',
+    '  function escribe(e) { var t = e.target; if (!t || !t.tagName) return true; return /^(INPUT|TEXTAREA)$/.test(t.tagName) || !!t.isContentEditable; }',
     '  document.addEventListener("keydown", function (e) { ultimo = Date.now();',
-    '    if (libre(actual) && !e.ctrlKey && !e.metaKey && !e.altKey && e.key && (e.key.length === 1 || e.key === "Enter")) R(actual).teclas++; }, true);',
-    '  document.addEventListener("paste", function (e) { ultimo = Date.now(); if (!libre(actual)) return;',
+    '    if (libre(actual) && escribe(e) && !e.ctrlKey && !e.metaKey && !e.altKey && e.key && (e.key.length === 1 || e.key === "Enter")) R(actual).teclas++; }, true);',
+    '  document.addEventListener("paste", function (e) { ultimo = Date.now(); if (!libre(actual) || !escribe(e)) return;',
     '    var t = ""; try { t = e.clipboardData ? e.clipboardData.getData("text") : ""; } catch (x) { t = ""; }',
     '    if (!t) return; var x = R(actual); x.pegados++; x.pegado_car += t.length; if (x.textos.length < 20) x.textos.push(t.slice(0, MAXF)); }, true);',
     /* Tiempo activo: cada 5 s con la página a la vista y algo hecho en el último minuto */
