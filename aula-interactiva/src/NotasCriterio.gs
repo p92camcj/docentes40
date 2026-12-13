@@ -457,11 +457,23 @@ function ambitoNotasGrupo_(grupoId) {
     var gs = listaCodigos_(d.grupos);
     if (gs.length && gs.indexOf(grupoId) < 0) ajenas[d.def_id] = true;
   });
-  return { crits: crits, recs: recs, defensas_ajenas: ajenas };
+  /* Materias del grupo por el prefijo de los criterios de sus sesiones (TICO, CDPC…): un lab que comparten dos materias
+     no mete en este grupo los criterios de la otra */
+  var prefijos = [];
+  crits.forEach(function (c) { var p = prefijoCriterio_(c); if (p && prefijos.indexOf(p) < 0) prefijos.push(p); });
+  return { crits: crits, recs: recs, defensas_ajenas: ajenas, prefijos: prefijos };
 }
 
-/** Un criterio de notasCriteriosAlumno_ es del grupo si sale en sus sesiones o lo evalúan sus labs o sus defensas. */
+/** Letras del principio del código de un criterio («TICO.1.2.2» → «TICO»; «1.2» → ''). */
+function prefijoCriterio_(codigo) {
+  var m = /^\s*([A-Za-zÁÉÍÓÚÑáéíóúñ]+)\s*\./.exec(String(codigo || ''));
+  return m ? m[1].toUpperCase() : '';
+}
+
+/** Un criterio de notasCriteriosAlumno_ es del grupo si es de su materia (prefijo) y sale en sus sesiones o lo evalúan sus labs o sus defensas. */
 function criterioDelGrupo_(c, amb) {
+  var pre = prefijoCriterio_(c.criterio);
+  if (pre && amb.prefijos && amb.prefijos.length && amb.prefijos.indexOf(pre) < 0) return false;
   return amb.crits.indexOf(c.criterio) >= 0 || c.aportaciones.some(function (x) {
     return !x.sustituida && (x.origen === 'defensa' ? !amb.defensas_ajenas[x.def_id] : amb.recs.indexOf(x.rec_id) >= 0);
   });

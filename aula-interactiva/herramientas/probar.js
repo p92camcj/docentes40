@@ -1949,6 +1949,12 @@ function ronda() {
     igual(t.criterios, ['C.1', 'C.2', 'C.3', 'C.9']);
     igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 1.09 } }]);
     falla(() => h.tablaNotasGrupo('G9'), 'Grupo desconocido');
+    /* Un reto de linux ligado también a un criterio de otra materia (lab compartido): no entra en este grupo */
+    f('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [{ rec_id: 'linux', reto: '0', criterio: 'OTRA.1.1' }]);
+    igual(h.notasCriteriosAlumno_(A).criterios.some(c => c.criterio === 'OTRA.1.1'), true, 'el alumno sí la tiene');
+    igual(h.tablaNotasGrupo('G1').criterios, ['C.1', 'C.2', 'C.3', 'C.9'], 'sin criterios de otra materia');
+    igual(h.notaFinalAlumno_(A, 'G1').competencias.some(ce => ce.criterios.some(c => c.criterio === 'OTRA.1.1')), false);
+    igual(h.prefijoCriterio_('TICO.1.2.2'), 'TICO'); igual(h.prefijoCriterio_('1.2'), '');
   });
   /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
      Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */
