@@ -64,7 +64,8 @@ var VERSIONES = {
     { v: '1.34.1.53', fecha: '2026-12-12', cambios: 'Las tareas nuevas de Classroom ya no tienen puntos: tu nota es la de los criterios, en el aula.' },
     { v: '1.34.2.54', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' },
     { v: '1.35.0.55', fecha: '2026-12-12', cambios: 'Tu profesor ve tus notas por competencias y criterios, separadas por materia, y puede publicarlas para tu grupo; pronto las verás en tu portada del aula.' },
-    { v: '1.36.0.56', fecha: '2026-12-12', cambios: 'Nueva tarjeta «📊 Mis notas por criterio» en tu portada (cuando tu profesor las publica): tu nota final, cada competencia y, al abrirla, tus criterios con de dónde sale cada nota y la cuenta de la media, separadas por materia.' }
+    { v: '1.36.0.56', fecha: '2026-12-12', cambios: 'Nueva tarjeta «📊 Mis notas por criterio» en tu portada (cuando tu profesor las publica): tu nota final, cada competencia y, al abrirla, tus criterios con de dónde sale cada nota y la cuenta de la media, separadas por materia.' },
+    { v: '1.36.1.57', fecha: '2026-12-13', cambios: 'Profesorado: en «Capturas y reflexiones», «Marcar completado» guarda sin recargar la pestaña y salta a la siguiente pendiente.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
