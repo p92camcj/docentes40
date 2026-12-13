@@ -1231,8 +1231,9 @@ function pintarCapturas(v) {
     if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
     lista.forEach(function (x) {
       var hecho = x.estado === 'completado';
+      var estado = el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' });
       var t = el('div', { clase: 'tarjeta' }, [
-        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' })]),
+        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), estado]),
         el('p', { clase: 'suave', texto: (x.grupo ? x.grupo + ' · ' : '') + new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
         x.texto ? el('p', { texto: x.texto }) : null,
         x.reflexion ? pintarReflexion(x.reflexion) : null,
@@ -1251,15 +1252,44 @@ function pintarCapturas(v) {
         if (x.nota) campo.value = String(x.nota).replace(',', '.');
         else if (x.reflexion && x.reflexion.sugerida) campo.value = x.reflexion.sugerida;
       }
-      var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
-        srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function () { aviso('Guardado.'); recargar(); });
+      /* Guardar sin recargar la pestaña: se cambia solo esta tarjeta y se salta a la siguiente pendiente */
+      var reabrir = el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () {
+        reabrir.disabled = true;
+        srv('reabrirEntrega', x.alu_id, x.rec_id).then(function () {
+          hecho = false; estado.textContent = 'Pendiente'; ok.textContent = 'Marcar completado'; reabrir.hidden = true; t.style.opacity = '';
+          contarPendientes(1);
+        }).then(function () { reabrir.disabled = false; }, function () { reabrir.disabled = false; });
       } });
-      var fila = el('div', { clase: 'fila' }, [campo, ok]);
-      if (hecho) fila.appendChild(el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () { srv('reabrirEntrega', x.alu_id, x.rec_id).then(recargar); } }));
+      var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
+        ok.disabled = true; ok.textContent = 'Guardando…';
+        srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function (r) {
+          var era = hecho; hecho = true;
+          estado.textContent = '✓ Completado · nota ' + String(x.total ? Math.round(Number(campo.value) / x.total * 100) / 10 : campo.value).replace('.', ',');
+          ok.textContent = 'Cambiar nota'; ok.disabled = false; reabrir.hidden = false; t.style.opacity = '0.6';
+          aviso('Guardado.');
+          if (!era) { contarPendientes(-1); siguientePendiente(t); }
+        }, function () { ok.disabled = false; ok.textContent = hecho ? 'Cambiar nota' : 'Marcar completado'; });
+      } });
+      reabrir.hidden = !hecho;
+      if (hecho) t.style.opacity = '0.6';
+      var fila = el('div', { clase: 'fila' }, [campo, ok, reabrir]);
       t.appendChild(fila);
+      t.__hecho = function () { return hecho; };
+      t.__campo = campo;
       caja.appendChild(t);
     });
   });
+}
+
+/* Contador de la pestaña sin pedir otra vez todo el panel */
+function contarPendientes(d) { D.entregas_pendientes = Math.max(0, (D.entregas_pendientes || 0) + d); pintarMenu(); }
+/* Lleva a la siguiente tarjeta pendiente (o a la primera pendiente de arriba) y pone el foco en su nota */
+function siguientePendiente(t) {
+  var todas = Array.prototype.slice.call(t.parentNode.children).filter(function (x) { return x.__hecho && !x.__hecho(); });
+  var sig = todas.filter(function (x) { return t.compareDocumentPosition(x) & 4; })[0] || todas[0];
+  if (!sig) { aviso('¡Revisadas todas!'); return; }
+  try { sig.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { sig.scrollIntoView(); }
+  if (sig.__campo && sig.__campo.focus) { try { sig.__campo.focus({ preventScroll: true }); } catch (e) { sig.__campo.focus(); } }
 }
 
 function pintarReflexion(r) {

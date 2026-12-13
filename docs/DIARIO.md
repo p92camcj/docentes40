@@ -1506,3 +1506,7 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Con el visto bueno de Julio (tarjeta «Todo lo de main»): `node desplegar.js` desde main 3544b44, con las pruebas 130/130. Entran el arreglo de Talent Land (un borrador por materia), «man orden» en Linux y lo que hizo Dukas el 12-12: telemetría, cierre automático, informes, PDF, devolución sin nota con anuncio y notas por criterio y competencias.
 **Pendiente**: Julio abre la URL como docente y acepta el permiso nuevo de anuncios de Classroom. Hay que probar en el Taller la devolución automática (docs/CLASSROOM.md) antes del viernes 18.
+
+## 2026-12-13 14:35 · Revisar reflexiones sin recargar (aula 1.36.1.57)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: revisar las reflexiones de Talent Land era lento, porque cada «Marcar completado» volvía a pedir todo el panel (`recargar()`) y repintaba la pestaña. Ahora solo cambia esa tarjeta: estado, «Cambiar nota», «Reabrir» y atenuada. El contador de la pestaña se actualiza sin llamar al servidor y se salta a la siguiente pendiente con el foco en su nota. «Reabrir» tampoco recarga. Comprobado en Chromium con google.script.run simulado: una sola llamada (`completarEntrega`), sin `panelDatos`. probar.js 130/130.
