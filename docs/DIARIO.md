@@ -1516,3 +1516,7 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Julio vio en Progreso criterios de CDPC en el grupo de TIC 1.º Bach E, con medias mezcladas entre las dos materias. El motivo: el ámbito de un grupo (`ambitoNotasGrupo_`) incluía los criterios de los retos de sus labs, y un lab que usan las dos materias lleva criterios de las dos. Ahora el ámbito guarda los prefijos de los criterios de las sesiones del grupo (TICO, CDPC…) y `criterioDelGrupo_` descarta los de otro prefijo. Lo usan la tabla para Séneca, las notas por competencias del panel y «Mis notas» del alumno. Prueba 49 ampliada. probar.js 130/130.
 > Desplegado a las 14:58 desde main 4846952: pruebas 130/130, despliegue @50 (lo pidió Julio).
+
+## 2026-12-13 15:45 · Actividad común a dos materias sin mezclar notas (aula 1.36.3.59)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio aclaró que la mezcla venía de Talent Land: es una actividad para todas sus materias (excursión), con criterios de TIC y de CDPC. Con 1.36.2.58 esa sesión, abierta en el grupo de TIC, añadía el prefijo CDPC al grupo y el filtro no hacía nada. Ahora `ambitoNotasGrupo_` saca la materia del grupo solo de las sesiones de una sola materia (si no hay ninguna, de todas) y quita del ámbito los criterios de otro prefijo. El alumnado que está en las dos materias sigue sumando Talent Land en cada una con sus criterios. Prueba 49 ampliada. probar.js 130/130.

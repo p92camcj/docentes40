@@ -66,7 +66,8 @@ var VERSIONES = {
     { v: '1.35.0.55', fecha: '2026-12-12', cambios: 'Tu profesor ve tus notas por competencias y criterios, separadas por materia, y puede publicarlas para tu grupo; pronto las verás en tu portada del aula.' },
     { v: '1.36.0.56', fecha: '2026-12-12', cambios: 'Nueva tarjeta «📊 Mis notas por criterio» en tu portada (cuando tu profesor las publica): tu nota final, cada competencia y, al abrirla, tus criterios con de dónde sale cada nota y la cuenta de la media, separadas por materia.' },
     { v: '1.36.1.57', fecha: '2026-12-13', cambios: 'Profesorado: en «Capturas y reflexiones», «Marcar completado» guarda sin recargar la pestaña y salta a la siguiente pendiente.' },
-    { v: '1.36.2.58', fecha: '2026-12-13', cambios: 'Las notas por criterio y por competencias de cada grupo ya no mezclan materias: en un grupo de TIC solo salen criterios de TIC (y en Creación Digital, los suyos), aunque los dos usen el mismo lab.' }
+    { v: '1.36.2.58', fecha: '2026-12-13', cambios: 'Las notas por criterio y por competencias de cada grupo ya no mezclan materias: en un grupo de TIC solo salen criterios de TIC (y en Creación Digital, los suyos), aunque los dos usen el mismo lab.' },
+    { v: '1.36.3.59', fecha: '2026-12-13', cambios: 'Una actividad común a varias materias (como Talent Land) ya no mete criterios de la otra materia en las notas de un grupo.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
