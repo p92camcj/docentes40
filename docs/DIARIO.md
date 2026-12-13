@@ -1501,3 +1501,8 @@ aula-interactiva/LEEME.md      |  2 ++
  2 files changed, 73 insertions(+)
 ```
 </details>
+
+## 2026-12-13 01:25 · Aula interactiva desplegada con todo main (despliegue @48)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Con el visto bueno de Julio (tarjeta «Todo lo de main»): `node desplegar.js` desde main 3544b44, con las pruebas 130/130. Entran el arreglo de Talent Land (un borrador por materia), «man orden» en Linux y lo que hizo Dukas el 12-12: telemetría, cierre automático, informes, PDF, devolución sin nota con anuncio y notas por criterio y competencias.
+**Pendiente**: Julio abre la URL como docente y acepta el permiso nuevo de anuncios de Classroom. Hay que probar en el Taller la devolución automática (docs/CLASSROOM.md) antes del viernes 18.
