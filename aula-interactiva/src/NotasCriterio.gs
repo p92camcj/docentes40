@@ -443,12 +443,18 @@ function grupoNotas_(grupoId) {
 
 /** Lo que es de un grupo (su materia): los criterios de las sesiones abiertas en él y los labs de esas sesiones. */
 function ambitoNotasGrupo_(grupoId) {
-  var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), crits = [], recs = [];
+  var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), crits = [], recs = [], prefUnicos = [];
   leer_('APERTURAS').forEach(function (ap) {
     if (ap.grupo_id !== grupoId) return;
     var s = sesiones.filter(function (x) { return x.ses_id === ap.ses_id; })[0];
     if (!s) return;
-    criteriosSesion_(s, acts, sdas).forEach(function (c) { if (crits.indexOf(c) < 0) crits.push(c); });
+    var cs = criteriosSesion_(s, acts, sdas), ps = [];
+    cs.forEach(function (c) {
+      if (crits.indexOf(c) < 0) crits.push(c);
+      var p = prefijoCriterio_(c); if (p && ps.indexOf(p) < 0) ps.push(p);
+    });
+    /* Una sesión de una sola materia dice la materia del grupo; una común a varias (excursión, Talent Land) no */
+    if (ps.length === 1 && prefUnicos.indexOf(ps[0]) < 0) prefUnicos.push(ps[0]);
     listaCodigos_(s.recursos).forEach(function (r) { if (recs.indexOf(r) < 0) recs.push(r); });
   });
   /* Defensas de otros grupos (las que no lo incluyen); las que no dicen grupo o ya no existen valen en todos */
@@ -457,10 +463,11 @@ function ambitoNotasGrupo_(grupoId) {
     var gs = listaCodigos_(d.grupos);
     if (gs.length && gs.indexOf(grupoId) < 0) ajenas[d.def_id] = true;
   });
-  /* Materias del grupo por el prefijo de los criterios de sus sesiones (TICO, CDPC…): un lab que comparten dos materias
-     no mete en este grupo los criterios de la otra */
-  var prefijos = [];
-  crits.forEach(function (c) { var p = prefijoCriterio_(c); if (p && prefijos.indexOf(p) < 0) prefijos.push(p); });
+  /* Materias del grupo por el prefijo de los criterios de sus sesiones de una sola materia (TICO, CDPC…): un lab o una
+     actividad común a dos materias no mete en este grupo los criterios de la otra. Sin ninguna así, valen todos los prefijos. */
+  var prefijos = prefUnicos.slice();
+  if (!prefijos.length) crits.forEach(function (c) { var p = prefijoCriterio_(c); if (p && prefijos.indexOf(p) < 0) prefijos.push(p); });
+  else crits = crits.filter(function (c) { var p = prefijoCriterio_(c); return !p || prefijos.indexOf(p) >= 0; });
   return { crits: crits, recs: recs, defensas_ajenas: ajenas, prefijos: prefijos };
 }
 

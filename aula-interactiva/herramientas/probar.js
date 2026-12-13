@@ -1955,6 +1955,12 @@ function ronda() {
     igual(h.tablaNotasGrupo('G1').criterios, ['C.1', 'C.2', 'C.3', 'C.9'], 'sin criterios de otra materia');
     igual(h.notaFinalAlumno_(A, 'G1').competencias.some(ce => ce.criterios.some(c => c.criterio === 'OTRA.1.1')), false);
     igual(h.prefijoCriterio_('TICO.1.2.2'), 'TICO'); igual(h.prefijoCriterio_('1.2'), '');
+    /* Actividad común a dos materias (excursión, Talent Land) abierta en el grupo: no le cambia la materia */
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A9', criterios: 'C.2,OTRA.2.1' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S9', sda_id: 'S', act: 'A9', recursos: 'talentland' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: 'G1', ses_id: 'S9', estado: 'abierta' }]);
+    igual(h.ambitoNotasGrupo_('G1').prefijos, ['C'], 'la sesión común no añade la otra materia');
+    igual(h.tablaNotasGrupo('G1').criterios.indexOf('OTRA.2.1'), -1, 'ni sale en la tabla');
   });
   /* Estructura común de los bancos de preguntas de las defensas (pruebas 41, 46 y 47).
      Un reto sin teoría en los apuntes lleva «sinPregunta» (el motivo) y oral y escrita vacías. */
