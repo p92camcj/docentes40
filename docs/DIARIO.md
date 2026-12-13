@@ -1532,3 +1532,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
 > Con el visto bueno de Julio en la tarjeta («Desplegar en cuanto esté»): `node desplegar.js` desde main 30f3a36 en su PC, con probar.js 130/130. Despliegue @52 en la URL de siempre.
 **Pendiente**: nada; las notas de Python cuentan ya sobre 24 retos.
+
+## 2026-12-13 23:43 · Chuleta de Python plegable (python 1.14.1.25)
+- Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
+> Julio: en Práctica libre, que cada apartado de la chuleta se pueda plegar para no hacer tanto scroll. Cada apartado es ahora un <details> cerrado por defecto; se recuerda en el navegador cuáles quedan abiertos (clave python-basico-chuleta). Comprobado en Chromium (abrir, recargar y sigue abierto, sin errores) y probar.js 130/130.
+**Pendiente**: nada.
