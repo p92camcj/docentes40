@@ -1511,3 +1511,7 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > Julio: revisar las reflexiones de Talent Land era lento, porque cada «Marcar completado» volvía a pedir todo el panel (`recargar()`) y repintaba la pestaña. Ahora solo cambia esa tarjeta: estado, «Cambiar nota», «Reabrir» y atenuada. El contador de la pestaña se actualiza sin llamar al servidor y se salta a la siguiente pendiente con el foco en su nota. «Reabrir» tampoco recarga. Comprobado en Chromium con google.script.run simulado: una sola llamada (`completarEntrega`), sin `panelDatos`. probar.js 130/130.
 > Desplegado a las 14:40 desde main 5161200: pruebas 130/130, despliegue @49 (lo pidió Julio).
+
+## 2026-12-13 14:55 · Notas por grupo sin mezclar materias (aula 1.36.2.58)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio vio en Progreso criterios de CDPC en el grupo de TIC 1.º Bach E, con medias mezcladas entre las dos materias. El motivo: el ámbito de un grupo (`ambitoNotasGrupo_`) incluía los criterios de los retos de sus labs, y un lab que usan las dos materias lleva criterios de las dos. Ahora el ámbito guarda los prefijos de los criterios de las sesiones del grupo (TICO, CDPC…) y `criterioDelGrupo_` descarta los de otro prefijo. Lo usan la tabla para Séneca, las notas por competencias del panel y «Mis notas» del alumno. Prueba 49 ampliada. probar.js 130/130.
