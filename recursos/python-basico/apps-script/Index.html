@@ -123,13 +123,14 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
 <div class="env">
   <header>
     <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
-    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 16</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 24</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
   </header>
   <nav role="tablist">
     <button role="tab" data-vista="teoria">📖 Teoría</button>
     <button role="tab" data-vista="practica" aria-selected="true">Práctica libre</button>
     <button role="tab" data-vista="s1">Retos · Sesión 1</button>
     <button role="tab" data-vista="s2">Retos · Sesión 2</button>
+    <button role="tab" data-vista="s3">Retos · Sesión 3</button>
     <button role="tab" data-vista="nota">Mi nota</button>
   </nav>
   <div class="tarjeta aviso-defensa" id="aviso-defensa" hidden>
@@ -175,6 +176,25 @@ else:
     print(i)
 for letra in "hola":
     print(letra)</pre>
+      <h3>Bucle while, break y continue</h3><pre>while n &gt; 0:
+    n = n - 1
+while True:
+    x = input("? ")
+    if x == "fin":
+        break      # sale del bucle
+    if x == "":
+        continue   # a la vuelta siguiente</pre>
+      <h3>Listas</h3><pre>notas = [7, 5, 9]
+notas[0]   notas[-1]   notas[1:3]
+notas.append(8)   len(notas)
+max(notas)   min(notas)   sum(notas)
+"hoy hace sol".split()   " ".join(lista)</pre>
+      <h3>Diccionarios</h3><pre>edad = {"Ana": 15}
+edad["Luis"] = 16
+if "Ana" in edad:
+    print(edad["Ana"])
+for nombre, e in edad.items():
+    print(nombre, e)</pre>
       <p class="pista">Lo que va dentro del <code>if</code> o del <code>for</code> lleva 4 espacios delante (la tecla Tab los pone).</p>
     </div>
     <div class="tarjeta">
@@ -190,7 +210,7 @@ for letra in "hola":
     </div>
   </section>
 
-  <!-- RETOS (sesión 1 y 2 comparten la vista) -->
+  <!-- RETOS (las tres sesiones comparten la vista) -->
   <section id="v-retos" class="rejilla" hidden>
     <div class="tarjeta"><h2 id="retos-titulo"></h2><p class="pista" id="retos-sub"></p><div class="lista-retos" id="lista-retos"></div></div>
     <div class="tarjeta">
@@ -312,6 +332,38 @@ const RETOS_BASE = [
   { id: 'fizz', s: 2, t: 'Reto final: FizzBuzz', e: 'Pide n y escribe los números del 1 al n, uno por línea. Pero si el número es múltiplo de 3 escribe <code>Fizz</code>, si es múltiplo de 5 <code>Buzz</code> y si es de los dos, <code>FizzBuzz</code>.',
     ej: 'n: <b>6</b>\n1\n2\nFizz\n4\nBuzz\nFizz', ini: 'n = int(input("n: "))\n', pista: 'Pregunta primero por el múltiplo de 15 (de 3 y de 5 a la vez); si no, el orden falla.', req: ['for', 'if'],
     pr: [15, 7, 30].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 15 === 0 ? 'fizzbuzz' : i % 3 === 0 ? 'fizz' : i % 5 === 0 ? 'buzz' : String(i)); return { e: [String(n)], esp: l.slice(0, 15).join(' ') + (n > 15 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }) },
+  { id: 'clave', s: 3, t: 'Contraseña', e: 'Pide la contraseña con <code>input</code> hasta que el usuario escriba <code>python</code> (en minúsculas). Cada vez que falle, escribe <code>Incorrecta</code>. Cuando acierte, escribe <code>Acceso concedido</code>.',
+    ej: 'Contraseña: <b>hola</b>\nIncorrecta\nContraseña: <b>python</b>\nAcceso concedido', ini: 'clave = input("Contraseña: ")\n', pista: 'while clave != "python": dentro escribe Incorrecta y vuelve a pedir la clave. El mensaje de acceso va fuera del bucle (sin sangría).', req: ['while'],
+    pr: [['hola', '1234', 'python'], ['python'], ['Python', 'pyton', 'python']].map(l => ({ e: l, esp: (l.length > 1 ? 'Incorrecta ' + (l.length - 1) + ' veces y después ' : '') + 'Acceso concedido',
+      ok: (s, res) => { const p = palabras(s); return p.filter(w => w === 'incorrecta').length === l.length - 1 && p.includes('concedido') && (!res || res.vis.filter(x => x[0] === 'e').length === l.length); } })) },
+  { id: 'adivina', s: 3, t: 'Adivina el número', e: 'Juego para dos: el primer jugador escribe el número secreto y el segundo intenta adivinarlo. Con <code>while True</code>, pide un intento en cada vuelta y escribe <code>Mayor</code> si el secreto es mayor o <code>Menor</code> si es menor. Si acierta, escribe <code>¡Acertaste en N intentos!</code> y sal del bucle con <code>break</code>.',
+    ej: 'Número secreto: <b>37</b>\nIntento: <b>50</b>\nMenor\nIntento: <b>20</b>\nMayor\nIntento: <b>37</b>\n¡Acertaste en 3 intentos!', ini: 'secreto = int(input("Número secreto: "))\nintentos = 0\n', pista: 'Dentro del while True: intento = int(input("Intento: ")) e intentos += 1. if intento == secreto: el mensaje y break; elif intento < secreto: Mayor; else: Menor.', req: ['while', 'break'],
+    pr: [[37, [50, 20, 37]], [8, [8]], [100, [1, 99, 101, 100]], [-5, [0, -10, -5]]].map(([sec, l]) => { const pal = l.map(x => x < sec ? 'mayor' : x > sec ? 'menor' : 'acertaste');
+      return { e: [String(sec)].concat(l.map(String)), esp: pal.map(w => w[0].toUpperCase() + w.slice(1)).join(', ') + ' en ' + l.length + (l.length === 1 ? ' intento' : ' intentos'),
+        ok: s => palabras(s).filter(w => w === 'mayor' || w === 'menor' || w === 'acertaste').join() === pal.join() && cerca(ultimo(s), l.length) }; }) },
+  { id: 'positivos', s: 3, t: 'Suma los positivos', e: 'Pide números enteros hasta que el usuario escriba <code>0</code> (sal con <code>break</code>). Suma solo los positivos: los negativos se saltan con <code>continue</code>. Al terminar, muestra la suma.',
+    ej: 'Número: <b>5</b>\nNúmero: <b>-3</b>\nNúmero: <b>2</b>\nNúmero: <b>0</b>\nSuma: 7', ini: 'suma = 0\n', pista: 'while True: pide n; if n == 0: break; if n < 0: continue; suma += n. El print va fuera del bucle.', req: ['while', 'continue'],
+    pr: [[[5, -3, 2, 0], 7], [[0], 0], [[-1, -2, 10, 0], 10], [[4, 4, -8, 1, 0], 9]].map(([l, r]) => ({ e: l.map(String), esp: 'Suma: ' + r, ok: (s, res) => cerca(ultimo(s), r) && (!res || res.vis.filter(x => x[0] === 'e').length === l.length) })) },
+  { id: 'compra', s: 3, t: 'Lista de la compra', e: 'Empieza con una lista vacía. Pide productos hasta que el usuario escriba <code>fin</code> y añade cada uno a la lista con <code>append</code> (<code>fin</code> no se añade). Al final escribe cuántos productos hay y después cada producto en una línea.',
+    ej: 'Producto: <b>pan</b>\nProducto: <b>leche</b>\nProducto: <b>fin</b>\nTienes 2 productos:\npan\nleche', ini: 'compra = []\n', pista: 'while True: p = input("Producto: "); if p == "fin": break; compra.append(p). Después, print("Tienes", len(compra), "productos:") y for p in compra: print(p).', req: ['append'],
+    pr: [['pan', 'leche', 'huevos'], ['agua'], [], ['tomates', 'arroz', 'aceite', 'sal']].map(l => ({ e: l.concat(['fin']), esp: 'Tienes ' + l.length + ' productos' + (l.length ? ': ' + l.join(', ') + ' (uno por línea)' : ''),
+      ok: s => { const n = numeros(s); return n.length > 0 && cerca(n[0], l.length) && subsecuencia(lineas(s).map(x => x.replace(/^[-*•\s]+/, '')), l) && !palabras(s).includes('fin'); } })) },
+  { id: 'maximo', s: 3, t: 'Mayor, menor y media', e: 'Pide cuántos números vas a escribir (pueden tener decimales) y guárdalos en una lista. Después muestra el mayor, el menor y la media, en ese orden. Puedes usar <code>max</code>, <code>min</code>, <code>sum</code> y <code>len</code>.',
+    ej: '¿Cuántos? <b>4</b>\nNúmero: <b>3</b>\nNúmero: <b>9</b>\nNúmero: <b>2</b>\nNúmero: <b>8</b>\nMayor: 9.0\nMenor: 2.0\nMedia: 5.5', ini: 'cuantos = int(input("¿Cuántos? "))\nnumeros = []\n', pista: 'En un for _ in range(cuantos): numeros.append(float(input("Número: "))). Después: max(numeros), min(numeros) y sum(numeros) / len(numeros).', req: ['append'],
+    pr: [[3, 9, 2, 8], [5], [-4, 10, 1], [7.5, 2.5]].map(l => { const r = [Math.max(...l), Math.min(...l), l.reduce((a, b) => a + b, 0) / l.length];
+      return { e: [String(l.length)].concat(l.map(String)), esp: 'Mayor ' + r[0] + ', menor ' + r[1] + ', media ' + Math.round(r[2] * 100) / 100, ok: s => igualLista(numeros(s).slice(-3), r) }; }) },
+  { id: 'reves', s: 3, t: 'Frase al revés', e: 'Pide una frase y escríbela con las palabras en orden inverso, separadas por un espacio. Usa <code>split</code> para separar las palabras y <code>join</code> para volver a unirlas.',
+    ej: 'Frase: <b>me gusta mucho Python</b>\nPython mucho gusta me', ini: 'frase = input("Frase: ")\n', pista: 'palabras = frase.split() da la lista; palabras[::-1] le da la vuelta; " ".join(…) la une con espacios.', req: ['split', 'join'],
+    pr: ['me gusta mucho Python', 'hola', 'uno dos tres cuatro cinco', 'El sol sale por el este'].map(f => { const r = f.split(' ').reverse().join(' '); return { e: [f], esp: r, ok: s => lineas(s).includes(norm(r)) }; }) },
+  { id: 'frecuencia', s: 3, t: 'Cuenta palabras', e: 'Pide una frase y cuenta cuántas veces sale cada palabra con un diccionario (la palabra es la clave y las veces, el valor). Escribe cada palabra con sus veces, una por línea, en el orden en que aparecen por primera vez.',
+    ej: 'Frase: <b>el perro y el gato</b>\nel: 2\nperro: 1\ny: 1\ngato: 1', ini: 'frase = input("Frase: ")\ncuenta = {}\n', pista: 'for p in frase.split(): if p in cuenta: cuenta[p] += 1; else: cuenta[p] = 1. Para escribir: for palabra, veces in cuenta.items(): print(f"{palabra}: {veces}").', req: ['split', 'items'],
+    pr: ['el perro y el gato', 'si si si no', 'hola', 'a b a c b a'].map(f => { const d = []; f.split(' ').forEach(w => { const x = d.find(y => y[0] === w); if (x) x[1]++; else d.push([w, 1]); });
+      return { e: [f], esp: d.map(x => x[0] + ': ' + x[1]).join(' · ') + ' (una por línea)', ok: s => { const ls = lineas(s).filter(x => /\d/.test(x)); return ls.length === d.length && ls.every((x, i) => palabras(x)[0] === d[i][0] && cerca(ultimo(x), d[i][1])); } }; }) },
+  { id: 'magico', s: 3, t: 'Reto final: cuadrado mágico', e: 'Pide las 3 filas de un cuadrado de 3 × 3, cada una con 3 números enteros separados por espacios, y guárdalo como una lista de listas. Es <b>mágico</b> si las 3 filas, las 3 columnas y las 2 diagonales suman lo mismo. Escribe <code>Mágico</code> o <code>No es mágico</code>.',
+    ej: 'Fila 1: <b>2 7 6</b>\nFila 2: <b>9 5 1</b>\nFila 3: <b>4 3 8</b>\nMágico', ini: 'cuadrado = []\n', pista: 'Para cada fila: fila = [], for x in input(…).split(): fila.append(int(x)), y cuadrado.append(fila). Guarda las 8 sumas en una lista sumas (filas, columnas con cuadrado[f][c] y diagonales). Es mágico si max(sumas) == min(sumas).', req: ['split', 'append'],
+    pr: [[[2, 7, 6], [9, 5, 1], [4, 3, 8]], [[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[1, 2, 3], [2, 3, 1], [3, 1, 2]], [[5, 5, 5], [5, 5, 5], [5, 5, 5]], [[8, 1, 6], [3, 5, 7], [4, 9, 2]], [[1, 2, 3], [3, 2, 1], [2, 2, 2]]].map(t => {
+      const sumas = t.map(f => f[0] + f[1] + f[2]).concat([0, 1, 2].map(c => t[0][c] + t[1][c] + t[2][c]), [t[0][0] + t[1][1] + t[2][2], t[0][2] + t[1][1] + t[2][0]]), si = sumas.every(x => x === sumas[0]);
+      return { e: t.map(f => f.join(' ')), esp: si ? 'Mágico' : 'No es mágico', ok: s => { const p = palabras(s); return p.includes('magico') && p.includes('no') !== si; } }; }) },
 ];
 /* ---------- Retos gemelos (solo en el modo defensa) ----------
    El mismo concepto con otros datos y otra salida esperada. Clave: id del reto. Sin gemelo, la defensa usa el original.
@@ -388,7 +440,46 @@ const GEMELOS = {
   fizz: { t: 'Reto final: PingPong', e: 'Pide n y escribe los números del 1 al n, uno por línea. Pero si el número es múltiplo de 2 escribe <code>Ping</code>, si es múltiplo de 7 <code>Pong</code> y si es de los dos, <code>PingPong</code>.',
     ej: 'n: <b>7</b>\n1\nPing\n3\nPing\n5\nPing\nPong', ini: 'n = int(input("n: "))\n', pista: 'Pregunta primero por el múltiplo de 14 (de 2 y de 7 a la vez); si no, el orden falla.', req: ['for', 'if'],
     pr: [14, 9, 28].map(n => { const l = []; for (let i = 1; i <= n; i++) l.push(i % 14 === 0 ? 'pingpong' : i % 2 === 0 ? 'ping' : i % 7 === 0 ? 'pong' : String(i)); return { e: [String(n)], esp: l.slice(0, 14).join(' ') + (n > 14 ? ' …' : ''), ok: s => { const f = lineas(s).map(x => x.replace(/\s+/g, '')); return f.length === l.length && f.every((x, i) => x === l[i]); } }; }),
-    sol: 'n = int(input("n: "))\nfor i in range(1, n + 1):\n    if i % 14 == 0:\n        print("PingPong")\n    elif i % 2 == 0:\n        print("Ping")\n    elif i % 7 == 0:\n        print("Pong")\n    else:\n        print(i)' }
+    sol: 'n = int(input("n: "))\nfor i in range(1, n + 1):\n    if i % 14 == 0:\n        print("PingPong")\n    elif i % 2 == 0:\n        print("Ping")\n    elif i % 7 == 0:\n        print("Pong")\n    else:\n        print(i)' },
+  clave: { t: 'PIN del móvil', e: 'Pide el PIN (un número entero) hasta que el usuario escriba <code>1234</code>. Cada vez que falle, escribe <code>PIN incorrecto</code>. Cuando acierte, escribe <code>Móvil desbloqueado</code>.',
+    ej: 'PIN: <b>1111</b>\nPIN incorrecto\nPIN: <b>1234</b>\nMóvil desbloqueado', ini: 'pin = int(input("PIN: "))\n', pista: 'while pin != 1234: dentro escribe PIN incorrecto y vuelve a pedir el PIN. El mensaje final va fuera del bucle.', req: ['while'],
+    pr: [['1111', '0000', '1234'], ['1234'], ['4321', '1234']].map(l => ({ e: l, esp: (l.length > 1 ? 'PIN incorrecto ' + (l.length - 1) + ' veces y después ' : '') + 'Móvil desbloqueado',
+      ok: (s, res) => { const p = palabras(s); return p.filter(w => w === 'incorrecto').length === l.length - 1 && p.includes('desbloqueado') && (!res || res.vis.filter(x => x[0] === 'e').length === l.length); } })),
+    sol: 'pin = int(input("PIN: "))\nwhile pin != 1234:\n    print("PIN incorrecto")\n    pin = int(input("PIN: "))\nprint("Móvil desbloqueado")' },
+  adivina: { t: 'Adivina el año', e: 'Juego para dos: el primer jugador escribe un año secreto y el segundo intenta adivinarlo. Con <code>while True</code>, pide un año en cada vuelta y escribe <code>Después</code> si el secreto es posterior o <code>Antes</code> si es anterior. Si acierta, escribe <code>¡Correcto! N intentos</code> y sal del bucle con <code>break</code>.',
+    ej: 'Año secreto: <b>1492</b>\nAño: <b>1500</b>\nAntes\nAño: <b>1400</b>\nDespués\nAño: <b>1492</b>\n¡Correcto! 3 intentos', ini: 'secreto = int(input("Año secreto: "))\nintentos = 0\n', pista: 'Dentro del while True: intento = int(input("Año: ")) e intentos += 1. if intento == secreto: el mensaje y break; elif intento < secreto: Después; else: Antes.', req: ['while', 'break'],
+    pr: [[1492, [1500, 1400, 1492]], [2000, [2000]], [1969, [1900, 2000, 1950, 1970, 1969]]].map(([sec, l]) => { const pal = l.map(x => x < sec ? 'despues' : x > sec ? 'antes' : 'correcto');
+      return { e: [String(sec)].concat(l.map(String)), esp: pal.join(', ').replace('despues', 'después') + ' y ' + l.length + (l.length === 1 ? ' intento' : ' intentos'),
+        ok: s => palabras(s).filter(w => w === 'despues' || w === 'antes' || w === 'correcto').join() === pal.join() && cerca(ultimo(s), l.length) }; }),
+    sol: 'secreto = int(input("Año secreto: "))\nintentos = 0\nwhile True:\n    intento = int(input("Año: "))\n    intentos += 1\n    if intento == secreto:\n        print("¡Correcto!", intentos, "intentos")\n        break\n    elif intento < secreto:\n        print("Después")\n    else:\n        print("Antes")' },
+  positivos: { t: 'Cuenta los pares', e: 'Pide números enteros hasta que el usuario escriba <code>0</code> (sal con <code>break</code>). Cuenta cuántos son pares: los impares se saltan con <code>continue</code>. Al terminar, muestra cuántos pares hubo.',
+    ej: 'Número: <b>4</b>\nNúmero: <b>7</b>\nNúmero: <b>2</b>\nNúmero: <b>0</b>\nPares: 2', ini: 'pares = 0\n', pista: 'while True: pide n; if n == 0: break; if n % 2 != 0: continue; pares += 1. El print va fuera del bucle.', req: ['while', 'continue'],
+    pr: [[[4, 7, 2, 9, 0], 2], [[0], 0], [[1, 3, 5, 6, 0], 1], [[-2, 8, 11, 0], 2]].map(([l, r]) => ({ e: l.map(String), esp: 'Pares: ' + r, ok: (s, res) => cerca(ultimo(s), r) && (!res || res.vis.filter(x => x[0] === 'e').length === l.length) })),
+    sol: 'pares = 0\nwhile True:\n    n = int(input("Número: "))\n    if n == 0:\n        break\n    if n % 2 != 0:\n        continue\n    pares += 1\nprint("Pares:", pares)' },
+  compra: { t: 'Lista de invitados', e: 'Empieza con una lista vacía. Pide nombres hasta que el usuario escriba <code>ya</code> y añade cada uno a la lista con <code>append</code> (<code>ya</code> no se añade). Al final escribe cuántos invitados vienen y después cada nombre en una línea.',
+    ej: 'Invitado: <b>Ana</b>\nInvitado: <b>Luis</b>\nInvitado: <b>ya</b>\nVienen 2 invitados:\nAna\nLuis', ini: 'invitados = []\n', pista: 'while True: n = input("Invitado: "); if n == "ya": break; invitados.append(n). Después, len(invitados) y un for para escribirlos.', req: ['append'],
+    pr: [['Ana', 'Luis', 'Marta'], ['Pablo'], [], ['Eva', 'Rocío', 'Juan', 'Lola', 'Iker']].map(l => ({ e: l.concat(['ya']), esp: 'Vienen ' + l.length + ' invitados' + (l.length ? ': ' + l.join(', ') + ' (uno por línea)' : ''),
+      ok: s => { const n = numeros(s); return n.length > 0 && cerca(n[0], l.length) && subsecuencia(lineas(s).map(x => x.replace(/^[-*•\s]+/, '')), l.map(norm)) && !palabras(s).includes('ya'); } })),
+    sol: 'invitados = []\nwhile True:\n    n = input("Invitado: ")\n    if n == "ya":\n        break\n    invitados.append(n)\nprint("Vienen", len(invitados), "invitados:")\nfor n in invitados:\n    print(n)' },
+  maximo: { t: 'Temperaturas', e: 'Pide cuántas temperaturas vas a escribir (pueden tener decimales) y guárdalas en una lista. Después muestra la máxima, la mínima y la amplitud (máxima menos mínima), en ese orden.',
+    ej: '¿Cuántas? <b>3</b>\nTemperatura: <b>12</b>\nTemperatura: <b>25</b>\nTemperatura: <b>18</b>\nMáxima: 25.0\nMínima: 12.0\nAmplitud: 13.0', ini: 'cuantas = int(input("¿Cuántas? "))\ntemps = []\n', pista: 'En un for _ in range(cuantas): temps.append(float(input("Temperatura: "))). Después: max(temps), min(temps) y la resta de las dos.', req: ['append'],
+    pr: [[12, 25, 18], [30], [-2, 5, -6, 0], [10.5, 14]].map(l => { const r = [Math.max(...l), Math.min(...l), Math.max(...l) - Math.min(...l)];
+      return { e: [String(l.length)].concat(l.map(String)), esp: 'Máxima ' + r[0] + ', mínima ' + r[1] + ', amplitud ' + r[2], ok: s => igualLista(numeros(s).slice(-3), r) }; }),
+    sol: 'cuantas = int(input("¿Cuántas? "))\ntemps = []\nfor _ in range(cuantas):\n    temps.append(float(input("Temperatura: ")))\nprint("Máxima:", max(temps))\nprint("Mínima:", min(temps))\nprint("Amplitud:", max(temps) - min(temps))' },
+  reves: { t: 'Siglas', e: 'Pide una frase y escribe sus siglas: la primera letra de cada palabra, en mayúsculas y unidas con puntos. Usa <code>split</code> para separar las palabras y <code>join</code> para unir las iniciales.',
+    ej: 'Frase: <b>tecnologías de la información</b>\nT.D.L.I', ini: 'frase = input("Frase: ")\n', pista: 'Recorre frase.split(); de cada palabra p, p[0].upper() va a una lista con append. Al final, ".".join(lista).', req: ['split', 'join'],
+    pr: [['tecnologias de la informacion', 'T.D.L.I'], ['hola', 'H'], ['Organizacion de Naciones Unidas', 'O.D.N.U'], ['mi casa es tu casa', 'M.C.E.T.C']].map(([f, r]) => ({ e: [f], esp: r, ok: s => String(s).split('\n').map(x => x.trim()).includes(r) })),
+    sol: 'frase = input("Frase: ")\niniciales = []\nfor p in frase.split():\n    iniciales.append(p[0].upper())\nprint(".".join(iniciales))' },
+  frecuencia: { t: 'Recuento de votos', e: 'Pide votos (el nombre de un candidato en cada línea) hasta que el usuario escriba <code>fin</code> y cuenta los votos de cada uno con un diccionario. Escribe cada candidato con sus votos, uno por línea, en el orden en que recibieron su primer voto.',
+    ej: 'Voto: <b>Ana</b>\nVoto: <b>Luis</b>\nVoto: <b>Ana</b>\nVoto: <b>fin</b>\nAna: 2\nLuis: 1', ini: 'votos = {}\n', pista: 'while True: v = input("Voto: "); if v == "fin": break; si v in votos suma 1, si no votos[v] = 1. Después: for nombre, n in votos.items(): print(f"{nombre}: {n}").', req: ['items'],
+    pr: [['Ana', 'Luis', 'Ana'], ['Eva'], ['Leo', 'Mar', 'Leo', 'Sol', 'Mar', 'Leo'], []].map(l => { const d = []; l.forEach(w => { const x = d.find(y => y[0] === w); if (x) x[1]++; else d.push([w, 1]); });
+      return { e: l.concat(['fin']), esp: d.length ? d.map(x => x[0] + ': ' + x[1]).join(' · ') + ' (uno por línea)' : 'nada (no hay votos)', ok: s => { const ls = lineas(s).filter(x => /\d/.test(x)); return ls.length === d.length && ls.every((x, i) => palabras(x)[0] === norm(d[i][0]) && cerca(ultimo(x), d[i][1])); } }; }),
+    sol: 'votos = {}\nwhile True:\n    v = input("Voto: ")\n    if v == "fin":\n        break\n    if v in votos:\n        votos[v] += 1\n    else:\n        votos[v] = 1\nfor nombre, n in votos.items():\n    print(f"{nombre}: {n}")' },
+  magico: { t: 'Reto final: tres en raya', e: 'Pide las 3 filas de un tablero de tres en raya, cada una con 3 símbolos separados por espacios (<code>X</code>, <code>O</code> o <code>-</code> si está vacía), y guárdalo como una lista de listas. Mira las 3 filas, las 3 columnas y las 2 diagonales y escribe <code>Gana X</code>, <code>Gana O</code> o <code>Nadie gana</code>.',
+    ej: 'Fila 1: <b>X O -</b>\nFila 2: <b>O X -</b>\nFila 3: <b>O - X</b>\nGana X', ini: 'tablero = []\n', pista: 'Cada fila: tablero.append(input(…).split()). Haz una lista lineas con las 8 rayas (cada una, una lista de 3 casillas: tablero[f], [tablero[0][c], tablero[1][c], tablero[2][c]] y las diagonales) y mira si alguna es ["X", "X", "X"] u ["O", "O", "O"].', req: ['split', 'append'],
+    pr: [[['X O -', 'O X -', 'O - X'], 'x'], [['O X X', 'O X -', 'O - -'], 'o'], [['X O X', 'X O O', 'O X X'], 'nadie'], [['- - O', 'X O X', 'O X -'], 'o'], [['X X X', 'O O -', '- - -'], 'x'], [['- - -', '- - -', '- - -'], 'nadie']].map(([f, r]) => ({ e: f, esp: r === 'nadie' ? 'Nadie gana' : 'Gana ' + r.toUpperCase(),
+      ok: s => { const ls = lineas(s); return r === 'nadie' ? palabras(s).includes('nadie') && !ls.some(l => /^gana/.test(l)) : ls.includes('gana ' + r) && !palabras(s).includes('nadie'); } })),
+    sol: 'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)' }
 };
 /* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
 const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
@@ -442,7 +533,15 @@ const PISTAS1 = {
   media: ['Primero preguntas cuántas notas hay y luego pides una en cada vuelta. Mira cómo pedir datos dentro de un bucle y cómo acumularlos.', ['for + input: pedir varios datos', 'Acumuladores y contadores']],
   vocales: ['Hay que mirar el texto letra a letra y contar las que son vocales. Repasa el for con texto, cómo pasar a minúsculas y cómo se usa un contador.', ['for con texto', 'Acumuladores y contadores']],
   triangulo: ['En cada vuelta la fila tiene un asterisco más. Mira qué hace un texto multiplicado por un número.', ['for con texto', 'Anatomía del for']],
-  fizz: ['En cada vuelta hay que decidir qué escribir, y el orden de las preguntas importa. Piensa qué número es múltiplo de 3 y de 5 a la vez.', ['for + if: decidir en cada vuelta', 'Operadores aritméticos', 'if / elif / else']]
+  fizz: ['En cada vuelta hay que decidir qué escribir, y el orden de las preguntas importa. Piensa qué número es múltiplo de 3 y de 5 a la vez.', ['for + if: decidir en cada vuelta', 'Operadores aritméticos', 'if / elif / else']],
+  clave: ['Hay que repetir la pregunta sin saber cuántas veces: mientras la contraseña no sea la buena. Mira cómo se pide un dato hasta que esté bien.', ['while para pedir datos', 'Bucle while']],
+  adivina: ['El juego no sabe cuántos intentos habrá: es un bucle sin fin del que sales al acertar. Además necesitas un contador de intentos.', ['break y continue', 'Bucle while', 'Acumuladores y contadores']],
+  positivos: ['Hay dos salidas distintas: una termina el bucle (el 0) y otra solo se salta ese número (los negativos).', ['break y continue', 'Acumuladores y contadores']],
+  compra: ['Empiezas con una lista vacía, la llenas en cada vuelta hasta que escriban «fin» y después la recorres.', ['Recorrer y cambiar listas', 'Listas', 'break y continue']],
+  maximo: ['Primero guarda todos los números en una lista; para el mayor, el menor y la media hay funciones que trabajan con listas.', ['Recorrer y cambiar listas', 'for + input: pedir varios datos']],
+  reves: ['Convierte la frase en una lista de palabras, dale la vuelta a la lista y vuelve a unirla en un texto.', ['Textos y listas: split() y join()', 'Trozos de una lista: slicing']],
+  frecuencia: ['La palabra es la clave y las veces, el valor. Mira el patrón para contar y cómo se recorren las parejas.', ['Recorrer un diccionario: items()', 'Diccionarios', 'Textos y listas: split() y join()']],
+  magico: ['Guarda cada fila como una lista dentro de otra lista y calcula las 8 sumas (3 filas, 3 columnas y 2 diagonales). Si todas son iguales, es mágico.', ['Listas de listas: tablas', 'Textos y listas: split() y join()', 'Recorrer y cambiar listas']]
 };
 /* Lo que resta la pista 2 en cada reto: lo pone el profesor en el aula (0,25 si no hay aula) */
 function costePista(id) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(id)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
@@ -455,6 +554,12 @@ const EJEMPLOS = {
   'Bucle for con range': 'for i in range(1, 6):\n    print("Vuelta", i)\nprint("Fin")',
   'Bucle for con texto': 'palabra = input("Palabra: ")\nfor letra in palabra:\n    print(letra.upper())',
   'Acumulador': 'total = 0\nfor i in range(3):\n    precio = float(input("Precio: "))\n    total = total + precio\nprint("Total:", total)',
+  'Bucle while': 'n = int(input("Desde: "))\nwhile n > 0:\n    print(n)\n    n = n - 1\nprint("¡Ya!")',
+  'Menú con break y continue': 'while True:\n    op = input("Opción (a, b o salir): ")\n    if op == "salir":\n        break\n    if op != "a" and op != "b":\n        print("Esa opción no existe")\n        continue\n    print("Has elegido", op)\nprint("Adiós")',
+  'Listas': 'notas = []\nfor i in range(3):\n    notas.append(float(input("Nota: ")))\nprint(notas)\nprint("Mayor:", max(notas), "Media:", sum(notas) / len(notas))',
+  'split y join': 'frase = input("Frase: ")\npalabras = frase.split()\nprint(len(palabras), "palabras")\nprint(" | ".join(palabras))',
+  'Diccionario': 'telefonos = {"Ana": "600111222", "Luis": "611333444"}\nnombre = input("¿De quién? ")\nif nombre in telefonos:\n    print(telefonos[nombre])\nelse:\n    print("No lo tengo")',
+  'Lista de listas': 'tabla = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nfor fila in tabla:\n    print(fila, "suma", sum(fila))\nprint("Centro:", tabla[1][1])',
 };
 
 /* ---------- Python (Pyodide) ---------- */
@@ -478,7 +583,8 @@ _TRAD = {
   'TabError': 'Mezclas tabuladores y espacios en la sangría',
   'SyntaxError': 'Error de escritura (¿falta un paréntesis, unas comillas o los dos puntos «:»?)',
   'EOFError': 'El programa pide más datos (input) de los que tiene esta prueba',
-  'IndexError': 'Te sales de la lista o del texto',
+  'IndexError': 'Te sales de la lista o del texto: esa posición no existe',
+  'KeyError': 'Buscas en el diccionario una clave que no está (compruébalo antes con in)',
 }
 def _ejecutar(codigo, entradas, modo, limite=400000):
     vis, cap = [], []
@@ -565,12 +671,14 @@ const PARES = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CIERRES = ')]}"\'';
 /* Solo lo que se explica en la teoría (si se añade algo aquí, hay que explicarlo allí) */
 const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
-  'for', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False'];
-const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper'];
+  'for', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False',
+  'while', 'break', 'continue', 'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items'];
+const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
+  'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items'];
 /* ---------- Colores del código ---------- */
 const ESTILOS = { noche: 'Noche', monokai: 'Monokai', purpura: 'Púrpura', bosque: 'Bosque', solarizado: 'Solarizado (claro)', papel: 'Papel (claro)', contraste: 'Alto contraste', sin: 'Sin colores' };
 const CLAVES_PY = ['if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'import', 'from', 'as', 'break', 'continue', 'pass', 'is'];
-const FUNCS_PY = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'len', 'lower', 'upper', 'abs', 'max', 'min', 'sum'];
+const FUNCS_PY = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'len', 'lower', 'upper', 'abs', 'max', 'min', 'sum', 'append', 'remove', 'split', 'join', 'items'];
 const TOKEN_PY = /(#[^\n]*)|([rRbBfF]{0,2}(?:"[^"\n]*"?|'[^'\n]*'?))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([=+\-*\/%<>!:]+)/g;
 function colorear(codigo) {
   const f = document.createDocumentFragment(); let i = 0, m;
@@ -834,7 +942,7 @@ async function cargarDelServidor() {
 }
 function superados() { return RETOS.filter(r => hechos[r.id]).length; }
 function notaSobre10() { return Math.round(RETOS.reduce((t, r) => t + valorReto(r.id), 0) / TOTAL * 100) / 10; }
-const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista']];
+const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante']];
 
 function pintarCabecera() {
   $('quien-txt').textContent = (alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre') + (correo ? ' · ' + correo : '');
@@ -862,9 +970,9 @@ function mostrar(v) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
   $('v-practica').hidden = v !== 'practica';
   $('v-teoria').hidden = v !== 'teoria';
-  $('v-retos').hidden = v !== 's1' && v !== 's2';
+  $('v-retos').hidden = !/^s\d$/.test(v);
   $('v-nota').hidden = v !== 'nota';
-  if (v === 's1' || v === 's2') {
+  if (/^s\d$/.test(v)) {
     const s = +v.slice(1);
     const r = RETOS.find(x => x.id === actual), deS = RETOS.filter(x => x.s === s && MIOS.includes(x.id));
     if (!r || r.s !== s || !MIOS.includes(r.id)) actual = (deS.find(x => !hechos[x.id]) || deS[0] || RETOS.find(x => x.id === MIOS[0])).id;
@@ -879,7 +987,7 @@ function mostrar(v) {
 function tel() { return DEFENSA ? null : window.__aulaTel || null; }
 function telVista() {
   const t = tel(); if (!t) return;
-  if (vista === 's1' || vista === 's2') { t.teoria(false); t.reto(actual); }
+  if (/^s\d$/.test(vista)) { t.teoria(false); t.reto(actual); }
   else if (vista === 'teoria') t.teoria(true);
   else { t.teoria(false); t.reto(null); }
 }
@@ -887,7 +995,7 @@ function telIntento(id, ok, cod, puntos) { const t = tel(); if (t) t.intento(id,
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.vista)));
 
 function pintarRetos(s) {
-  $('retos-titulo').textContent = s === 1 ? 'Sesión 1: entrada, salida y condicionales' : 'Sesión 2: bucles for';
+  $('retos-titulo').textContent = { 1: 'Sesión 1: entrada, salida y condicionales', 2: 'Sesión 2: bucles for', 3: 'Sesión 3: while, listas y diccionarios' }[s];
   const deS = RETOS.filter(r => r.s === s && MIOS.includes(r.id));
   $('retos-sub').textContent = deS.filter(r => hechos[r.id]).length + ' de ' + deS.length + ' superados';
   const caja = $('lista-retos'); caja.textContent = '';
@@ -1090,6 +1198,39 @@ const TEORIA = [
   { s: 2, t: 'for + if: decidir en cada vuelta', p: ['Dentro de un bucle puede ir un <code>if</code>: en cada vuelta se decide qué hacer con ese valor.', 'Con el resto <code>%</code> sabemos si un número es múltiplo de otro.', 'Recuerda el orden del elif: el caso más concreto primero (múltiplo de 3 <b>y</b> de 5 = múltiplo de 15).'],
     cod: 'for i in range(1, 16):\n    if i % 15 == 0:\n        print("FizzBuzz")\n    elif i % 3 == 0:\n        print("Fizz")\n    elif i % 5 == 0:\n        print("Buzz")\n    else:\n        print(i)',
     l: ['Del 1 al 15', '¿Múltiplo de 15? (de 3 y de 5 a la vez)', 'FizzBuzz', '¿Múltiplo de 3?', 'Fizz', '¿Múltiplo de 5?', 'Buzz', 'Ninguno de los anteriores', 'Escribe el número'] },
+  { s: 3, t: 'Bucle while', p: ['<code>while</code> <i>condición</i><code>:</code> repite el bloque <b>mientras</b> la condición sea verdadera (True).', 'Antes de cada vuelta, Python vuelve a mirar la condición; cuando es falsa, sigue por la primera línea <b>sin sangría</b>.', 'Úsalo cuando <b>no sabes cuántas vueltas</b> habrá (hasta que el usuario acierte, hasta que escriba «fin»…). Si lo sabes, mejor <code>for</code>.', '⚠ Algo dentro del bucle tiene que cambiar la condición. Si no, el bucle <b>no termina nunca</b> (bucle infinito) y aquí sale «El programa tarda demasiado».'],
+    cod: 'n = 1\nwhile n <= 5:\n    print(n)\n    n = n + 1\nprint("Fin")',
+    l: ['Contador: se crea antes del bucle', '¿n es 5 o menos? Si lo es, entra en el bucle', 'Escribe n: 1, 2, 3, 4, 5', 'Cambia n. Sin esta línea, n siempre valdría 1 y no acabaría nunca', 'Cuando n vale 6, la condición es falsa: sale y escribe Fin'] },
+  { s: 3, t: 'while para pedir datos', p: ['Patrón muy útil: <b>pedir</b> un dato y, <b>mientras</b> no sea válido, volver a pedirlo.', 'Se pide una vez <b>antes</b> del bucle y otra vez <b>al final de cada vuelta</b>.', 'La condición dice cuándo el dato está <b>mal</b>: <code>while clave != "python":</code>.', 'Lo que va después del bucle solo se ejecuta cuando el dato ya es bueno.'],
+    cod: 'edad = int(input("Edad: "))\nwhile edad < 0 or edad > 120:\n    print("Edad no válida")\n    edad = int(input("Edad: "))\nprint("Tienes", edad, "años")',
+    l: ['Primera vez que se pide', 'Mientras el dato esté mal…', '…avisa', '…y vuelve a pedirlo (así la condición puede cambiar)', 'Aquí la edad ya es válida'] },
+  { s: 3, t: 'break y continue', p: ['<code>break</code> <b>sale del bucle</b> en ese momento, aunque la condición siga siendo verdadera.', '<code>while True:</code> es un bucle que no acabaría solo: se sale con <code>break</code> desde dentro (típico en menús y juegos).', '<code>continue</code> <b>salta lo que queda de esa vuelta</b> y pasa a la siguiente.', 'Los dos valen en <code>while</code> y en <code>for</code>, y casi siempre van dentro de un <code>if</code>.', 'Curiosidad: un bucle puede llevar <code>else:</code> al final, que solo se ejecuta si el bucle acaba <b>sin</b> pasar por un break.'],
+    cod: 'while True:\n    op = input("Opción (a, b o salir): ")\n    if op == "salir":\n        break\n    if op != "a" and op != "b":\n        print("Esa opción no existe")\n        continue\n    print("Has elegido", op)\nprint("Adiós")',
+    l: ['Bucle sin fin: la salida está dentro', 'Pide una opción en cada vuelta', '¿Quiere salir?', 'break: sale del bucle y salta a «Adiós»', '¿Es una opción que no existe?', 'Avisa…', '…y continue: se salta lo que queda y vuelve a pedir', 'Aquí solo llegan a y b', 'Fuera del bucle: después del break'] },
+  { s: 3, t: 'Listas', p: ['Una <b>lista</b> guarda varios datos en orden en una sola variable: <code>notas = [7, 5, 9]</code>. Va entre <b>corchetes</b>, separada por comas.', 'Cada elemento tiene una <b>posición</b> (índice) que <b>empieza en 0</b>: <code>notas[0]</code> es el primero.', 'Los índices negativos cuentan desde el final: <code>notas[-1]</code> es el último.', '<code>len(notas)</code> dice cuántos elementos tiene. <code>[]</code> es una lista vacía.', 'Se puede cambiar un elemento: <code>notas[1] = 6</code>. Los textos también tienen posiciones: <code>"hola"[0]</code> es <code>"h"</code>.'],
+    cod: 'notas = [7, 5, 9]\nprint(notas[0])\nprint(notas[-1])\nprint(len(notas))\nnotas[1] = 6\nprint(notas)',
+    l: ['Lista con 3 números', 'El de la posición 0 (el primero): 7', 'El último: 9', 'Cuántos hay: 3', 'Cambia el de la posición 1 (el 5) por un 6', 'Escribe la lista entera: [7, 6, 9]'] },
+  { s: 3, t: 'Recorrer y cambiar listas', p: ['<code>lista.append(x)</code> añade x <b>al final</b>. Así se llena una lista que empieza vacía.', '<code>lista.remove(x)</code> quita el primer x que encuentre.', '<code>x in lista</code> da True si x está en la lista.', '<code>for x in lista:</code> recorre los elementos uno a uno, igual que con un texto.', '<code>max(lista)</code>, <code>min(lista)</code> y <code>sum(lista)</code> dan el mayor, el menor y la suma. La media: <code>sum(lista) / len(lista)</code>.', '<code>append</code> y <code>remove</code> son <b>métodos</b>: funciones de la lista que se escriben con un punto detrás, como <code>texto.lower()</code>.'],
+    cod: 'frutas = []\nfrutas.append("pera")\nfrutas.append("kiwi")\nfrutas.append("uva")\nfrutas.remove("kiwi")\nprint("uva" in frutas)\nfor f in frutas:\n    print(f.upper())\nedades = [15, 17, 16]\nprint(max(edades), min(edades), sum(edades) / len(edades))',
+    l: ['Lista vacía', 'Añade pera al final', 'Añade kiwi', 'Añade uva: ["pera", "kiwi", "uva"]', 'Quita kiwi: ["pera", "uva"]', '¿Está uva? True', 'Una vuelta por cada fruta', 'PERA y después UVA', 'Otra lista, de números', 'Mayor, menor y media: 17 15 16.0'] },
+  { s: 3, t: 'Trozos de una lista: slicing', p: ['<code>lista[a:b]</code> da los elementos <b>desde la posición a hasta antes de b</b> (como en range, el final no entra).', 'Si falta a, empieza al principio; si falta b, llega al final: <code>lista[:2]</code> son los dos primeros.', '<code>lista[::-1]</code> da la lista <b>al revés</b> (el tercer número es el paso, como en range).', 'Vale igual con textos: <code>"Python"[0:3]</code> es <code>"Pyt"</code>.'],
+    cod: 'dias = ["lun", "mar", "mie", "jue", "vie"]\nprint(dias[1:3])\nprint(dias[:2])\nprint(dias[3:])\nprint(dias[::-1])\nprint("Python"[::-1])',
+    l: ['Cinco elementos: posiciones de 0 a 4', 'Posiciones 1 y 2: ["mar", "mie"]', 'Los dos primeros: ["lun", "mar"]', 'De la 3 al final: ["jue", "vie"]', 'Al revés: ["vie", "jue", "mie", "mar", "lun"]', 'También con un texto: nohtyP'] },
+  { s: 3, t: 'Textos y listas: split() y join()', p: ['<code>texto.split()</code> corta el texto por los espacios y da una <b>lista de palabras</b>.', 'Con algo dentro, corta por ese separador: <code>"a,b,c".split(",")</code> da <code>["a", "b", "c"]</code>.', '<code>" ".join(lista)</code> hace lo contrario: <b>une</b> una lista de textos y pone entre cada dos lo que va antes del punto.', 'Muy útil con input: el usuario escribe <code>3 8 5</code> en una línea y split lo separa. Cada trozo sigue siendo texto: conviértelo con int().'],
+    cod: 'frase = input("Frase: ")\npalabras = frase.split()\nprint(len(palabras), "palabras")\nprint(palabras[0])\nprint("-".join(palabras))\nnums = input("Tres números: ").split()\nprint(int(nums[0]) + int(nums[1]) + int(nums[2]))',
+    l: ['Por ejemplo: hoy hace sol', 'Lista: ["hoy", "hace", "sol"]', 'Cuántas: 3 palabras', 'La primera: hoy', 'Las une con guiones: hoy-hace-sol', 'Por ejemplo 3 8 5 → ["3", "8", "5"]', 'Convierte cada trozo a número y suma: 16'] },
+  { s: 3, t: 'Diccionarios', p: ['Un <b>diccionario</b> guarda parejas <b>clave: valor</b> entre <b>llaves</b>: <code>edad = {"Ana": 15, "Luis": 16}</code>.', 'Se busca por la <b>clave</b>, no por la posición: <code>edad["Ana"]</code> da 15.', 'Asignar a una clave nueva la <b>añade</b>; a una que ya existe, <b>cambia</b> su valor: <code>edad["Eva"] = 14</code>.', '<code>clave in dic</code> dice si la clave está; <code>len(dic)</code>, cuántas parejas hay. <code>{}</code> es un diccionario vacío.', 'Las claves no se repiten: cada una está una sola vez.'],
+    cod: 'precios = {"pan": 1.2, "leche": 0.9}\nprint(precios["pan"])\nprecios["huevos"] = 2.5\nprecios["pan"] = 1.3\nprint(len(precios))\nprint("agua" in precios)\nprint(precios)',
+    l: ['Dos parejas producto: precio', 'Busca por la clave: 1.2', 'Clave nueva: la añade', 'Clave que ya estaba: cambia su valor', 'Ahora hay 3 parejas', 'No está: False', 'Todo el diccionario: {\'pan\': 1.3, \'leche\': 0.9, \'huevos\': 2.5}'] },
+  { s: 3, t: 'Recorrer un diccionario: items()', p: ['<code>for clave in dic:</code> recorre las claves; el valor de cada una es <code>dic[clave]</code>.', '<code>for clave, valor in dic.items():</code> recorre las parejas: en cada vuelta tienes las dos cosas.', 'Patrón para <b>contar</b> cuántas veces sale cada cosa: si la clave ya está, súmale 1; si no, empieza en 1.', 'El diccionario guarda el orden en que se añadieron las claves.'],
+    cod: 'colores = ["rojo", "azul", "rojo", "verde", "rojo"]\ncuenta = {}\nfor c in colores:\n    if c in cuenta:\n        cuenta[c] += 1\n    else:\n        cuenta[c] = 1\nfor color, veces in cuenta.items():\n    print(color, veces)',
+    l: ['Datos con repeticiones', 'Diccionario vacío', 'Una vuelta por cada color', '¿Ya lo habíamos visto?', 'Sí: una vez más', 'No…', '…es la primera vez: empieza en 1', 'Recorre las parejas (color, veces)', 'rojo 3 · azul 1 · verde 1'] },
+  { s: 3, t: 'Listas de listas: tablas', p: ['Una lista puede guardar otras listas: así se hace una <b>tabla</b> de filas y columnas, como un tablero de tres en raya.', '<code>tabla[f][c]</code>: primero la <b>fila</b> y luego la <b>columna</b>, las dos desde 0.', 'Se llena fila a fila: cada fila es una lista que se añade con <code>append</code>.', 'Para recorrer las casillas, un <code>for</code> dentro de otro: el de fuera va por las filas y el de dentro por las columnas.', 'La diagonal son las casillas con fila igual a columna: <code>tabla[0][0]</code>, <code>tabla[1][1]</code>, <code>tabla[2][2]</code>.'],
+    cod: 'tabla = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nprint(tabla[1][2])\nfor fila in tabla:\n    print(sum(fila))\nfor c in range(3):\n    col = 0\n    for f in range(3):\n        col += tabla[f][c]\n    print(f"Columna {c}: {col}")',
+    l: ['Tres filas, cada una con tres números', 'Fila 1, columna 2: 6', 'Una vuelta por fila (cada fila es una lista)', 'Suma de cada fila: 6, 15 y 24', 'c es la columna: 0, 1 y 2', 'Acumulador de esa columna', 'Bucle dentro de otro: f recorre las filas', 'Suma la casilla de la fila f y la columna c', 'Columna 0: 12 · Columna 1: 15 · Columna 2: 18'] },
+  { s: 3, t: 'Errores con bucles y colecciones', p: ['<b>Bucle infinito</b>: la condición del while nunca se hace falsa. Aquí sale «El programa tarda demasiado».', '<b>IndexError</b>: pides una posición que no existe. En una lista de 3, la última es <code>lista[2]</code> (o <code>lista[-1]</code>), no <code>lista[3]</code>.', '<b>KeyError</b>: pides una clave que no está en el diccionario. Compruébalo antes con <code>if clave in dic:</code>.', '<b>ValueError</b> con remove: quitas algo que no está en la lista.', 'Lista entre corchetes <code>[ ]</code> y diccionario entre llaves <code>{ }</code>; para leer un elemento, los dos usan corchetes: <code>lista[0]</code>, <code>dic["clave"]</code>.'],
+    cod: 'notas = [7, 5, 9]\nprint(notas[3])',
+    l: ['Posiciones 0, 1 y 2', 'IndexError: no hay posición 3. Arreglo: notas[2] o notas[-1]'] },
 ];
 let diapo = Math.min(leer('diapo', 0), TEORIA.length - 1);
 function pintarDiapo() {
@@ -1130,8 +1271,8 @@ function pintarNota() {
   const n = superados();
   $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
-  const s1 = RETOS.filter(r => r.s === 1 && hechos[r.id]).length, s2 = RETOS.filter(r => r.s === 2 && hechos[r.id]).length;
-  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (sesión 1: ' + s1 + '/8 · sesión 2: ' + s2 + '/8). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0).length + ' que hiciste con la pista 2 valen menos.' : '.');
+  const porSesion = [1, 2, 3].map(s => 'sesión ' + s + ': ' + RETOS.filter(r => r.s === s && hechos[r.id]).length + '/' + RETOS.filter(r => r.s === s).length).join(' · ');
+  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (' + porSesion + '). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0).length + ' que hiciste con la pista 2 valen menos.' : '.');
   const med = $('medallas'); med.textContent = '';
   MEDALLAS.forEach(([lim, ico, nom]) => {
     const d = document.createElement('div'); d.className = 'medalla' + (n >= lim ? ' si' : '');

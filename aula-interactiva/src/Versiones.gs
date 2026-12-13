@@ -67,7 +67,8 @@ var VERSIONES = {
     { v: '1.36.0.56', fecha: '2026-12-12', cambios: 'Nueva tarjeta «📊 Mis notas por criterio» en tu portada (cuando tu profesor las publica): tu nota final, cada competencia y, al abrirla, tus criterios con de dónde sale cada nota y la cuenta de la media, separadas por materia.' },
     { v: '1.36.1.57', fecha: '2026-12-13', cambios: 'Profesorado: en «Capturas y reflexiones», «Marcar completado» guarda sin recargar la pestaña y salta a la siguiente pendiente.' },
     { v: '1.36.2.58', fecha: '2026-12-13', cambios: 'Las notas por criterio y por competencias de cada grupo ya no mezclan materias: en un grupo de TIC solo salen criterios de TIC (y en Creación Digital, los suyos), aunque los dos usen el mismo lab.' },
-    { v: '1.36.3.59', fecha: '2026-12-13', cambios: 'Una actividad común a varias materias (como Talent Land) ya no mete criterios de la otra materia en las notas de un grupo.' }
+    { v: '1.36.3.59', fecha: '2026-12-13', cambios: 'Una actividad común a varias materias (como Talent Land) ya no mete criterios de la otra materia en las notas de un grupo.' },
+    { v: '1.37.0.60', fecha: '2026-12-13', cambios: 'El lab de Python pasa a 24 retos: sesión 3 con while, break y continue, listas, diccionarios y tablas, con sus gemelos, preguntas de defensa y medallas nuevas.' },
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -127,7 +128,8 @@ var VERSIONES = {
     { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
     { v: '1.12.1.21', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
     { v: '1.12.2.22', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código y el cuadro para entregar: tus retos ya se guardan solos en tu cuenta.' },
-    { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' }
+    { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' },
+    { v: '1.14.0.24', fecha: '2026-12-13', cambios: 'Sesión 3: bucle while, break y continue, listas, split y join, diccionarios y listas de listas. 11 diapositivas de teoría, 8 retos nuevos (hasta el cuadrado mágico), sus gemelos para la defensa y dos medallas más.' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },

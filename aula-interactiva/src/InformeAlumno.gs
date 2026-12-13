@@ -21,7 +21,7 @@
 var MEDALLAS_LABS = {
   linux: [[4, '🥉', 'Bronce'], [8, '🥈', 'Plata'], [12, '🥇', 'Oro'], [16, '💎🐧', 'Pingüino de diamante']],
   vonneumann: [[2, '🥉', 'Bronce'], [4, '🥈', 'Plata'], [6, '🥇', 'Oro'], [8, '💠', 'Platino'], [10, '💎', 'Diamante']],
-  python: [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista']]
+  python: [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante']]
 };
 var AVISO_NOTA_ORIENTATIVA = 'Esta nota es orientativa: no entra en ninguna media. Tu nota se calcula por criterios y competencias, ' +
   'con la media de todos los retos de cada criterio a lo largo del curso.';
