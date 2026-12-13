@@ -30,7 +30,8 @@ var GEMELOS_DEFENSA = {
     'Cuenta canciones', 'Busca los exámenes', 'Completa la agenda', 'Tubería de animales', 'Permisos de la copia', 'La llave perdida'],
   python: ['Python mola', 'Mi ciudad', 'El triple', 'Área del triángulo', '¿Múltiplo de 3?', 'El menor de dos', '¿Qué tiempo hace?',
     'Billete de autobús', 'Del 5 al 15', 'Tabla de sumar', 'Producto hasta n', 'Cuenta atrás hasta 0', 'Gasto medio',
-    'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong']
+    'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong',
+    'PIN del móvil', 'Adivina el año', 'Cuenta los pares', 'Lista de invitados', 'Temperaturas', 'Siglas', 'Recuento de votos', 'Reto final: tres en raya']
 };
 
 /** Plantillas de preguntas. {t}: título del reto que defiende (el gemelo si lo hay). */
@@ -82,7 +83,15 @@ var PREGUNTAS_YSI = {
     '¿Y si no hubiera ningún número? ¿Qué pasaría al dividir?',
     '¿Y si el texto tuviera mayúsculas o tildes? ¿Las contaría tu programa?',
     '¿Y si quisieras el triángulo alineado a la derecha? ¿Qué añadirías en cada fila?',
-    '¿Y si cambiaras el orden de las condiciones? ¿Qué número saldría mal y por qué?'
+    '¿Y si cambiaras el orden de las condiciones? ¿Qué número saldría mal y por qué?',
+    '¿Y si te olvidaras de volver a pedir el dato dentro del while? ¿Qué pasaría?',
+    '¿Y si quisieras dar como mucho 5 intentos? ¿Qué cambiarías en tu bucle?',
+    '¿Y si cambiaras continue por break? ¿Qué haría tu programa con el primer número que se salta?',
+    '¿Y si quisieras quitar de la lista un elemento que el usuario escribe? ¿Qué método usarías y qué pasa si no está?',
+    '¿Y si no pudieras usar max ni min? ¿Cómo buscarías el mayor recorriendo la lista?',
+    '¿Y si las palabras vinieran separadas por comas en vez de por espacios? ¿Qué cambiarías?',
+    '¿Y si escribes la misma palabra una vez en mayúscula y otra en minúscula? ¿Cuenta como la misma? ¿Cómo lo arreglarías?',
+    '¿Y si el tablero fuera de 4 × 4? ¿Qué partes de tu programa tendrías que cambiar?'
   ]
 };
 

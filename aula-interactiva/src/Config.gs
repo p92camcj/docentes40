@@ -31,10 +31,12 @@ var CATALOGO = {
     nombres: ['Sumar', 'Restar', 'Multiplicar', 'Potencia', 'Tres sumandos', 'Con paréntesis', 'La máscara AND', 'Dos resultados', 'La de la pizarra', 'Suma por diferencia'] },
   binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: '', retos: 0 },
   python: { titulo: 'Python básico', archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
-    retos: 16, ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
-      'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'],
+    retos: 24, ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
+      'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
+      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico'],
     nombres: ['Hola, mundo', 'Saludo personal', 'El doble', 'Área del rectángulo', 'Par o impar', 'El mayor de dos', 'Calificación', 'Entrada de cine',
-      'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz'] },
+      'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz',
+      'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Reto final: cuadrado mágico'] },
   /* Reflexión escrita: el docente la lee en «Capturas» y pone la nota (Reflexion.gs) */
   talentland: { titulo: 'Reflexión Talent Land 2026', archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
 };

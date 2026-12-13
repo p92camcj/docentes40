@@ -42,7 +42,15 @@ var SOLUCIONES_DEFENSA = {
     'compras = int(input("¿Cuántas compras? "))\ntotal = 0\nfor i in range(compras):\n    importe = float(input("Importe: "))\n    total = total + importe\nprint("Gasto medio:", total / compras)',
     'texto = input("Texto: ")\ncuenta = 0\nfor letra in texto.lower():\n    if letra == "a":\n        cuenta = cuenta + 1\nprint("Letras a:", cuenta)',
     'filas = int(input("Filas: "))\nfor i in range(filas, 0, -1):\n    print("*" * i)',
-    'n = int(input("n: "))\nfor i in range(1, n + 1):\n    if i % 14 == 0:\n        print("PingPong")\n    elif i % 2 == 0:\n        print("Ping")\n    elif i % 7 == 0:\n        print("Pong")\n    else:\n        print(i)'
+    'n = int(input("n: "))\nfor i in range(1, n + 1):\n    if i % 14 == 0:\n        print("PingPong")\n    elif i % 2 == 0:\n        print("Ping")\n    elif i % 7 == 0:\n        print("Pong")\n    else:\n        print(i)',
+    'pin = int(input("PIN: "))\nwhile pin != 1234:\n    print("PIN incorrecto")\n    pin = int(input("PIN: "))\nprint("Móvil desbloqueado")',
+    'secreto = int(input("Año secreto: "))\nintentos = 0\nwhile True:\n    intento = int(input("Año: "))\n    intentos += 1\n    if intento == secreto:\n        print("¡Correcto!", intentos, "intentos")\n        break\n    elif intento < secreto:\n        print("Después")\n    else:\n        print("Antes")',
+    'pares = 0\nwhile True:\n    n = int(input("Número: "))\n    if n == 0:\n        break\n    if n % 2 != 0:\n        continue\n    pares += 1\nprint("Pares:", pares)',
+    'invitados = []\nwhile True:\n    n = input("Invitado: ")\n    if n == "ya":\n        break\n    invitados.append(n)\nprint("Vienen", len(invitados), "invitados:")\nfor n in invitados:\n    print(n)',
+    'cuantas = int(input("¿Cuántas? "))\ntemps = []\nfor _ in range(cuantas):\n    temps.append(float(input("Temperatura: ")))\nprint("Máxima:", max(temps))\nprint("Mínima:", min(temps))\nprint("Amplitud:", max(temps) - min(temps))',
+    'frase = input("Frase: ")\niniciales = []\nfor p in frase.split():\n    iniciales.append(p[0].upper())\nprint(".".join(iniciales))',
+    'votos = {}\nwhile True:\n    v = input("Voto: ")\n    if v == "fin":\n        break\n    if v in votos:\n        votos[v] += 1\n    else:\n        votos[v] = 1\nfor nombre, n in votos.items():\n    print(f"{nombre}: {n}")',
+    'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)'
   ],
   vonneumann: [
     '+ @12\n+ @13\nM @14\nfin',
@@ -94,7 +102,15 @@ var RESPUESTAS_YSI = {
     'Con 0 compras dividiría entre 0 y daría error (ZeroDivisionError); habría que comprobar antes que compras > 0.',
     'lower() resuelve las mayúsculas; la «á» con tilde no es «a», habría que contarla aparte.',
     'Espacios delante en cada fila: print(" " * (filas - i) + "*" * i).',
-    'Si el % 2 fuera antes que el % 14, el 14 y el 28 saldrían «Ping» en vez de «PingPong»: hay que preguntar primero por los dos a la vez.'
+    'Si el % 2 fuera antes que el % 14, el 14 y el 28 saldrían «Ping» en vez de «PingPong»: hay que preguntar primero por los dos a la vez.',
+    'La condición no cambiaría nunca: el bucle no terminaría (bucle infinito, «El programa tarda demasiado»).',
+    'Un contador de intentos y salir también cuando llegue a 5: while intentos < 5 (o if intentos == 5: break), avisando de que ha perdido.',
+    'break sale del bucle: en vez de saltarse ese número, el programa terminaría ahí y escribiría el resultado sin pedir más.',
+    'lista.remove(x); si x no está da ValueError, así que antes se comprueba con if x in lista.',
+    'Guardando el primero como mayor y recorriendo la lista con un for: si un elemento es mayor, pasa a ser el mayor.',
+    'split(",") en vez de split() (y quitar espacios sobrantes si los hay).',
+    'No: «Hola» y «hola» son claves distintas. Se arregla pasando cada palabra a minúsculas con lower() antes de contarla.',
+    'Los range(3) pasarían a range(4), cada fila y columna tendría 4 casillas y las diagonales también; mejor recorrerlas con bucles que escribir las casillas a mano.'
   ]
 };
 

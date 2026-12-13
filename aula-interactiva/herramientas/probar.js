@@ -252,16 +252,16 @@ function ronda() {
     igual([Object.keys(e.hechos), e.codigos.hola, e.alumno.grupo], [['hola'], 'print("hola")', 'TIC I A']);
     /* Pistas: la 1 no resta; la 2 resta 0,25 del reto si se abre antes de superarlo; abrirla después no resta */
     const nota = () => g.progresoDe_(g.alumnoActual_().alu_id, 'python').nota;
-    igual(nota(), '0,6');
+    igual(nota(), '0,4');
     g.aulaRecurso('python', 'usarPistaPython', ['hola', 2]);
-    igual(nota(), '0,6', 'tras superarlo no resta');
+    igual(nota(), '0,4', 'tras superarlo no resta');
     g.aulaRecurso('python', 'usarPistaPython', ['doble', 1]);
     g.aulaRecurso('python', 'guardarRetoPython', ['doble', 'x']);
-    igual(nota(), '1,3', 'la pista 1 no resta');
+    igual(nota(), '0,8', 'la pista 1 no resta');
     g.aulaRecurso('python', 'usarPistaPython', ['par', 2]);
     g.aulaRecurso('python', 'usarPistaPython', ['par', 1]);
     g.aulaRecurso('python', 'guardarRetoPython', ['par', 'x']);
-    igual(nota(), '1,7', '2,75 de 16');
+    igual(nota(), '1,1', '2,75 de 24');
     igual(g.aulaRecurso('python', 'estadoPython', []).pistas.par.pen, true);
     falla(() => g.aulaRecurso('python', 'usarPistaPython', ['par', 3]), 'no válida');
     igual(g.pistasPenalizadas_(JSON.parse(g.progresoDe_(g.alumnoActual_().alu_id, 'python').datos_json), 'python'), 1);
@@ -575,7 +575,7 @@ function ronda() {
     igual(pc('TICO.1.2.1.'), { criterio: 'TICO.1.2.1.', retos: 26, practica: '8' }, '(5 + 15,75) / 26 × 10');
     /* Un reto ligado a dos criterios cuenta en los dos */
     igual(pc('TICO.1.2.2.'), { criterio: 'TICO.1.2.2.', retos: 16, practica: '9,8' }, '15,75 / 16 × 10');
-    igual(pc('TICO.1.3.1.').practica, '0,6');
+    igual(pc('TICO.1.3.1.').practica, '0,4', '1 de 24');
     /* Un criterio sin retos no da nota */
     igual(pc('TICO.1.4.1.'), { criterio: 'TICO.1.4.1.', retos: 0, practica: '' });
     igual(h.practicaCriterio_(A, 'TICO.1.4.1.'), null);
@@ -633,7 +633,7 @@ function ronda() {
       ['linux:0', 0, 'a la primera'], ['vonneumann:0', 0, 'hecho fuera del aula (capturas)']]);
     igual(r.retos[3].titulo, 'Hola, mundo');
     /* Sin retos: todos los de los labs con progreso */
-    igual(h.puntosFuertesDebiles(A).retos.length, 16 + 16 + 10);
+    igual(h.puntosFuertesDebiles(A).retos.length, 16 + 24 + 10);
     /* Alumno sin datos: sin error */
     igual(h.puntosFuertesDebiles(B), { alu_id: B, retos: [], debiles: [], fuertes: [] });
     igual(h.puntosFuertesDebiles(B, ['linux:0']).retos.map(x => [x.coste, x.tipo, x.motivo]), [[1, 'debil', 'sin hacer']]);
@@ -642,7 +642,7 @@ function ronda() {
     /* Grupo (Taller, con las pruebas del docente): solo seudónimos */
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [3] }) });
     const gr = h.puntosFuertesDebilesGrupo('GT');
-    igual(gr.map(x => [x.alu_id, x.retos]), [[A, 42], [B, 0], ['DOCENTE', 16]]);
+    igual(gr.map(x => [x.alu_id, x.retos]), [[A, 50], [B, 0], ['DOCENTE', 16]]);
     igual(gr[0].mas_costosos[0], { reto: 'linux:1', coste: 0.6, motivo: '3 intentos y pista 2' });
     falla(() => h.puntosFuertesDebilesGrupo('GX'), 'Grupo desconocido');
     e.activo = 'ana@g.educaand.es';
@@ -755,7 +755,9 @@ function ronda() {
     igual(py, fs.readFileSync(path.join(RAIZ, 'python-basico', 'index.html'), 'utf8'), 'las dos copias de Python');
     const bloque = py.slice(py.indexOf('const GEMELOS = {'), py.indexOf('const DEFENSA'));
     const ids = (bloque.match(/^  (\w+): \{ t: /gm) || []).map(x => x.trim().split(':')[0]);
-    igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz']);
+    igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
+      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico']);
+    igual(ids, g.CATALOGO.python.ids, 'gemelos e ids del aula');
   });
   prueba('28. Propuesta de defensa: fuerte y débil, reproducible, sin repetir, gemelo si lo hay y preguntas por reto que el docente edita', () => {
     const { ctx: h, est: e } = entorno();
@@ -1284,7 +1286,7 @@ function ronda() {
     h.estadoCitaDefensa(id, AL.dani, 'ausente');
     /* En NOTAS, calculada y sin enviar: práctica × (0,5 + 0,5 × defensa) */
     const notas = n => h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id).map(x => [x.criterio, x.nota]);
-    igual(notas('ana'), [['C.1.', '7,5'], ['C.2.', '0,6']], 'factor 1: 12/16 → 7,5; 1/16 → 0,6');
+    igual(notas('ana'), [['C.1.', '7,5'], ['C.2.', '0,4']], 'factor 1: 12/16 → 7,5; 1/24 → 0,4');
     igual(notas('bea'), [['C.1.', '3,8'], ['C.2.', '0']], 'factor 0,75: 5 × 0,75 = 3,75');
     igual(notas('carla'), [['C.1.', '5'], ['C.2.', '0']], 'factor 0,5 (suelo)');
     igual(notas('dani'), [['C.1.', '2,5'], ['C.2.', '0']], 'ausente: defensa 0, factor = suelo');
@@ -1293,7 +1295,7 @@ function ronda() {
     igual([fa.calculada, fa.enviada_classroom, fa.enviada_seneca, JSON.parse(fa.detalle)], ['sí', 'no', 'no', { practica: 7.5, retos: 16, defensa: 10, suelo: 0.5, factor: 1 }]);
     /* Criterio sin retos en los labs de la defensa: sale, pero no da nota */
     let R = h.resultadosDefensa(id);
-    igual(R.criterios.map(c => [c.criterio, c.retos]), [['C.1.', 16], ['C.2.', 16], ['C.3.', 0]]);
+    igual(R.criterios.map(c => [c.criterio, c.retos]), [['C.1.', 16], ['C.2.', 24], ['C.3.', 0]]);
     /* Antes de publicar el alumno no ve nada */
     e.activo = 'ana@g.educaand.es';
     igual([h.aulaResultadosDefensa(), h.alumnoDatos().resultados_defensa], [[], []]);
@@ -1310,7 +1312,7 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     let V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 16, '0,6', '0,6']]]]);
+      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 24, '0,4', '0,4']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     e.activo = 'bea@g.educaand.es';
     igual(h.aulaResultadosDefensa()[0].pasos, { defensa: '5', defensa_01: '0,5', suelo: '0,5', resto: '0,5', factor: '0,75' });
@@ -1916,7 +1918,7 @@ function ronda() {
     igual(r.criterios.map(c => [c.criterio, c.nota, c.nota_texto, c.cuentan]), [
       ['C.1', 6.4, '6,4', 1],   /* defensa 6,4; los retos de linux (10, 0, 7,5) sustituidos */
       ['C.2', 8.3, '8,3', 3],   /* (linux reto 1: 10 + reflexión 9 + validación 6) / 3 = 8,33; la entrega de binario, sustituida */
-      ['C.3', 1.1, '1,1', 16],  /* python: (10 + 7,5 + 14 × 0) / 16 = 1,09 */
+      ['C.3', 0.7, '0,7', 24],  /* python: (10 + 7,5 + 22 × 0) / 24 = 0,73 */
       ['C.9', null, 'sin nota', 0]]);
     igual(por['C.1'].texto, 'Criterio uno');
     igual(por['C.1'].aportaciones.map(a => [a.origen, a.nombre, a.nota, a.fecha, a.sustituida]), [
@@ -1947,7 +1949,7 @@ function ronda() {
     /* Tabla para Séneca: «Apellidos, Nombre» (o el nombre si Classroom no los dio), sin bajas, dos decimales, hueco sin nota */
     const t = h.tablaNotasGrupo('G1');
     igual(t.criterios, ['C.1', 'C.2', 'C.3', 'C.9']);
-    igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 1.09 } }]);
+    igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 0.73 } }]);
     falla(() => h.tablaNotasGrupo('G9'), 'Grupo desconocido');
     /* Un reto de linux ligado también a un criterio de otra materia (lab compartido): no entra en este grupo */
     f('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [{ rec_id: 'linux', reto: '0', criterio: 'OTRA.1.1' }]);
