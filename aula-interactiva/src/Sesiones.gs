@@ -72,13 +72,24 @@ function alumnoDatos() {
     resultados_defensa: resultadosDefensaAlumno_(yo), informes: informesAlumno_(yo), notas: notasAlumno_(yo) };
 }
 
+/** Criterios que evalúa cada lab con retos (los de sus retos, tras las excepciones): { linux: ['TICO.1.2.1.', …], … }. */
+function criteriosLabs() {
+  exigirDocente_();
+  var mapa = mapaRetosCriterios_(), r = {};
+  labsConPistas_().forEach(function (rec) {
+    r[rec] = [];
+    retosDeLab_(rec).forEach(function (k) { mapa[k].criterios.forEach(function (c) { if (r[rec].indexOf(c) < 0) r[rec].push(c); }); });
+  });
+  return r;
+}
+
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */
 function progresoGrupo(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
   var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES'), costes = costesPistas_(), labs = labsConPistas_(), entregas = leer_('ENTREGAS');
   return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
-    var fila = { nombre: a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
+    var fila = { nombre: a.nombre, apellidos_nombre: a.apellidos_nombre || a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
       /* La nota de los labs con retos se calcula aquí con lo guardado (por sesiones, al día), sin esperar a que el alumno vuelva a guardar */
       var d = json_(p.datos_json, {}) || {};
