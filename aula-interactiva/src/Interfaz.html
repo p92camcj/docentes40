@@ -1899,10 +1899,14 @@ function seccionPropuestas(d, DD) {
   var gen = el('button', { clase: 'principal', texto: '✨ Generar propuestas', onclick: function () {
     gen.disabled = true;
     srv('proponerRetosDefensaTodos', d.def_id).then(function (r) {
-      var n = r.generadas.length, t = n ? 'Propuesta nueva para ' + n + (n === 1 ? ' alumno.' : ' alumnos.') : 'Ninguna propuesta nueva.';
-      if (r.sin_terminar) t += ' ' + r.sin_terminar + (r.sin_terminar === 1 ? ' no ha terminado' : ' no han terminado') + ' sus retos: se le hará al empezar su defensa.';
-      if (r.sin_tiempo) t += ' Faltan ' + r.sin_tiempo + ' por tiempo: pulsa otra vez.';
-      if (!n && !r.sin_propuesta) t = 'Todo el alumnado tenía ya su propuesta.';
+      var n = r.generadas.length, partes = [];
+      if (n) partes.push('Propuesta nueva para ' + n + (n === 1 ? ' alumno.' : ' alumnos.'));
+      if (r.actualizadas) partes.push(r.actualizadas + (r.actualizadas === 1 ? ' actualizada' : ' actualizadas') + ' con lo que han hecho.');
+      if (r.borradas) partes.push(r.borradas + (r.borradas === 1 ? ' quitada' : ' quitadas') + ' porque aún no han terminado.');
+      if (r.sin_terminar) partes.push(r.sin_terminar + (r.sin_terminar === 1 ? ' no ha terminado' : ' no han terminado') + ' sus retos: se les hará al empezar su defensa.');
+      if (r.revisadas) partes.push(r.revisadas + (r.revisadas === 1 ? ' revisada' : ' revisadas') + ' a mano: se conservan.');
+      if (r.sin_tiempo) partes.push('Faltan ' + r.sin_tiempo + ' por tiempo: pulsa otra vez.');
+      var t = partes.length ? partes.join(' ') : 'Todo estaba al día.';
       aviso(t);
       gen.disabled = false; cargar();
     }, function () { gen.disabled = false; });
@@ -1919,7 +1923,7 @@ function seccionPropuestas(d, DD) {
   cargar();
   return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Propuesta de cada alumno' }),
       el('button', { texto: '↻ Actualizar', title: 'Vuelve a leer las propuestas y lo que van haciendo en los labs durante la cita', onclick: cargar }), gen]),
-    el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la hace a quien aún no la tiene y ya terminó sus retos (a los demás, al empezar su defensa); luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
+    el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la rehace con lo que lleva hecho cada uno cuya defensa no ha empezado: a quien terminó sus retos se la hace y a quien no, se la quita (se le hará al empezar su defensa); las revisadas a mano se conservan. Luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
 }
 
 /* Lo que hizo el alumno en el lab durante la cita (modo defensa): superado o no, intentos y su respuesta */
