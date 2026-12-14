@@ -59,19 +59,23 @@ function aulaEnviarEntrega(d) {
   });
 }
 
-/** Entregas para el panel del docente, las pendientes primero. */
+/**
+ * Entregas para el panel del docente, las pendientes primero. Cada una lleva su grupo (grupo_id, grupo) y su tipo
+ * («capturas» o «reflexion»): el panel las agrupa por grupo de Classroom y, dentro, por recurso de origen.
+ */
 function entregasLista() {
   exigirDocente_();
-  var alumnado = leer_('ALUMNADO'), grupos = leer_('GRUPOS'), prog = leer_('PROGRESO');
+  var porId = function (filas, clave) { var m = {}; filas.forEach(function (f) { m[f[clave]] = f; }); return m; };
+  var alumnado = porId(leer_('ALUMNADO'), 'alu_id'), grupos = porId(leer_('GRUPOS'), 'grupo_id'), prog = {};
+  leer_('PROGRESO').forEach(function (a) { prog[a.alu_id + '|' + a.rec_id] = a; });
   return leer_('ENTREGAS').map(function (x) {
-    var al = alumnado.filter(function (a) { return a.alu_id === x.alu_id; })[0];
-    var g = grupos.filter(function (a) { return a.grupo_id === x.grupo_id; })[0];
-    var p = prog.filter(function (a) { return a.alu_id === x.alu_id && a.rec_id === x.rec_id; })[0];
-    var cfg = CATALOGO[x.rec_id] || {};
+    var al = alumnado[x.alu_id], g = grupos[x.grupo_id], p = prog[x.alu_id + '|' + x.rec_id];
+    var cfg = CATALOGO[x.rec_id] || {}, refl = esReflexion_(x.rec_id);
     return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
-      alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo: g ? g.nombre : '',
+      alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo_id: x.grupo_id || '', grupo: g ? g.nombre : '',
+      tipo: refl ? 'reflexion' : 'capturas',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
-      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: esReflexion_(x.rec_id) ? reflexionParaDocente_(p) : null,
+      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: refl ? reflexionParaDocente_(p) : null,
       capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
 }

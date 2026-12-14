@@ -477,6 +477,8 @@ function ronda() {
     igual(g.panelDatos().entregas_pendientes, 2);
     const l = g.entregasLista();
     igual(l.map(x => [x.rec_id, x.capturas.length, x.estado, x.total]).sort(), [['binario', 1, 'pendiente', 0], ['vonneumann', 3, 'pendiente', 10]]);
+    /* Para agrupar en el panel: grupo de Classroom y tipo de tarea */
+    igual(l.map(x => [x.tipo, !!x.grupo_id, !!x.grupo]), [['capturas', true, true], ['capturas', true, true]]);
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: 11 }), 'fuera de rango');
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '' }), 'Escribe la nota');
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8,5' }), 'Elige la medalla');
