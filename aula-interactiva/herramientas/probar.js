@@ -485,6 +485,7 @@ function ronda() {
     igual(['vonneumann', 'binario', 'talentland', 'python'].map(r => g.tipoEntrega_(r)), ['capturas', 'capturas', 'reflexion', '']);
     g.CATALOGO.labnuevo = { titulo: 'Lab nuevo', retos: 0, capturas: true };
     igual([g.tipoEntrega_('labnuevo'), g.estadoEntrega_(ana, 'labnuevo').capturas], ['capturas', 0]);
+    igual([g.estadoEntrega_(ana, 'binario').pregunta.indexOf('medalla') > 0, g.estadoEntrega_(ana, 'vonneumann').pregunta], [true, '']);
     igual(g.panelDatos().catalogo.filter(c => c.id === 'labnuevo')[0].entrega, 'capturas');
     delete g.CATALOGO.labnuevo;
     /* Miniatura y vista grande dentro del panel: solo de archivos de ENTREGAS */

@@ -1646,3 +1646,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
 > Con la cuenta de confianza siendo también el alumno de prueba (editor heredado de la carpeta), `asegurarPermisosPdf_` daba «No se han podido dejar privados los permisos del PDF»: esperaba verlo como lector. Ahora vale que el alumno pueda abrirlo como lector o editor heredado, y no se le añade otra vez. Prueba 58 ampliada; probar.js 138/138 dos veces.
 **Pendiente**: nada.
+
+## 2026-12-14 19:40 · Binario: texto de la caja de capturas
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Petición de Julio: en binario, la caja de «Sube tus capturas» dice «¿Cuál es la medalla más alta que conseguiste? ¿Y cuál es tu mejor racha?» en lugar de «¿Hasta qué reto llegaste?». `estadoEntrega_` manda `pregunta` en los labs con medallas. probar.js 138/138 dos veces.
+**Pendiente**: nada.
