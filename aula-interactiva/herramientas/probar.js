@@ -487,6 +487,8 @@ function ronda() {
     igual([pv.retos, pv.nota, JSON.parse(pv.datos_json).hechos], ['7', '7', [0, 1, 2, 3, 4, 5, 6]]);
     /* Binario: la nota es la de la medalla (Platino, 8) y los retos del lab no se tocan (puede hacerlos desde 0) */
     igual([g.entregaDe_(ana, 'binario').nota, g.progresoDe_(ana, 'binario')], ['8', null]);
+    /* …y sale en Progreso como nota por capturas */
+    igual(g.progresoGrupo('G777').filter(x => x.recursos.binario).map(x => x.recursos.binario.captura), ['8']);
     igual(g.panelDatos().entregas_pendientes, 0);
     como('ana@g.educaand.es');
     falla(() => g.aulaEnviarEntrega({ rec: 'binario', imagenes: [png] }), 'completado');
