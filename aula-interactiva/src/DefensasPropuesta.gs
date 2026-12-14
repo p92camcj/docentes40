@@ -191,7 +191,7 @@ function repartoPropuesta_(nf, nd, np) {
  * Calcula (sin guardar) la propuesta de un alumno. reparto: { n_fuertes, n_debiles, preguntas_reto }.
  * Devuelve { retos: [{ reto, lab, n, titulo, version, titulo_defensa, rol, tipo, coste, motivo, preguntas }], aviso }.
  */
-function calcularPropuesta_(d, aluId, reparto) {
+function calcularPropuesta_(d, aluId, reparto, usosDados) {
   var costes = costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
   var azar = function (x) { return mezclaFija_(d.def_id + '|' + aluId + '|' + x.reto); };
   var hecho = function (x) { return x.superado || x.intentos > 0 || x.pista > 0; };
@@ -209,7 +209,7 @@ function calcularPropuesta_(d, aluId, reparto) {
   coger(debiles, 'debil', reparto.n_debiles, true);
   coger(fuertes, 'fuerte', reparto.n_fuertes, false);
   coger(debiles, 'debil', reparto.n_debiles, false);
-  var retos = [], usos = usosPreguntasDefensa_(d.def_id, aluId);
+  var retos = [], usos = usosDados || usosPreguntasDefensa_(d.def_id, aluId);
   /* Primero los fuertes (empezar por lo que domina), después los débiles */
   ['fuerte', 'debil'].forEach(function (rol) {
     elegidos[rol].forEach(function (x) {
@@ -264,15 +264,49 @@ function proponerRetosDefensa(defId, aluId, opciones) {
   });
 }
 
-/** Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta. */
+/**
+ * Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta.
+ * Con la clase trabajando, las hojas grandes (INTENTOS, PROGRESO…) se leen una sola vez para todos, se guarda todo
+ * con un solo bloqueo y, si se acerca el límite de tiempo, se guarda lo calculado (al pulsar otra vez, sigue con el resto).
+ */
+var TIEMPO_PROPUESTAS_MS = 200000;
 function proponerRetosDefensaTodos(defId) {
   exigirDocente_();
-  var d = defensa_(defId);
-  var hechas = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.propuesta; }).map(function (r) { return r.alu_id; });
-  var ids = alumnadoDefensa_(d).filter(function (a) { return hechas.indexOf(a.alu_id) < 0; }).map(function (a) { return a.alu_id; });
-  return ids.map(function (id) {
-    var p = proponerRetosDefensa(d.def_id, id);
-    return { alu_id: id, retos: p.retos.map(function (r) { return r.reto; }), aviso: p.aviso };
+  var inicio = Date.now();
+  return conLecturaGuardada_(function () {
+    var d = defensa_(defId);
+    var reparto = repartoPropuesta_(d.n_fuertes, d.n_debiles, d.preguntas_reto);
+    var filasDef = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id; });
+    var hechas = filasDef.filter(function (r) { return r.propuesta; }).map(function (r) { return r.alu_id; });
+    var conNota = filasDef.filter(function (r) { return r.nota !== ''; }).map(function (r) { return r.alu_id; });
+    var ids = alumnadoDefensa_(d).filter(function (a) { return hechas.indexOf(a.alu_id) < 0 && conNota.indexOf(a.alu_id) < 0; })
+      .map(function (a) { return a.alu_id; });
+    /* Usos de cada pregunta en las propuestas ya guardadas; se van sumando las nuevas para repartir variantes */
+    var usos = usosPreguntasDefensa_(d.def_id, '');
+    var nuevas = [];
+    for (var i = 0; i < ids.length && Date.now() - inicio < TIEMPO_PROPUESTAS_MS; i++) {
+      var p = calcularPropuesta_(d, ids[i], reparto, usos);
+      p.retos.forEach(function (r) {
+        var u = usos[r.reto] = usos[r.reto] || {};
+        r.preguntas.forEach(function (t) { u[t] = (u[t] || 0) + 1; });
+      });
+      nuevas.push({ alu_id: ids[i], p: p });
+    }
+    if (!nuevas.length) return [];
+    return conBloqueo_(function () {
+      /* Dentro del bloqueo, DEF_ALUMNO otra vez de la hoja: no pisar una propuesta hecha mientras tanto */
+      delete LECTURAS_GUARDADAS_.DEF_ALUMNO;
+      var ahora = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && (r.propuesta || r.nota !== ''); })
+        .map(function (r) { return r.alu_id; });
+      var guardar = nuevas.filter(function (x) { return ahora.indexOf(x.alu_id) < 0; }), creada = ahora_();
+      guardarFilas_('DEF_ALUMNO', ['def_id', 'alu_id'], guardar.map(function (x) {
+        var g = { retos: x.p.retos, aviso: x.p.aviso, reparto: reparto, creada: creada };
+        return { def_id: d.def_id, alu_id: x.alu_id, propuesta: JSON.stringify(g),
+          retos: JSON.stringify(x.p.retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(x.p.retos)),
+          estrellas: '[]', resultado_retos: JSON.stringify(x.p.retos.map(function () { return ''; })), actualizado: creada };
+      }));
+      return guardar.map(function (x) { return { alu_id: x.alu_id, retos: x.p.retos.map(function (r) { return r.reto; }), aviso: x.p.aviso }; });
+    });
   });
 }
 
