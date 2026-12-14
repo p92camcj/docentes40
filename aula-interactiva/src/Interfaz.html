@@ -981,20 +981,68 @@ function pintarProgreso(v) {
   v.appendChild(caja);
   v.appendChild(tarjetaCompetencias());
   v.appendChild(tarjetaSeneca());
-  srv('progresoGrupo', GRUPO_SEL).then(function (filas) {
+  Promise.all([srv('progresoGrupo', GRUPO_SEL), srv('criteriosLabs')]).then(function (res) {
+    var filas = res[0], crit = res[1] || {};
     vaciar(caja);
-    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) { return el('th', { texto: c.titulo }); })));
+    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) {
+      return el('th', {}, [el('div', { texto: c.titulo }), crit[c.id] && crit[c.id].length ? el('div', { clase: 'suave', style: 'font-weight:normal;font-size:12px', texto: crit[c.id].join(' · ') }) : null]);
+    })));
     var tabla = el('table', {}, [cab]);
     filas.forEach(function (f) {
-      tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(D.catalogo.map(function (c) {
+      var ap = f.apellidos_nombre || f.nombre, coma = ap.indexOf(','), pnombre = coma >= 0 ? ap.slice(coma + 1).trim() : f.nombre;
+      var tdn = el('td', { texto: ap });
+      tdn.setAttribute('data-v', ap); tdn.setAttribute('data-v2', pnombre + ' ' + ap);
+      tabla.appendChild(el('tr', {}, [tdn].concat(D.catalogo.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
         var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
-        return el('td', { texto: t || '—' });
+        var td = el('td', { texto: t || '—' });
+        /* Orden: media de las notas que salen (nota, capturas, validada); si no hay, los retos hechos */
+        var nums = [r && r.nota, r && r.captura, val && val.nota].join(' ').replace(/S\d+/g, '').replace(/,/g, '.').match(/\d+(\.\d+)?/g);
+        td.setAttribute('data-v', nums ? String(nums.reduce(function (a, b) { return a + Number(b); }, 0) / nums.length) : r && r.retos ? String(r.retos / 1000) : '');
+        return td;
       }))));
     });
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
+    if (filas.length) tablaOrdenable(tabla, true);
+  });
+}
+
+/*
+ * Cabeceras que ordenan: pulsa una para subir/bajar. En la primera columna, «Apellidos» o «Nombre» (data-v / data-v2 de cada
+ * celda); en las demás, data-v (o el texto) como número si lo es. Lo vacío queda siempre al final. Las filas de desglose
+ * (.desglose) viajan con su alumno.
+ */
+function tablaOrdenable(tabla, dosNombres) {
+  var cabs = tabla.rows[0].cells, estado = { col: -1, sub: 'data-v', asc: true };
+  var valor = function (tr, c, sub) { var td = tr.cells[c], v = td.getAttribute(sub) != null ? td.getAttribute(sub) : td.getAttribute('data-v'); return v == null ? td.textContent : v; };
+  var ordenar = function (c, sub) {
+    estado.asc = estado.col === c && estado.sub === sub ? !estado.asc : true;
+    estado.col = c; estado.sub = sub;
+    var filas = [].slice.call(tabla.rows, 1).filter(function (r) { return !/desglose/.test(r.className); });
+    var par = filas.map(function (r) { var s = r.nextSibling; return { r: r, d: s && /desglose/.test(s.className) ? s : null, v: String(valor(r, c, sub)).trim() }; });
+    par.sort(function (a, b) {
+      var vacio = function (v) { return v === '' || v === '—' || v === 'sin nota'; };
+      if (vacio(a.v)) return vacio(b.v) ? 0 : 1;
+      if (vacio(b.v)) return -1;
+      var na = parseFloat(a.v.replace(',', '.')), nb = parseFloat(b.v.replace(',', '.'));
+      var d = c > 0 && !isNaN(na) && !isNaN(nb) ? na - nb : a.v.localeCompare(b.v, 'es', { sensitivity: 'base' });
+      return estado.asc ? d : -d;
+    });
+    par.forEach(function (x) { tabla.appendChild(x.r); if (x.d) tabla.appendChild(x.d); });
+    [].forEach.call(cabs, function (th, i) { th.setAttribute('aria-sort', i === c ? (estado.asc ? 'ascending' : 'descending') : 'none'); });
+  };
+  [].forEach.call(cabs, function (th, i) {
+    th.style.cursor = 'pointer'; th.title = 'Pulsa para ordenar';
+    if (i === 0 && dosNombres) {
+      var t = th.textContent; vaciar(th);
+      th.appendChild(el('span', { texto: t + ': ' }));
+      [['Apellidos', 'data-v'], ['Nombre', 'data-v2']].forEach(function (o) {
+        th.appendChild(el('button', { clase: 'enlace', texto: o[0], onclick: function (e) { e.stopPropagation(); ordenar(0, o[1]); } }));
+        if (o[0] === 'Apellidos') th.appendChild(document.createTextNode(' · '));
+      });
+    } else th.addEventListener('click', function () { ordenar(i, 'data-v'); });
   });
 }
 
@@ -1050,6 +1098,7 @@ function pintarCompetencias(cuerpo, T, recargarla) {
     });
     tabla.appendChild(tr);
   });
+  tablaOrdenable(tabla, false);
   cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
 }
 /* Desglose de un alumno: nota final → competencias → criterios → aportaciones («sin nota» donde no hay nada que cuente) */
@@ -1101,6 +1150,7 @@ function tarjetaSeneca() {
       cuerpo.appendChild(el('div', { clase: 'fila' }, [copiar, el('span', { clase: 'suave', texto: 'Nota de cada criterio con lo que hay hasta hoy (hueco = sin nota).' })]));
       var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' })].concat(T.criterios.map(function (c) { return el('th', { texto: c }); })))]);
       T.filas.forEach(function (f) { tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre })].concat(T.criterios.map(function (c) { return el('td', { texto: nota(f, c) }); })))); });
+      tablaOrdenable(tabla, false);
       cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
     });
   });
