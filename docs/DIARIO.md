@@ -1581,3 +1581,8 @@ aula-interactiva/LEEME.md      |  2 ++
 > Revisión de las 11:40. AV-MXMZLSE6-J45U (#106): en el editor de Python no había forma de quitar la sangría. Ahora Shift+Tab quita hasta 4 espacios a la línea o a las líneas elegidas, y Retroceso dentro de la sangría quita los 4 de golpe; la teoría y la pista lo dicen. index.html y apps-script/Index.html iguales; comprobado en Chromium con eventos de teclado. AV-MXMYWUB6-BY24 (#112): ya lo resolvía Python 1.15.0.26 (input en la salida), así que se añade a esa versión. Ese aviso tenía dos issues (#105 y #112): la issue se creó, pero con la clase guardando el bloqueo estaba ocupado, el número no se guardó y una hora después se creó otra. Ahora `sincronizarAvisos_` apunta el número en una propiedad (GH_ISSUE_<aviso>) antes de guardarlo y la reutiliza si el guardado falló. #105 está cerrada como duplicada. La prueba 23 cubre el caso (falla sin el arreglo). probar.js 134/134.
 **Pendiente**: desplegar fuera de clase (recreo o tarde).
 > Desplegado a las 13:10 desde main b7fa3f3: pruebas 134/134, despliegue @60 (lo pidió Julio: «despliega ahora»).
+
+## 2026-12-14 14:00 · Pestaña «Labs» para el profesor (aula 1.39.0.67)
+- Hecho por: hilo de Claude (Añadir pestaña de labs para el profesor)
+> Julio solo podía abrir un lab fuera de sesión con «Ver como alumno». Nueva pestaña «Labs» en el panel del docente: lista todo `D.catalogo` (ya viene en `panelDatos`, sin lecturas nuevas) con «Abrir» (el lab como «Docente (prueba)», seudónimo DOCENTE, que no entra en notas ni telemetría del alumnado) y «Sin guardar» (modo defensa libre, no escribe nada). Prueba nueva: todos los labs abren como docente y solo cambia la fila DOCENTE de PROGRESO. probar.js, dos rondas.
+**Pendiente**: desplegar fuera de clase.

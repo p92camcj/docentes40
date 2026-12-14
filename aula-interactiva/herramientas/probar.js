@@ -3473,6 +3473,16 @@ function ronda() {
     h.notasCompetenciasGrupo('G1');
     igual([e.lecturas.PROGRESO, e.lecturas.ALUMNADO], [2, 1], 'una lectura de cada hoja (PROGRESO, en dos tramos de columnas: sin local_json)');
   });
+
+  prueba('Docente: pestaña Labs — todos los labs del catálogo se abren sin ensuciar al alumnado', () => {
+    como(DOCENTE);
+    const ids = Object.keys(g.CATALOGO).sort();
+    igual(g.panelDatos().catalogo.map(c => c.id).sort(), ids, 'el panel trae todo el catálogo');
+    ids.forEach(k => { const p = g.doGet({ parameter: { r: k } }); if (!p.html || p.html.indexOf('aulaRecurso') < 0) throw new Error(k + ' no abre como docente'); });
+    const antes = JSON.stringify(g.leer_('PROGRESO').filter(x => x.alu_id !== 'DOCENTE'));
+    g.aulaRecurso('vonneumann', 'aulaGuardar', [{ hechos: [0, 1] }]);
+    igual(JSON.stringify(g.leer_('PROGRESO').filter(x => x.alu_id !== 'DOCENTE')), antes, 'solo cambia la fila DOCENTE');
+  });
 }
 
 ronda();
