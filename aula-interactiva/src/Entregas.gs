@@ -68,7 +68,7 @@ function entregasLista() {
     var g = grupos.filter(function (a) { return a.grupo_id === x.grupo_id; })[0];
     var p = prog.filter(function (a) { return a.alu_id === x.alu_id && a.rec_id === x.rec_id; })[0];
     var cfg = CATALOGO[x.rec_id] || {};
-    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.retos || 0,
+    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
       alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo: g ? g.nombre : '',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
       retos_app: p ? Number(p.retos) || 0 : 0, reflexion: esReflexion_(x.rec_id) ? reflexionParaDocente_(p) : null,
@@ -79,15 +79,19 @@ function entregasLista() {
 /**
  * El docente califica y da por completado: { alu_id, rec_id, retos (si el recurso tiene), nota (0-10) }.
  * Con retos, la nota sale de ellos (todos pesan igual) y quedan superados en el recurso.
+ * Con medallas (binario), la nota es la de la medalla y los retos del lab no se tocan: el alumno puede hacerlos desde 0
+ * y, en cada criterio, cuenta la mejor de las dos (NotasCriterio.gs).
  */
 function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
   var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
   if (!cfg || (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0 && !esReflexion_(rec))) throw new Error('Laboratorio no válido.');
-  if (!cfg.retos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
-  var retos = cfg.retos ? enteroEn_(d.retos, 0, cfg.retos) : '';
-  var nota = cfg.retos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;
+  var porRetos = cfg.retos && !cfg.medallas;
+  if (!porRetos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
+  var retos = porRetos ? enteroEn_(d.retos, 0, cfg.retos) : '';
+  var nota = porRetos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;
+  if (cfg.medallas && !cfg.medallas.some(function (m) { return m.nota === nota; })) throw new Error('Elige la medalla.');
   if (!(nota >= 0 && nota <= 10)) throw new Error('La nota tiene que ir de 0 a 10.');
   var notaTxt = String(nota).replace('.', ',');
   conBloqueo_(function () {
@@ -95,7 +99,7 @@ function completarEntrega(d) {
     guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: alu, rec_id: rec, estado: 'completado', nota: notaTxt,
       retos: String(retos), revisada: ahora_() });
     var p = progresoDe_(alu, rec), datos = json_(p && p.datos_json, {}), fila = { alu_id: alu, rec_id: rec, nota: notaTxt, actualizado: ahora_() };
-    if (cfg.retos && cfg.servidor === 'hechos') {
+    if (porRetos && cfg.servidor === 'hechos') {
       var hasta = []; for (var i = 0; i < retos; i++) hasta.push(i);
       datos.hechos = hechosLista_((Array.isArray(datos.hechos) ? datos.hechos : []).concat(hasta), cfg);
       fila.datos_json = JSON.stringify(datos);
@@ -104,7 +108,8 @@ function completarEntrega(d) {
     } else {
       fila.retos = '';
     }
-    guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
+    /* Con medallas, PROGRESO es solo del lab (sus retos y su nota); la de las capturas queda en ENTREGAS */
+    if (!cfg.medallas) guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
   });
   return true;
 }

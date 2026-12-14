@@ -316,7 +316,7 @@ function ronda() {
     igual(nota('linux'), 'S1 ' + String(Math.round((hechosLx - 0.25) / 8 * 100) / 10).replace('.', ','));
     como(DOCENTE);
     const d = g.pistasDatos();
-    igual([d.global, d.labs.map(l => l.id), d.labs[0].retos[4].titulo], [0.25, ['linux', 'vonneumann', 'python'], 'Mover y renombrar']);
+    igual([d.global, d.labs.map(l => l.id), d.labs[0].retos[4].titulo], [0.25, ['linux', 'vonneumann', 'binario', 'python'], 'Mover y renombrar']);
     falla(() => g.guardarCostesPistas({ global: 2 }), 'de 0');
     falla(() => g.guardarCostesPistas({ retos: { 'linux:99': 0 } }), 'desconocido');
     /* Global 0,5; Linux sin coste propio → 0,5 */
@@ -479,12 +479,14 @@ function ronda() {
     igual(l.map(x => [x.rec_id, x.capturas.length, x.estado, x.total]).sort(), [['binario', 1, 'pendiente', 0], ['vonneumann', 3, 'pendiente', 10]]);
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: 11 }), 'fuera de rango');
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '' }), 'Escribe la nota');
-    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '12' }), '0 a 10');
+    falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8,5' }), 'Elige la medalla');
+    igual(l.filter(x => x.rec_id === 'binario')[0].medallas.map(m => m.nota), [0, 5, 6, 7, 8, 9, 10]);
     g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: '7' });
-    g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8,5' });
+    g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8' });
     const pv = g.progresoDe_(ana, 'vonneumann');
     igual([pv.retos, pv.nota, JSON.parse(pv.datos_json).hechos], ['7', '7', [0, 1, 2, 3, 4, 5, 6]]);
-    igual(g.progresoDe_(ana, 'binario').nota, '8,5');
+    /* Binario: la nota es la de la medalla (Platino, 8) y los retos del lab no se tocan (puede hacerlos desde 0) */
+    igual([g.entregaDe_(ana, 'binario').nota, g.progresoDe_(ana, 'binario')], ['8', null]);
     igual(g.panelDatos().entregas_pendientes, 0);
     como('ana@g.educaand.es');
     falla(() => g.aulaEnviarEntrega({ rec: 'binario', imagenes: [png] }), 'completado');
@@ -508,7 +510,7 @@ function ronda() {
     como(DOCENTE);
     const ana = g.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es' && a.grupo_id === 'G777')[0].alu_id;
     const luis = g.leer_('ALUMNADO').filter(a => a.correo === 'luis@g.educaand.es')[0].alu_id;
-    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { binario: 1 } }), 'sin retos');
+    falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { talentland: 1 } }), 'sin retos');
     falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G999'], retos_lab: { linux: 1 } }), 'Grupo desconocido');
     falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { linux: 1 }, peso_retos: 0.7, peso_preguntas: 0.4 }), 'sumar 1');
     falla(() => g.guardarDefensa({ nombre: 'X', grupos: ['G777'], retos_lab: { linux: 1 }, formula_id: 'nada' }), 'Fórmula desconocida');
@@ -579,10 +581,10 @@ function ronda() {
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'vonneumann', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4] }) });
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: A, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
     const pc = c => h.practicaCriterio(A, c), mapa = () => h.mapaRetosCriterios_();
-    /* Automático: von Neumann de A1; Linux de la SdA (A2 no tiene criterios), dos criterios; Python de A3; binario no tiene retos */
+    /* Automático: von Neumann de A1; Linux de la SdA (A2 no tiene criterios), dos criterios; Python y binario de A3 */
     let m = mapa();
     igual([m['vonneumann:3'].criterios, m['linux:5'].criterios, m['python:0'].criterios], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'TICO.1.2.2.'], ['TICO.1.3.1.']]);
-    igual(Object.keys(m).some(k => /^binario/.test(k)), false);
+    igual(m['binario:0'].criterios, ['TICO.1.3.1.']);
     /* Un criterio con varios retos: media de cada sesión de cada lab y, luego, media de las sesiones */
     igual(pc('TICO.1.2.1.'), { criterio: 'TICO.1.2.1.', retos: 26, practica: '8,2' }, '(5/10 + 7,75/8 + 8/8) / 3 sesiones × 10');
     /* Un reto ligado a dos criterios cuenta en los dos */
@@ -607,9 +609,9 @@ function ronda() {
     igual(h.guardarRetoCriterio({ reto: 'linux:0', criterio: 'TICO.1.2.2.', ligado: null }).criterios, ['TICO.1.2.2.']);
     const dd = h.retosCriteriosDatos();
     const py = dd.labs.filter(l => l.id === 'python')[0].retos[0];
-    igual([dd.labs.map(l => l.id), py.titulo, py.auto, py.manual, py.criterios], [['linux', 'vonneumann', 'python'], 'Hola, mundo', ['TICO.1.3.1.'], { 'TICO.1.4.1.': true }, ['TICO.1.3.1.', 'TICO.1.4.1.']]);
+    igual([dd.labs.map(l => l.id), py.titulo, py.auto, py.manual, py.criterios], [['linux', 'vonneumann', 'binario', 'python'], 'Hola, mundo', ['TICO.1.3.1.'], { 'TICO.1.4.1.': true }, ['TICO.1.3.1.', 'TICO.1.4.1.']]);
     falla(() => h.guardarRetoCriterio({ reto: 'linux:16', criterio: 'TICO.1.2.1.', ligado: true }), 'Reto no válido');
-    falla(() => h.guardarRetoCriterio({ reto: 'binario:0', criterio: 'TICO.1.2.1.', ligado: true }), 'Reto no válido');
+    falla(() => h.guardarRetoCriterio({ reto: 'binario:6', criterio: 'TICO.1.2.1.', ligado: true }), 'Reto no válido');
     falla(() => h.guardarRetoCriterio({ reto: 'linux:1', criterio: 'XX.9.9.', ligado: true }), 'Criterio desconocido');
     falla(() => h.practicaCriterio('A-NADIE', 'TICO.1.2.1.'), 'Alumno desconocido');
     /* El alumnado no puede */
@@ -922,7 +924,7 @@ function ronda() {
     /* Huecos: 9:00, 9:12; 9:24 pisaría la pausa → 9:40; 9:52 ya no cabe. El día 11: 12:00, 12:12, 12:24, 12:36, 12:48 */
     igual(h.huecosDefensa_(d).map(x => x.fecha.slice(8) + ' ' + x.inicio), ['10 09:00', '10 09:12', '10 09:40', '11 12:00', '11 12:12', '11 12:24', '11 12:36', '11 12:48']);
     igual(d.huecos, 8);
-    igual([dd.labs.map(l => l.id), dd.labs[0].retos[5].titulo, dd.labs[0].retos[5].gemelo, dd.labs[1].retos[0].gemelo], [['linux', 'vonneumann', 'python'], 'Limpieza', 'Limpieza del escritorio', '']);
+    igual([dd.labs.map(l => l.id), dd.labs[0].retos[5].titulo, dd.labs[0].retos[5].gemelo, dd.labs[1].retos[0].gemelo], [['linux', 'vonneumann', 'binario', 'python'], 'Limpieza', 'Limpieza del escritorio', '']);
     /* Cambiarla sin mandar las franjas las conserva */
     h.guardarDefensa({ def_id: id, nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, peso_retos: 0.7, peso_preguntas: 0.3, formula_id: 'estricta' });
     igual(h.defensa_(id).franjas.length, 2);
@@ -1741,7 +1743,7 @@ function ronda() {
     f('SESIONES', ['ses_id'], { ses_id: 'O-A1-S1', sda_id: 'OTRA', act: 'A1', recursos: 'python' });
     /* Opciones: las de la SdA de las sesiones del lab (y de todas sus actividades), sin repetir; el saber, sin texto */
     let d = h.retosCriteriosTareas('linux');
-    igual([d.lab, d.labs.map(l => l.id), d.retos.length], ['linux', ['linux', 'vonneumann', 'python'], 16]);
+    igual([d.lab, d.labs.map(l => l.id), d.retos.length], ['linux', ['linux', 'vonneumann', 'binario', 'python'], 16]);
     igual(d.opciones.map(o => [o.codigo, o.tipo, o.texto]), [['TICO.1.2.1.', 'criterio', 'Describir el hardware'], ['S.A.1', 'saber', ''], ['TICO.1.3.1.', 'criterio', 'Usar el sistema operativo']]);
     igual(d.retos.every(r => r.auto && r.criterios.join() === 'TICO.1.2.1.,S.A.1'), true, 'al principio, los automáticos de la actividad A1');
     igual(h.retosCriteriosTareas('vonneumann').opciones, [], 'lab sin sesiones: sin opciones');
@@ -1783,7 +1785,7 @@ function ronda() {
     igual(h.retosCriteriosTareas('linux').retos[7].criterios, ['S.A.1']);
     /* Lo que no vale */
     falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: ['TICO.9.9.9.'] }), 'No es un criterio');
-    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'binario', reto: 0, criterios: [] }), 'Lab no válido');
+    falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'talentland', reto: 0, criterios: [] }), 'Lab no válido');
     falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 16, criterios: [] }), 'Reto no válido');
     falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: '', criterios: [] }), 'Reto no válido');
     falla(() => h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0 }), 'Faltan');
@@ -2074,7 +2076,7 @@ function ronda() {
     const n = [e.coursework.length, h.leer_('TAREAS').length];
     falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [], vencimiento: '2026-12-20T23:59' }), 'Elige al menos un reto');
     falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [16], vencimiento: '2026-12-20T23:59' }), 'Reto no válido');
-    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'binario', retos: [0], vencimiento: '2026-12-20T23:59' }), 'Lab no válido');
+    falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'talentland', retos: [0], vencimiento: '2026-12-20T23:59' }), 'Lab no válido');
     falla(() => h.crearTareaClassroom({ grupo_id: 'G999', rec_id: 'linux', retos: [5], vencimiento: '2026-12-20T23:59' }), 'Grupo desconocido');
     falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: '2026-12-09T23:59' }), 'ya ha pasado');
     falla(() => h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'linux', retos: [5], vencimiento: '2028-01-01T10:00' }), 'más de un año');
@@ -3474,6 +3476,29 @@ function ronda() {
     igual([e.lecturas.PROGRESO, e.lecturas.ALUMNADO], [2, 1], 'una lectura de cada hoja (PROGRESO, en dos tramos de columnas: sin local_json)');
   });
 
+  prueba('65. Binario: sus retos son los 6 niveles de la escalera, admite tareas y, con capturas, cuenta la mejor nota (medalla o retos)', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA';
+    igual([h.labsTareas_().map(l => l.id).indexOf('binario') >= 0, h.CATALOGO.binario.retos, h.labsTelemetria_().indexOf('binario')], [true, 6, -1]);
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'TIC I A', es_taller: 'no' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí', nombre: 'Ana' }]);
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: 'C.1' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', recursos: 'binario' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: 'G1', ses_id: 'S1', estado: 'abierta' }]);
+    /* Lab: niveles 1 a 5 (5 de 6 → 8,3); capturas con Oro (7): manda el lab */
+    f('PROGRESO', ['alu_id', 'rec_id'], [{ alu_id: A, rec_id: 'binario', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4] }), actualizado: '2026-12-01T10:00:00.000Z' }]);
+    f('ENTREGAS', ['alu_id', 'rec_id'], [{ alu_id: A, rec_id: 'binario', estado: 'completado', nota: '7', retos: '', revisada: '2026-12-02T12:00:00.000Z' }]);
+    let c = h.notasCriteriosAlumno_(A).criterios[0];
+    igual([c.nota, c.aportaciones.map(a => [a.origen, a.nota, a.sustituida])], [8.3,
+      [['lab', 8.3, ''], ['entrega', 7, 'sustituida por los retos del lab (nota más alta)']]]);
+    /* Capturas con Diamante (9): manda la entrega */
+    f('ENTREGAS', ['alu_id', 'rec_id'], [{ alu_id: A, rec_id: 'binario', estado: 'completado', nota: '9', retos: '' }]);
+    c = h.notasCriteriosAlumno_(A).criterios[0];
+    igual([c.nota, c.cuentan], [9, 1]);
+  });
   prueba('Docente: pestaña Labs — todos los labs del catálogo se abren sin ensuciar al alumnado', () => {
     como(DOCENTE);
     const ids = Object.keys(g.CATALOGO).sort();

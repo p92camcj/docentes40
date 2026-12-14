@@ -22,6 +22,7 @@ var COSTE_PISTA_INICIAL = 0.25;
  * Recursos que la webapp sabe servir. archivo: HTML copiado por desplegar.js.
  * prefijo: claves de localStorage del recurso (se guardan en el servidor para seguir en otro dispositivo).
  * tipo de servidor: 'hechos' (lista de retos 0…n-1) o 'python' (retos por id + código).
+ * telemetria: false si el lab no manda telemetría de sus retos (binario).
  * sesiones: cuántos retos tiene cada sesión del lab, en orden (la nota provisional va por sesión; RetosCriterios.gs).
  * Desde diciembre de 2026, cada sesión nueva tiene 10 retos. Los retos nuevos van siempre al final (las claves «lab:índice»
  * de criterios, costes, tareas y defensas no se mueven).
@@ -32,7 +33,12 @@ var CATALOGO = {
       'El archivo oculto', 'Principio y final', 'Cuenta líneas', 'Busca con grep', 'Añadir sin borrar', 'Tubería', 'Permisos', 'Caza del tesoro'] },
   vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10, sesiones: [10],
     nombres: ['Sumar', 'Restar', 'Multiplicar', 'Potencia', 'Tres sumandos', 'Con paréntesis', 'La máscara AND', 'Dos resultados', 'La de la pizarra', 'Suma por diferencia'] },
-  binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: '', retos: 0 },
+  /* Binario: cada reto es un nivel completo (A, B y C) de la escalera; el lab los deduce de su mejor racha */
+  binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: 'hechos', retos: 6, sesiones: [6], telemetria: false,
+    nombres: ['Nivel 1 de la escalera', 'Nivel 2 (Bronce)', 'Nivel 3 (Plata)', 'Nivel 4 (Oro)', 'Nivel 5 (Platino)', 'Nivel 6 (Diamante)'],
+    /* Entrega con capturas (Entregas.gs): la nota sale de la medalla de los «retos de pizarra», como en el lab (decisión de Julio) */
+    medallas: [{ nota: 0, texto: 'Sin medalla' }, { nota: 5, texto: '🥉 Bronce' }, { nota: 6, texto: '🥈 Plata' }, { nota: 7, texto: '🥇 Oro' },
+      { nota: 8, texto: '💠 Platino' }, { nota: 9, texto: '💎 Diamante' }, { nota: 10, texto: '💎 Diamante y 4 aciertos más' }] },
   python: { titulo: 'Python básico', archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
     retos: 26, sesiones: [8, 8, 10], ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
       'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',

@@ -143,6 +143,7 @@ function completarCambiosTarea_(t, cambios) {
 var LOCAL_RETOS = {
   linux: { hechos: 'linux-terminal-progreso', lista: true, pistas: 'linux-terminal-pistas' },
   vonneumann: { hechos: 'von-neumann-retos', lista: true, pistas: 'von-neumann-pistas' },
+  binario: { hechos: 'binario-ascii-retos', lista: true, pistas: 'binario-ascii-pistas' },
   python: { hechos: 'python-basico-hechos', lista: false, pistas: 'python-basico-pistas' }
 };
 
