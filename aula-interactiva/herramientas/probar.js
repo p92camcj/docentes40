@@ -3547,6 +3547,12 @@ function ronda() {
     f('ENTREGAS', ['alu_id', 'rec_id'], [{ alu_id: A, rec_id: 'binario', estado: 'completado', nota: '9', retos: '' }]);
     c = h.notasCriteriosAlumno_(A).criterios[0];
     igual([c.nota, c.cuentan], [9, 1]);
+    /* Tarea de binario entregada con los niveles sin hacer: la nota por capturas (9) cuenta en la tarea y su criterio */
+    f('TAREAS', ['tarea_id'], [{ tarea_id: 'TB', grupo_id: 'G1', rec_id: 'binario', retos: '[4,5]', estado: 'abierta', vencimiento: '2026-12-20T22:59:00.000Z' }]);
+    f('HISTORIAL_ENTREGAS', ['alu_id', 'tarea_id', 'estado', 'fecha'], [{ alu_id: A, tarea_id: 'TB', estado: 'TURNED_IN', fecha: '2026-12-10T10:00:00.000Z', origen: 'classroom', nota: '0', detalle: JSON.stringify({ 4: 0, 5: 0 }) }]);
+    const nt = h.calculoNotasTareas_([A]).filas.filter(x => x.tarea_id === 'TB');
+    igual(nt.map(x => [x.criterio, x.nota]), [['C.1', '9']]);
+    igual(h.notaTareaAlumno_(A, 'binario', [4, 5]).nota, '9,5', 'con el progreso de ahora: nivel 5 hecho (1) y nivel 6 por capturas (0,9)');
   });
   prueba('Docente: pestaña Labs — todos los labs del catálogo se abren sin ensuciar al alumnado', () => {
     como(DOCENTE);

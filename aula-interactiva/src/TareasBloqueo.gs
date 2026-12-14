@@ -103,7 +103,7 @@ function notaTareaAlumno_(aluId, rec, retos, costes, crit) {
     var k = claveDeIndice_(rec, i);
     detalle[k] = Math.round(valorRetoDatos_(d, rec, k, c) * 100) / 100;
   });
-  var calc = calculoNotasTarea_(rec, detalle, crit || criteriosRetosLab_(rec));
+  var calc = calculoNotasTarea_(rec, detalleConCapturas_(detalle, notaCapturasMedalla_(aluId, rec)), crit || criteriosRetosLab_(rec));
   return { nota: coma_(calc.nota), detalle: JSON.stringify(detalle) };
 }
 

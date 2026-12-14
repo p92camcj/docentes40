@@ -417,6 +417,7 @@ function calculoNotasTareas_(aluIds) {
     return t.tarea_id && CATALOGO[t.rec_id] && CATALOGO[t.rec_id].retos && (t.estado === 'abierta' || t.estado === 'cerrada');
   });
   var hist = leer_('HISTORIAL_ENTREGAS').filter(function (f) { return ids[f.alu_id]; });
+  var entregas = leer_('ENTREGAS').filter(function (e) { return ids[e.alu_id]; });
   var mapa = mapaRetosCriterios_(), critLab = {}, filas = [];
   var ctx = { sesiones: leer_('SESIONES'), aperturas: leer_('APERTURAS'), sdas: leer_('SDA'), acts: leer_('ACTIVIDADES'), cands: {}, codigos: {} };
   Object.keys(ids).forEach(function (alu) {
@@ -426,6 +427,7 @@ function calculoNotasTareas_(aluIds) {
       if (!propias.length) return;
       var e = estadoEntregaTarea_(t, propias), det = json_(e.detalle, null);
       if (ENTREGAS_CONGELADAS.indexOf(e.estado) < 0 || !det || typeof det !== 'object') return;
+      det = detalleConCapturas_(det, notaCapturasMedalla_(alu, t.rec_id, entregas));
       critLab[t.rec_id] = critLab[t.rec_id] || criteriosRetosLab_(t.rec_id, mapa);
       calculoNotasTarea_(t.rec_id, det, critLab[t.rec_id]).criterios.forEach(function (c) {
         var sda = sdaCriterioTarea_(t, c.criterio, ctx), retos = {};
