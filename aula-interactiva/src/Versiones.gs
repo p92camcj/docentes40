@@ -72,7 +72,8 @@ var VERSIONES = {
     { v: '1.37.1.61', fecha: '2026-12-14', cambios: 'La ventana de novedades no vuelve a salir una y otra vez cuando el aula va muy cargada: lo visto se recuerda al momento y se guarda en cuanto se puede.' },
     { v: '1.37.2.62', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas termina aunque la clase esté trabajando: lee los datos una vez para todo el alumnado y guarda todo de una vez.' },
     { v: '1.37.3.63', fecha: '2026-12-14', cambios: 'El aula va más ligera con toda la clase a la vez: cada hoja se lee una sola vez por acción, los grupos y las sesiones abiertas se recuerdan unos segundos y al guardar ya no se relee la hoja entera, así que la espera para guardar es mucho más corta.' },
-    { v: '1.38.0.64', fecha: '2026-12-14', cambios: 'La nota de los labs va por sesiones: cada sesión de un lab tiene su propia nota con sus retos, y empezar una sesión nueva no cambia la de las anteriores. En tus notas por criterio, cada sesión del lab cuenta una vez, en cuanto tu grupo la empieza. Desde ahora, cada sesión nueva trae 10 retos.' }
+    { v: '1.38.0.64', fecha: '2026-12-14', cambios: 'La nota de los labs va por sesiones: cada sesión de un lab tiene su propia nota con sus retos, y empezar una sesión nueva no cambia la de las anteriores. En tus notas por criterio, cada sesión del lab cuenta una vez, en cuanto tu grupo la empieza. Desde ahora, cada sesión nueva trae 10 retos.' },
+    { v: '1.38.1.65', fecha: '2026-12-14', cambios: 'El panel de avance calcula la nota de cada lab por sesiones al abrirlo, con los retos ya guardados, sin esperar a que el alumno vuelva a entrar.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

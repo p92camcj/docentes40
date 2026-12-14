@@ -161,8 +161,7 @@ function recalcularNotas_(c) {
   var labs = labsConPistas_(), n = 0;
   leer_('PROGRESO').forEach(function (p) {
     if (labs.indexOf(p.rec_id) < 0) return;
-    var d = json_(p.datos_json, {});
-    if (!d.pistas) return;
+    var d = json_(p.datos_json, {}) || {};
     var nota = notaRetos_(d, p.rec_id, c);
     if (nota !== p.nota) { guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: p.alu_id, rec_id: p.rec_id, nota: nota }); n++; }
   });
