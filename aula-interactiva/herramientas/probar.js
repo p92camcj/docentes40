@@ -68,7 +68,7 @@ function entorno() {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
     Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },
     CacheService: { getScriptCache: () => ({ get: k => (Object.prototype.hasOwnProperty.call(est.cache, k) ? est.cache[k] : null), put: (k, v) => { est.cache[k] = String(v); } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; }, deleteProperty: k => { delete est.props[k]; } }) },
     /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
     LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
@@ -703,6 +703,17 @@ function ronda() {
     const gh = est.gh, n0 = gh.issues.length;
     g.sincronizarAvisos();
     igual(gh.issues.length, n0, 'no duplica');
+    /* Issue creada con el bloqueo ocupado (clase guardando): no se guarda su número, pero la vez siguiente no se duplica */
+    como('luis@g.educaand.es');
+    const r2 = g.aulaEnviarAviso({ tipo: 'sugerencia', texto: 'Otra cosa', rec: 'python', imagenes: [] });
+    como(DOCENTE);
+    est.ocupado = true;
+    try { g.sincronizarAvisos(); } catch (e) { /* el bloqueo ocupado puede cortar otros pasos */ }
+    est.ocupado = false;
+    const n1 = gh.issues.filter(x => x.title.indexOf(r2.aviso_id) === 0).length;
+    g.sincronizarAvisos();
+    igual([n1, gh.issues.filter(x => x.title.indexOf(r2.aviso_id) === 0).length, est.props['GH_ISSUE_' + r2.aviso_id]], [1, 1, undefined], 'reutiliza la issue');
+    igual(!!g.avisosLista().filter(x => x.aviso_id === r2.aviso_id)[0].issue, true);
     const i = gh.issues.filter(x => x.title.indexOf(r.aviso_id) === 0)[0];
     if (/luis/i.test(i.title + i.body)) throw new Error('se cuela el nombre o el correo: ' + i.body);
     igual([g.palabraDeNombre_('del'), g.palabraDeNombre_('Los'), g.palabraDeNombre_('Delia'), g.palabraDeNombre_('Mar')], [false, false, true, true]);
