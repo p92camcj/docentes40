@@ -73,7 +73,8 @@ var VERSIONES = {
     { v: '1.37.2.62', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas termina aunque la clase esté trabajando: lee los datos una vez para todo el alumnado y guarda todo de una vez.' },
     { v: '1.37.3.63', fecha: '2026-12-14', cambios: 'El aula va más ligera con toda la clase a la vez: cada hoja se lee una sola vez por acción, los grupos y las sesiones abiertas se recuerdan unos segundos y al guardar ya no se relee la hoja entera, así que la espera para guardar es mucho más corta.' },
     { v: '1.38.0.64', fecha: '2026-12-14', cambios: 'La nota de los labs va por sesiones: cada sesión de un lab tiene su propia nota con sus retos, y empezar una sesión nueva no cambia la de las anteriores. En tus notas por criterio, cada sesión del lab cuenta una vez, en cuanto tu grupo la empieza. Desde ahora, cada sesión nueva trae 10 retos.' },
-    { v: '1.38.1.65', fecha: '2026-12-14', cambios: 'El panel de avance calcula la nota de cada lab por sesiones al abrirlo, con los retos ya guardados, sin esperar a que el alumno vuelva a entrar.' }
+    { v: '1.38.1.65', fecha: '2026-12-14', cambios: 'El panel de avance calcula la nota de cada lab por sesiones al abrirlo, con los retos ya guardados, sin esperar a que el alumno vuelva a entrar.' },
+    { v: '1.38.1.66', fecha: '2026-12-14', cambios: 'Los avisos ya no se duplican en GitHub cuando el aula está muy ocupada al sincronizarlos.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -137,8 +138,9 @@ var VERSIONES = {
     { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' },
     { v: '1.14.0.24', fecha: '2026-12-13', cambios: 'Sesión 3: bucle while, break y continue, listas, split y join, diccionarios y listas de listas. 11 diapositivas de teoría, 8 retos nuevos (hasta el cuadrado mágico), sus gemelos para la defensa y dos medallas más.' },
     { v: '1.14.1.25', fecha: '2026-12-13', cambios: 'En Práctica libre, cada apartado de la chuleta se abre y se cierra con un toque (y recuerda cuáles dejaste abiertos), para no tener que bajar tanto.' },
-    { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).' },
-    { v: '1.16.0.27', fecha: '2026-12-14', cambios: 'La sesión 3 sube a 10 retos: «Palíndromo» y el nuevo reto final, «Agenda de teléfonos». «Mi nota» enseña la nota de cada sesión por separado y hay una medalla nueva a los 26 retos.' }
+    { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).', avisos: ['AV-MXMYWUB6-BY24'] },
+    { v: '1.16.0.27', fecha: '2026-12-14', cambios: 'La sesión 3 sube a 10 retos: «Palíndromo» y el nuevo reto final, «Agenda de teléfonos». «Mi nota» enseña la nota de cada sesión por separado y hay una medalla nueva a los 26 retos.' },
+    { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },

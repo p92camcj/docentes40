@@ -1575,3 +1575,8 @@ aula-interactiva/LEEME.md      |  2 ++
 > Julio quería ver ya las notas por sesión sin esperar a que el alumnado vuelva a guardar. `progresoGrupo` calcula la nota de cada lab con retos desde `datos_json` (`notaRetos_`) al abrir el panel, sin escribir; `recalcularNotas_` (al guardar costes de pistas) ya no se salta a quien no usó pistas. Prueba 64 lo comprueba; probar.js 134/134 en las dos rondas.
 **Pendiente**: nada.
 
+
+## 2026-12-14 12:10 · Avisos: sangría en Python y avisos duplicados (python 1.16.1.28, aula 1.38.1.66)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Revisión de las 11:40. AV-MXMZLSE6-J45U (#106): en el editor de Python no había forma de quitar la sangría. Ahora Shift+Tab quita hasta 4 espacios a la línea o a las líneas elegidas, y Retroceso dentro de la sangría quita los 4 de golpe; la teoría y la pista lo dicen. index.html y apps-script/Index.html iguales; comprobado en Chromium con eventos de teclado. AV-MXMYWUB6-BY24 (#112): ya lo resolvía Python 1.15.0.26 (input en la salida), así que se añade a esa versión. Ese aviso tenía dos issues (#105 y #112): la issue se creó, pero con la clase guardando el bloqueo estaba ocupado, el número no se guardó y una hora después se creó otra. Ahora `sincronizarAvisos_` apunta el número en una propiedad (GH_ISSUE_<aviso>) antes de guardarlo y la reutiliza si el guardado falló. #105 está cerrada como duplicada. La prueba 23 cubre el caso (falla sin el arreglo). probar.js 134/134.
+**Pendiente**: desplegar fuera de clase (recreo o tarde).
