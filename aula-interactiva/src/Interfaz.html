@@ -981,10 +981,10 @@ function pintarProgreso(v) {
   v.appendChild(caja);
   v.appendChild(tarjetaCompetencias());
   v.appendChild(tarjetaSeneca());
-  Promise.all([srv('progresoGrupo', GRUPO_SEL), srv('criteriosLabs')]).then(function (res) {
-    var filas = res[0], crit = res[1] || {};
+  Promise.all([srv('progresoGrupo', GRUPO_SEL), srv('labsDelGrupo', GRUPO_SEL)]).then(function (res) {
+    var filas = res[0], crit = (res[1] && res[1].criterios) || {}, cat = D.catalogo.filter(function (c) { return !res[1] || res[1].labs.indexOf(c.id) >= 0; });
     vaciar(caja);
-    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(D.catalogo.map(function (c) {
+    var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(cat.map(function (c) {
       return el('th', {}, [el('div', { texto: c.titulo }), crit[c.id] && crit[c.id].length ? el('div', { clase: 'suave', style: 'font-weight:normal;font-size:12px', texto: crit[c.id].join(' · ') }) : null]);
     })));
     var tabla = el('table', {}, [cab]);
@@ -992,7 +992,7 @@ function pintarProgreso(v) {
       var ap = f.apellidos_nombre || f.nombre, coma = ap.indexOf(','), pnombre = coma >= 0 ? ap.slice(coma + 1).trim() : f.nombre;
       var tdn = el('td', { texto: ap });
       tdn.setAttribute('data-v', ap); tdn.setAttribute('data-v2', pnombre + ' ' + ap);
-      tabla.appendChild(el('tr', {}, [tdn].concat(D.catalogo.map(function (c) {
+      tabla.appendChild(el('tr', {}, [tdn].concat(cat.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
         var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
