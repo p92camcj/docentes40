@@ -412,7 +412,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -436,6 +436,7 @@ function pintar() {
   else if (PESTANA === 'hoy') pintarDefensasHoy(v);
   else if (PESTANA === 'defensas') pintarDefensas(v);
   else if (PESTANA === 'pistas') pintarPistasCoste(v);
+  else if (PESTANA === 'labs') pintarLabs(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -1183,6 +1184,22 @@ function chipsCoste(actual, heredado, etiquetaHeredado, alCambiar) {
   otro.addEventListener('change', function () { if (otro.value.trim()) alCambiar(otro.value.trim()); });
   f.appendChild(otro);
   return f;
+}
+/* ---------- Labs (docente): todos los laboratorios del catálogo, siempre a mano; sin llamadas al servidor (D.catalogo) ---------- */
+function pintarLabs(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'Todos los laboratorios, estén o no abiertos en una sesión. Lo que hagas aquí se guarda como «Docente (prueba)»: no cambia las notas ni la telemetría de ningún grupo.' }));
+  var taller = D.grupos.filter(function (g) { return g.es_taller; })[0];
+  var tar = el('div', { clase: 'tarjeta' });
+  D.catalogo.forEach(function (c) {
+    tar.appendChild(el('div', { clase: 'fila' }, [
+      el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), c.titulo + ' ',
+        c.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + c.version, onclick: function () { verVersiones(c.id); } }) : null,
+        c.retos ? ' · ' + c.retos + ' retos' : '']),
+      el('a', { clase: 'boton principal', href: urlRecurso(c.id, taller ? taller.grupo_id : ''), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir' }),
+      el('a', { clase: 'boton', title: 'Modo defensa: sin pistas ni progreso guardado, nada se escribe', href: INICIO.url + '?r=' + encodeURIComponent(c.id) + '&defensa=1', target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Sin guardar' })
+    ]));
+  });
+  v.appendChild(tar);
 }
 function pintarPistasCoste(v) {
   v.appendChild(el('p', { clase: 'suave', texto: 'En los retos, la pista 1 nunca resta: lleva a la teoría. La pista 2 casi da la solución: si el alumno la abre antes de superar el reto, ese reto pierde el coste que pongas aquí (0 = no resta, 1 = el reto no cuenta). Manda lo más concreto: reto, después laboratorio, después el general. Al cambiarlo se recalculan las notas.' }));
