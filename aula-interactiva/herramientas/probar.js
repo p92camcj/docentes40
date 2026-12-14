@@ -102,6 +102,8 @@ function entorno() {
         const s = (est.entregas[cwId] || []).filter(x => x.id === id)[0];
         if (!s) throw new Error('NOT_FOUND');
         if ((est.devolverFalla || []).indexOf(s.userId) >= 0) throw new Error('PERMISSION_DENIED');
+        /* est.devolverPrecondicion: userIds a los que Classroom no deja devolver si no la entregaron allí */
+        if ((est.devolverPrecondicion || []).indexOf(s.userId) >= 0 && s.state !== 'TURNED_IN') throw new Error('No se ha podido llamar a la API return; error: Precondition check failed.');
         if (JSON.stringify(cuerpo) !== '{}') throw new Error('cuerpo no vacío: ' + JSON.stringify(cuerpo));
         est.devoluciones = (est.devoluciones || []).concat([cwId + ':' + s.userId]);
         s.state = 'RETURNED'; (s.submissionHistory = s.submissionHistory || []).push({ stateHistory: { state: 'RETURNED', stateTimestamp: new Date(est.ahoraClassroom || Date.now()).toISOString() } });
@@ -3279,6 +3281,12 @@ function ronda() {
     const g1 = h.leer_('GRUPOS').filter(x => x.grupo_id === TALLER)[0];
     const lote = h.devolverEntregasClassroom_(fila(t1.tarea_id), g1, [FIC, B], 0);
     igual([lote.devueltas, lote.pendientes, devs(cw1)], [0, 2, []]);
+    /* Quien no la entregó en Classroom y Classroom no deja devolverla: no es un error (ve su informe en el aula) */
+    e.devolverPrecondicion = ['U-c'];
+    const aluC = h.leer_('ALUMNADO').filter(x => x.correo === cC)[0].alu_id;
+    const sinEnt = h.devolverEntregasClassroom_(fila(t1.tarea_id), g1, [aluC], Date.now() + 6e4);
+    igual([sinEnt.sin_entregar, sinEnt.errores, sinEnt.hechos], [1, [], [aluC]]);
+    e.devolverPrecondicion = [];
     /* Sola, en su fecha: devuelve las tres (C cerrada por plazo), un anuncio y marca devuelta */
     reloj('2026-12-25T14:00:00Z');
     igual(h.devolverInformesPendientes(), { automaticas: 1, completadas: 0, pendientes: 0, errores: [] });

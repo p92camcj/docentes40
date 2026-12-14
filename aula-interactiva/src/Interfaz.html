@@ -753,7 +753,7 @@ function pintarTareasDatos(caja, T) {
       else estadoD.textContent = 'Sin devolver: el alumnado aún no ve su informe.' + (t.devolucion_auto ? ' Se devolverá sola el ' + fechaCorta(t.devolucion_auto) + ' si no lo haces antes.' : '');
       var partes = [];
       if (dv) {
-        partes.push('Classroom: ' + dv.devueltas + ' devueltas sin nota' + (dv.ya ? ', ' + dv.ya + ' ya lo estaban' : '') + (dv.sin_classroom ? ', ' + dv.sin_classroom + ' sin entrega en Classroom' : ''));
+        partes.push('Classroom: ' + dv.devueltas + ' devueltas sin nota' + (dv.ya ? ', ' + dv.ya + ' ya lo estaban' : '') + (dv.sin_classroom ? ', ' + dv.sin_classroom + ' sin entrega en Classroom' : '') + (dv.sin_entregar ? ', ' + dv.sin_entregar + ' no la entregaron en Classroom (Classroom no deja devolverla; ven el informe en el aula)' : ''));
         partes.push(t.anunciada ? 'anuncio publicado en la clase' : 'anuncio sin publicar');
         if (dv.pendientes) partes.push(dv.pendientes + ' pendientes (se completan solas en la próxima hora)');
         if (dv.n_errores) partes.push('⚠ ' + dv.n_errores + ' con error: ' + dv.errores.map(function (x) { return (x.alumno ? x.alumno + ': ' : '') + x.error; }).join(' · '));
