@@ -1557,3 +1557,10 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Optimizar lecturas y guardados del aula)
 > Julio: los atascos de «Generar propuestas» pasan en muchas partes del aula con la clase entera a la vez. Revisado todo el servidor; los cambios van casi todos en `Hojas.gs`, así que valen para todas las funciones sin tocar su lógica: (1) `leer_` lee cada hoja una vez por petición (alumnoDatos, aulaRecurso, aulaGuardarLocal… pedían ALUMNADO, GRUPOS, APERTURAS, SESIONES varias veces cada una); se olvida al tomar y soltar el bloqueo y en cada guardado de esa hoja. (2) GRUPOS, SESIONES y APERTURAS en CacheService 2 min con versión que cambia al guardar. (3) `leer_('PROGRESO')` ya no lee `local_json` (copia del localStorage, hasta 45 KB por fila; solo la usa `buscarFila_`). (4) `guardarFilas_` no relee la hoja dentro del bloqueo: hasta 5 filas existentes, escribe solo sus columnas sin leer; con más, lee solo esas filas por bloques; el índice de claves se reutiliza en la misma sección crítica. (5) Telemetría de los labs, «visto» de avisos y respuesta a un aviso leían la hoja entera dentro del bloqueo: ahora solo sus filas (`buscarFilas_`). probar.js simula una ejecución nueva por llamada a global; prueba 61 nueva (lecturas, caché, que no se pisa `local_json`, sin duplicados). probar.js 132/132 en las dos rondas.
 **Pendiente**: un cambio hecho a mano en GRUPOS, SESIONES o APERTURAS tarda hasta 2 min en verse.
+
+## 2026-12-14 10:25 · Regla fija de lecturas y guardados para el aula y los labs nuevos
+- Hecho por: hilo de Claude (Optimizar lecturas y guardados del aula)
+> Julio pidió que la forma de trabajar de aula 1.37.3.63 se aplique siempre en todo el aula y en cualquier lab nuevo. Añadida como «Regla fija» en aula-interactiva/CLAUDE.md (y en la memoria del proyecto). Solo documentación: no hace falta desplegar.
+**Decisiones**: ¿regla para todo el aula y los labs nuevos? → sí, siempre (Julio).
+**Pendiente**: nada.
+
