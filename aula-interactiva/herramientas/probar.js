@@ -3205,6 +3205,12 @@ function ronda() {
     e.carpetaPdf.lectores.push(OTRA); h.CUENTAS_CONFIANZA_ = [OTRA];
     igual(h.pdfsInformesTarea({ tarea_id: t1.tarea_id }).errores.length, 0);
     e.carpetaPdf.lectores = []; h.CUENTAS_CONFIANZA_ = null;
+    /* …también si esa cuenta es la del alumno de prueba y la carpeta se la da como editora (heredado) */
+    e.carpetaPdf.editores.push(cF); h.CUENTAS_CONFIANZA_ = [cF];
+    Object.keys(e.drive).forEach(id => { e.drive[id].editores = e.drive[id].editores.concat([cF]); e.drive[id].lectores = e.drive[id].lectores.filter(x => x !== cF); });
+    igual(h.pdfsInformesTarea({ tarea_id: t1.tarea_id }).errores.length, 0);
+    Object.keys(e.drive).forEach(id => { e.drive[id].editores = e.drive[id].editores.filter(x => x !== cF); });
+    e.carpetaPdf.editores = []; h.CUENTAS_CONFIANZA_ = null;
     /* Escape del HTML: un título con < y & no rompe la plantilla */
     if (h.htmlInformePdf_(Object.assign({}, inf, { titulo: 'a<b>&c' }), { nombre: 'X', grupo: '' }).indexOf('a&lt;b&gt;&amp;c') < 0) throw new Error('sin escapar');
   });

@@ -85,7 +85,8 @@ var VERSIONES = {
     { v: '1.43.0.72', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones», cada captura se ve en miniatura y, al pulsarla, se abre en grande en una ventana superpuesta dentro del panel (con anterior/siguiente, flechas del teclado y Esc), sin abrir otra pestaña.' },
     { v: '1.44.0.73', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones» también se pliega cada tipo de tarea dentro del grupo. Los labs con capturas o reflexión salen solos del catálogo: un lab nuevo de ese tipo aparece en el panel (y con su aviso para el alumnado) sin tocar más código.' },
     { v: '1.44.1.74', fecha: '2026-12-14', cambios: 'Al devolver una tarea, quien no la entregó en Classroom ya no sale como error («Precondition check failed»): Classroom no deja devolverla y el alumno ve su informe en el aula y el anuncio.' },
-    { v: '1.44.2.75', fecha: '2026-12-14', cambios: 'Los PDF de los informes se generan aunque la carpeta herede un permiso de una cuenta que ya abre los datos del aula (otra cuenta del docente).' }
+    { v: '1.44.2.75', fecha: '2026-12-14', cambios: 'Los PDF de los informes se generan aunque la carpeta herede un permiso de una cuenta que ya abre los datos del aula (otra cuenta del docente).' },
+    { v: '1.44.3.76', fecha: '2026-12-14', cambios: 'El PDF del informe se genera también cuando el alumno ya puede abrirlo por la carpeta (cuenta de prueba del docente).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

@@ -1641,3 +1641,8 @@ aula-interactiva/LEEME.md      |  2 ++
 > La carpeta «Informes del alumnado (PDF)» hereda que la del instituto está compartida con otra cuenta de Julio (la de alumno de prueba), y la app no generaba ningún PDF. Ahora `cuentasConfianza_` (InformePdf.gs) toma las cuentas que ya abren el libro de datos (`ID_LIBRO`): no cuentan como compartir ni se intentan quitar de los PDF, porque ya ven todos los datos. Prueba 58 ampliada; probar.js 138/138 dos veces. Los anuncios ya salen en Classroom tras autorizar.
 **Decisiones**: ¿bloquear los PDF si la carpeta hereda un permiso? → no, si es una cuenta que ya abre los datos (Julio: «solo tengo acceso yo»).
 **Pendiente**: nada.
+
+## 2026-12-14 17:50 · PDF: el alumno de prueba con acceso heredado (aula 1.44.3.76)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Con la cuenta de confianza siendo también el alumno de prueba (editor heredado de la carpeta), `asegurarPermisosPdf_` daba «No se han podido dejar privados los permisos del PDF»: esperaba verlo como lector. Ahora vale que el alumno pueda abrirlo como lector o editor heredado, y no se le añade otra vez. Prueba 58 ampliada; probar.js 138/138 dos veces.
+**Pendiente**: nada.
