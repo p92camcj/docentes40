@@ -77,7 +77,8 @@ var VERSIONES = {
     { v: '1.38.1.66', fecha: '2026-12-14', cambios: 'Los avisos ya no se duplican en GitHub cuando el aula está muy ocupada al sincronizarlos.' },
     { v: '1.39.0.67', fecha: '2026-12-14', cambios: 'Nueva pestaña «Labs» para el profesor: lista todos los laboratorios y se abren en cualquier momento, sin sesión abierta ni «Ver como alumno». Lo que hagas queda como «Docente (prueba)» y no toca notas ni telemetría del alumnado; «Sin guardar» abre el lab en modo defensa, sin escribir nada.' },
     { v: '1.40.0.68', fecha: '2026-12-14', cambios: 'El lab de binario y ASCII ya admite tareas de Classroom: sus retos son los 6 niveles de la escalera. Con capturas, la nota sale de la medalla y en cada criterio cuenta la mejor entre capturas y retos del lab.' },
-    { v: '1.41.0.69', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas solo las hace a quien ya terminó los retos de las sesiones empezadas, para valorar cuáles le salieron mejor y peor; a los demás se les hace al empezar su defensa. El aviso dice cuántas se generaron y cuántas quedan pendientes.' }
+    { v: '1.41.0.69', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas solo las hace a quien ya terminó los retos de las sesiones empezadas, para valorar cuáles le salieron mejor y peor; a los demás se les hace al empezar su defensa. El aviso dice cuántas se generaron y cuántas quedan pendientes.' },
+    { v: '1.41.1.70', fecha: '2026-12-14', cambios: '«Generar propuestas» se puede pulsar otra vez: con la defensa aún sin empezar, rehace la propuesta con lo que lleva hecho cada alumno o se la quita si aún no ha terminado sus retos. Las revisadas a mano se conservan.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

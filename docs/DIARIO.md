@@ -1598,3 +1598,9 @@ aula-interactiva/LEEME.md      |  2 ++
 > «Generar propuestas» (`proponerRetosDefensaTodos`) ya no se la hace a todo el alumnado sin propuesta: solo a quien ha superado todos los retos elegibles de la defensa que están en sesiones empezadas por él o por su grupo (`retosTerminadosDefensa_`, con `sesionesEmpezadas_` como la nota por sesión). A los demás se les sigue haciendo sola al empezar su cita (`estadoCitaDefensa`, ya existía). Devuelve `{ generadas, sin_terminar, sin_tiempo, sin_propuesta }` y el panel avisa de cuántas se generaron y cuántas quedan. Los costes se calculan una vez por alumno (se pasan a `calcularPropuesta_`), dentro de la lectura guardada. Pruebas 28, 29, 34 y 50 ajustadas; probar.js 138/138 dos veces.
 **Decisiones**: «retos acabados» → todos los retos elegibles de las sesiones ya empezadas, superados (Claude, por la nota por sesión).
 **Pendiente**: nada.
+
+## 2026-12-14 14:50 · «Generar propuestas» resuelve de nuevo al pulsar otra vez (aula 1.41.1.70)
+- Hecho por: hilo de Claude (Generar defensas solo a quien acabó los retos)
+> `proponerRetosDefensaTodos` ya no se salta a quien tiene propuesta: para cada alumno cuya defensa no ha empezado (sin nota y sin cita, o con la cita por llegar y sin iniciar) la recalcula con lo que lleva hecho si ha terminado sus retos (solo escribe si cambia) y, si no ha terminado, le quita la que tenía (se le hará al empezar su cita). Las propuestas revisadas a mano (`revisada`) se conservan. Los usos de preguntas salen solo de las que se quedan. Dentro del bloqueo se relee DEF_ALUMNO para no pisar una nota o una revisión hecha entretanto. Devuelve también `actualizadas`, `borradas`, `revisadas` y `empezadas`; el aviso del panel lo cuenta. Prueba 28 ampliada (borrar, idempotente, cita empezada, alumno que termina). probar.js 138/138 dos veces.
+**Decisiones**: ¿se rehacen las propuestas editadas a mano? → no, se conservan (Claude; Julio puede pedir lo contrario).
+**Pendiente**: nada.
