@@ -77,9 +77,14 @@ function asegurarPermisosPdf_(file, correo) {
   file.setShareableByEditors(false);
   otrosPermisos_(file, file.getEditors()).forEach(function (c) { file.removeEditor(c); });
   otrosPermisos_(file, file.getViewers(), correo).forEach(function (c) { if (c !== correo) file.removeViewer(c); });
-  if (correo && otrosPermisos_(file, file.getViewers(), correo).indexOf(correo) < 0) file.addViewer(correo);
-  var ed = otrosPermisos_(file, file.getEditors(), correo).filter(function (c) { return c !== correo; }), vi = otrosPermisos_(file, file.getViewers(), correo);
-  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE || ed.length || vi.join(',') !== correo) {
+  /* Quien ya puede abrirlo (lector, o editor heredado de la carpeta si es una cuenta de confianza) no se vuelve a añadir */
+  var accede = function () {
+    return otrosPermisos_(file, file.getViewers(), correo).concat(otrosPermisos_(file, file.getEditors(), correo)).indexOf(correo) >= 0;
+  };
+  if (correo && !accede()) file.addViewer(correo);
+  var sinEl = function (c) { return c !== correo; };
+  var ed = otrosPermisos_(file, file.getEditors(), correo).filter(sinEl), vi = otrosPermisos_(file, file.getViewers(), correo).filter(sinEl);
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE || ed.length || vi.length || (correo && !accede())) {
     throw new Error('No se han podido dejar privados los permisos del PDF.');
   }
 }
