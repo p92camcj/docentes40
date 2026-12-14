@@ -76,7 +76,7 @@ function alumnoDatos() {
 function progresoGrupo(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
-  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES'), costes = costesPistas_(), labs = labsConPistas_();
+  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES'), costes = costesPistas_(), labs = labsConPistas_(), entregas = leer_('ENTREGAS');
   return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
     var fila = { nombre: a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
@@ -84,6 +84,11 @@ function progresoGrupo(grupoId) {
       var d = json_(p.datos_json, {}) || {};
       fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes) : (p.nota || ''),
         actualizado: p.actualizado, pistas: pistasPenalizadas_(d, p.rec_id) };
+    });
+    /* Labs con medallas (binario): la nota de la entrega con capturas va aparte (en los criterios cuenta la mejor) */
+    entregas.forEach(function (e) {
+      if (e.alu_id !== a.alu_id || e.estado !== 'completado' || !CATALOGO[e.rec_id] || !CATALOGO[e.rec_id].medallas || e.nota === '') return;
+      (fila.recursos[e.rec_id] = fila.recursos[e.rec_id] || { retos: 0, nota: '', actualizado: e.revisada || e.fecha, pistas: 0 }).captura = e.nota;
     });
     return fila;
   }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });

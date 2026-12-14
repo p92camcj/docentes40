@@ -1604,3 +1604,8 @@ aula-interactiva/LEEME.md      |  2 ++
 > `proponerRetosDefensaTodos` ya no se salta a quien tiene propuesta: para cada alumno cuya defensa no ha empezado (sin nota y sin cita, o con la cita por llegar y sin iniciar) la recalcula con lo que lleva hecho si ha terminado sus retos (solo escribe si cambia) y, si no ha terminado, le quita la que tenía (se le hará al empezar su cita). Las propuestas revisadas a mano (`revisada`) se conservan. Los usos de preguntas salen solo de las que se quedan. Dentro del bloqueo se relee DEF_ALUMNO para no pisar una nota o una revisión hecha entretanto. Devuelve también `actualizadas`, `borradas`, `revisadas` y `empezadas`; el aviso del panel lo cuenta. Prueba 28 ampliada (borrar, idempotente, cita empezada, alumno que termina). probar.js 138/138 dos veces.
 **Decisiones**: ¿se rehacen las propuestas editadas a mano? → no, se conservan (Claude; Julio puede pedir lo contrario).
 **Pendiente**: nada.
+
+## 2026-12-14 16:10 · Nota de binario por capturas en Progreso (aula 1.40.1.69)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Desde 1.40.0.68 la nota por medalla de binario queda en ENTREGAS (no en PROGRESO) y la pestaña «Progreso» no la enseñaba. `progresoGrupo` lee ENTREGAS una vez y añade `captura` a los labs con medallas; la tabla pone «📷 nota por capturas N» junto a la de los retos. Prueba 18 lo comprueba; probar.js 138/138 dos veces.
+**Pendiente**: la reorganización de «Capturas y reflexiones» va en otro hilo.
