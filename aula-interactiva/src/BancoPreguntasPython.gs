@@ -790,7 +790,7 @@ var BANCO_PREGUNTAS_PYTHON = [
         criterios: ['Las claves no se repiten.', 'Asignar cambia el valor.'],
         apartado: 'Diccionarios' }
     ] },
-  { reto: 23, original: 'Reto final: cuadrado mágico', gemelo: 'Reto final: tres en raya',
+  { reto: 23, original: 'Cuadrado mágico', gemelo: 'Tres en raya',
     oral: [
       { pregunta: '¿Qué es una lista de listas?',
         respuesta: 'Una lista cuyos elementos son listas: sirve para hacer una tabla de filas y columnas.',
@@ -822,5 +822,67 @@ var BANCO_PREGUNTAS_PYTHON = [
         respuesta: 'for c in range(3): col = 0; for f in range(3): col += tabla[f][c]; print(col).',
         criterios: ['Bucle de columnas por fuera.', 'Acumulador y bucle de filas por dentro.', 'print de cada columna.'],
         apartado: 'Listas de listas: tablas' }
+    ] },
+  { reto: 24, original: 'Palíndromo', gemelo: 'Capicúa',
+    oral: [
+      { pregunta: '¿Qué da texto[::-1]?',
+        respuesta: 'El texto al revés: el tercer número es el paso y -1 lo recorre desde el final hasta el principio.',
+        criterios: ['El texto al revés.'],
+        apartado: 'Trozos de una lista: slicing' },
+      { pregunta: '¿Cómo sabes si una palabra es palíndroma?',
+        respuesta: 'Comparando la palabra con su vuelta: if palabra == palabra[::-1].',
+        criterios: ['Darle la vuelta con [::-1].', 'Compararla con == con la original.'],
+        apartado: 'Trozos de una lista: slicing' },
+      { pregunta: '¿Qué daría "Python"[0:3]? ¿Y "Python"[3:]?',
+        respuesta: '"Pyt" (posiciones 0, 1 y 2) y "hon" (de la 3 al final).',
+        criterios: ['Pyt.', 'hon.'],
+        apartado: 'Trozos de una lista: slicing' }
+    ],
+    escrita: [
+      { pregunta: 'En lista[a:b], ¿entra el elemento de la posición b? Pon un ejemplo.',
+        respuesta: 'No: llega hasta antes de b, como en range. Con dias = ["lun", "mar", "mie"], dias[0:2] da ["lun", "mar"].',
+        criterios: ['El final no entra.', 'Un ejemplo correcto.'],
+        apartado: 'Trozos de una lista: slicing' },
+      { pregunta: 'Escribe el programa que pide una palabra y dice si es palíndroma.',
+        respuesta: 'palabra = input("Palabra: "); if palabra == palabra[::-1]: print("Es palíndromo") else: print("No es palíndromo").',
+        criterios: ['input para la palabra.', 'Comparación con palabra[::-1].', 'if / else con los dos mensajes.'],
+        apartado: 'Trozos de una lista: slicing' },
+      { pregunta: '¿Qué escriben print("radar"[::-1]) y print([1, 2, 3][::-1])?',
+        respuesta: 'radar y [3, 2, 1].',
+        criterios: ['radar.', '[3, 2, 1].'],
+        apartado: 'Trozos de una lista: slicing' }
+    ] },
+  { reto: 25, original: 'Reto final: agenda de teléfonos', gemelo: 'Reto final: precios de la tienda',
+    oral: [
+      { pregunta: '¿Qué es la clave y qué es el valor en tu diccionario?',
+        respuesta: 'La clave es el nombre (o el producto), por la que se busca, y el valor es lo que se guarda con ella: el teléfono (o el precio).',
+        criterios: ['La clave es por lo que se busca.', 'El valor es el dato guardado.'],
+        apartado: 'Diccionarios' },
+      { pregunta: '¿Cómo separas el nombre del teléfono que vienen en la misma línea?',
+        respuesta: 'Con split(), que corta por el espacio y da una lista: partes[0] es el nombre y partes[1] el teléfono.',
+        criterios: ['split.', 'Las posiciones 0 y 1 de la lista.'],
+        apartado: 'Textos y listas: split() y join()' },
+      { pregunta: '¿Qué pasaría si buscas un nombre que no está sin comprobarlo antes?',
+        respuesta: 'Daría KeyError. Por eso antes se mira con if nombre in agenda.',
+        criterios: ['KeyError.', 'Comprobarlo antes con in.'],
+        apartado: 'Errores con bucles y colecciones' },
+      { pregunta: '¿Cómo termina el bucle que pide los contactos?',
+        respuesta: 'Es un while True y, cuando el usuario escribe fin, break sale del bucle.',
+        criterios: ['while True.', 'break al escribir fin.'],
+        apartado: 'break y continue' }
+    ],
+    escrita: [
+      { pregunta: 'Con agenda = {"Ana": "600111222"}, ¿qué hacen agenda["Luis"] = "611333444" y después agenda["Ana"] = "699000000"?',
+        respuesta: 'La primera añade una clave nueva (Luis) y la segunda cambia el valor de Ana, que ya estaba.',
+        criterios: ['Clave nueva: se añade.', 'Clave que ya está: cambia su valor.'],
+        apartado: 'Diccionarios' },
+      { pregunta: 'Escribe el código que pide un nombre y escribe su teléfono o «No está».',
+        respuesta: 'nombre = input("Buscar: "); if nombre in agenda: print(agenda[nombre]) else: print("No está").',
+        criterios: ['in para comprobar la clave.', 'agenda[nombre] para leer el valor.', 'else con el mensaje.'],
+        apartado: 'Diccionarios' },
+      { pregunta: '¿Qué dan "Ana 600111222".split() y len({"a": 1, "b": 2})?',
+        respuesta: 'La lista ["Ana", "600111222"] y 2.',
+        criterios: ['La lista de dos textos.', '2 parejas.'],
+        apartado: 'Diccionarios' }
     ] }
 ];

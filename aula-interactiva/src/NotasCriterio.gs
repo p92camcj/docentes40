@@ -6,8 +6,10 @@
  * «Mis notas por criterio» sale de notasAlumno_(yo) en alumnoDatos (siempre el alumno de la sesión).
  *
  * Aportaciones (cada una pesa lo mismo; la nota del criterio es la media aritmética de las que cuentan, un decimal):
- *   - lab:        cada reto ligado al criterio de un lab en el que el alumno tiene progreso (PROGRESO):
- *                 10 × valor del reto (1 superado, 1 − coste con la pista 2, 0 sin hacer; RetosCriterios.gs).
+ *   - lab:        cada sesión de un lab (CATALOGO[rec].sesiones) con retos ligados al criterio, si el alumno tiene progreso
+ *                 en ese lab y la sesión ya está empezada (él o su grupo superó algún reto de ella; sesionesEmpezadas_):
+ *                 10 × media del valor de esos retos (1 superado, 1 − coste con la pista 2, 0 sin hacer; RetosCriterios.gs).
+ *                 Así una sesión nueva del lab no cambia la nota de las anteriores: solo añade la suya.
  *   - entrega:    la nota de una entrega completada (ENTREGAS) de un lab sin retos (binario, reflexión). La de un lab con
  *                 retos no se suma aparte: completarEntrega ya da sus retos por superados y cuentan como «lab».
  *   - validacion: la nota de cada validación (VALIDACIONES) de una evaluación sobre un lab; las de práctica a mano no
@@ -71,6 +73,56 @@ function criteriosDeLab_(rec, deRetos, porSesiones) {
 }
 
 /**
+ * Sesiones de cada lab que ya cuentan para un alumno: { rec: { índice de sesión: true } }. Una sesión cuenta en cuanto
+ * él o alguien de sus grupos ha superado algún reto de ella (así, las sesiones que aún no se han abierto no bajan la
+ * nota, y quien no hizo nada en una sesión que su grupo ya trabajó tiene un 0 en ella). Se calcula una vez por petición.
+ */
+var EMPEZADAS_ = null;
+function baseEmpezadas_() {
+  var prog = leer_('PROGRESO'), alus = leer_('ALUMNADO');
+  var ref = (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_.PROGRESO) || LEIDAS_.PROGRESO, refA = (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_.ALUMNADO) || LEIDAS_.ALUMNADO;
+  if (EMPEZADAS_ && EMPEZADAS_.ref === ref && EMPEZADAS_.refA === refA) return EMPEZADAS_;
+  var gruposDe = {}, miembros = {}, filasDe = {}, labs = labsConPistas_();
+  alus.forEach(function (a) {
+    (gruposDe[a.alu_id] = gruposDe[a.alu_id] || []).push(a.grupo_id);
+    (miembros[a.grupo_id] = miembros[a.grupo_id] || []).push(a.alu_id);
+  });
+  prog.forEach(function (p) { if (labs.indexOf(p.rec_id) >= 0) (filasDe[p.alu_id] = filasDe[p.alu_id] || []).push(p); });
+  /* Lo de cada alumno y cada grupo se calcula la primera vez que se pide (solo se lee el JSON de quien hace falta) */
+  var porAlu = {}, porGrupo = {};
+  var deAlu = function (alu) {
+    if (porAlu[alu]) return porAlu[alu];
+    var m = {};
+    (filasDe[alu] || []).forEach(function (p) {
+      var d = json_(p.datos_json, {}) || {}, cfg = CATALOGO[p.rec_id], claves = clavesRetos_(p.rec_id);
+      tramosSesiones_(p.rec_id).forEach(function (t, s) {
+        for (var i = t.de; i < t.a; i++) if (superado_(d, cfg, claves[i])) { (m[p.rec_id] = m[p.rec_id] || {})[s] = true; return; }
+      });
+    });
+    return (porAlu[alu] = m);
+  };
+  var deGrupo = function (g) {
+    if (porGrupo[g]) return porGrupo[g];
+    var m = {};
+    (miembros[g] || []).forEach(function (alu) { juntarSesiones_(m, deAlu(alu)); });
+    return (porGrupo[g] = m);
+  };
+  EMPEZADAS_ = { ref: ref, refA: refA, gruposDe: gruposDe, deAlu: deAlu, deGrupo: deGrupo };
+  return EMPEZADAS_;
+}
+function juntarSesiones_(r, m) {
+  Object.keys(m || {}).forEach(function (rec) { Object.keys(m[rec]).forEach(function (s) { (r[rec] = r[rec] || {})[s] = true; }); });
+  return r;
+}
+/* grupos: los del alumno (si no, los de ALUMNADO); base: baseEmpezadas_() ya calculada (para usarla dentro del bloqueo) */
+function sesionesEmpezadas_(aluId, grupos, base) {
+  base = base || baseEmpezadas_();
+  var r = juntarSesiones_({}, base.deAlu(aluId));
+  (grupos || base.gruposDe[aluId] || []).forEach(function (g) { juntarSesiones_(r, base.deGrupo(g)); });
+  return r;
+}
+
+/**
  * Nota de cada criterio de un alumno con su desglose:
  * { alu_id, criterios: [{ criterio, texto, nota (número con un decimal | null), nota_texto ('7,3' | 'sin nota'),
  *   cuentan (cuántas aportaciones cuentan), aportaciones: [{ origen, origen_texto, rec_id, nombre, nota, fecha,
@@ -96,17 +148,31 @@ function notasCriteriosAlumno_(aluId) {
     if (s) criteriosSesion_(s, acts, sdas).forEach(function (c) { if (!porCriterio[c]) { porCriterio[c] = []; orden.push(c); } });
   });
 
-  /* Labs: cada reto ligado, de los labs en los que tiene progreso */
+  /* Labs, sesión a sesión: en cada sesión empezada (por él o por su grupo), la media de los retos ligados a cada criterio */
+  var empezadas = sesionesEmpezadas_(aluId, grupos);
   labsConPistas_().forEach(function (rec) {
     var fila = progreso.filter(function (p) { return p.rec_id === rec; })[0];
     if (!fila) return;
-    var cfg = CATALOGO[rec];
-    retosDeLab_(rec).forEach(function (k, i) {
-      var cods = deRetos[k] || [];
-      if (!cods.length) return;
-      var nota = redondeo1_(valorReto_(k, progreso, costes) * 10);
-      var nombre = tituloRecurso_(rec) + ' · reto ' + (i + 1) + ((cfg.nombres || [])[i] ? ' «' + cfg.nombres[i] + '»' : '');
-      cods.forEach(function (c) { anadir(c, { origen: 'lab', rec_id: rec, nombre: nombre, nota: nota, fecha: fila.actualizado }); });
+    var cfg = CATALOGO[rec], varias = tramosSesiones_(rec).length > 1;
+    sesionesDeLab_(rec).forEach(function (retos, s) {
+      if (!(empezadas[rec] && empezadas[rec][s])) return;
+      var porCrit = {}, ordenC = [];
+      retos.forEach(function (k) {
+        (deRetos[k] || []).forEach(function (c) {
+          if (!porCrit[c]) { porCrit[c] = []; ordenC.push(c); }
+          porCrit[c].push(k);
+        });
+      });
+      ordenC.forEach(function (c) {
+        var ks = porCrit[c], suma = ks.reduce(function (t, k) { return t + valorReto_(k, progreso, costes); }, 0);
+        var nums = ks.map(function (k) { return Number(k.split(':')[1]) + 1; });
+        var nombre = tituloRecurso_(rec) + (varias ? ' · sesión ' + (s + 1) : '') + ' · ' + (ks.length === retos.length && ks.length > 1
+          ? 'sus ' + ks.length + ' retos'
+          : nums.length === 1
+          ? 'reto ' + nums[0] + ((cfg.nombres || [])[nums[0] - 1] ? ' «' + cfg.nombres[nums[0] - 1] + '»' : '')
+          : 'retos ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1]);
+        anadir(c, { origen: 'lab', rec_id: rec, nombre: nombre, nota: redondeo1_(suma / ks.length * 10), fecha: fila.actualizado });
+      });
     });
   });
 

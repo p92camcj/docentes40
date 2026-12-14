@@ -22,21 +22,24 @@ var COSTE_PISTA_INICIAL = 0.25;
  * Recursos que la webapp sabe servir. archivo: HTML copiado por desplegar.js.
  * prefijo: claves de localStorage del recurso (se guardan en el servidor para seguir en otro dispositivo).
  * tipo de servidor: 'hechos' (lista de retos 0…n-1) o 'python' (retos por id + código).
+ * sesiones: cuántos retos tiene cada sesión del lab, en orden (la nota provisional va por sesión; RetosCriterios.gs).
+ * Desde diciembre de 2026, cada sesión nueva tiene 10 retos. Los retos nuevos van siempre al final (las claves «lab:índice»
+ * de criterios, costes, tareas y defensas no se mueven).
  */
 var CATALOGO = {
-  linux: { titulo: 'Terminal Linux', archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16,
+  linux: { titulo: 'Terminal Linux', archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16, sesiones: [8, 8],
     nombres: ['¿Dónde estoy?', 'Mi primera carpeta', 'Escribe un archivo', 'Copia de seguridad', 'Mover y renombrar', 'Limpieza', 'Sin moverte de sitio', 'Estructura de una web',
       'El archivo oculto', 'Principio y final', 'Cuenta líneas', 'Busca con grep', 'Añadir sin borrar', 'Tubería', 'Permisos', 'Caza del tesoro'] },
-  vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10,
+  vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10, sesiones: [10],
     nombres: ['Sumar', 'Restar', 'Multiplicar', 'Potencia', 'Tres sumandos', 'Con paréntesis', 'La máscara AND', 'Dos resultados', 'La de la pizarra', 'Suma por diferencia'] },
   binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: '', retos: 0 },
   python: { titulo: 'Python básico', archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
-    retos: 24, ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
+    retos: 26, sesiones: [8, 8, 10], ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
       'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
-      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico'],
+      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda'],
     nombres: ['Hola, mundo', 'Saludo personal', 'El doble', 'Área del rectángulo', 'Par o impar', 'El mayor de dos', 'Calificación', 'Entrada de cine',
       'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz',
-      'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Reto final: cuadrado mágico'] },
+      'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Cuadrado mágico', 'Palíndromo', 'Reto final: agenda de teléfonos'] },
   /* Reflexión escrita: el docente la lee en «Capturas» y pone la nota (Reflexion.gs) */
   talentland: { titulo: 'Reflexión Talent Land 2026', archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
 };
