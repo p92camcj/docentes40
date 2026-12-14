@@ -78,10 +78,11 @@ function llamarClassroom_(obj, metodo, args) {
 /**
  * Devuelve en Classroom (sin nota) las entregas de los alumnos de «alus» que aún no están RETURNED. Las llamadas van
  * fuera del bloqueo. Devuelve { hechos: [alu_id ya devueltos o sin entrega en Classroom], devueltas, ya, sin_classroom,
+ * sin_entregar (no la entregaron en Classroom: no se puede devolver),
  * errores: [{ alu_id, error }], pendientes }.
  */
 function devolverEntregasClassroom_(t, grupo, alus, hasta) {
-  var res = { hechos: [], devueltas: 0, ya: 0, sin_classroom: 0, errores: [], pendientes: 0 };
+  var res = { hechos: [], devueltas: 0, ya: 0, sin_classroom: 0, sin_entregar: 0, errores: [], pendientes: 0 };
   if (!alus.length) return res;
   var entregas = [], token;
   do {
@@ -102,7 +103,12 @@ function devolverEntregasClassroom_(t, grupo, alus, hasta) {
     try {
       llamarClassroom_(sub, 'return', [{}, grupo.classroom_id, t.coursework_id, s.id]);
       res.devueltas++; res.hechos.push(a);
-    } catch (e) { res.errores.push({ alu_id: a, error: 'Classroom: ' + String(e && e.message || e) }); }
+    } catch (e) {
+      /* Classroom puede negarse a devolver lo que no se entregó allí («Precondition check failed»): quien no la entregó
+         en Classroom (subió capturas en el aula, cerrada por plazo, anulada) ve su informe en el aula y el anuncio */
+      if (s.state !== 'TURNED_IN' && /precondition/i.test(String(e && e.message || e))) { res.sin_entregar++; res.hechos.push(a); return; }
+      res.errores.push({ alu_id: a, error: 'Classroom: ' + String(e && e.message || e) + (s.state ? ' (en Classroom: ' + s.state + ')' : '') });
+    }
   });
   return res;
 }
@@ -140,12 +146,12 @@ function devolverTarea_(tareaId, op) {
   var grupo = leer_('GRUPOS').filter(function (g) { return g.grupo_id === t.grupo_id; })[0] || {};
   var alus = alumnosConInformeTarea_(t);
   var res = { fecha: ahora_(), origen: op.origen === 'auto' ? 'auto' : 'docente', alumnos: alus.length, devueltas: 0, ya: 0, sin_classroom: 0,
-    hechos: [], errores: [], pendientes: 0, anuncio: t.anuncio_id ? 'ya' : '' };
+    hechos: [], errores: [], pendientes: 0, sin_entregar: 0, anuncio: t.anuncio_id ? 'ya' : '' };
   /* 1. Devolver en Classroom (sin nota) */
   if (t.coursework_id && grupo.classroom_id) {
     try {
       var c = devolverEntregasClassroom_(t, grupo, alus, hasta);
-      ['devueltas', 'ya', 'sin_classroom', 'pendientes'].forEach(function (k) { res[k] = c[k]; });
+      ['devueltas', 'ya', 'sin_classroom', 'sin_entregar', 'pendientes'].forEach(function (k) { res[k] = c[k]; });
       res.hechos = c.hechos; res.errores = c.errores;
     } catch (e) { res.errores.push({ alu_id: '', error: 'Classroom: ' + String(e && e.message || e) }); }
   } else {

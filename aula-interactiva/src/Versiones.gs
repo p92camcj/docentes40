@@ -83,7 +83,8 @@ var VERSIONES = {
     { v: '1.41.1.70', fecha: '2026-12-14', cambios: '«Generar propuestas» se puede pulsar otra vez: con la defensa aún sin empezar, rehace la propuesta con lo que lleva hecho cada alumno o se la quita si aún no ha terminado sus retos. Las revisadas a mano se conservan.' },
     { v: '1.42.0.71', fecha: '2026-12-14', cambios: '«Capturas y reflexiones» del panel, ordenado: por grupo de Classroom (plegable, con sus pendientes) y, dentro, por tipo de tarea según su origen (capturas de von Neumann, de binario, reflexión de Talent Land). Se puede elegir un grupo y ver solo lo pendiente.' },
     { v: '1.43.0.72', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones», cada captura se ve en miniatura y, al pulsarla, se abre en grande en una ventana superpuesta dentro del panel (con anterior/siguiente, flechas del teclado y Esc), sin abrir otra pestaña.' },
-    { v: '1.44.0.73', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones» también se pliega cada tipo de tarea dentro del grupo. Los labs con capturas o reflexión salen solos del catálogo: un lab nuevo de ese tipo aparece en el panel (y con su aviso para el alumnado) sin tocar más código.' }
+    { v: '1.44.0.73', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones» también se pliega cada tipo de tarea dentro del grupo. Los labs con capturas o reflexión salen solos del catálogo: un lab nuevo de ese tipo aparece en el panel (y con su aviso para el alumnado) sin tocar más código.' },
+    { v: '1.44.1.74', fecha: '2026-12-14', cambios: 'Al devolver una tarea, quien no la entregó en Classroom ya no sale como error («Precondition check failed»): Classroom no deja devolverla y el alumno ve su informe en el aula y el anuncio.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
