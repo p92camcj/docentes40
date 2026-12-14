@@ -1619,3 +1619,9 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
 > En «Capturas y reflexiones», los botones «Captura n» (que abrían Drive en otra pestaña) pasan a miniaturas; al pulsar, ventana superpuesta en la misma pestaña con la captura grande, anterior/siguiente, flechas, Esc y un enlace «Abrir en Drive» por si acaso. Nueva global `entregaCaptura(fileId, grande)` (solo docente, solo ids que estén en ENTREGAS): devuelve la imagen como data URL (miniatura de Drive o, si no hay, el archivo), con CacheService 6 h si cabe. Las miniaturas se piden solo cuando se ven (IntersectionObserver), sin el cargador global, y se guardan en memoria de la página. `entregasLista` añade `capturas_id`. Prueba de la global en probar.js (138/138 dos veces) y visor comprobado en Chromium.
 **Pendiente**: nada.
+
+## 2026-12-14 15:45 · Plegar por tipo de tarea y labs con capturas desde el catálogo (aula 1.44.0.73)
+- Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
+> En «Capturas y reflexiones», cada tipo de tarea dentro de un grupo es también un bloque plegable (abierto si tiene pendientes). Fuera la lista fija `RECURSOS_CON_CAPTURAS`: un lab admite capturas si lleva `capturas: true` en CATALOGO (Config.gs) y es reflexión si su `servidor` es `'reflexion'` (`conCapturas_`, `tipoEntrega_` en Entregas.gs). `panelDatos().catalogo` y los recursos de cada sesión del alumno llevan `entrega`, y la página usa eso (antes comparaba ids «vonneumann», «binario», «talentland»); el texto del panel lista los labs de cada tipo desde el catálogo. Prueba nueva con un lab ficticio `capturas: true`. probar.js 138/138 dos veces.
+**Decisiones**: «que un lab nuevo con captura o reflexión salga solo» → una marca en su entrada del catálogo, sin más código (Claude).
+**Pendiente**: nada.

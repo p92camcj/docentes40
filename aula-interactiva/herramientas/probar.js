@@ -479,6 +479,12 @@ function ronda() {
     igual(l.map(x => [x.rec_id, x.capturas.length, x.estado, x.total]).sort(), [['binario', 1, 'pendiente', 0], ['vonneumann', 3, 'pendiente', 10]]);
     /* Para agrupar en el panel: grupo de Classroom y tipo de tarea */
     igual(l.map(x => [x.tipo, !!x.grupo_id, !!x.grupo]), [['capturas', true, true], ['capturas', true, true]]);
+    /* Capturas y reflexión salen del catálogo: un lab nuevo con «capturas: true» entra sin más código */
+    igual(['vonneumann', 'binario', 'talentland', 'python'].map(r => g.tipoEntrega_(r)), ['capturas', 'capturas', 'reflexion', '']);
+    g.CATALOGO.labnuevo = { titulo: 'Lab nuevo', retos: 0, capturas: true };
+    igual([g.tipoEntrega_('labnuevo'), g.estadoEntrega_(ana, 'labnuevo').capturas], ['capturas', 0]);
+    igual(g.panelDatos().catalogo.filter(c => c.id === 'labnuevo')[0].entrega, 'capturas');
+    delete g.CATALOGO.labnuevo;
     /* Miniatura y vista grande dentro del panel: solo de archivos de ENTREGAS */
     const idCap = l.filter(x => x.rec_id === 'vonneumann')[0].capturas_id[0];
     if (!/^data:image\/jpeg;base64,/.test(g.entregaCaptura(idCap, false))) throw new Error('sin miniatura');

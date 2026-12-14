@@ -6,7 +6,10 @@
  * - Las capturas son archivos privados en «Capturas del alumnado», en la carpeta del proyecto.
  * - Al completar: PROGRESO guarda la nota (y, si el recurso tiene retos, los da por superados hasta ese número).
  */
-var RECURSOS_CON_CAPTURAS = ['vonneumann', 'binario'];
+/** Labs que admiten capturas: los que llevan «capturas: true» en CATALOGO (Config.gs); un lab nuevo no necesita más código. */
+function conCapturas_(rec) { return !!(CATALOGO[rec] && CATALOGO[rec].capturas); }
+/** Cómo se entrega el lab fuera de los retos: 'capturas', 'reflexion' o '' (para el panel y la página del alumno). */
+function tipoEntrega_(rec) { return esReflexion_(rec) ? 'reflexion' : conCapturas_(rec) ? 'capturas' : ''; }
 var MAX_CAPTURAS_ENTREGA = 10;
 
 function carpetaEntregas_() {
@@ -23,7 +26,7 @@ function entregaDe_(aluId, rec) {
 
 /** Lo que el puente del recurso necesita saber: si admite capturas y cuántas lleva el alumno. */
 function estadoEntrega_(aluId, rec) {
-  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) return null;
+  if (!conCapturas_(rec)) return null;
   var e = entregaDe_(aluId, rec);
   return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA };
 }
@@ -33,7 +36,7 @@ function aulaEnviarEntrega(d) {
   exigirAlumno_();
   d = d || {};
   var rec = String(d.rec || '');
-  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este laboratorio no se suben capturas.');
+  if (!conCapturas_(rec)) throw new Error('En este laboratorio no se suben capturas.');
   var yo = alumnoEn_(rec, d.grupo);
   var texto = textoSeguro_(d.texto, 500);
   var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 5);
@@ -112,7 +115,7 @@ function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
   var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
-  if (!cfg || (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0 && !esReflexion_(rec))) throw new Error('Laboratorio no válido.');
+  if (!cfg || !tipoEntrega_(rec)) throw new Error('Laboratorio no válido.');
   var porRetos = cfg.retos && !cfg.medallas;
   if (!porRetos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
   var retos = porRetos ? enteroEn_(d.retos, 0, cfg.retos) : '';
