@@ -8,7 +8,8 @@
  *   la hoja INFORMES_PDF. Al regenerar se sustituye el contenido del MISMO archivo (Drive API, misma id y enlace).
  * - Permisos: el docente es el propietario y el alumno, lector; nadie más. Nunca el dominio ni «cualquiera con el
  *   enlace». Se fuerzan y se comprueban después de cada escritura; si la carpeta está compartida con alguien (sus
- *   permisos pasarían a los PDF), no se genera nada.
+ *   permisos pasarían a los PDF), no se genera nada. Excepción: las cuentas que ya abren el libro de datos
+ *   (cuentasConfianza_, p. ej. otra cuenta del docente con la carpeta del instituto compartida).
  * - Se sincroniza al devolver la tarea (DevolucionClassroom.gs: botón o disparador), al retirar los informes
  *   (publicarInformesTarea) y con «📄 Rehacer PDF»
  *   (pdfsInformesTarea): quien ve su informe tiene su PDF al día; a quien ya no lo ve se le quita el acceso (el
@@ -37,9 +38,29 @@ function carpetaInformesPdf_() {
   return f;
 }
 
-/** Correos (en minúsculas) de una lista de usuarios de Drive, sin el propietario ni la cuenta que ejecuta la app. */
-function otrosPermisos_(item, usuarios) {
-  var fuera = [Session.getEffectiveUser().getEmail()];
+/**
+ * Cuentas de confianza: las que ya pueden abrir el libro de datos del aula (por ejemplo, porque la carpeta del instituto
+ * está compartida con otra cuenta del docente). Ya ven todos los datos, así que un PDF que herede su permiso no enseña
+ * nada nuevo. Se calcula una vez por ejecución.
+ */
+var CUENTAS_CONFIANZA_ = null;
+function cuentasConfianza_() {
+  if (CUENTAS_CONFIANZA_) return CUENTAS_CONFIANZA_;
+  var l = [];
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty(PROPIEDAD_LIBRO), f = id ? DriveApp.getFileById(id) : null;
+    if (f && f.getEditors) l = f.getEditors().concat(f.getViewers()).map(function (u) { return String(u.getEmail() || '').toLowerCase(); }).filter(String);
+  } catch (e) { l = []; }
+  return (CUENTAS_CONFIANZA_ = l);
+}
+
+/**
+ * Correos (en minúsculas) de una lista de usuarios de Drive, sin el propietario, la cuenta que ejecuta la app ni las
+ * cuentas de confianza (cuentasConfianza_), salvo «mantener» (el alumno del PDF, que tiene que seguir en la lista).
+ */
+function otrosPermisos_(item, usuarios, mantener) {
+  mantener = String(mantener || '').toLowerCase();
+  var fuera = [Session.getEffectiveUser().getEmail()].concat(cuentasConfianza_().filter(function (c) { return c !== mantener; }));
   try { var o = item.getOwner(); if (o) fuera.push(o.getEmail()); } catch (e) { /* unidad compartida: sin propietario */ }
   fuera = fuera.map(function (c) { return String(c || '').toLowerCase(); });
   return (usuarios || []).map(function (u) { return String(u.getEmail() || '').toLowerCase(); })
@@ -55,9 +76,9 @@ function asegurarPermisosPdf_(file, correo) {
   if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
   file.setShareableByEditors(false);
   otrosPermisos_(file, file.getEditors()).forEach(function (c) { file.removeEditor(c); });
-  otrosPermisos_(file, file.getViewers()).forEach(function (c) { if (c !== correo) file.removeViewer(c); });
-  if (correo && otrosPermisos_(file, file.getViewers()).indexOf(correo) < 0) file.addViewer(correo);
-  var ed = otrosPermisos_(file, file.getEditors()), vi = otrosPermisos_(file, file.getViewers());
+  otrosPermisos_(file, file.getViewers(), correo).forEach(function (c) { if (c !== correo) file.removeViewer(c); });
+  if (correo && otrosPermisos_(file, file.getViewers(), correo).indexOf(correo) < 0) file.addViewer(correo);
+  var ed = otrosPermisos_(file, file.getEditors(), correo).filter(function (c) { return c !== correo; }), vi = otrosPermisos_(file, file.getViewers(), correo);
   if (file.getSharingAccess() !== DriveApp.Access.PRIVATE || ed.length || vi.join(',') !== correo) {
     throw new Error('No se han podido dejar privados los permisos del PDF.');
   }
