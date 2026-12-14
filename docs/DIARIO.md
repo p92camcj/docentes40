@@ -1635,3 +1635,9 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
 > En el Taller, «Devolver y publicar informes» de una tarea de binario dio tres errores: (1) `return` → «Precondition check failed» para el alumno de prueba, que subió capturas en el aula pero no entregó en Classroom; (2) anuncio sin permiso `classroom.announcements` (falta que Julio vuelva a autorizar en el editor); (3) PDF: la carpeta «Informes del alumnado (PDF)» está compartida con una cuenta. Arreglo del (1): si Classroom rechaza la devolución por «precondition» y la entrega no está TURNED_IN, cuenta como `sin_entregar` (hecho, sin error) y el panel lo dice; el resto de errores lleva el estado de Classroom. Simulador: `est.devolverPrecondicion`; prueba 59 ampliada; probar.js 138/138 dos veces.
 **Pendiente**: (2) y (3) los hace Julio; luego «↻ Completar la devolución».
+
+## 2026-12-14 17:45 · PDF de informes con la carpeta del instituto compartida (aula 1.44.2.75)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> La carpeta «Informes del alumnado (PDF)» hereda que la del instituto está compartida con otra cuenta de Julio (la de alumno de prueba), y la app no generaba ningún PDF. Ahora `cuentasConfianza_` (InformePdf.gs) toma las cuentas que ya abren el libro de datos (`ID_LIBRO`): no cuentan como compartir ni se intentan quitar de los PDF, porque ya ven todos los datos. Prueba 58 ampliada; probar.js 138/138 dos veces. Los anuncios ya salen en Classroom tras autorizar.
+**Decisiones**: ¿bloquear los PDF si la carpeta hereda un permiso? → no, si es una cuenta que ya abre los datos (Julio: «solo tengo acceso yo»).
+**Pendiente**: nada.

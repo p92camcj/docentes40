@@ -3201,6 +3201,10 @@ function ronda() {
     const p2 = h.publicarInformesTarea({ tarea_id: t1.tarea_id });
     igual([p2.devuelta !== '', p2.pdf.generados, p2.pdf.errores.length], [true, 0, 1]);
     e.carpetaPdf.lectores = [];
+    /* Salvo con una cuenta que ya abre el libro de datos (otra cuenta del docente): no cuenta como compartir */
+    e.carpetaPdf.lectores.push(OTRA); h.CUENTAS_CONFIANZA_ = [OTRA];
+    igual(h.pdfsInformesTarea({ tarea_id: t1.tarea_id }).errores.length, 0);
+    e.carpetaPdf.lectores = []; h.CUENTAS_CONFIANZA_ = null;
     /* Escape del HTML: un título con < y & no rompe la plantilla */
     if (h.htmlInformePdf_(Object.assign({}, inf, { titulo: 'a<b>&c' }), { nombre: 'X', grupo: '' }).indexOf('a&lt;b&gt;&amp;c') < 0) throw new Error('sin escapar');
   });
