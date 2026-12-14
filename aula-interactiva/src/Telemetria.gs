@@ -18,7 +18,7 @@ var TELEMETRIA_DIAS = 60;               /* días distintos que se guardan por fi
 var TELEMETRIA_RESPUESTA = 500;         /* caracteres de la respuesta de cada intento en INTENTOS */
 
 /** Labs que registran telemetría: los que tienen retos guardados en el servidor (Linux, von Neumann y Python). */
-function labsTelemetria_() { return labsConPistas_(); }
+function labsTelemetria_() { return labsConPistas_().filter(function (k) { return CATALOGO[k].telemetria !== false; }); }
 
 function telEntero_(v, max) { var n = Math.floor(Number(v)); return isNaN(n) || n < 0 ? 0 : Math.min(n, max); }
 function telFecha_(v, ahora) {

@@ -176,9 +176,11 @@ function notasCriteriosAlumno_(aluId) {
     });
   });
 
-  /* Entregas completadas de labs sin retos */
+  /* Entregas completadas con nota a mano: las de labs sin retos y las de binario (por medalla, sin «retos» en la fila).
+     Las que dieron retos por hechos (von Neumann) ya cuentan en el lab. */
   leer_('ENTREGAS').forEach(function (e) {
-    if (e.alu_id !== aluId || e.estado !== 'completado' || labsConPistas_().indexOf(e.rec_id) >= 0) return;
+    if (e.alu_id !== aluId || e.estado !== 'completado') return;
+    if (labsConPistas_().indexOf(e.rec_id) >= 0 && String(e.retos == null ? '' : e.retos) !== '') return;
     var nota = numeroComa_(e.nota);
     if (nota === null) return;
     criteriosDeLab_(e.rec_id, deRetos, porSesiones).forEach(function (c) {
@@ -207,6 +209,20 @@ function notasCriteriosAlumno_(aluId) {
     var d = defs[n.def_id], nombre = d ? d.nombre : n.def_id;
     defensas.push({ criterio: n.criterio, nombre: nombre, labs: d ? Object.keys(d.retos_lab) : [] });
     anadir(n.criterio, { origen: 'defensa', rec_id: '', def_id: n.def_id, nombre: nombre, nota: nota, fecha: n.actualizado });
+  });
+
+  /* Labs con medallas (binario): en cada criterio cuenta la mejor de la entrega con capturas y los retos del lab */
+  Object.keys(porCriterio).forEach(function (c) {
+    var l = porCriterio[c];
+    Object.keys(CATALOGO).filter(function (k) { return CATALOGO[k].medallas; }).forEach(function (rec) {
+      var ent = l.filter(function (a) { return a.origen === 'entrega' && a.rec_id === rec; });
+      var lab = l.filter(function (a) { return a.origen === 'lab' && a.rec_id === rec; });
+      if (!ent.length || !lab.length) return;
+      var mejorEnt = Math.max.apply(null, ent.map(function (a) { return a.nota; }));
+      var mediaLab = lab.reduce(function (t, a) { return t + a.nota; }, 0) / lab.length;
+      if (mejorEnt >= mediaLab) lab.forEach(function (a) { a.sustituida = 'sustituida por la entrega con capturas (nota más alta)'; });
+      else ent.forEach(function (a) { a.sustituida = 'sustituida por los retos del lab (nota más alta)'; });
+    });
   });
 
   /* Sustituciones: la defensa primero (manda sobre la validación), luego la validación */

@@ -75,7 +75,8 @@ var VERSIONES = {
     { v: '1.38.0.64', fecha: '2026-12-14', cambios: 'La nota de los labs va por sesiones: cada sesión de un lab tiene su propia nota con sus retos, y empezar una sesión nueva no cambia la de las anteriores. En tus notas por criterio, cada sesión del lab cuenta una vez, en cuanto tu grupo la empieza. Desde ahora, cada sesión nueva trae 10 retos.' },
     { v: '1.38.1.65', fecha: '2026-12-14', cambios: 'El panel de avance calcula la nota de cada lab por sesiones al abrirlo, con los retos ya guardados, sin esperar a que el alumno vuelva a entrar.' },
     { v: '1.38.1.66', fecha: '2026-12-14', cambios: 'Los avisos ya no se duplican en GitHub cuando el aula está muy ocupada al sincronizarlos.' },
-    { v: '1.39.0.67', fecha: '2026-12-14', cambios: 'Nueva pestaña «Labs» para el profesor: lista todos los laboratorios y se abren en cualquier momento, sin sesión abierta ni «Ver como alumno». Lo que hagas queda como «Docente (prueba)» y no toca notas ni telemetría del alumnado; «Sin guardar» abre el lab en modo defensa, sin escribir nada.' }
+    { v: '1.39.0.67', fecha: '2026-12-14', cambios: 'Nueva pestaña «Labs» para el profesor: lista todos los laboratorios y se abren en cualquier momento, sin sesión abierta ni «Ver como alumno». Lo que hagas queda como «Docente (prueba)» y no toca notas ni telemetría del alumnado; «Sin guardar» abre el lab en modo defensa, sin escribir nada.' },
+    { v: '1.40.0.68', fecha: '2026-12-14', cambios: 'El lab de binario y ASCII ya admite tareas de Classroom: sus retos son los 6 niveles de la escalera. Con capturas, la nota sale de la medalla y en cada criterio cuenta la mejor entre capturas y retos del lab.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -111,7 +112,8 @@ var VERSIONES = {
     { v: '1.2.1.4', fecha: '2026-11-12', cambios: 'Cabe entero en la pizarra y tema oscuro.' },
     { v: '1.3.0.5', fecha: '2026-11-13', cambios: 'Modo Escalera con medallas y progreso guardado.' },
     { v: '1.3.1.6', fecha: '2026-11-13', cambios: 'En el móvil los retos caben sin scroll y el siguiente sale solo.' },
-    { v: '1.3.2.7', fecha: '2026-11-16', cambios: 'En el iPhone y dentro del Site se ven los botones de abajo.' }
+    { v: '1.3.2.7', fecha: '2026-11-16', cambios: 'En el iPhone y dentro del Site se ven los botones de abajo.' },
+    { v: '1.4.0.8', fecha: '2026-12-14', cambios: 'Dentro del aula, cada nivel completo de la escalera cuenta como un reto y se guarda en tu cuenta (sirve para las tareas de Classroom).' }
   ] },
   python: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Práctica y 16 retos con nota, Python en el navegador.' },

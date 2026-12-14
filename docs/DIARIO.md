@@ -1586,3 +1586,9 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Añadir pestaña de labs para el profesor)
 > Julio solo podía abrir un lab fuera de sesión con «Ver como alumno». Nueva pestaña «Labs» en el panel del docente: lista todo `D.catalogo` (ya viene en `panelDatos`, sin lecturas nuevas) con «Abrir» (el lab como «Docente (prueba)», seudónimo DOCENTE, que no entra en notas ni telemetría del alumnado) y «Sin guardar» (modo defensa libre, no escribe nada). Prueba nueva: todos los labs abren como docente y solo cambia la fila DOCENTE de PROGRESO. probar.js, dos rondas.
 **Pendiente**: desplegar fuera de clase.
+
+## 2026-12-14 14:30 · Tareas de Classroom con el lab de binario (aula 1.40.0.68, binario 1.4.0.8)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Binario no salía en «Tareas» porque en el catálogo tenía `retos: 0` y sin servidor: las tareas se crean eligiendo retos. Ahora sus retos son los 6 niveles de la escalera (`servidor: 'hechos'`, `sesiones: [6]`): el lab deduce los niveles hechos de su mejor racha y los guarda con `aulaGuardar` y en `binario-ascii-retos` (LOCAL_RETOS, para el bloqueo de tareas). Sin telemetría (`telemetria: false`). Capturas: el docente elige la medalla (Bronce 5 … Diamante 9, completa 10); la nota queda en ENTREGAS sin tocar PROGRESO, y en cada criterio cuenta la mejor de las dos (entrega o retos del lab). Las entregas antiguas de binario con nota a mano siguen contando. Pruebas ajustadas y prueba 65 nueva; probar.js en verde dos veces.
+**Decisiones**: ¿qué es un reto de binario? → los 6 niveles de la escalera; además se puede evaluar con capturas por medalla y se queda la mejor nota (Julio).
+**Pendiente**: nada.
