@@ -76,8 +76,30 @@ function entregasLista() {
       tipo: refl ? 'reflexion' : 'capturas',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
       retos_app: p ? Number(p.retos) || 0 : 0, reflexion: refl ? reflexionParaDocente_(p) : null,
+      capturas_id: x.capturas.split(',').filter(String),
       capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
+}
+
+/**
+ * Una captura de una entrega como data URL, para verla dentro del panel (miniatura o en grande en una ventana
+ * superpuesta) sin abrir Drive en otra pestaña. Solo el docente y solo archivos que estén en ENTREGAS.
+ * Las miniaturas (y las grandes que caben) quedan en CacheService 6 h: son pequeñas y no cambian.
+ */
+function entregaCaptura(fileId, grande) {
+  exigirDocente_();
+  var id = idSeguro_(fileId), clave = (grande ? 'capG:' : 'capM:') + id, cache = null;
+  try { cache = CacheService.getScriptCache(); var c = cache.get(clave); if (c) return c; } catch (e) { cache = null; }
+  var es = leer_('ENTREGAS').some(function (x) { return String(x.capturas || '').split(',').indexOf(id) >= 0; });
+  if (!es) throw new Error('Esa captura no es de ninguna entrega.');
+  var f = DriveApp.getFileById(id), b = null;
+  if (!grande) { try { b = f.getThumbnail(); } catch (e) { b = null; } }
+  if (!b) b = f.getBlob();
+  var tipo = b.getContentType && b.getContentType() || 'image/jpeg';
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(tipo)) tipo = 'image/jpeg';
+  var url = 'data:' + tipo + ';base64,' + Utilities.base64Encode(b.getBytes());
+  if (cache && url.length < 95000) { try { cache.put(clave, url, 21600); } catch (e) {} }
+  return url;
 }
 
 /**
