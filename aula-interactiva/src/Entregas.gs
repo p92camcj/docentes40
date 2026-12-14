@@ -28,7 +28,9 @@ function entregaDe_(aluId, rec) {
 function estadoEntrega_(aluId, rec) {
   if (!conCapturas_(rec)) return null;
   var e = entregaDe_(aluId, rec);
-  return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA };
+  /* Texto de ayuda de la caja: en los labs con medallas (binario) se pregunta por la medalla y la racha */
+  var pregunta = CATALOGO[rec] && CATALOGO[rec].medallas ? '¿Cuál es la medalla más alta que conseguiste? ¿Y cuál es tu mejor racha?' : '';
+  return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA, pregunta: pregunta };
 }
 
 /** El alumno sube capturas de lo que ya hizo: { rec, texto, imagenes: [dataURL…] }. */
@@ -204,7 +206,7 @@ function entregasJs_() {
     '    } else {',
     '      caja.appendChild(el("p", "margin:0 0 10px;font-size:13px;color:#5f6670", "Si ya hiciste esta actividad antes y guardaste capturas de pantalla, súbelas aquí. Tu profesor las revisa y te pone la nota según hasta dónde llegaste." + (E.capturas ? " Ya has enviado " + E.capturas + "; puedes añadir más." : "")));',
     '      var texto = el("textarea", "font:inherit;width:100%;box-sizing:border-box;min-height:64px;padding:8px;border:1px solid #c7ccd1;border-radius:8px");',
-    '      texto.maxLength = 500; texto.placeholder = "¿Hasta qué reto llegaste? (opcional)";',
+    '      texto.maxLength = 500; texto.placeholder = E.pregunta || "¿Hasta qué reto llegaste? (opcional)";',
     '      var lista = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0");',
     '      var hueco = Math.max(0, Math.min(5, E.max - E.capturas));',
     '      function pintar() { lista.textContent = ""; imgs.forEach(function (u, i) { var f = el("div", "position:relative");',
