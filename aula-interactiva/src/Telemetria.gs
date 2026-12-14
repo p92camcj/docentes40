@@ -119,8 +119,10 @@ function guardarLoteTelemetria_(aluId, rec, l, bloq) {
   Object.keys(l.retos).forEach(function (c) { porClave[c] = { parte: l.retos[c], intentos: [] }; });
   l.intentos.forEach(function (x) { (porClave[x.clave] = porClave[x.clave] || { parte: null, intentos: [] }).intentos.push(x); });
   var ignorados = Object.keys(porClave).filter(function (c) { return bloq.hasOwnProperty(c); });
-  var mias = {};
-  leer_('TELEMETRIA').forEach(function (f) { if (f.alu_id === aluId && f.rec_id === rec) mias[f.reto] = f; });
+  /* Solo las filas de estos retos (no toda la hoja: estamos dentro del bloqueo) */
+  var mias = {}, quiero = Object.keys(porClave).filter(function (c) { return !bloq.hasOwnProperty(c) && claves.indexOf(c) >= 0; })
+    .map(function (c) { return { alu_id: aluId, rec_id: rec, reto: String(claves.indexOf(c)) }; });
+  buscarFilas_('TELEMETRIA', ['alu_id', 'rec_id', 'reto'], quiero).forEach(function (f) { if (f) mias[f.reto] = f; });
   var filas = [], nuevosIntentos = [], duplicado = false;
   Object.keys(porClave).forEach(function (c) {
     if (bloq.hasOwnProperty(c)) return;

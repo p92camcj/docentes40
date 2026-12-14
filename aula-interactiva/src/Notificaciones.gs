@@ -90,9 +90,10 @@ function aulaNotificacionesVistas(d) {
   try {
     conBloqueo_(function () {
       var filas = alumnosActuales_(), ids = filas.map(function (f) { return f.alu_id; });
-      if (avisos.length) leer_('AVISOS').forEach(function (a) {
-        if (avisos.indexOf(a.aviso_id) >= 0 && ids.indexOf(a.alu_id) >= 0) guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, visto_alumno: ahora_() });
-      });
+      /* Solo las filas de esos avisos, y una escritura para todos */
+      if (avisos.length) guardarFilas_('AVISOS', ['aviso_id'], buscarFilas_('AVISOS', ['aviso_id'], avisos.map(function (id) { return { aviso_id: id }; }))
+        .filter(function (a) { return a && ids.indexOf(a.alu_id) >= 0; })
+        .map(function (a) { return { aviso_id: a.aviso_id, visto_alumno: ahora_() }; }));
       if (nuevas.length) guardarNovedadesVistas_(nuevas);
     });
   } catch (e) { if (avisos.length) throw e; }

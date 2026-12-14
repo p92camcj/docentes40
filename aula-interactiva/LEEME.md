@@ -25,6 +25,7 @@ La primera vez, tras desplegar, el docente abre la URL: Google le pide los permi
 - Datos del alumnado (correo y nombre) solo en ALUMNADO; el resto de hojas usa el seudónimo `A-XXXXX`.
 - En la interfaz, siempre `textContent`; nunca `innerHTML` ni «//» dentro de `<script>`.
 - Escrituras dentro de `LockService` con `SpreadsheetApp.flush()`; todas idempotentes.
+- **Lecturas y guardados** (`Hojas.gs`, aula 1.37.3.63): `leer_` lee cada hoja una vez por petición (cada llamada recibe su copia); al tomar y al soltar `conBloqueo_` se olvida todo y cada guardado olvida su hoja. GRUPOS, SESIONES y APERTURAS van además a CacheService (2 min, con una versión que cambia en cada guardado; un cambio a mano en la hoja tarda hasta 2 min). `leer_('PROGRESO')` no trae `local_json` (solo `buscarFila_`). `guardarFilas_` no relee la hoja: con hasta 5 filas que ya estaban escribe solo sus columnas; con más, lee solo esas filas por bloques (o las ya leídas dentro del mismo bloqueo). Para unas pocas filas, `buscarFila_`/`buscarFilas_`, nunca `leer_` dentro del bloqueo. Quien escriba en una hoja sin `guardarFilas_` llama a `olvidarHoja_(nombre, true)`. En `probar.js`, cada llamada a una global empieza sin lecturas (como en Apps Script); prueba 61.
 
 ## Cuadros del panel docente (plegables)
 

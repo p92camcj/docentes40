@@ -70,7 +70,8 @@ var VERSIONES = {
     { v: '1.36.3.59', fecha: '2026-12-13', cambios: 'Una actividad común a varias materias (como Talent Land) ya no mete criterios de la otra materia en las notas de un grupo.' },
     { v: '1.37.0.60', fecha: '2026-12-13', cambios: 'El lab de Python pasa a 24 retos: sesión 3 con while, break y continue, listas, diccionarios y tablas, con sus gemelos, preguntas de defensa y medallas nuevas.' },
     { v: '1.37.1.61', fecha: '2026-12-14', cambios: 'La ventana de novedades no vuelve a salir una y otra vez cuando el aula va muy cargada: lo visto se recuerda al momento y se guarda en cuanto se puede.' },
-    { v: '1.37.2.62', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas termina aunque la clase esté trabajando: lee los datos una vez para todo el alumnado y guarda todo de una vez.' }
+    { v: '1.37.2.62', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas termina aunque la clase esté trabajando: lee los datos una vez para todo el alumnado y guarda todo de una vez.' },
+    { v: '1.37.3.63', fecha: '2026-12-14', cambios: 'El aula va más ligera con toda la clase a la vez: cada hoja se lee una sola vez por acción, los grupos y las sesiones abiertas se recuerdan unos segundos y al guardar ya no se relee la hoja entera, así que la espera para guardar es mucho más corta.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
