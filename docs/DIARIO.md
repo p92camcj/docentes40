@@ -1537,3 +1537,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
 > Julio: en Práctica libre, que cada apartado de la chuleta se pueda plegar para no hacer tanto scroll. Cada apartado es ahora un <details> cerrado por defecto; se recuerda en el navegador cuáles quedan abiertos (clave python-basico-chuleta). Comprobado en Chromium (abrir, recargar y sigue abierto, sin errores) y probar.js 130/130.
 **Pendiente**: nada.
+
+## 2026-12-14 09:40 · Python: input() en la propia terminal de salida
+- Hecho por: hilo de Claude (Aula interactiva)
+> En Práctica libre y en «Probar yo», input() ya no abre una ventana emergente: el prompt sale en la salida y el alumno escribe ahí (Intro envía, Esc cancela). Si el programa pide un dato que aún no tiene, se para y, con cada dato, se vuelve a ejecutar desde el principio con todos los datos (los programas del lab son deterministas). Comprobar (nota) y la defensa siguen con datos predefinidos (EOFError si faltan). Comprobado con Playwright + Pyodide local (contraseña con 3 intentos, input sin texto, cancelar) y probarGemelos 24/24; probar.js 130/130. Python 1.15.0.26.
+**Pendiente**: si en la sesión 4 se usa random, fijar la semilla por ejecución para que la reejecución dé lo mismo.

@@ -77,6 +77,7 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
 .salida { background: var(--codigo-f); color: var(--codigo-t); font: 14px/1.45 var(--mono); border-radius: 10px; padding: 10px 12px; min-height: 60px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 340px; overflow: auto; }
 .salida .ent { color: #7FD6A4; } .salida .err { color: #FF9A9A; }
+.salida .dato { font: inherit; color: #7FD6A4; background: transparent; border: 0; border-bottom: 1px dashed #7FD6A4; outline: none; padding: 0; margin: 0; min-width: 6ch; width: 40%; caret-color: #7FD6A4; }
 .resultado { border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
 .resultado.ok { background: var(--ok-f); color: var(--ok-t); border: 1px solid var(--ok-b); }
 .resultado.mal { background: var(--mal-f); color: var(--mal-t); border: 1px solid var(--mal-b); }
@@ -576,6 +577,7 @@ class _Escritor:
         return len(t)
     def flush(s): pass
 class _Tarda(BaseException): pass
+class _PideDato(BaseException): pass
 _TRAD = {
   'NameError': 'Usas un nombre que Python no conoce (¿mal escrito, o falta crear la variable o poner comillas?)',
   'TypeError': 'Mezclas tipos que no encajan (¿texto con número? Usa int(…) o float(…) con lo que lee input)',
@@ -594,12 +596,10 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
     def _input(msg=''):
         msg = str(msg)
         vis.append(('o', msg))
-        if modo == 'practica':
-            r = js.pedirEntrada(msg)
-            if r is None: raise KeyboardInterrupt()
-        else:
-            if not pend: raise EOFError()
-            r = pend.pop(0)
+        if not pend:
+            if modo == 'practica': raise _PideDato()
+            raise EOFError()
+        r = pend.pop(0)
         r = str(r)
         vis.append(('e', r + '\\n'))
         return r
@@ -612,6 +612,7 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
     viejo = sys.stdout
     sys.stdout = _Escritor(vis, cap)
     err = None
+    pide = False
     g = {'__name__': '__main__', 'input': _input}
     try:
         cod = compile(codigo, '<tu programa>', 'exec')
@@ -619,8 +620,8 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
         exec(cod, g)
     except _Tarda:
         err = 'El programa tarda demasiado (¿un bucle que no termina?)'
-    except KeyboardInterrupt:
-        err = 'Has cancelado la entrada de datos'
+    except _PideDato:
+        pide = True
     except SyntaxError as e:
         n = type(e).__name__
         err = 'Línea ' + str(e.lineno) + ': ' + _TRAD.get(n, n) + '\\n(' + n + ': ' + str(e.msg) + ')'
@@ -631,7 +632,7 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
     finally:
         sys.settrace(None)
         sys.stdout = viejo
-    return json.dumps({'vis': vis, 'out': ''.join(cap), 'err': err})
+    return json.dumps({'vis': vis, 'out': ''.join(cap), 'err': err, 'pide': pide})
 def _sintaxis(codigo):
     try:
         compile(codigo, '<tu programa>', 'exec')
@@ -640,7 +641,6 @@ def _sintaxis(codigo):
         n = type(e).__name__
         return json.dumps({'l': e.lineno or 0, 'm': _TRAD.get(n, n) + ' (' + str(e.msg) + ')'})
 `;
-window.pedirEntrada = msg => window.prompt(msg || 'Escribe un dato y pulsa Aceptar');
 
 async function iniciarPython() {
   try {
@@ -665,7 +665,30 @@ function pintarSalida(caja, r) {
   caja.textContent = '';
   r.vis.forEach(([t, txt]) => { const s = document.createElement('span'); if (t === 'e') s.className = 'ent'; s.textContent = txt; caja.appendChild(s); });
   if (r.err) { const s = document.createElement('span'); s.className = 'err'; s.textContent = (caja.textContent && !caja.textContent.endsWith('\n') ? '\n' : '') + '⚠ ' + r.err; caja.appendChild(s); }
-  if (!caja.textContent) caja.textContent = '(el programa no ha escrito nada)';
+  if (!caja.textContent && !r.pide) caja.textContent = '(el programa no ha escrito nada)';
+}
+
+/* Consola: input() se escribe en la propia salida. Si el programa pide un dato que aún no
+   tiene, se para; con cada dato escrito se vuelve a ejecutar desde el principio con todos
+   los datos (los programas del lab no dependen de nada más), así que se ve como una terminal. */
+function consola(caja, codigo) {
+  const datos = [];
+  const paso = () => {
+    const r = ejecutar(codigo, datos, 'practica');
+    pintarSalida(caja, r);
+    if (!r.pide) return;
+    const e = document.createElement('input');
+    e.className = 'dato'; e.setAttribute('aria-label', 'Escribe el dato y pulsa Intro');
+    e.autocomplete = 'off'; e.autocapitalize = 'off'; e.spellcheck = false; e.enterKeyHint = 'send';
+    e.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); datos.push(e.value); paso(); }
+      else if (ev.key === 'Escape') {
+        e.remove(); const s = document.createElement('span'); s.className = 'err'; s.textContent = (caja.textContent && !caja.textContent.endsWith('\n') ? '\n' : '') + '⚠ Has cancelado la entrada de datos'; caja.appendChild(s);
+      }
+    });
+    caja.appendChild(e); caja.scrollTop = caja.scrollHeight; e.focus({ preventScroll: true });
+  };
+  paso();
 }
 
 /* ---------- Editor: cierre automático, autocompletar con Tab y sangría ---------- */
@@ -1090,7 +1113,7 @@ function mensaje(tipo, titulo, detalle) {
 
 $('probar-reto').addEventListener('click', () => {
   $('res-reto').textContent = '';
-  pintarSalida($('sal-reto'), ejecutar($('ed-reto').value, [], 'practica'));
+  consola($('sal-reto'), $('ed-reto').value);
 });
 $('comprobar-reto').addEventListener('click', () => {
   const r = retoActual(), cod = $('ed-reto').value;
@@ -1134,7 +1157,7 @@ const plegables = Array.from(document.querySelectorAll('.chuleta details')), abi
 plegables.forEach((d, i) => { d.open = abiertos.includes(i); d.addEventListener('toggle', () => guardar('chuleta', plegables.map((x, j) => x.open ? j : -1).filter(j => j >= 0))); });
 $('ed-practica').value = leer('practica', EJEMPLOS['Entrada con input']);
 $('ed-practica').addEventListener('input', () => guardar('practica', $('ed-practica').value));
-$('ejecutar-practica').addEventListener('click', () => pintarSalida($('sal-practica'), ejecutar($('ed-practica').value, [], 'practica')));
+$('ejecutar-practica').addEventListener('click', () => consola($('sal-practica'), $('ed-practica').value));
 $('limpiar-practica').addEventListener('click', () => { $('sal-practica').textContent = ''; });
 
 /* ---------- Teoría (modo presentación) ---------- */

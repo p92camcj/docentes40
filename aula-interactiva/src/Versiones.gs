@@ -130,7 +130,8 @@ var VERSIONES = {
     { v: '1.12.2.22', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código y el cuadro para entregar: tus retos ya se guardan solos en tu cuenta.' },
     { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' },
     { v: '1.14.0.24', fecha: '2026-12-13', cambios: 'Sesión 3: bucle while, break y continue, listas, split y join, diccionarios y listas de listas. 11 diapositivas de teoría, 8 retos nuevos (hasta el cuadrado mágico), sus gemelos para la defensa y dos medallas más.' },
-    { v: '1.14.1.25', fecha: '2026-12-13', cambios: 'En Práctica libre, cada apartado de la chuleta se abre y se cierra con un toque (y recuerda cuáles dejaste abiertos), para no tener que bajar tanto.' }
+    { v: '1.14.1.25', fecha: '2026-12-13', cambios: 'En Práctica libre, cada apartado de la chuleta se abre y se cierra con un toque (y recuerda cuáles dejaste abiertos), para no tener que bajar tanto.' },
+    { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).' },
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },
