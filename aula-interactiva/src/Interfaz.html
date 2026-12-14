@@ -1239,80 +1239,132 @@ function pintarPistasCoste(v) {
   cargar();
 }
 
+/* Capturas y reflexiones: por grupo de Classroom y, dentro, por tipo de tarea (el recurso de donde viene) */
+var CAPT_GRUPO = '', CAPT_SOLO_PEND = false;
+var TIPO_ENTREGA = { capturas: '📷 Capturas', reflexion: '✍ Reflexión' };
+function pendientes(n) { return n + (n === 1 ? ' pendiente' : ' pendientes'); }
 function pintarCapturas(v) {
-  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes, y reflexiones escritas (Talent Land). Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas de von Neumann y binario del alumnado que ya los hizo antes, y reflexiones escritas (Talent Land), por grupo y por tipo de tarea. Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('entregasLista').then(function (lista) {
     vaciar(caja);
     if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
+    /* Grupos en orden alfabético (las de prueba, sin grupo, al final) y, dentro, cada recurso */
+    var grupos = {};
     lista.forEach(function (x) {
-      var hecho = x.estado === 'completado';
-      var estado = el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' });
-      var t = el('div', { clase: 'tarjeta' }, [
-        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.recurso + ' · ' + x.alumno }), estado]),
-        el('p', { clase: 'suave', texto: (x.grupo ? x.grupo + ' · ' : '') + new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
-        x.texto ? el('p', { texto: x.texto }) : null,
-        x.reflexion ? pintarReflexion(x.reflexion) : null,
-        el('div', { clase: 'fila' }, x.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); }))
-      ]);
-      var campo;
-      if (x.medallas) {
-        /* Binario: la nota sale de la medalla de los retos de pizarra */
-        campo = el('select', { 'aria-label': 'Medalla conseguida' });
-        x.medallas.forEach(function (m) {
-          var o = el('option', { value: String(m.nota), texto: m.texto + ' (nota ' + m.nota + ')' });
-          if (x.nota !== '' && x.nota != null && Number(String(x.nota).replace(',', '.')) === m.nota) o.selected = true;
-          campo.appendChild(o);
-        });
-      } else if (x.total) {
-        campo = el('select', { 'aria-label': 'Retos conseguidos' });
-        for (var i = 0; i <= x.total; i++) {
-          var o = el('option', { value: String(i), texto: 'Llegó al reto ' + i + ' de ' + x.total + ' (nota ' + String(Math.round(i / x.total * 100) / 10).replace('.', ',') + ')' });
-          if (String(i) === String(x.retos !== '' && x.retos != null ? x.retos : x.retos_app)) o.selected = true;
-          campo.appendChild(o);
-        }
-      } else {
-        campo = el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de 0 a 10', placeholder: 'Nota (0-10)', style: 'width:8em' });
-        if (x.nota) campo.value = String(x.nota).replace(',', '.');
-        else if (x.reflexion && x.reflexion.sugerida) campo.value = x.reflexion.sugerida;
-      }
-      /* Guardar sin recargar la pestaña: se cambia solo esta tarjeta y se salta a la siguiente pendiente */
-      var reabrir = el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () {
-        reabrir.disabled = true;
-        srv('reabrirEntrega', x.alu_id, x.rec_id).then(function () {
-          hecho = false; estado.textContent = 'Pendiente'; ok.textContent = 'Marcar completado'; reabrir.hidden = true; t.style.opacity = '';
-          contarPendientes(1);
-        }).then(function () { reabrir.disabled = false; }, function () { reabrir.disabled = false; });
-      } });
-      var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
-        ok.disabled = true; ok.textContent = 'Guardando…';
-        srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function (r) {
-          var era = hecho; hecho = true;
-          estado.textContent = '✓ Completado · nota ' + String(x.total ? Math.round(Number(campo.value) / x.total * 100) / 10 : campo.value).replace('.', ',');
-          ok.textContent = 'Cambiar nota'; ok.disabled = false; reabrir.hidden = false; t.style.opacity = '0.6';
-          aviso('Guardado.');
-          if (!era) { contarPendientes(-1); siguientePendiente(t); }
-        }, function () { ok.disabled = false; ok.textContent = hecho ? 'Cambiar nota' : 'Marcar completado'; });
-      } });
-      reabrir.hidden = !hecho;
-      if (hecho) t.style.opacity = '0.6';
-      var fila = el('div', { clase: 'fila' }, [campo, ok, reabrir]);
-      t.appendChild(fila);
-      t.__hecho = function () { return hecho; };
-      t.__campo = campo;
-      caja.appendChild(t);
+      var k = x.grupo_id || '-';
+      var g = grupos[k] || (grupos[k] = { id: k, nombre: x.grupo || 'Sin grupo (pruebas)', tipos: {}, pend: 0, total: 0 });
+      var kt = x.tipo + '|' + x.rec_id;
+      (g.tipos[kt] || (g.tipos[kt] = { tipo: x.tipo, recurso: x.recurso, items: [] })).items.push(x);
+      g.total++; if (x.estado !== 'completado') g.pend++;
     });
+    var orden = Object.keys(grupos).map(function (k) { return grupos[k]; }).sort(function (a, b) {
+      return (a.id === '-') - (b.id === '-') || a.nombre.localeCompare(b.nombre, 'es');
+    });
+    if (CAPT_GRUPO && !grupos[CAPT_GRUPO]) CAPT_GRUPO = '';
+    var sel = el('select', { 'aria-label': 'Grupo', onchange: function () { CAPT_GRUPO = sel.value; pintar(); } });
+    sel.appendChild(el('option', { value: '', texto: 'Todos los grupos' }));
+    orden.forEach(function (g) { var o = el('option', { value: g.id, texto: g.nombre + ' (' + pendientes(g.pend) + ')' }); if (g.id === CAPT_GRUPO) o.selected = true; sel.appendChild(o); });
+    var solo = el('input', { type: 'checkbox', onchange: function () { CAPT_SOLO_PEND = solo.checked; pintar(); } });
+    solo.checked = CAPT_SOLO_PEND;
+    caja.appendChild(el('div', { clase: 'fila' }, [sel, el('label', {}, [solo, ' Solo pendientes'])]));
+    var zona = el('div', {});
+    caja.appendChild(zona);
+    function pintar() {
+      vaciar(zona);
+      orden.filter(function (g) { return !CAPT_GRUPO || g.id === CAPT_GRUPO; }).forEach(function (g) {
+        var cuerpo = el('div', {});
+        Object.keys(g.tipos).map(function (k) { return g.tipos[k]; }).sort(function (a, b) {
+          return a.tipo.localeCompare(b.tipo) || a.recurso.localeCompare(b.recurso, 'es');
+        }).forEach(function (t) {
+          var items = t.items.filter(function (x) { return !CAPT_SOLO_PEND || x.estado !== 'completado'; });
+          if (!items.length) return;
+          var pend = t.items.filter(function (x) { return x.estado !== 'completado'; }).length;
+          cuerpo.appendChild(el('h4', { texto: TIPO_ENTREGA[t.tipo] + ' · ' + t.recurso + ' (' + (pend ? pendientes(pend) + ' de ' : '') + t.items.length + ')' }));
+          items.forEach(function (x) { cuerpo.appendChild(tarjetaEntrega(x)); });
+        });
+        if (!cuerpo.children.length) return;
+        var d = el('details', { clase: 'grupo-capturas' }, [
+          el('summary', {}, [el('b', { texto: g.nombre }), ' · ' + (g.pend ? pendientes(g.pend) + ' de ' + g.total : 'todo revisado (' + g.total + ')')]),
+          cuerpo]);
+        d.open = !!(CAPT_GRUPO || g.pend);
+        zona.appendChild(d);
+      });
+      if (!zona.children.length) zona.appendChild(el('p', { texto: '¡Nada pendiente aquí!' }));
+    }
+    pintar();
   });
+}
+
+/* Tarjeta de una entrega con su nota y sus botones */
+function tarjetaEntrega(x) {
+  var hecho = x.estado === 'completado';
+  var estado = el('span', { clase: 'suave', texto: hecho ? '✓ Completado · nota ' + x.nota : 'Pendiente' });
+  var t = el('div', { clase: 'tarjeta' }, [
+    el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: x.alumno }), estado]),
+    el('p', { clase: 'suave', texto: new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
+    x.texto ? el('p', { texto: x.texto }) : null,
+    x.reflexion ? pintarReflexion(x.reflexion) : null,
+    el('div', { clase: 'fila' }, x.capturas.map(function (u, i) { return el('a', { href: u, target: '_blank', rel: 'noopener', clase: 'boton', texto: 'Captura ' + (i + 1) }); }))
+  ]);
+  var campo;
+  if (x.medallas) {
+    /* Binario: la nota sale de la medalla de los retos de pizarra */
+    campo = el('select', { 'aria-label': 'Medalla conseguida' });
+    x.medallas.forEach(function (m) {
+      var o = el('option', { value: String(m.nota), texto: m.texto + ' (nota ' + m.nota + ')' });
+      if (x.nota !== '' && x.nota != null && Number(String(x.nota).replace(',', '.')) === m.nota) o.selected = true;
+      campo.appendChild(o);
+    });
+  } else if (x.total) {
+    campo = el('select', { 'aria-label': 'Retos conseguidos' });
+    for (var i = 0; i <= x.total; i++) {
+      var o = el('option', { value: String(i), texto: 'Llegó al reto ' + i + ' de ' + x.total + ' (nota ' + String(Math.round(i / x.total * 100) / 10).replace('.', ',') + ')' });
+      if (String(i) === String(x.retos !== '' && x.retos != null ? x.retos : x.retos_app)) o.selected = true;
+      campo.appendChild(o);
+    }
+  } else {
+    campo = el('input', { type: 'number', min: '0', max: '10', step: '0.1', inputmode: 'decimal', 'aria-label': 'Nota de 0 a 10', placeholder: 'Nota (0-10)', style: 'width:8em' });
+    if (x.nota) campo.value = String(x.nota).replace(',', '.');
+    else if (x.reflexion && x.reflexion.sugerida) campo.value = x.reflexion.sugerida;
+  }
+  /* Guardar sin recargar la pestaña: se cambia solo esta tarjeta y se salta a la siguiente pendiente */
+  var reabrir = el('button', { clase: 'boton', texto: 'Reabrir', onclick: function () {
+    reabrir.disabled = true;
+    srv('reabrirEntrega', x.alu_id, x.rec_id).then(function () {
+      hecho = false; estado.textContent = 'Pendiente'; ok.textContent = 'Marcar completado'; reabrir.hidden = true; t.style.opacity = '';
+      contarPendientes(1);
+    }).then(function () { reabrir.disabled = false; }, function () { reabrir.disabled = false; });
+  } });
+  var ok = el('button', { clase: 'boton principal', texto: hecho ? 'Cambiar nota' : 'Marcar completado', onclick: function () {
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    srv('completarEntrega', { alu_id: x.alu_id, rec_id: x.rec_id, retos: campo.value, nota: campo.value }).then(function (r) {
+      var era = hecho; hecho = true;
+      estado.textContent = '✓ Completado · nota ' + String(x.total ? Math.round(Number(campo.value) / x.total * 100) / 10 : campo.value).replace('.', ',');
+      ok.textContent = 'Cambiar nota'; ok.disabled = false; reabrir.hidden = false; t.style.opacity = '0.6';
+      aviso('Guardado.');
+      if (!era) { contarPendientes(-1); siguientePendiente(t); }
+    }, function () { ok.disabled = false; ok.textContent = hecho ? 'Cambiar nota' : 'Marcar completado'; });
+  } });
+  reabrir.hidden = !hecho;
+  if (hecho) t.style.opacity = '0.6';
+  var fila = el('div', { clase: 'fila' }, [campo, ok, reabrir]);
+  t.appendChild(fila);
+  t.__hecho = function () { return hecho; };
+  t.__campo = campo;
+  return t;
 }
 
 /* Contador de la pestaña sin pedir otra vez todo el panel */
 function contarPendientes(d) { D.entregas_pendientes = Math.max(0, (D.entregas_pendientes || 0) + d); pintarMenu(); }
 /* Lleva a la siguiente tarjeta pendiente (o a la primera pendiente de arriba) y pone el foco en su nota */
 function siguientePendiente(t) {
-  var todas = Array.prototype.slice.call(t.parentNode.children).filter(function (x) { return x.__hecho && !x.__hecho(); });
+  var raiz = t.closest('#vista') || document;
+  var todas = Array.prototype.slice.call(raiz.querySelectorAll('.tarjeta')).filter(function (x) { return x.__hecho && !x.__hecho(); });
   var sig = todas.filter(function (x) { return t.compareDocumentPosition(x) & 4; })[0] || todas[0];
   if (!sig) { aviso('¡Revisadas todas!'); return; }
+  var d = sig.closest('details'); if (d) d.open = true;
   try { sig.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { sig.scrollIntoView(); }
   if (sig.__campo && sig.__campo.focus) { try { sig.__campo.focus({ preventScroll: true }); } catch (e) { sig.__campo.focus(); } }
 }

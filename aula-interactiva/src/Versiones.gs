@@ -79,7 +79,8 @@ var VERSIONES = {
     { v: '1.40.0.68', fecha: '2026-12-14', cambios: 'El lab de binario y ASCII ya admite tareas de Classroom: sus retos son los 6 niveles de la escalera. Con capturas, la nota sale de la medalla y en cada criterio cuenta la mejor entre capturas y retos del lab.' },
     { v: '1.40.1.69', fecha: '2026-12-14', cambios: 'La nota de binario por capturas (medalla) sale en «Progreso».' },
     { v: '1.41.0.69', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas solo las hace a quien ya terminó los retos de las sesiones empezadas, para valorar cuáles le salieron mejor y peor; a los demás se les hace al empezar su defensa. El aviso dice cuántas se generaron y cuántas quedan pendientes.' },
-    { v: '1.41.1.70', fecha: '2026-12-14', cambios: '«Generar propuestas» se puede pulsar otra vez: con la defensa aún sin empezar, rehace la propuesta con lo que lleva hecho cada alumno o se la quita si aún no ha terminado sus retos. Las revisadas a mano se conservan.' }
+    { v: '1.41.1.70', fecha: '2026-12-14', cambios: '«Generar propuestas» se puede pulsar otra vez: con la defensa aún sin empezar, rehace la propuesta con lo que lleva hecho cada alumno o se la quita si aún no ha terminado sus retos. Las revisadas a mano se conservan.' },
+    { v: '1.42.0.71', fecha: '2026-12-14', cambios: '«Capturas y reflexiones» del panel, ordenado: por grupo de Classroom (plegable, con sus pendientes) y, dentro, por tipo de tarea según su origen (capturas de von Neumann, de binario, reflexión de Talent Land). Se puede elegir un grupo y ver solo lo pendiente.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

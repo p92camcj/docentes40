@@ -1609,3 +1609,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
 > Desde 1.40.0.68 la nota por medalla de binario queda en ENTREGAS (no en PROGRESO) y la pestaña «Progreso» no la enseñaba. `progresoGrupo` lee ENTREGAS una vez y añade `captura` a los labs con medallas; la tabla pone «📷 nota por capturas N» junto a la de los retos. Prueba 18 lo comprueba; probar.js 138/138 dos veces.
 **Pendiente**: la reorganización de «Capturas y reflexiones» va en otro hilo.
+
+## 2026-12-14 15:20 · «Capturas y reflexiones» por grupo y por tipo de tarea (aula 1.42.0.71)
+- Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
+> La pestaña «Capturas y reflexiones» del panel agrupa las entregas por grupo de Classroom (bloques plegables con sus pendientes, abiertos los que tienen algo pendiente; «Sin grupo (pruebas)» al final) y, dentro, por tipo de tarea según su origen: 📷 Capturas de cada lab (von Neumann, binario) y ✍ Reflexión (Talent Land). Selector de grupo y casilla «Solo pendientes». Al marcar completado salta a la siguiente pendiente aunque esté en otro bloque (lo abre). `entregasLista` devuelve también `grupo_id` y `tipo`, y cruza alumnado, grupos y progreso con mapas (antes un filtro por entrega); misma una lectura por hoja. La lógica de notas (`completarEntrega`, Progreso) no se ha tocado. probar.js 138/138 dos veces y la pestaña comprobada en Chromium con datos de ejemplo.
+**Pendiente**: nada.
