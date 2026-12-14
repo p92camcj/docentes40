@@ -64,13 +64,49 @@ function valorRetoDatos_(d, rec, k, c) {
   return d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, String(k), c || costesPistas_()) : 1;
 }
 
-/** Nota sobre 10: cada reto superado vale 1, o 1 - coste si se hizo con la pista 2. */
-function notaRetos_(d, rec, c) {
-  var cfg = CATALOGO[rec]; if (!cfg || !cfg.retos) return 0;
+/**
+ * Nota provisional de un lab, sesión a sesión: cada sesión del lab (CATALOGO[rec].sesiones) tiene su propia nota sobre 10
+ * con sus retos (cada uno vale 1, o 1 - coste si se hizo con la pista 2). Añadir una sesión nueva no cambia las anteriores.
+ * Devuelve [nota de la sesión 1, de la 2, …] (un decimal).
+ */
+function notasSesionesDatos_(d, rec, c) {
+  var cfg = CATALOGO[rec]; if (!cfg || !cfg.retos) return [];
   c = c || costesPistas_();
-  var puntos = 0;
-  clavesRetos_(rec).forEach(function (k) { puntos += valorRetoDatos_(d, rec, k, c); });
-  return Math.round(puntos / cfg.retos * 100) / 10;
+  var claves = clavesRetos_(rec);
+  return tramosSesiones_(rec).map(function (t) {
+    var puntos = 0;
+    for (var i = t.de; i < t.a; i++) puntos += valorRetoDatos_(d, rec, claves[i], c);
+    return Math.round(puntos / (t.a - t.de) * 100) / 10;
+  });
+}
+/**
+ * Texto de la nota para PROGRESO.nota y el panel: «7,5» si el lab tiene una sola sesión; si tiene varias,
+ * «S1 8 · S2 6,3 · S3 0», hasta la última sesión en la que ha superado algún reto (al menos la 1).
+ */
+function notaRetos_(d, rec, c) {
+  var n = notasSesionesDatos_(d, rec, c);
+  if (!n.length) return '';
+  if (n.length === 1) return coma_(n[0]);
+  var claves = clavesRetos_(rec), cfg = CATALOGO[rec], ultima = 0;
+  tramosSesiones_(rec).forEach(function (t, s) {
+    for (var i = t.de; i < t.a; i++) if (superado_(d || {}, cfg, claves[i])) { ultima = s; return; }
+  });
+  return n.slice(0, ultima + 1).map(function (x, s) { return 'S' + (s + 1) + ' ' + coma_(x); }).join(' · ');
+}
+/**
+ * Nota de un lab de un alumno (0-10, un decimal): la media de sus sesiones empezadas (él o su grupo; NotasCriterio.gs),
+ * cada una con su nota. Un lab sin retos usa PROGRESO.nota. 0 si no hay nada.
+ */
+function notaLabAlumno_(aluId, rec) {
+  var p = progresoDe_(aluId, rec);
+  if (!p) return 0;
+  if (!CATALOGO[rec] || !CATALOGO[rec].retos || labsConPistas_().indexOf(rec) < 0) {
+    var n = p.nota !== '' ? Number(String(p.nota).replace(',', '.')) : 0;
+    return isNaN(n) ? 0 : n;
+  }
+  var notas = notasSesionesDatos_(json_(p.datos_json, {}) || {}, rec), emp = sesionesEmpezadas_(aluId)[rec] || {};
+  var cuentan = notas.filter(function (x, s) { return emp[s]; });
+  return cuentan.length ? redondeo1_(cuentan.reduce(function (t, x) { return t + x; }, 0) / cuentan.length) : 0;
 }
 /** Cuántos retos se han superado con la pista 2 (para el panel del docente). */
 function pistasPenalizadas_(d, rec) {
@@ -127,7 +163,7 @@ function recalcularNotas_(c) {
     if (labs.indexOf(p.rec_id) < 0) return;
     var d = json_(p.datos_json, {});
     if (!d.pistas) return;
-    var nota = String(notaRetos_(d, p.rec_id, c)).replace('.', ',');
+    var nota = notaRetos_(d, p.rec_id, c);
     if (nota !== p.nota) { guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: p.alu_id, rec_id: p.rec_id, nota: nota }); n++; }
   });
   return n;

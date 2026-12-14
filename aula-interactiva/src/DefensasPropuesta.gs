@@ -31,7 +31,8 @@ var GEMELOS_DEFENSA = {
   python: ['Python mola', 'Mi ciudad', 'El triple', 'Área del triángulo', '¿Múltiplo de 3?', 'El menor de dos', '¿Qué tiempo hace?',
     'Billete de autobús', 'Del 5 al 15', 'Tabla de sumar', 'Producto hasta n', 'Cuenta atrás hasta 0', 'Gasto medio',
     'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong',
-    'PIN del móvil', 'Adivina el año', 'Cuenta los pares', 'Lista de invitados', 'Temperaturas', 'Siglas', 'Recuento de votos', 'Reto final: tres en raya']
+    'PIN del móvil', 'Adivina el año', 'Cuenta los pares', 'Lista de invitados', 'Temperaturas', 'Siglas', 'Recuento de votos', 'Tres en raya',
+    'Capicúa', 'Reto final: precios de la tienda']
 };
 
 /** Plantillas de preguntas. {t}: título del reto que defiende (el gemelo si lo hay). */
@@ -91,7 +92,9 @@ var PREGUNTAS_YSI = {
     '¿Y si no pudieras usar max ni min? ¿Cómo buscarías el mayor recorriendo la lista?',
     '¿Y si las palabras vinieran separadas por comas en vez de por espacios? ¿Qué cambiarías?',
     '¿Y si escribes la misma palabra una vez en mayúscula y otra en minúscula? ¿Cuenta como la misma? ¿Cómo lo arreglarías?',
-    '¿Y si el tablero fuera de 4 × 4? ¿Qué partes de tu programa tendrías que cambiar?'
+    '¿Y si el tablero fuera de 4 × 4? ¿Qué partes de tu programa tendrías que cambiar?',
+    '¿Y si el usuario escribiera la palabra con alguna mayúscula, como «Radar»? ¿Qué diría tu programa y cómo lo arreglarías?',
+    '¿Y si se escribe dos veces el mismo nombre con datos distintos? ¿Cuál se queda en el diccionario y por qué?'
   ]
 };
 

@@ -100,7 +100,7 @@ function completarEntrega(d) {
       datos.hechos = hechosLista_((Array.isArray(datos.hechos) ? datos.hechos : []).concat(hasta), cfg);
       fila.datos_json = JSON.stringify(datos);
       fila.retos = String(datos.hechos.length);
-      fila.nota = String(Math.round(Math.max(datos.hechos.length / cfg.retos * 10, nota) * 10) / 10).replace('.', ',');
+      fila.nota = notaRetos_(datos, rec); /* por sesiones, como al guardar desde el lab */
     } else {
       fila.retos = '';
     }

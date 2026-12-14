@@ -177,7 +177,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       retos = retosDe_(d, cfg);
     }
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
-      retos: String(retos), nota: cfg.retos ? String(notaRetos_(d, rec)).replace('.', ',') : '',
+      retos: String(retos), nota: cfg.retos ? notaRetos_(d, rec) : '',
       actualizado: ahora_() });
     return accion === 'guardar' ? { hechos: d.hechos, rechazados: rechazados } : true;
   });

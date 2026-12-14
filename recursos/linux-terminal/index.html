@@ -270,7 +270,7 @@
     </div>
     <div class="retos">
       <div class="tarjeta">
-        <div class="marcador">Superados: <strong id="n-hechos">0</strong> / <span id="n-total">16</span> · Nota: <strong id="nota-mini">0</strong></div>
+        <div class="marcador">Superados: <strong id="n-hechos">0</strong> / <span id="n-total">16</span> · Nota: <strong id="nota-mini">S1 0 · S2 0</strong></div>
         <span class="etq-sesion">Sesión 1</span>
         <div class="mapa" id="mapa-1"></div>
         <span class="etq-sesion">Sesión 2</span>
@@ -303,10 +303,10 @@
       <h2>Mi nota</h2>
       <p id="nota-quien"></p>
       <div class="notas">
-        <div class="caja-nota">Sesión 1<b id="nota-s1">0/8</b></div>
-        <div class="caja-nota">Sesión 2<b id="nota-s2">0/8</b></div>
-        <div class="caja-nota">Nota de los retos<b id="nota-total">0</b></div>
+        <div class="caja-nota">Sesión 1<b id="nota-s1">0</b><span class="nota" id="nota-s1-n">0 de 8 retos</span></div>
+        <div class="caja-nota">Sesión 2<b id="nota-s2">0</b><span class="nota" id="nota-s2-n">0 de 8 retos</span></div>
       </div>
+      <p class="nota">Cada sesión tiene su propia nota sobre 10 con sus 8 retos (cada uno vale 1,25; con la pista 2, menos): empezar una sesión nueva no cambia la nota de las anteriores.</p>
       <div class="medallas" id="medallas"></div>
 <button class="btn" id="btn-cambiar-nombre" style="margin-top:0.6rem">✏️ Cambiar nombre</button></div>
       <p class="nota" style="margin-top:0.6rem">Tu progreso se guarda en este navegador. Si cambias de ordenador, empezarás de cero: termina los retos en el mismo equipo.</p>
@@ -1498,7 +1498,12 @@ function normalizar(n) { return (n || '').toLowerCase().normalize('NFD').replace
 function mascara() { return progreso.hechos.reduce((m, n) => m | (1 << n), 0); }
 function contar(m, s) { return RETOS.reduce((k, r, i) => k + ((r.s === s && (m >> i) & 1) ? 1 : 0), 0); }
 /* Mi nota: los retos hechos con la pista 2 valen 1 - coste */
-function miNota() { const p = progreso.hechos.reduce((k, i) => k + (pistas[i] && pistas[i].pen ? 1 - costePista(i) : 1), 0); return Math.round(p / RETOS.length * 100) / 10; }
+/* Cada sesión tiene su nota sobre 10 con sus propios retos: una sesión nueva no cambia la de las anteriores */
+function miNota(s) {
+  const de = RETOS.map((r, i) => i).filter(i => RETOS[i].s === s);
+  const p = progreso.hechos.filter(i => de.includes(i)).reduce((k, i) => k + (pistas[i] && pistas[i].pen ? 1 - costePista(i) : 1), 0);
+  return Math.round(p / de.length * 100) / 10;
+}
 function fmt(n) { return String(n).replace('.', ','); }
 
 function estadoReto(n) {
@@ -1558,7 +1563,7 @@ function pintarMapa() {
     return;
   }
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
-  $('nota-mini').textContent = fmt(miNota());
+  $('nota-mini').textContent = 'S1 ' + fmt(miNota(1)) + ' · S2 ' + fmt(miNota(2));
 }
 function tipoDefensa(r) { return DEFENSA ? (r.gemelo ? ' · Gemelo' : ' · Original (sin gemelo)') : ''; }
 /* «Reto 4 de 16 · Sesión 1»; en la defensa en curso, además, cuál de los suyos es */
@@ -1696,8 +1701,7 @@ function pintarNota() {
   const m = mascara();
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : '';
   $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
-  $('nota-s1').textContent = contar(m, 1) + '/8'; $('nota-s2').textContent = contar(m, 2) + '/8';
-  $('nota-total').textContent = fmt(miNota());
+  [1, 2].forEach(n => { $('nota-s' + n).textContent = fmt(miNota(n)); $('nota-s' + n + '-n').textContent = contar(m, n) + ' de 8 retos'; });
   const md = $('medallas'); md.textContent = '';
   MEDALLAS.forEach(x => { const s = document.createElement('span'); s.className = 'medalla' + (progreso.hechos.length >= x.retos ? ' ganada' : ''); s.textContent = x.icono + ' ' + x.nombre + ' (' + x.retos + ')'; md.appendChild(s); });
 }

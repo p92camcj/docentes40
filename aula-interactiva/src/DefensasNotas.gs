@@ -1,8 +1,9 @@
 /**
  * DefensasNotas.gs — Nota de cada criterio de evaluación tras la defensa y publicación de los resultados al grupo.
  *
- *   práctica del criterio = 10 × media aritmética de sus retos ligados de los labs de la defensa (RetosCriterios.gs;
- *                           cada reto pesa lo mismo y un reto sin hacer cuenta 0)
+ *   práctica del criterio = con sus retos ligados de los labs de la defensa, 10 × media de las sesiones empezadas de
+ *                           cada lab, y cada sesión, la media de sus retos (practicaPorSesiones_, RetosCriterios.gs; un
+ *                           reto sin hacer cuenta 0; una sesión nueva no cambia lo que vale cada una de las anteriores)
  *   defensa               = nota_defensa / 10 (0-1; 0 si no se presentó)
  *   factor de la defensa  = suelo + (1 − suelo) × defensa          (suelo de la fórmula de la defensa, Validacion.gs)
  *   nota del criterio     = práctica × factor
@@ -18,13 +19,13 @@
 function numeroComa_(v) { var n = Number(String(v == null ? '' : v).replace(',', '.')); return String(v == null ? '' : v).trim() === '' || isNaN(n) ? null : n; }
 function redondeo3_(x) { return Math.round(x * 1000) / 1000; }
 
-/** Datos comunes para calcular (se leen una vez): mapa reto → criterios, costes de pistas, PROGRESO, suelo y textos. */
+/** Datos comunes para calcular (se leen una vez, fuera del bloqueo): mapa reto → criterios, costes de pistas, PROGRESO, sesiones empezadas, suelo y textos. */
 function contextoNotas_(d) {
   var f = formulas_().filter(function (x) { return x.formula_id === d.formula_id; })[0];
   if (!f) throw new Error('Fórmula desconocida.');
   var textos = {};
   leer_('CRITERIOS').forEach(function (c) { if (c.codigo && !textos[c.codigo]) textos[c.codigo] = c.texto; });
-  return { mapa: mapaRetosCriteriosFinal_(), costes: costesPistas_(), progreso: leer_('PROGRESO'), suelo: f.suelo, formula: f.nombre, textos: textos };
+  return { mapa: mapaRetosCriteriosFinal_(), costes: costesPistas_(), progreso: leer_('PROGRESO'), empezadas: baseEmpezadas_(), suelo: f.suelo, formula: f.nombre, textos: textos };
 }
 
 /** Criterios de la defensa con sus retos ligados de los labs de la defensa: [{ criterio, retos: ['linux:0', …] }]. */
@@ -56,13 +57,14 @@ function cierreDefensa_(d, aluId, citas, filas) {
 /** Cálculo de un alumno: { defensa, suelo, factor, criterios: [{ criterio, retos, practica, nota }] } (null = sin retos). */
 function calculoNotasDefensa_(d, aluId, cierre, ctx) {
   var filas = ctx.progreso.filter(function (p) { return p.alu_id === aluId; });
+  var empezadas = sesionesEmpezadas_(aluId, null, ctx.empezadas);
   var defensa = cierre.nota_defensa / 10, factor = ctx.suelo + (1 - ctx.suelo) * defensa;
   return {
     defensa: cierre.nota_defensa, suelo: ctx.suelo, factor: factor,
     criterios: criteriosDefensa_(d, ctx.mapa).map(function (c) {
       if (!c.retos.length) return { criterio: c.criterio, retos: 0, practica: null, nota: null };
-      var suma = c.retos.reduce(function (s, k) { return s + valorReto_(k, filas, ctx.costes); }, 0);
-      var practica = redondeo1_(suma / c.retos.length * 10);
+      var practica = practicaPorSesiones_(c.retos, filas, ctx.costes, empezadas);
+      if (practica === null) practica = 0;
       return { criterio: c.criterio, retos: c.retos.length, practica: practica, nota: redondeo1_(practica * factor) };
     })
   };

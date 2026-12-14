@@ -259,16 +259,16 @@ function ronda() {
     igual([Object.keys(e.hechos), e.codigos.hola, e.alumno.grupo], [['hola'], 'print("hola")', 'TIC I A']);
     /* Pistas: la 1 no resta; la 2 resta 0,25 del reto si se abre antes de superarlo; abrirla después no resta */
     const nota = () => g.progresoDe_(g.alumnoActual_().alu_id, 'python').nota;
-    igual(nota(), '0,4');
+    igual(nota(), 'S1 1,3', 'nota por sesión: 1 de los 8 retos de la sesión 1');
     g.aulaRecurso('python', 'usarPistaPython', ['hola', 2]);
-    igual(nota(), '0,4', 'tras superarlo no resta');
+    igual(nota(), 'S1 1,3', 'tras superarlo no resta');
     g.aulaRecurso('python', 'usarPistaPython', ['doble', 1]);
     g.aulaRecurso('python', 'guardarRetoPython', ['doble', 'x']);
-    igual(nota(), '0,8', 'la pista 1 no resta');
+    igual(nota(), 'S1 2,5', 'la pista 1 no resta');
     g.aulaRecurso('python', 'usarPistaPython', ['par', 2]);
     g.aulaRecurso('python', 'usarPistaPython', ['par', 1]);
     g.aulaRecurso('python', 'guardarRetoPython', ['par', 'x']);
-    igual(nota(), '1,1', '2,75 de 24');
+    igual(nota(), 'S1 3,4', '2,75 de los 8 de la sesión 1');
     igual(g.aulaRecurso('python', 'estadoPython', []).pistas.par.pen, true);
     falla(() => g.aulaRecurso('python', 'usarPistaPython', ['par', 3]), 'no válida');
     igual(g.pistasPenalizadas_(JSON.parse(g.progresoDe_(g.alumnoActual_().alu_id, 'python').datos_json), 'python'), 1);
@@ -312,7 +312,8 @@ function ronda() {
     const lx = g.aulaRecurso('linux', 'aulaEstado', []);
     igual(lx.pistas['4'].pen, true);
     const hechosLx = lx.hechos.length;
-    igual(nota('linux'), String(Math.round((hechosLx - 0.25) / 16 * 100) / 10).replace('.', ','));
+    igual(lx.hechos.every(i => i < 8), true, 'todos en la sesión 1 de Linux (8 retos): la nota va sobre 8');
+    igual(nota('linux'), 'S1 ' + String(Math.round((hechosLx - 0.25) / 8 * 100) / 10).replace('.', ','));
     como(DOCENTE);
     const d = g.pistasDatos();
     igual([d.global, d.labs.map(l => l.id), d.labs[0].retos[4].titulo], [0.25, ['linux', 'vonneumann', 'python'], 'Mover y renombrar']);
@@ -321,19 +322,19 @@ function ronda() {
     /* Global 0,5; Linux sin coste propio → 0,5 */
     let r = g.guardarCostesPistas({ global: '0,5' });
     if (r.notas < 1) throw new Error('no recalcula');
-    igual(nota('linux'), String(Math.round((hechosLx - 0.5) / 16 * 100) / 10).replace('.', ','));
+    igual(nota('linux'), 'S1 ' + String(Math.round((hechosLx - 0.5) / 8 * 100) / 10).replace('.', ','));
     /* Lab Linux a 0 → no resta; reto 5 de Linux a 1 → manda el reto */
     g.guardarCostesPistas({ labs: { linux: 0 } });
-    igual(nota('linux'), String(Math.round(hechosLx / 16 * 100) / 10).replace('.', ','));
+    igual(nota('linux'), 'S1 ' + String(Math.round(hechosLx / 8 * 100) / 10).replace('.', ','));
     g.guardarCostesPistas({ retos: { 'linux:4': 1 } });
-    igual(nota('linux'), String(Math.round((hechosLx - 1) / 16 * 100) / 10).replace('.', ','));
+    igual(nota('linux'), 'S1 ' + String(Math.round((hechosLx - 1) / 8 * 100) / 10).replace('.', ','));
     igual(g.costesDeLab_('linux'), { lab: 0, retos: { 4: 1 } });
     /* La página del lab recibe sus costes */
     const html = g.doGet({ parameter: { r: 'linux' } }).html;
     if (html.indexOf('__aulaCostePista') < 0) throw new Error('sin costes en el lab');
     /* Quitar los costes propios: vuelve al global */
     g.guardarCostesPistas({ global: 0.25, labs: { linux: null }, retos: { 'linux:4': null } });
-    igual(nota('linux'), String(Math.round((hechosLx - 0.25) / 16 * 100) / 10).replace('.', ','));
+    igual(nota('linux'), 'S1 ' + String(Math.round((hechosLx - 0.25) / 8 * 100) / 10).replace('.', ','));
     igual(g.progresoGrupo('G777').filter(f => f.recursos.linux)[0].recursos.linux.pistas >= 1, true);
     g.cerrarSesion('G777', 'sda-prog:1-A1-S1');
   });
@@ -531,9 +532,13 @@ function ronda() {
     const s = g.sortearRetosDefensa(id, ana).retos;
     igual([s.length, s.filter(x => /^linux:[0134]$/.test(x)).length, s.filter(x => /^python:[024]$/.test(x)).length], [3, 2, 1]);
     igual(g.sortearRetosDefensa(id, ana).retos, s, 'conserva el sorteo');
-    /* Nota: práctica = media de las notas de los labs; validación 0,6 × retos + 0,4 × estrellas/3; fórmula suave */
-    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'linux', nota: '8' });
-    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'python', nota: '6' });
+    /* Nota: práctica = media de las notas de los labs (cada lab, la media de sus sesiones empezadas); validación 0,6 × retos + 0,4 × estrellas/3; fórmula suave.
+       Linux: sesión 1 8/8 = 10 y sesión 2 4/8 = 5 → 7,5. Python: 8/8, 4/8 y 10/10 → (10 + 5 + 10) / 3 = 8,3. Práctica (7,5 + 8,3) / 2 = 7,9 */
+    const pyIds = g.CATALOGO.python.ids, pyHechos = {};
+    pyIds.slice(0, 12).concat(pyIds.slice(16, 26)).forEach(k => { pyHechos[k] = 'x'; });
+    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'linux', nota: 'S1 10 · S2 5', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }) });
+    g.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: ana, rec_id: 'python', nota: 'S1 10 · S2 5 · S3 10', datos_json: JSON.stringify({ hechos: pyHechos }) });
+    igual([g.notaLabAlumno_(ana, 'linux'), g.notaLabAlumno_(ana, 'python')], [7.5, 8.3]);
     /* Sin iniciar la cita no se puntúa */
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], estrellas: [5] }), 'no ha empezado');
     g.estadoCitaDefensa(id, ana, 'en_curso');
@@ -541,9 +546,9 @@ function ronda() {
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, retos: ['vonneumann:1'] }), 'Reto no válido');
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, estrellas: [6] }), 'fuera de rango');
     const r = g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1], preguntas: ['¿Qué hace ls -a?', '=x'], estrellas: [5, 0], comentario: 'Bien' });
-    igual(r, { practica: '7', nota: '6,3', nota_defensa: '8' }, '7 × (0,5 + 0,5 × (0,6 × 1 + 0,4 × 2,5/5)); defensa 10 × 0,8');
+    igual(r, { practica: '7,9', nota: '7,1', nota_defensa: '8' }, '7,9 × (0,5 + 0,5 × (0,6 × 1 + 0,4 × 2,5/5)); defensa 10 × 0,8');
     const fa = g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0];
-    igual([fa.cita.estado, fa.cita.de_oficio, fa.retos, fa.preguntas[1], fa.estrellas, fa.nota, fa.nota_defensa], ['en_curso', true, s, "'=x", [5, 0], '6,3', '8']);
+    igual([fa.cita.estado, fa.cita.de_oficio, fa.retos, fa.preguntas[1], fa.estrellas, fa.nota, fa.nota_defensa], ['en_curso', true, s, "'=x", [5, 0], '7,1', '8']);
     igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === luis)[0].cita.de_oficio, false);
     /* El alumnado no puede llamar a ninguna función del docente */
     como('ana@g.educaand.es');
@@ -554,7 +559,7 @@ function ronda() {
     falla(() => g.sortearRetosDefensa(id, ana, true), 'Solo para el docente');
     falla(() => g.guardarDefensaAlumno({ def_id: id, alu_id: ana, resultado_retos: [1, 1, 1] }), 'Solo para el docente');
     como(DOCENTE);
-    igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0].nota, '6,3', 'nada cambió');
+    igual(g.defensaDetalle(id).alumnado.filter(a => a.alu_id === ana)[0].nota, '7,1', 'nada cambió');
   });
   prueba('25. Retos y criterios: herencia de la actividad o la SdA, varios retos, sin retos, reto con dos criterios y excepción manual', () => {
     const { ctx: h, est: e } = entorno();
@@ -578,11 +583,11 @@ function ronda() {
     let m = mapa();
     igual([m['vonneumann:3'].criterios, m['linux:5'].criterios, m['python:0'].criterios], [['TICO.1.2.1.'], ['TICO.1.2.1.', 'TICO.1.2.2.'], ['TICO.1.3.1.']]);
     igual(Object.keys(m).some(k => /^binario/.test(k)), false);
-    /* Un criterio con varios retos: cada reto pesa lo mismo, sea del lab que sea */
-    igual(pc('TICO.1.2.1.'), { criterio: 'TICO.1.2.1.', retos: 26, practica: '8' }, '(5 + 15,75) / 26 × 10');
+    /* Un criterio con varios retos: media de cada sesión de cada lab y, luego, media de las sesiones */
+    igual(pc('TICO.1.2.1.'), { criterio: 'TICO.1.2.1.', retos: 26, practica: '8,2' }, '(5/10 + 7,75/8 + 8/8) / 3 sesiones × 10');
     /* Un reto ligado a dos criterios cuenta en los dos */
     igual(pc('TICO.1.2.2.'), { criterio: 'TICO.1.2.2.', retos: 16, practica: '9,8' }, '15,75 / 16 × 10');
-    igual(pc('TICO.1.3.1.').practica, '0,4', '1 de 24');
+    igual(pc('TICO.1.3.1.').practica, '1,3', '1 de los 8 de la sesión 1; las sesiones 2 y 3 aún no han empezado');
     /* Un criterio sin retos no da nota */
     igual(pc('TICO.1.4.1.'), { criterio: 'TICO.1.4.1.', retos: 0, practica: '' });
     igual(h.practicaCriterio_(A, 'TICO.1.4.1.'), null);
@@ -640,7 +645,7 @@ function ronda() {
       ['linux:0', 0, 'a la primera'], ['vonneumann:0', 0, 'hecho fuera del aula (capturas)']]);
     igual(r.retos[3].titulo, 'Hola, mundo');
     /* Sin retos: todos los de los labs con progreso */
-    igual(h.puntosFuertesDebiles(A).retos.length, 16 + 24 + 10);
+    igual(h.puntosFuertesDebiles(A).retos.length, 16 + 26 + 10);
     /* Alumno sin datos: sin error */
     igual(h.puntosFuertesDebiles(B), { alu_id: B, retos: [], debiles: [], fuertes: [] });
     igual(h.puntosFuertesDebiles(B, ['linux:0']).retos.map(x => [x.coste, x.tipo, x.motivo]), [[1, 'debil', 'sin hacer']]);
@@ -649,7 +654,7 @@ function ronda() {
     /* Grupo (Taller, con las pruebas del docente): solo seudónimos */
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [3] }) });
     const gr = h.puntosFuertesDebilesGrupo('GT');
-    igual(gr.map(x => [x.alu_id, x.retos]), [[A, 50], [B, 0], ['DOCENTE', 16]]);
+    igual(gr.map(x => [x.alu_id, x.retos]), [[A, 52], [B, 0], ['DOCENTE', 16]]);
     igual(gr[0].mas_costosos[0], { reto: 'linux:1', coste: 0.6, motivo: '3 intentos y pista 2' });
     falla(() => h.puntosFuertesDebilesGrupo('GX'), 'Grupo desconocido');
     e.activo = 'ana@g.educaand.es';
@@ -763,7 +768,7 @@ function ronda() {
     const bloque = py.slice(py.indexOf('const GEMELOS = {'), py.indexOf('const DEFENSA'));
     const ids = (bloque.match(/^  (\w+): \{ t: /gm) || []).map(x => x.trim().split(':')[0]);
     igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
-      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico']);
+      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda']);
     igual(ids, g.CATALOGO.python.ids, 'gemelos e ids del aula');
   });
   prueba('28. Propuesta de defensa: fuerte y débil, reproducible, sin repetir, gemelo si lo hay y preguntas por reto que el docente edita', () => {
@@ -1167,8 +1172,9 @@ function ronda() {
     f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
-    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1] }), nota: '8' });
-    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }), nota: '6' });
+    /* Práctica: Linux, sesión 1 8/8 = 10; Python, sesión 1 4/8 = 5 → (10 + 5) / 2 = 7,5 */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6, 7] }), nota: '10' });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x', saludo: 'x', doble: 'x', rect: 'x' } }), nota: '5' });
     const id = h.guardarDefensa({ nombre: 'Defensa Taller', grupos: ['GT', 'G1'], retos_lab: { linux: 1, python: 1 }, publicada: true,
       franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }, { fecha: '2026-12-11', inicio: '09:00', fin: '10:00' }] }).def_id;
     /* Hoy (10, hora de Madrid) el docente a las 9:00 y Ana a las 9:12; Bea, mañana */
@@ -1217,14 +1223,14 @@ function ronda() {
     falla(() => h.terminarDefensa(Object.assign({}, punt, { estrellas: [5, 4] })), 'estrellas de cada pregunta');
     falla(() => h.terminarDefensa(Object.assign({}, punt, { estrellas: [6, 4, 2] })), 'fuera de rango');
     falla(() => h.terminarDefensa(Object.assign({}, punt, { resultado_retos: [1] })), 'resultado de cada reto');
-    /* Pasado de tiempo no impide guardar. Defensa = 10 × (0,6 × 1/2 + 0,4 × (11/3)/5) = 5,9; nota = 7 × (0,5 + 0,5 × 0,593) = 5,6 */
+    /* Pasado de tiempo no impide guardar. Defensa = 10 × (0,6 × 1/2 + 0,4 × (11/3)/5) = 5,9; nota = 7,5 × (0,5 + 0,5 × 0,593) = 6 */
     reloj('2026-12-10T08:14:00Z');
-    igual(h.terminarDefensa(punt), { practica: '7', nota: '5,6', nota_defensa: '5,9', estado: 'hecha' });
+    igual(h.terminarDefensa(punt), { practica: '7,5', nota: '6', nota_defensa: '5,9', estado: 'hecha' });
     igual(h.leer_('DEF_CITAS').filter(c => c.alu_id === 'DOCENTE')[0].estado, 'hecha');
     igual(h.aulaDefensaEnCurso(), null, 'el alumno deja de ver su defensa');
     const fila = h.leer_('DEF_ALUMNO').filter(x => x.def_id === id && x.alu_id === 'DOCENTE')[0];
     igual([JSON.parse(fila.estrellas), JSON.parse(fila.resultado_retos), fila.nota_defensa, fila.nota, fila.comentario, JSON.parse(fila.resultado_lab)['linux:1'].superado],
-      [[5, 4, 2], [1, 0], '5,9', '5,6', 'Bien', true]);
+      [[5, 4, 2], [1, 0], '5,9', '6', 'Bien', true]);
     /* Hecha: se puede corregir, pero no marcar como no presentado */
     igual(h.terminarDefensa(Object.assign({}, punt, { estrellas: [5, 5, 5] })).nota_defensa, '7');
     falla(() => h.estadoCitaDefensa(id, 'DOCENTE', 'ausente'), 'ya está hecha');
@@ -1293,7 +1299,7 @@ function ronda() {
     h.estadoCitaDefensa(id, AL.dani, 'ausente');
     /* En NOTAS, calculada y sin enviar: práctica × (0,5 + 0,5 × defensa) */
     const notas = n => h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id).map(x => [x.criterio, x.nota]);
-    igual(notas('ana'), [['C.1.', '7,5'], ['C.2.', '0,4']], 'factor 1: 12/16 → 7,5; 1/24 → 0,4');
+    igual(notas('ana'), [['C.1.', '7,5'], ['C.2.', '1,3']], 'factor 1: sesiones de Linux (8/8 + 4/8) / 2 → 7,5; Python, solo la sesión 1 empezada: 1/8 → 1,3');
     igual(notas('bea'), [['C.1.', '3,8'], ['C.2.', '0']], 'factor 0,75: 5 × 0,75 = 3,75');
     igual(notas('carla'), [['C.1.', '5'], ['C.2.', '0']], 'factor 0,5 (suelo)');
     igual(notas('dani'), [['C.1.', '2,5'], ['C.2.', '0']], 'ausente: defensa 0, factor = suelo');
@@ -1302,7 +1308,7 @@ function ronda() {
     igual([fa.calculada, fa.enviada_classroom, fa.enviada_seneca, JSON.parse(fa.detalle)], ['sí', 'no', 'no', { practica: 7.5, retos: 16, defensa: 10, suelo: 0.5, factor: 1 }]);
     /* Criterio sin retos en los labs de la defensa: sale, pero no da nota */
     let R = h.resultadosDefensa(id);
-    igual(R.criterios.map(c => [c.criterio, c.retos]), [['C.1.', 16], ['C.2.', 24], ['C.3.', 0]]);
+    igual(R.criterios.map(c => [c.criterio, c.retos]), [['C.1.', 16], ['C.2.', 26], ['C.3.', 0]]);
     /* Antes de publicar el alumno no ve nada */
     e.activo = 'ana@g.educaand.es';
     igual([h.aulaResultadosDefensa(), h.alumnoDatos().resultados_defensa], [[], []]);
@@ -1319,7 +1325,7 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     let V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 24, '0,4', '0,4']]]]);
+      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 26, '1,3', '1,3']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     e.activo = 'bea@g.educaand.es';
     igual(h.aulaResultadosDefensa()[0].pasos, { defensa: '5', defensa_01: '0,5', suelo: '0,5', resto: '0,5', factor: '0,75' });
@@ -1418,22 +1424,22 @@ function ronda() {
     igual([X.estado, X.retos.map(r => [r.reto, r.preguntas]), X.preguntas.length, X.resultado_lab['linux:5'].intentos], ['en_curso', [['linux:0', [0]], ['linux:5', [1]]], 2, 2]);
     const q0 = h.oralesBanco_('linux', 0).filter(q => q.pregunta === X.preguntas[0])[0];
     igual(X.guias[0], q0.respuesta + ' Para darla por buena: ' + q0.criterios.join(' '));
-    /* Defensa = 10 × (0,6 × 1 + 0,4 × (8/2)/5) = 9,2; nota = 2,5 × (0,5 + 0,5 × 0,92) = 2,4 */
+    /* Defensa = 10 × (0,6 × 1 + 0,4 × (8/2)/5) = 9,2; práctica: solo la sesión 1 de Linux está empezada, 4/8 = 5; nota = 5 × (0,5 + 0,5 × 0,92) = 4,8 */
     igual(h.terminarDefensa({ def_id: id, alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], resultado_retos: [1, 1], estrellas: [5, 3], comentario: 'Bien defendido' }),
-      { practica: '2,5', nota: '2,4', nota_defensa: '9,2', estado: 'hecha' });
+      { practica: '5', nota: '4,8', nota_defensa: '9,2', estado: 'hecha' });
     igual([h.defensasHoy().citas[0].estado, h.aulaDefensaEnCurso()], ['hecha', null]);
     const n = h.leer_('NOTAS').filter(x => x.def_id === id);
-    igual(n.map(x => [x.alu_id, x.criterio, x.nota, x.calculada, x.enviada_classroom, x.enviada_seneca, JSON.parse(x.detalle).factor]), [['DOCENTE', 'C.1.', '2,4', 'sí', 'no', 'no', 0.96]]);
+    igual(n.map(x => [x.alu_id, x.criterio, x.nota, x.calculada, x.enviada_classroom, x.enviada_seneca, JSON.parse(x.detalle).factor]), [['DOCENTE', 'C.1.', '4,8', 'sí', 'no', 'no', 0.96]]);
     igual(h.aulaResultadosDefensa(), [], 'nada antes de publicar');
 
     /* 8. Publicar al Taller y ver el desglose como alumno ficticio */
     const pub = h.publicarResultadosDefensa(id, 'GT');
     igual([pub.calculados, pub.pendientes, !!pub.publicado], [1, 0, true]);
     igual(h.resultadosDefensa(id).grupos[0].alumnos.map(a => [a.alu_id, a.ficticio, a.cerrada, a.nota_defensa, a.factor, a.notas.map(x => x.nota)]),
-      [['DOCENTE', true, true, '9,2', '0,96', ['2,4']]]);
+      [['DOCENTE', true, true, '9,2', '0,96', ['4,8']]]);
     const V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa del Taller', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '2,5', '2,4']]]]);
+      [['Defensa del Taller', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '5', '4,8']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     igual(progreso(), antes, 'PROGRESO sigue igual al final');
     igual(e.sinBloqueo, []);
@@ -1925,13 +1931,11 @@ function ronda() {
     igual(r.criterios.map(c => [c.criterio, c.nota, c.nota_texto, c.cuentan]), [
       ['C.1', 6.4, '6,4', 1],   /* defensa 6,4; los retos de linux (10, 0, 7,5) sustituidos */
       ['C.2', 8.3, '8,3', 3],   /* (linux reto 1: 10 + reflexión 9 + validación 6) / 3 = 8,33; la entrega de binario, sustituida */
-      ['C.3', 0.7, '0,7', 24],  /* python: (10 + 7,5 + 22 × 0) / 24 = 0,73 */
+      ['C.3', 2.2, '2,2', 1],   /* python, solo la sesión 1 está empezada: (10 + 7,5 + 6 × 0) / 8 = 2,19 */
       ['C.9', null, 'sin nota', 0]]);
     igual(por['C.1'].texto, 'Criterio uno');
     igual(por['C.1'].aportaciones.map(a => [a.origen, a.nombre, a.nota, a.fecha, a.sustituida]), [
-      ['lab', 'Terminal Linux · reto 1 «¿Dónde estoy?»', 10, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
-      ['lab', 'Terminal Linux · reto 2 «Mi primera carpeta»', 0, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
-      ['lab', 'Terminal Linux · reto 3 «Escribe un archivo»', 7.5, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
+      ['lab', 'Terminal Linux · sesión 1 · retos 1, 2 y 3', 5.8, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
       ['defensa', 'Defensa Linux', 6.4, '2026-12-05T10:00:00.000Z', '']]);
     igual(por['C.2'].aportaciones.map(a => [a.origen, a.rec_id, a.nota, a.fecha, a.sustituida]), [
       ['lab', 'linux', 10, '2026-12-01T10:00:00.000Z', ''],
@@ -1939,7 +1943,7 @@ function ronda() {
       ['entrega', 'talentland', 9, '2026-12-02T12:30:00.000Z', ''],
       ['validacion', 'binario', 6, '2026-12-03T10:00:00.000Z', '']]);
     igual(por['C.3'].aportaciones.filter(a => a.nota > 0).map(a => [a.nombre, a.nota]),
-      [['Python básico · reto 1 «Hola, mundo»', 10], ['Python básico · reto 3 «El doble»', 7.5]]);
+      [['Python básico · sesión 1 · sus 8 retos', 2.2]]);
     igual(por['C.9'].aportaciones, []);
     igual(r.criterios.some(c => c.aportaciones.some(a => a.rec_id === 'vonneumann' || a.nombre === 'A mano')), false, 'ni von Neumann aparte ni la validación a mano');
     igual(por['C.5'], undefined, 'un criterio de la defensa sin nota no sale');
@@ -1956,7 +1960,7 @@ function ronda() {
     /* Tabla para Séneca: «Apellidos, Nombre» (o el nombre si Classroom no los dio), sin bajas, dos decimales, hueco sin nota */
     const t = h.tablaNotasGrupo('G1');
     igual(t.criterios, ['C.1', 'C.2', 'C.3', 'C.9']);
-    igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 0.73 } }]);
+    igual(t.filas, [{ nombre: 'Bea Alba', notas: { 'C.1': 10, 'C.2': 10, 'C.3': 2 } }, { nombre: 'Zamora, Ana', notas: { 'C.1': 6.4, 'C.2': 8.33, 'C.3': 2.2 } }]);
     falla(() => h.tablaNotasGrupo('G9'), 'Grupo desconocido');
     /* Un reto de linux ligado también a un criterio de otra materia (lab compartido): no entra en este grupo */
     f('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'], [{ rec_id: 'linux', reto: '0', criterio: 'OTRA.1.1' }]);
@@ -2333,7 +2337,8 @@ function ronda() {
 
     /* La cuenta de cada media y la nota validada (solo lo revisado por el docente) frente a la previsible */
     const c11 = h.notasCriteriosAlumno_(A1).criterios.filter(c => c.criterio === '1.1')[0];
-    igual([c11.nota_texto, c11.calculo, c11.validadas, c11.nota_validada_texto, c11.calculo_validada], ['6', '(10 + 0 + 8) / 3 = 6', 1, '8', '8']);
+    /* Linux: los retos 1 y 2 de la sesión 1 juntos, (10 + 0) / 2 = 5; con la entrega, (5 + 8) / 2 = 6,5 */
+    igual([c11.nota_texto, c11.calculo, c11.validadas, c11.nota_validada_texto, c11.calculo_validada], ['6,5', '(5 + 8) / 2 = 6,5', 1, '8', '8']);
     igual(h.cuentaMedia_([], null), '');
 
     /* Sin publicar: la tarjeta no sale */
@@ -2345,16 +2350,16 @@ function ronda() {
     /* Publicado TIC: Ana ve solo TIC (CDyPC sigue sin publicar), con la cuenta de cada media */
     como('a@g.educaand.es');
     let N = h.alumnoDatos().notas;
-    igual(N.map(g => [g.grupo_id, g.grupo, g.nota_texto, g.cuentan, g.calculo]), [['G1', 'TIC I A', '5', 1, '5']]);
+    igual(N.map(g => [g.grupo_id, g.grupo, g.nota_texto, g.cuentan, g.calculo]), [['G1', 'TIC I A', '5,3', 1, '5,3']]);
     const ce1 = N[0].competencias[0];
-    igual([ce1.competencia, ce1.nota_texto, ce1.cuentan, ce1.calculo], ['CE1', '5', 2, '(6 + 4) / 2 = 5']);
+    igual([ce1.competencia, ce1.nota_texto, ce1.cuentan, ce1.calculo], ['CE1', '5,3', 2, '(6,5 + 4) / 2 = 5,3']);
     igual(ce1.criterios.map(c => [c.criterio, c.nota_texto, c.calculo, c.validadas, c.nota_validada_texto]),
-      [['1.1', '6', '(10 + 0 + 8) / 3 = 6', 1, '8'], ['1.2', '4', '(0 + 8) / 2 = 4', 1, '8']]);
+      [['1.1', '6,5', '(5 + 8) / 2 = 6,5', 1, '8'], ['1.2', '4', '(0 + 8) / 2 = 4', 1, '8']]);
     const x = ce1.criterios[0];
     igual([x.texto.length <= 110, x.texto.slice(-1), largo.indexOf(x.texto.slice(0, -1)) === 0], [true, '…', true], 'texto corto');
     igual(ce1.criterios[1].texto, 'Uno dos');
     igual(x.aportaciones.map(a => [a.origen, a.origen_texto, a.nota_texto, a.sustituida]),
-      [['lab', 'Laboratorio', '10', ''], ['lab', 'Laboratorio', '0', ''], ['entrega', 'Entrega', '8', '']]);
+      [['lab', 'Laboratorio', '5', ''], ['entrega', 'Entrega', '8', '']]);
     /* Solo lo que el alumno necesita: sin avisos de configuración ni identificadores internos, y nada de Bea */
     const txt = JSON.stringify(N);
     igual([/"aviso"|"alu_id"|"rec_id"|"def_id"|"nota2"/.test(txt), txt.indexOf(B) >= 0, txt.indexOf(A1) >= 0], [false, false, false]);
@@ -3414,6 +3419,47 @@ function ronda() {
       h.guardarFila_('NOTAS', ['alu_id', 'criterio'], { alu_id: 'A-1', criterio: 'C1', nota: '7' }); });
     h.olvidarLecturas_();
     igual(h.leer_('NOTAS').filter(x => x.alu_id === 'A-1').map(x => x.nota), ['7']);
+  });
+  prueba('64. Nota por sesión: cada sesión del lab con sus retos; una sesión nueva no cambia las anteriores y solo cuenta cuando el grupo la empieza', () => {
+    const { ctx: h, est: e } = entorno();
+    e.activo = DOCENTE;
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const A = 'A-AAAAA', B = 'A-BBBBB', C = 'A-CCCCC', ids = h.CATALOGO.python.ids;
+    igual([h.CATALOGO.python.sesiones, h.CATALOGO.linux.sesiones, h.CATALOGO.vonneumann.sesiones, ids.length], [[8, 8, 10], [8, 8], [10], 26]);
+    igual(h.tramosSesiones_('python'), [{ de: 0, a: 8 }, { de: 8, a: 16 }, { de: 16, a: 26 }]);
+    igual(h.sesionesDeLab_('python')[2].slice(-2), ['python:24', 'python:25']);
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: 'G1', nombre: 'CD A', es_taller: 'no' }, { grupo_id: 'G2', nombre: 'CD B', es_taller: 'no' }]);
+    f('ALUMNADO', ['alu_id', 'grupo_id'], [{ alu_id: A, grupo_id: 'G1', activo: 'sí', nombre: 'Ana' }, { alu_id: B, grupo_id: 'G1', activo: 'sí', nombre: 'Bea' },
+      { alu_id: C, grupo_id: 'G2', activo: 'sí', nombre: 'Carla' }]);
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: '' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: 'C.1' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', recursos: 'python' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: 'G1', ses_id: 'S1', estado: 'abierta' }]);
+    const hechos = l => { const o = {}; l.forEach(k => { o[k] = 'x'; }); return JSON.stringify({ hechos: o }); };
+    /* Ana: sesión 1 entera y 4 de la 2. Bea: nada aún. Carla (otro grupo): un reto de la sesión 3 */
+    f('PROGRESO', ['alu_id', 'rec_id'], [{ alu_id: A, rec_id: 'python', datos_json: hechos(ids.slice(0, 12)) }, { alu_id: B, rec_id: 'python', datos_json: hechos([]) },
+      { alu_id: C, rec_id: 'python', datos_json: hechos([ids[16]]) }]);
+    h.olvidarLecturas_();
+    const c1 = alu => h.notasCriteriosAlumno_(alu).criterios.filter(c => c.criterio === 'C.1')[0];
+    let a = c1(A);
+    igual(a.aportaciones.map(x => [x.nombre, x.nota]), [['Python básico · sesión 1 · sus 8 retos', 10], ['Python básico · sesión 2 · sus 8 retos', 5]]);
+    igual(a.nota, 7.5, 'la sesión 3 la ha empezado otro grupo: a Ana no le cuenta');
+    igual(c1(B).aportaciones.map(x => [x.nombre, x.nota]), [['Python básico · sesión 1 · sus 8 retos', 0], ['Python básico · sesión 2 · sus 8 retos', 0]], 'su grupo ya empezó las sesiones 1 y 2');
+    igual(h.notaRetos_(JSON.parse(hechos(ids.slice(0, 12))), 'python'), 'S1 10 · S2 5');
+    igual(h.notaRetos_(JSON.parse(hechos([ids[16]])), 'python'), 'S1 0 · S2 0 · S3 1');
+    igual(h.notaRetos_({ hechos: [0, 1, 2, 3, 4] }, 'vonneumann'), '5', 'un lab de una sola sesión: solo la nota');
+    igual(h.notaLabAlumno_(A, 'python'), 7.5);
+    /* Bea empieza la sesión 3 (un reto de 10): las sesiones 1 y 2 de Ana no cambian y se añade la 3 */
+    f('PROGRESO', ['alu_id', 'rec_id'], [{ alu_id: B, rec_id: 'python', datos_json: hechos([ids[25]]) }]);
+    h.olvidarLecturas_();
+    a = c1(A);
+    igual(a.aportaciones.map(x => x.nota), [10, 5, 0]);
+    igual(c1(B).aportaciones.map(x => x.nota), [0, 0, 1]);
+    /* Una petición del docente con todo el grupo: PROGRESO y ALUMNADO se leen una vez */
+    h.olvidarLecturas_(); e.lecturas = {};
+    h.notasCompetenciasGrupo('G1');
+    igual([e.lecturas.PROGRESO, e.lecturas.ALUMNADO], [2, 1], 'una lectura de cada hoja (PROGRESO, en dos tramos de columnas: sin local_json)');
   });
 }
 

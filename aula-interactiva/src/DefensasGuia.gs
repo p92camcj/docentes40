@@ -50,7 +50,9 @@ var SOLUCIONES_DEFENSA = {
     'cuantas = int(input("¿Cuántas? "))\ntemps = []\nfor _ in range(cuantas):\n    temps.append(float(input("Temperatura: ")))\nprint("Máxima:", max(temps))\nprint("Mínima:", min(temps))\nprint("Amplitud:", max(temps) - min(temps))',
     'frase = input("Frase: ")\niniciales = []\nfor p in frase.split():\n    iniciales.append(p[0].upper())\nprint(".".join(iniciales))',
     'votos = {}\nwhile True:\n    v = input("Voto: ")\n    if v == "fin":\n        break\n    if v in votos:\n        votos[v] += 1\n    else:\n        votos[v] = 1\nfor nombre, n in votos.items():\n    print(f"{nombre}: {n}")',
-    'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)'
+    'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)',
+    'numero = input("Número: ")\nif numero == numero[::-1]:\n    print("Es capicúa")\nelse:\n    print("No es capicúa")',
+    'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")'
   ],
   vonneumann: [
     '+ @12\n+ @13\nM @14\nfin',
@@ -110,7 +112,9 @@ var RESPUESTAS_YSI = {
     'Guardando el primero como mayor y recorriendo la lista con un for: si un elemento es mayor, pasa a ser el mayor.',
     'split(",") en vez de split() (y quitar espacios sobrantes si los hay).',
     'No: «Hola» y «hola» son claves distintas. Se arregla pasando cada palabra a minúsculas con lower() antes de contarla.',
-    'Los range(3) pasarían a range(4), cada fila y columna tendría 4 casillas y las diagonales también; mejor recorrerlas con bucles que escribir las casillas a mano.'
+    'Los range(3) pasarían a range(4), cada fila y columna tendría 4 casillas y las diagonales también; mejor recorrerlas con bucles que escribir las casillas a mano.',
+    'Diría que no lo es, porque «R» y «r» son letras distintas. Se arregla pasando la palabra a minúsculas con lower() antes de compararla con su vuelta.',
+    'Se queda el último: asignar a una clave que ya existe cambia su valor, porque en un diccionario cada clave está una sola vez.'
   ]
 };
 

@@ -98,6 +98,9 @@ textarea.editor:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
 .medalla.si { border-style: solid; border-color: var(--ok-b); color: var(--tinta); background: var(--ok-f); }
 .medalla .ico { font-size: 1.8rem; }
 .nota-grande { font-size: 3rem; font-weight: 800; color: var(--acento); line-height: 1; }
+.notas-sesion { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.notas-sesion > div { flex: 1 1 120px; text-align: center; border: 1px solid var(--linea); border-radius: 12px; padding: 10px; }
+.notas-sesion .nota-grande { font-size: 2.4rem; }
 .campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: .92rem; }
 .campo input { font: inherit; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--tinta); }
 .fondo-modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; padding: 16px; z-index: 10; }
@@ -125,7 +128,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
 <div class="env">
   <header>
     <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
-    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 24</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 26</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
   </header>
   <nav role="tablist">
     <button role="tab" data-vista="teoria">📖 Teoría</button>
@@ -235,8 +238,9 @@ for nombre, e in edad.items():
   <section id="v-nota" hidden>
     <div class="tarjeta">
       <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
-        <div><div class="nota-grande" id="nota-num">0</div><div class="pista">nota sobre 10</div></div>
         <div style="flex:1 1 260px"><h2 id="nota-quien"></h2><p class="pista" id="nota-detalle"></p></div>
+      </div>
+      <div class="notas-sesion" id="nota-num">
       </div>
       <div class="medallas" id="medallas"></div>
       <table class="res" id="tabla-res"></table>
@@ -362,11 +366,20 @@ const RETOS_BASE = [
     ej: 'Frase: <b>el perro y el gato</b>\nel: 2\nperro: 1\ny: 1\ngato: 1', ini: 'frase = input("Frase: ")\ncuenta = {}\n', pista: 'for p in frase.split(): if p in cuenta: cuenta[p] += 1; else: cuenta[p] = 1. Para escribir: for palabra, veces in cuenta.items(): print(f"{palabra}: {veces}").', req: ['split', 'items'],
     pr: ['el perro y el gato', 'si si si no', 'hola', 'a b a c b a'].map(f => { const d = []; f.split(' ').forEach(w => { const x = d.find(y => y[0] === w); if (x) x[1]++; else d.push([w, 1]); });
       return { e: [f], esp: d.map(x => x[0] + ': ' + x[1]).join(' · ') + ' (una por línea)', ok: s => { const ls = lineas(s).filter(x => /\d/.test(x)); return ls.length === d.length && ls.every((x, i) => palabras(x)[0] === d[i][0] && cerca(ultimo(x), d[i][1])); } }; }) },
-  { id: 'magico', s: 3, t: 'Reto final: cuadrado mágico', e: 'Pide las 3 filas de un cuadrado de 3 × 3, cada una con 3 números enteros separados por espacios, y guárdalo como una lista de listas. Es <b>mágico</b> si las 3 filas, las 3 columnas y las 2 diagonales suman lo mismo. Escribe <code>Mágico</code> o <code>No es mágico</code>.',
+  { id: 'magico', s: 3, t: 'Cuadrado mágico', e: 'Pide las 3 filas de un cuadrado de 3 × 3, cada una con 3 números enteros separados por espacios, y guárdalo como una lista de listas. Es <b>mágico</b> si las 3 filas, las 3 columnas y las 2 diagonales suman lo mismo. Escribe <code>Mágico</code> o <code>No es mágico</code>.',
     ej: 'Fila 1: <b>2 7 6</b>\nFila 2: <b>9 5 1</b>\nFila 3: <b>4 3 8</b>\nMágico', ini: 'cuadrado = []\n', pista: 'Para cada fila: fila = [], for x in input(…).split(): fila.append(int(x)), y cuadrado.append(fila). Guarda las 8 sumas en una lista sumas (filas, columnas con cuadrado[f][c] y diagonales). Es mágico si max(sumas) == min(sumas).', req: ['split', 'append'],
     pr: [[[2, 7, 6], [9, 5, 1], [4, 3, 8]], [[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[1, 2, 3], [2, 3, 1], [3, 1, 2]], [[5, 5, 5], [5, 5, 5], [5, 5, 5]], [[8, 1, 6], [3, 5, 7], [4, 9, 2]], [[1, 2, 3], [3, 2, 1], [2, 2, 2]]].map(t => {
       const sumas = t.map(f => f[0] + f[1] + f[2]).concat([0, 1, 2].map(c => t[0][c] + t[1][c] + t[2][c]), [t[0][0] + t[1][1] + t[2][2], t[0][2] + t[1][1] + t[2][0]]), si = sumas.every(x => x === sumas[0]);
       return { e: t.map(f => f.join(' ')), esp: si ? 'Mágico' : 'No es mágico', ok: s => { const p = palabras(s); return p.includes('magico') && p.includes('no') !== si; } }; }) },
+  { id: 'palindromo', s: 3, t: 'Palíndromo', e: 'Pide una palabra (escrita en minúsculas) y escribe <code>Es palíndromo</code> si se lee igual de izquierda a derecha que de derecha a izquierda, como <code>radar</code>, o <code>No es palíndromo</code> si no. Dale la vuelta con slicing.',
+    ej: 'Palabra: <b>radar</b>\nEs palíndromo', ini: 'palabra = input("Palabra: ")\n', pista: 'palabra[::-1] es la palabra al revés. if palabra == palabra[::-1]: Es palíndromo; else: No es palíndromo.', req: ['if'],
+    pr: ['radar', 'python', 'reconocer', 'a', 'ojo', 'casa', 'abca', 'anilina'].map(w => { const si = w === w.split('').reverse().join('');
+      return { e: [w], esp: si ? 'Es palíndromo' : 'No es palíndromo', ok: s => { const p = palabras(s); return p.includes('palindromo') && p.includes('no') !== si; } }; }) },
+  { id: 'agenda', s: 3, t: 'Reto final: agenda de teléfonos', e: 'Empieza con un diccionario vacío. Pide contactos, cada uno en una línea con el nombre y el teléfono separados por un espacio, hasta que el usuario escriba <code>fin</code>, y guarda cada uno en el diccionario (el nombre es la clave y el teléfono, el valor). Después pide un nombre y escribe su teléfono o, si no está en la agenda, <code>No está</code>.',
+    ej: 'Contacto: <b>Ana 600111222</b>\nContacto: <b>Luis 611333444</b>\nContacto: <b>fin</b>\nBuscar: <b>Luis</b>\n611333444', ini: 'agenda = {}\n', pista: 'while True: linea = input("Contacto: "); if linea == "fin": break; partes = linea.split(); agenda[partes[0]] = partes[1]. Después: nombre = input("Buscar: "); if nombre in agenda: print(agenda[nombre]); else: print("No está").', req: ['split', 'break'],
+    pr: [[['Ana 600111222', 'Luis 611333444'], 'Luis', '611333444'], [['Eva 655000111'], 'Ana', ''], [[], 'Ana', ''], [['Leo 600000001', 'Mar 600000002', 'Leo 699999999'], 'Leo', '699999999'], [['Sol 622123456', 'Mar 633654321'], 'Sol', '622123456']].map(([l, n, r]) => ({
+      e: l.concat(['fin', n]), esp: r ? r : 'No está',
+      ok: s => { const p = palabras(s), est = p.includes('no') && p.includes('esta'); return r ? lineas(s).some(x => x.replace(/\D/g, '') === r) && !est : est && !/\d{6}/.test(s); } })) },
 ];
 /* ---------- Retos gemelos (solo en el modo defensa) ----------
    El mismo concepto con otros datos y otra salida esperada. Clave: id del reto. Sin gemelo, la defensa usa el original.
@@ -478,11 +491,22 @@ const GEMELOS = {
     pr: [['Ana', 'Luis', 'Ana'], ['Eva'], ['Leo', 'Mar', 'Leo', 'Sol', 'Mar', 'Leo'], []].map(l => { const d = []; l.forEach(w => { const x = d.find(y => y[0] === w); if (x) x[1]++; else d.push([w, 1]); });
       return { e: l.concat(['fin']), esp: d.length ? d.map(x => x[0] + ': ' + x[1]).join(' · ') + ' (uno por línea)' : 'nada (no hay votos)', ok: s => { const ls = lineas(s).filter(x => /\d/.test(x)); return ls.length === d.length && ls.every((x, i) => palabras(x)[0] === norm(d[i][0]) && cerca(ultimo(x), d[i][1])); } }; }),
     sol: 'votos = {}\nwhile True:\n    v = input("Voto: ")\n    if v == "fin":\n        break\n    if v in votos:\n        votos[v] += 1\n    else:\n        votos[v] = 1\nfor nombre, n in votos.items():\n    print(f"{nombre}: {n}")' },
-  magico: { t: 'Reto final: tres en raya', e: 'Pide las 3 filas de un tablero de tres en raya, cada una con 3 símbolos separados por espacios (<code>X</code>, <code>O</code> o <code>-</code> si está vacía), y guárdalo como una lista de listas. Mira las 3 filas, las 3 columnas y las 2 diagonales y escribe <code>Gana X</code>, <code>Gana O</code> o <code>Nadie gana</code>.',
+  magico: { t: 'Tres en raya', e: 'Pide las 3 filas de un tablero de tres en raya, cada una con 3 símbolos separados por espacios (<code>X</code>, <code>O</code> o <code>-</code> si está vacía), y guárdalo como una lista de listas. Mira las 3 filas, las 3 columnas y las 2 diagonales y escribe <code>Gana X</code>, <code>Gana O</code> o <code>Nadie gana</code>.',
     ej: 'Fila 1: <b>X O -</b>\nFila 2: <b>O X -</b>\nFila 3: <b>O - X</b>\nGana X', ini: 'tablero = []\n', pista: 'Cada fila: tablero.append(input(…).split()). Haz una lista lineas con las 8 rayas (cada una, una lista de 3 casillas: tablero[f], [tablero[0][c], tablero[1][c], tablero[2][c]] y las diagonales) y mira si alguna es ["X", "X", "X"] u ["O", "O", "O"].', req: ['split', 'append'],
     pr: [[['X O -', 'O X -', 'O - X'], 'x'], [['O X X', 'O X -', 'O - -'], 'o'], [['X O X', 'X O O', 'O X X'], 'nadie'], [['- - O', 'X O X', 'O X -'], 'o'], [['X X X', 'O O -', '- - -'], 'x'], [['- - -', '- - -', '- - -'], 'nadie']].map(([f, r]) => ({ e: f, esp: r === 'nadie' ? 'Nadie gana' : 'Gana ' + r.toUpperCase(),
       ok: s => { const ls = lineas(s); return r === 'nadie' ? palabras(s).includes('nadie') && !ls.some(l => /^gana/.test(l)) : ls.includes('gana ' + r) && !palabras(s).includes('nadie'); } })),
-    sol: 'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)' }
+    sol: 'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)' },
+  palindromo: { t: 'Capicúa', e: 'Pide un número entero positivo y escribe <code>Es capicúa</code> si se lee igual al derecho que al revés, como <code>12321</code>, o <code>No es capicúa</code> si no. Trabaja con él como texto y dale la vuelta con slicing.',
+    ej: 'Número: <b>12321</b>\nEs capicúa', ini: 'numero = input("Número: ")\n', pista: 'numero[::-1] es el número al revés (como texto). if numero == numero[::-1]: Es capicúa; else: No es capicúa.', req: ['if'],
+    pr: ['12321', '1234', '7', '1221', '10', '90509'].map(w => { const si = w === w.split('').reverse().join('');
+      return { e: [w], esp: si ? 'Es capicúa' : 'No es capicúa', ok: s => { const p = palabras(s); return p.includes('capicua') && p.includes('no') !== si; } }; }),
+    sol: 'numero = input("Número: ")\nif numero == numero[::-1]:\n    print("Es capicúa")\nelse:\n    print("No es capicúa")' },
+  agenda: { t: 'Reto final: precios de la tienda', e: 'Empieza con un diccionario vacío. Pide productos, cada uno en una línea con el nombre y el precio (puede tener decimales) separados por un espacio, hasta que el usuario escriba <code>fin</code>, y guárdalos en el diccionario (el producto es la clave y el precio, el valor, como número). Después pide un producto y escribe su precio o, si no está, <code>No lo tenemos</code>.',
+    ej: 'Producto: <b>pan 1.2</b>\nProducto: <b>leche 0.95</b>\nProducto: <b>fin</b>\nBuscar: <b>pan</b>\n1.2', ini: 'precios = {}\n', pista: 'while True: linea = input("Producto: "); if linea == "fin": break; partes = linea.split(); precios[partes[0]] = float(partes[1]). Después: p = input("Buscar: "); if p in precios: print(precios[p]); else: print("No lo tenemos").', req: ['split', 'break'],
+    pr: [[['pan 1.2', 'leche 0.95'], 'pan', 1.2], [['agua 0.5'], 'zumo', null], [[], 'pan', null], [['sal 0.6', 'arroz 1.1', 'sal 0.75'], 'sal', 0.75], [['huevos 2.5', 'aceite 7'], 'aceite', 7]].map(([l, n, r]) => ({
+      e: l.concat(['fin', n]), esp: r === null ? 'No lo tenemos' : String(r),
+      ok: s => { const p = palabras(s), no = p.includes('no') && p.includes('tenemos'); return r === null ? no && !numeros(s).length : !no && cerca(ultimo(s), r); } })),
+    sol: 'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")' }
 };
 /* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
 const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
@@ -544,7 +568,9 @@ const PISTAS1 = {
   maximo: ['Primero guarda todos los números en una lista; para el mayor, el menor y la media hay funciones que trabajan con listas.', ['Recorrer y cambiar listas', 'for + input: pedir varios datos']],
   reves: ['Convierte la frase en una lista de palabras, dale la vuelta a la lista y vuelve a unirla en un texto.', ['Textos y listas: split() y join()', 'Trozos de una lista: slicing']],
   frecuencia: ['La palabra es la clave y las veces, el valor. Mira el patrón para contar y cómo se recorren las parejas.', ['Recorrer un diccionario: items()', 'Diccionarios', 'Textos y listas: split() y join()']],
-  magico: ['Guarda cada fila como una lista dentro de otra lista y calcula las 8 sumas (3 filas, 3 columnas y 2 diagonales). Si todas son iguales, es mágico.', ['Listas de listas: tablas', 'Textos y listas: split() y join()', 'Recorrer y cambiar listas']]
+  magico: ['Guarda cada fila como una lista dentro de otra lista y calcula las 8 sumas (3 filas, 3 columnas y 2 diagonales). Si todas son iguales, es mágico.', ['Listas de listas: tablas', 'Textos y listas: split() y join()', 'Recorrer y cambiar listas']],
+  palindromo: ['Dale la vuelta a la palabra y compárala con la original. Repasa cómo se saca un trozo de un texto (o el texto entero, al revés).', ['Trozos de una lista: slicing', 'if / elif / else']],
+  agenda: ['Cada línea trae dos datos: sepáralos y guárdalos en el diccionario, con el nombre como clave. Para buscar, mira antes si la clave está.', ['Diccionarios', 'Textos y listas: split() y join()', 'break y continue']]
 };
 /* Lo que resta la pista 2 en cada reto: lo pone el profesor en el aula (0,25 si no hay aula) */
 function costePista(id) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(id)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
@@ -966,8 +992,10 @@ async function cargarDelServidor() {
   if (!alumno) abrirAlumno();
 }
 function superados() { return RETOS.filter(r => hechos[r.id]).length; }
-function notaSobre10() { return Math.round(RETOS.reduce((t, r) => t + valorReto(r.id), 0) / TOTAL * 100) / 10; }
-const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante']];
+/* Cada sesión tiene su nota sobre 10 con sus propios retos: una sesión nueva no cambia la nota de las anteriores */
+const SESIONES = [...new Set(RETOS.map(r => r.s))];
+function notaSesion(s) { const rs = RETOS.filter(r => r.s === s); return Math.round(rs.reduce((t, r) => t + valorReto(r.id), 0) / rs.length * 100) / 10; }
+const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante'], [26, '📒', 'Maestro de los diccionarios']];
 
 function pintarCabecera() {
   $('quien-txt').textContent = (alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre') + (correo ? ' · ' + correo : '');
@@ -1297,10 +1325,17 @@ pintarDiapo();
 /* ---------- Nota ---------- */
 function pintarNota() {
   const n = superados();
-  $('nota-num').textContent = String(notaSobre10()).replace('.', ',');
+  const caja = $('nota-num'); caja.textContent = '';
+  SESIONES.forEach(ses => {
+    const rs = RETOS.filter(r => r.s === ses), d = document.createElement('div');
+    const t = document.createElement('div'); t.className = 'pista'; t.textContent = 'Sesión ' + ses;
+    const g = document.createElement('div'); g.className = 'nota-grande'; g.textContent = String(notaSesion(ses)).replace('.', ',');
+    const c = document.createElement('div'); c.className = 'pista'; c.textContent = rs.filter(r => hechos[r.id]).length + ' de ' + rs.length + ' retos';
+    d.append(t, g, c); caja.appendChild(d);
+  });
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
-  const porSesion = [1, 2, 3].map(s => 'sesión ' + s + ': ' + RETOS.filter(r => r.s === s && hechos[r.id]).length + '/' + RETOS.filter(r => r.s === s).length).join(' · ');
-  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados (' + porSesion + '). Cada reto vale ' + (10 / TOTAL).toFixed(3).replace('.', ',').replace(/0+$/, '') + ' puntos' + (RETOS.some(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0) ? '; los ' + RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0).length + ' que hiciste con la pista 2 valen menos.' : '.');
+  const conPista = RETOS.filter(r => hechos[r.id] && pistas[r.id] && pistas[r.id].pen && costePista(r.id) > 0).length;
+  $('nota-detalle').textContent = n + ' de ' + TOTAL + ' retos superados. Cada sesión tiene su propia nota sobre 10 con sus retos (' + [...new Set(SESIONES.map(x => RETOS.filter(r => r.s === x).length))].map(k => 'en una de ' + k + ' retos, cada uno vale ' + String(Math.round(1000 / k) / 100).replace('.', ',')).join('; ') + '): empezar una sesión nueva no cambia la nota de las anteriores.' + (conPista ? ' Los ' + conPista + ' retos que hiciste con la pista 2 valen menos.' : '');
   const med = $('medallas'); med.textContent = '';
   MEDALLAS.forEach(([lim, ico, nom]) => {
     const d = document.createElement('div'); d.className = 'medalla' + (n >= lim ? ' si' : '');

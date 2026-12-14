@@ -5,7 +5,7 @@ const CARPETA_ = '1iXZYHahZd7banR57wTarpnU_kbVPWMMD';
 const DOMINIO_ = 'g.educaand.es';
 const RETOS_ = ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
   'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
-  'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico'];
+  'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda'];
 const CAB_ = ['correo', 'nombre', 'grupo', 'retos', 'nota', 'sesion1', 'sesion2', 'ultima', 'hechos', 'codigos', 'pistas'];
 /* Un reto superado con la pista 2 vale 1 - PENALIZACION_ */
 const PENALIZACION_ = 0.25;
