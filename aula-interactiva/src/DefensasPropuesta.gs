@@ -194,8 +194,8 @@ function repartoPropuesta_(nf, nd, np) {
  * Calcula (sin guardar) la propuesta de un alumno. reparto: { n_fuertes, n_debiles, preguntas_reto }.
  * Devuelve { retos: [{ reto, lab, n, titulo, version, titulo_defensa, rol, tipo, coste, motivo, preguntas }], aviso }.
  */
-function calcularPropuesta_(d, aluId, reparto, usosDados) {
-  var costes = costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
+function calcularPropuesta_(d, aluId, reparto, usosDados, costesDados) {
+  var costes = costesDados || costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
   var azar = function (x) { return mezclaFija_(d.def_id + '|' + aluId + '|' + x.reto); };
   var hecho = function (x) { return x.superado || x.intentos > 0 || x.pista > 0; };
   var fuertes = costes.filter(function (x) { return x.superado; }).sort(function (a, b) { return a.coste - b.coste || azar(a) - azar(b); });
@@ -268,7 +268,24 @@ function proponerRetosDefensa(defId, aluId, opciones) {
 }
 
 /**
- * Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta.
+ * ¿Ha terminado los retos que defiende? Cuentan los retos elegibles de las sesiones ya empezadas por él o por su grupo
+ * (sesionesEmpezadas_, como la nota por sesión): tiene que haberlos superado todos, y al menos uno. Así se puede valorar
+ * qué le salió mejor y qué peor; a quien no ha terminado se le hace la propuesta al empezar su cita (estadoCitaDefensa).
+ */
+function retosTerminadosDefensa_(costes, empezadas) {
+  var cuentan = costes.filter(function (x) {
+    var s = -1;
+    sesionesDeLab_(x.lab).forEach(function (l, i) { if (l.indexOf(x.reto) >= 0) s = i; });
+    return !!(empezadas[x.lab] && empezadas[x.lab][s]);
+  });
+  return cuentan.length > 0 && cuentan.every(function (x) { return x.superado; });
+}
+
+/**
+ * Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta y haya terminado
+ * sus retos (retosTerminadosDefensa_); a los demás se les hará al empezar su cita.
+ * Devuelve { generadas: [{ alu_id, retos, aviso }], sin_terminar (cuántos no han terminado), sin_tiempo (los que quedan
+ * por el límite de tiempo: al pulsar otra vez, sigue), sin_propuesta (cuántos siguen sin ella) }.
  * Con la clase trabajando, las hojas grandes (INTENTOS, PROGRESO…) se leen una sola vez para todos, se guarda todo
  * con un solo bloqueo y, si se acerca el límite de tiempo, se guarda lo calculado (al pulsar otra vez, sigue con el resto).
  */
@@ -286,16 +303,20 @@ function proponerRetosDefensaTodos(defId) {
       .map(function (a) { return a.alu_id; });
     /* Usos de cada pregunta en las propuestas ya guardadas; se van sumando las nuevas para repartir variantes */
     var usos = usosPreguntasDefensa_(d.def_id, '');
-    var nuevas = [];
-    for (var i = 0; i < ids.length && Date.now() - inicio < TIEMPO_PROPUESTAS_MS; i++) {
-      var p = calcularPropuesta_(d, ids[i], reparto, usos);
+    var nuevas = [], elegibles = retosElegiblesDefensa_(d), base = baseEmpezadas_(), sinTerminar = 0, i;
+    for (i = 0; i < ids.length && Date.now() - inicio < TIEMPO_PROPUESTAS_MS; i++) {
+      var costes = costeRetosAlumno_(ids[i], elegibles);
+      if (!retosTerminadosDefensa_(costes, sesionesEmpezadas_(ids[i], null, base))) { sinTerminar++; continue; }
+      var p = calcularPropuesta_(d, ids[i], reparto, usos, costes);
       p.retos.forEach(function (r) {
         var u = usos[r.reto] = usos[r.reto] || {};
         r.preguntas.forEach(function (t) { u[t] = (u[t] || 0) + 1; });
       });
       nuevas.push({ alu_id: ids[i], p: p });
     }
-    if (!nuevas.length) return [];
+    var sinTiempo = ids.length - i;
+    var resumen = function (g) { return { generadas: g, sin_terminar: sinTerminar, sin_tiempo: sinTiempo, sin_propuesta: ids.length - g.length }; };
+    if (!nuevas.length) return resumen([]);
     return conBloqueo_(function () {
       /* Dentro del bloqueo, DEF_ALUMNO otra vez de la hoja: no pisar una propuesta hecha mientras tanto */
       delete LECTURAS_GUARDADAS_.DEF_ALUMNO;
@@ -308,7 +329,7 @@ function proponerRetosDefensaTodos(defId) {
           retos: JSON.stringify(x.p.retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(x.p.retos)),
           estrellas: '[]', resultado_retos: JSON.stringify(x.p.retos.map(function () { return ''; })), actualizado: creada };
       }));
-      return guardar.map(function (x) { return { alu_id: x.alu_id, retos: x.p.retos.map(function (r) { return r.reto; }), aviso: x.p.aviso }; });
+      return resumen(guardar.map(function (x) { return { alu_id: x.alu_id, retos: x.p.retos.map(function (r) { return r.reto; }), aviso: x.p.aviso }; }));
     });
   });
 }
