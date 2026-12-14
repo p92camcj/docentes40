@@ -1899,7 +1899,11 @@ function seccionPropuestas(d, DD) {
   var gen = el('button', { clase: 'principal', texto: '✨ Generar propuestas', onclick: function () {
     gen.disabled = true;
     srv('proponerRetosDefensaTodos', d.def_id).then(function (r) {
-      aviso(r.length ? 'Propuesta nueva para ' + r.length + (r.length === 1 ? ' alumno.' : ' alumnos.') : 'Todo el alumnado tenía ya su propuesta.');
+      var n = r.generadas.length, t = n ? 'Propuesta nueva para ' + n + (n === 1 ? ' alumno.' : ' alumnos.') : 'Ninguna propuesta nueva.';
+      if (r.sin_terminar) t += ' ' + r.sin_terminar + (r.sin_terminar === 1 ? ' no ha terminado' : ' no han terminado') + ' sus retos: se le hará al empezar su defensa.';
+      if (r.sin_tiempo) t += ' Faltan ' + r.sin_tiempo + ' por tiempo: pulsa otra vez.';
+      if (!n && !r.sin_propuesta) t = 'Todo el alumnado tenía ya su propuesta.';
+      aviso(t);
       gen.disabled = false; cargar();
     }, function () { gen.disabled = false; });
   } });
@@ -1908,14 +1912,14 @@ function seccionPropuestas(d, DD) {
       vaciar(lista);
       if (!det.alumnado.length) { lista.appendChild(el('p', { texto: 'Los grupos de esta defensa aún no tienen alumnado.' })); return; }
       var sin = det.alumnado.filter(function (a) { return !a.propuesta; }).length;
-      if (sin) lista.appendChild(el('p', { clase: 'suave', texto: sin + (sin === 1 ? ' alumno no tiene' : ' alumnos no tienen') + ' propuesta todavía: pulsa «Generar propuestas».' }));
+      if (sin) lista.appendChild(el('p', { clase: 'suave', texto: sin + (sin === 1 ? ' alumno no tiene' : ' alumnos no tienen') + ' propuesta todavía. «Generar propuestas» la hace a quien ya terminó sus retos; a los demás, al empezar su defensa.' }));
       det.alumnado.forEach(function (a) { lista.appendChild(tarjetaPropuesta(det.defensa, a, DD)); });
     });
   }
   cargar();
   return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Propuesta de cada alumno' }),
       el('button', { texto: '↻ Actualizar', title: 'Vuelve a leer las propuestas y lo que van haciendo en los labs durante la cita', onclick: cargar }), gen]),
-    el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la hace a quien aún no la tiene; luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
+    el('p', { clase: 'suave', texto: 'Retos que mejor y peor le fueron entre los elegidos (♊ gemelo si lo hay), con el motivo y las preguntas. «Generar propuestas» la hace a quien aún no la tiene y ya terminó sus retos (a los demás, al empezar su defensa); luego puedes cambiar retos, motivo, preguntas y orden. Con la nota ya puesta, no se cambia.' }), lista]);
 }
 
 /* Lo que hizo el alumno en el lab durante la cita (modo defensa): superado o no, intentos y su respuesta */

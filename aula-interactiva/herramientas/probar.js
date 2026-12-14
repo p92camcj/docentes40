@@ -860,7 +860,17 @@ function ronda() {
     falla(() => h.proponerRetosDefensa(id, 'A-NADIE'), 'Alumno desconocido');
     /* Toda la defensa: solo a quien no tiene propuesta */
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-NUEVO', grupo_id: 'G1', activo: 'sí' });
-    igual(h.proponerRetosDefensaTodos(id).map(x => x.alu_id), ['A-NUEVO']);
+    /* Solo a quien terminó los retos de las sesiones empezadas (por él o por su grupo); a los demás, al empezar la cita */
+    const FIN = 'A-FIN', CASI = 'A-CASI';
+    [FIN, CASI].forEach(x => f('ALUMNADO', ['alu_id'], { alu_id: x, grupo_id: 'G1', activo: 'sí' }));
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: FIN, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6, 7] }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: FIN, rec_id: 'python', datos_json: JSON.stringify({ hechos: { hola: 'x' } }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: FIN, rec_id: 'vonneumann', datos_json: JSON.stringify({ hechos: [0] }) });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: CASI, rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6, 7] }) });
+    const todos = h.proponerRetosDefensaTodos(id);
+    igual([todos.generadas.map(x => x.alu_id), todos.sin_terminar, todos.sin_tiempo, todos.sin_propuesta], [[FIN], 2, 0, 2],
+      'A-CASI no hizo Python ni von Neumann (su grupo sí los empezó) y A-NUEVO no hizo nada');
+    igual(h.proponerRetosDefensa(id, 'A-NUEVO').retos, [], 'al empezar la cita se le hace igualmente');
     /* El docente revisa y edita antes de la cita */
     h.proponerRetosDefensa(id, A, { nuevo: true });
     const ed = h.guardarPropuestaDefensa({ def_id: id, alu_id: A, retos: [
@@ -929,8 +939,14 @@ function ronda() {
     h.guardarDefensa({ def_id: id, nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, peso_retos: 0.7, peso_preguntas: 0.3, formula_id: 'estricta' });
     igual(h.defensa_(id).franjas.length, 2);
     /* El alumno ficticio (el docente en el Taller) entra en la defensa y recibe su propuesta */
-    igual(h.proponerRetosDefensaTodos(id).map(x => x.alu_id), ['DOCENTE']);
-    igual(h.proponerRetosDefensaTodos(id), [], 'no la rehace');
+    /* Con el 5 sin superar no ha terminado: «Generar propuestas» lo deja pendiente; al superarlo, ya sí */
+    igual(h.proponerRetosDefensaTodos(id), { generadas: [], sin_terminar: 1, sin_tiempo: 0, sin_propuesta: 1 });
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1, 2, 3, 4, 5, 6, 7] }) });
+    igual(h.proponerRetosDefensaTodos(id).generadas.map(x => x.alu_id), ['DOCENTE']);
+    igual(h.proponerRetosDefensaTodos(id), { generadas: [], sin_terminar: 0, sin_tiempo: 0, sin_propuesta: 0 }, 'no la rehace');
+    /* Para el resto de la prueba, la propuesta con el 5 sin superar (la que se haría al empezar la cita) */
+    f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'DOCENTE', rec_id: 'linux', datos_json: JSON.stringify({ hechos: [0, 1] }) });
+    h.proponerRetosDefensa(id, 'DOCENTE', { nuevo: true });
     const al = h.defensaDetalle(id).alumnado;
     igual(al.map(a => [a.alu_id, a.nombre, a.ficticio]), [['DOCENTE', 'Docente (prueba)', true]]);
     const p = al[0].propuesta;
@@ -1387,7 +1403,9 @@ function ronda() {
     igual([d.huecos, d.publicada, d.formula_id, d.peso_retos, d.peso_preguntas], [5, true, 'suave', 0.6, 0.4]);
 
     /* 2. Generar la propuesta: fuerte el 1 (superado sin pistas), débil el 6 (sin superar), los dos con su gemelo */
-    igual(h.proponerRetosDefensaTodos(id), [{ alu_id: 'DOCENTE', retos: ['linux:0', 'linux:5'], aviso: '' }]);
+    /* Sin terminar (el 6 sin superar), «Generar propuestas» no se la hace: se le hace al empezar la cita */
+    igual(h.proponerRetosDefensaTodos(id), { generadas: [], sin_terminar: 1, sin_tiempo: 0, sin_propuesta: 1 });
+    h.proponerRetosDefensa(id, 'DOCENTE');
     const p = h.defensaDetalle(id).alumnado[0].propuesta;
     igual(p.retos.map(x => [x.reto, x.rol, x.version, x.titulo_defensa, x.preguntas.length]),
       [['linux:0', 'fuerte', 'gemelo', 'Explora Descargas', 1], ['linux:5', 'debil', 'gemelo', 'Limpieza del escritorio', 1]]);
@@ -1874,7 +1892,7 @@ function ronda() {
     const filaNota = () => JSON.stringify(h.leer_('DEF_ALUMNO').filter(x => x.alu_id === 'A-NOTA')[0]);
     const antesNota = filaNota();
     /* En el orden en que se hicieron */
-    const orden = h.proponerRetosDefensaTodos(id).map(x => x.alu_id);
+    const orden = h.proponerRetosDefensaTodos(id).generadas.map(x => x.alu_id);
     igual(orden.slice().sort(), ids);
     igual(filaNota(), antesNota, 'la propuesta con nota no se toca');
     const props = orden.map(a => h.proponerRetosDefensa(id, a));
@@ -1895,7 +1913,7 @@ function ronda() {
     });
     /* Estables: pedirla otra vez devuelve la guardada; no se rehace a nadie; recalcularla con lo mismo da lo mismo */
     igual(orden.map(a => h.proponerRetosDefensa(id, a)), props);
-    igual(h.proponerRetosDefensaTodos(id), []);
+    igual(h.proponerRetosDefensaTodos(id).generadas, []);
     const sin = x => x.retos.map(r => [r.reto, r.preguntas]);
     igual(sin(h.calcularPropuesta_(h.defensa_(id), orden[5], h.repartoPropuesta_(1, 1, 1))), sin(props[5]));
     igual(sin(h.proponerRetosDefensa(id, orden[5], { nuevo: true })), sin(props[5]));

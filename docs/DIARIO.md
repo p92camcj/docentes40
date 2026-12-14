@@ -1592,3 +1592,9 @@ aula-interactiva/LEEME.md      |  2 ++
 > Binario no salía en «Tareas» porque en el catálogo tenía `retos: 0` y sin servidor: las tareas se crean eligiendo retos. Ahora sus retos son los 6 niveles de la escalera (`servidor: 'hechos'`, `sesiones: [6]`): el lab deduce los niveles hechos de su mejor racha y los guarda con `aulaGuardar` y en `binario-ascii-retos` (LOCAL_RETOS, para el bloqueo de tareas). Sin telemetría (`telemetria: false`). Capturas: el docente elige la medalla (Bronce 5 … Diamante 9, completa 10); la nota queda en ENTREGAS sin tocar PROGRESO, y en cada criterio cuenta la mejor de las dos (entrega o retos del lab). Las entregas antiguas de binario con nota a mano siguen contando. Pruebas ajustadas y prueba 65 nueva; probar.js en verde dos veces.
 **Decisiones**: ¿qué es un reto de binario? → los 6 niveles de la escalera; además se puede evaluar con capturas por medalla y se queda la mejor nota (Julio).
 **Pendiente**: nada.
+
+## 2026-12-14 14:45 · Propuestas de defensa solo a quien terminó los retos (aula 1.41.0.69)
+- Hecho por: hilo de Claude (Generar defensas solo a quien acabó los retos)
+> «Generar propuestas» (`proponerRetosDefensaTodos`) ya no se la hace a todo el alumnado sin propuesta: solo a quien ha superado todos los retos elegibles de la defensa que están en sesiones empezadas por él o por su grupo (`retosTerminadosDefensa_`, con `sesionesEmpezadas_` como la nota por sesión). A los demás se les sigue haciendo sola al empezar su cita (`estadoCitaDefensa`, ya existía). Devuelve `{ generadas, sin_terminar, sin_tiempo, sin_propuesta }` y el panel avisa de cuántas se generaron y cuántas quedan. Los costes se calculan una vez por alumno (se pasan a `calcularPropuesta_`), dentro de la lectura guardada. Pruebas 28, 29, 34 y 50 ajustadas; probar.js 138/138 dos veces.
+**Decisiones**: «retos acabados» → todos los retos elegibles de las sesiones ya empezadas, superados (Claude, por la nota por sesión).
+**Pendiente**: nada.
