@@ -297,6 +297,9 @@ function ronda() {
     como(DOCENTE);
   });
   prueba('12. Dashboard: avance por alumno', () => {
+    const L = g.labsDelGrupo('G777');
+    igual(L.labs.includes('linux') && L.labs.includes('python'), true, 'labs de las sesiones del grupo');
+    igual(Array.isArray(L.criterios.linux), true);
     const f = g.progresoGrupo('G777');
     igual(f.map(x => [x.recursos.linux ? x.recursos.linux.retos : 0, x.recursos.python ? x.recursos.python.retos : 0]), [[3, 3], [0, 0]]);
     igual(f[0].recursos.python.pistas, 1);

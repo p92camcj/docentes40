@@ -72,15 +72,41 @@ function alumnoDatos() {
     resultados_defensa: resultadosDefensaAlumno_(yo), informes: informesAlumno_(yo), notas: notasAlumno_(yo) };
 }
 
-/** Criterios que evalúa cada lab con retos (los de sus retos, tras las excepciones): { linux: ['TICO.1.2.1.', …], … }. */
-function criteriosLabs() {
+/**
+ * Labs de un grupo en Progreso y los criterios que evalúa cada uno: solo los labs de las sesiones que ese grupo tiene
+ * (o ha tenido) abiertas y de sus tareas, así no se mezclan materias; los criterios, los de la actividad (o la SdA) de
+ * esas sesiones, con las excepciones reto a reto en los labs con retos. { labs: ['linux', …], criterios: { linux: [...] } }.
+ * Un grupo sin sesiones ni tareas: todos los labs, sin criterios.
+ */
+function labsDelGrupo(grupoId) {
   exigirDocente_();
-  var mapa = mapaRetosCriterios_(), r = {};
-  labsConPistas_().forEach(function (rec) {
-    r[rec] = [];
-    retosDeLab_(rec).forEach(function (k) { mapa[k].criterios.forEach(function (c) { if (r[rec].indexOf(c) < 0) r[rec].push(c); }); });
+  grupoId = idSeguro_(grupoId);
+  var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), mapa = mapaRetosCriterios_();
+  var abiertas = leer_('APERTURAS').filter(function (x) { return x.grupo_id === grupoId; }).map(function (x) { return x.ses_id; });
+  var crit = {}, labs = [];
+  var anota = function (rec) { if (CATALOGO[rec] && labs.indexOf(rec) < 0) { labs.push(rec); crit[rec] = []; } return crit[rec]; };
+  sesiones.filter(function (s) { return abiertas.indexOf(s.ses_id) >= 0; }).forEach(function (s) {
+    var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
+    var cods = listaCodigos_(a && a.criterios);
+    if (!cods.length) { var sda = sdas.filter(function (x) { return x.sda_id === s.sda_id; })[0]; cods = listaCodigos_(sda && sda.criterios); }
+    listaCodigos_(s.recursos).forEach(function (rec) {
+      var l = anota(rec);
+      if (l) cods.forEach(function (c) { if (l.indexOf(c) < 0) l.push(c); });
+    });
   });
-  return r;
+  leer_('TAREAS').forEach(function (t) { if (t.grupo_id === grupoId) anota(t.rec_id); });
+  labs.forEach(function (rec) {
+    if (!(CATALOGO[rec].retos > 0 && CATALOGO[rec].servidor)) return;
+    retosDeLab_(rec).forEach(function (k) {
+      var m = mapa[k]; if (!m) return;
+      Object.keys(m.manual).forEach(function (c) {
+        var i = crit[rec].indexOf(c);
+        if (m.manual[c] && i < 0) crit[rec].push(c);
+      });
+    });
+  });
+  if (!labs.length) labs = Object.keys(CATALOGO);
+  return { labs: Object.keys(CATALOGO).filter(function (k) { return labs.indexOf(k) >= 0; }), criterios: crit };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */
