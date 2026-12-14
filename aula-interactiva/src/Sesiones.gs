@@ -76,11 +76,14 @@ function alumnoDatos() {
 function progresoGrupo(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
-  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES');
+  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES'), costes = costesPistas_(), labs = labsConPistas_();
   return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
     var fila = { nombre: a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
-      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: p.nota || '', actualizado: p.actualizado, pistas: pistasPenalizadas_(json_(p.datos_json, {}), p.rec_id) };
+      /* La nota de los labs con retos se calcula aquí con lo guardado (por sesiones, al día), sin esperar a que el alumno vuelva a guardar */
+      var d = json_(p.datos_json, {}) || {};
+      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes) : (p.nota || ''),
+        actualizado: p.actualizado, pistas: pistasPenalizadas_(d, p.rec_id) };
     });
     return fila;
   }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });

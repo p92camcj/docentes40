@@ -3450,6 +3450,7 @@ function ronda() {
     igual(h.notaRetos_(JSON.parse(hechos([ids[16]])), 'python'), 'S1 0 · S2 0 · S3 1');
     igual(h.notaRetos_({ hechos: [0, 1, 2, 3, 4] }, 'vonneumann'), '5', 'un lab de una sola sesión: solo la nota');
     igual(h.notaLabAlumno_(A, 'python'), 7.5);
+    igual(h.progresoGrupo('G1').filter(x => x.nombre === 'Ana')[0].recursos.python.nota, 'S1 10 · S2 5', 'el panel la calcula al abrirlo, aunque PROGRESO.nota esté vacía o sea antigua');
     /* Bea empieza la sesión 3 (un reto de 10): las sesiones 1 y 2 de Ana no cambian y se añade la 3 */
     f('PROGRESO', ['alu_id', 'rec_id'], [{ alu_id: B, rec_id: 'python', datos_json: hechos([ids[25]]) }]);
     h.olvidarLecturas_();
