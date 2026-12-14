@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
+    bloqueos: 0, lecturas: {}, celdasLeidas: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -24,7 +24,7 @@ function entorno() {
     getRange(r, c, nr, nc) {
       const h = this; nr = nr || 1; nc = nc || 1;
       const rango = {
-        getValues() { const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
+        getValues() { est.lecturas[h.nombre] = (est.lecturas[h.nombre] || 0) + 1; est.celdasLeidas += nr * nc; const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
         setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
         setNumberFormat() { return rango; }, setFontWeight() { return rango; }
       };
@@ -157,6 +157,13 @@ function entorno() {
   };
   vm.createContext(ctx);
   fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }));
+  /* Como en Apps Script, cada llamada a una función global es una ejecución nueva: empieza sin lecturas guardadas */
+  let dentro = 0;
+  ctx.FUNCIONES_GLOBALES.concat(['doGet']).forEach(n => {
+    const f = ctx[n];
+    if (typeof f !== 'function') return;
+    ctx[n] = function () { if (!dentro) ctx.olvidarLecturas_(); dentro++; try { return f.apply(this, arguments); } finally { dentro--; } };
+  });
   return { ctx, est };
 }
 
@@ -3350,6 +3357,63 @@ function ronda() {
   prueba('14. Entradas: fórmulas neutralizadas e ids raros rechazados', () => {
     igual(g.textoSeguro_('=HYPERLINK(1)', 50), "'=HYPERLINK(1)");
     falla(() => g.abrirSesion('G777; x', 'a'), 'Identificador');
+  });
+  prueba('61. Lecturas y guardados: cada hoja una vez por petición, caché de grupos y sesiones al día y guardados sin leer la hoja entera', () => {
+    const { ctx: h, est: e } = entorno();
+    e.activo = DOCENTE;
+    h.doGet({ parameter: {} });
+    const enBloqueo = fn => h.conBloqueo_(fn);
+    enBloqueo(() => h.guardarFila_('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC A', es_taller: 'no' }));
+    /* Una petición: dos lecturas de la misma hoja, una sola en la hoja */
+    h.olvidarLecturas_(); e.lecturas = {};
+    h.leer_('GRUPOS'); h.leer_('GRUPOS');
+    igual(e.lecturas.GRUPOS || 0, 1, 'GRUPOS una vez (o ninguna si viene de la caché)');
+    /* Otra petición: GRUPOS sale de CacheService */
+    h.olvidarLecturas_(); e.lecturas = {};
+    igual(h.leer_('GRUPOS').map(x => x.nombre), ['TIC A']);
+    igual(e.lecturas.GRUPOS || 0, 0, 'de la caché');
+    /* Cambiar un objeto devuelto no cambia lo guardado */
+    h.leer_('GRUPOS')[0].nombre = 'roto';
+    igual(h.leer_('GRUPOS')[0].nombre, 'TIC A');
+    /* Un guardado cambia la versión: la petición siguiente ya lo ve */
+    enBloqueo(() => h.guardarFila_('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC B' }));
+    igual(h.leer_('GRUPOS').map(x => x.nombre), ['TIC B'], 'en la misma petición');
+    h.olvidarLecturas_();
+    igual(h.leer_('GRUPOS').map(x => [x.nombre, x.es_taller]), [['TIC B', 'no']], 'en la siguiente');
+    /* Dentro del bloqueo se lee lo último, aunque se leyera antes */
+    h.leer_('APERTURAS');
+    h.libro_().getSheetByName('APERTURAS').d.push(['G1', 'S1', 'abierta', '', '']);
+    igual(enBloqueo(() => h.leer_('APERTURAS').length), 1, 'dentro del bloqueo, al día');
+    /* PROGRESO: leer_ no trae la copia del localStorage, y guardar una columna no pisa las demás ni lee la fila */
+    enBloqueo(() => h.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'A-1', rec_id: 'linux', datos_json: '{"hechos":[0]}', local_json: '{"x":1}', retos: '1', nota: '0,6' }));
+    h.olvidarLecturas_();
+    const p = h.leer_('PROGRESO')[0];
+    igual(['local_json' in p, p.datos_json, p.retos], [false, '{"hechos":[0]}', '1']);
+    h.olvidarLecturas_(); e.celdasLeidas = 0;
+    enBloqueo(() => h.guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: 'A-1', rec_id: 'linux', local_json: '{"x":2}', actualizado: 'hoy' }));
+    igual(e.celdasLeidas, 2, 'solo las claves');
+    const q = h.progresoDe_('A-1', 'linux');
+    igual([q.local_json, q.datos_json, q.retos, q.nota, q.actualizado], ['{"x":2}', '{"hechos":[0]}', '1', '0,6', 'hoy']);
+    /* Muchas filas: se leen solo las que cambian, no la hoja entera */
+    const muchas = []; for (let i = 0; i < 300; i++) muchas.push({ alu_id: 'A-' + i, rec_id: 'python', datos_json: '{}', retos: '0' });
+    enBloqueo(() => h.guardarFilas_('PROGRESO', ['alu_id', 'rec_id'], muchas));
+    h.olvidarLecturas_(); e.celdasLeidas = 0;
+    enBloqueo(() => h.guardarFilas_('PROGRESO', ['alu_id', 'rec_id'], [3, 4, 5, 6, 7, 8, 9, 10].map(i => ({ alu_id: 'A-' + i, rec_id: 'python', retos: String(i) }))));
+    if (e.celdasLeidas > 301 * 2 + 8 * 7) throw new Error('ha leído de más: ' + e.celdasLeidas);
+    h.olvidarLecturas_();
+    const leidas = h.leer_('PROGRESO');
+    igual([leidas.length, leidas.filter(x => x.rec_id === 'python' && x.retos !== '0').map(x => x.retos)], [301, ['3', '4', '5', '6', '7', '8', '9', '10']]);
+    /* Leer la hoja dentro del bloqueo y guardar después: no se vuelve a leer (y las filas nuevas van al final) */
+    h.olvidarLecturas_(); e.lecturas = {};
+    enBloqueo(() => { h.leer_('NOTAS'); h.guardarFilas_('NOTAS', ['alu_id', 'criterio'], [1, 2, 3, 4, 5, 6].map(i => ({ alu_id: 'A-' + i, criterio: 'C1', nota: '5' })));
+      h.guardarFilas_('NOTAS', ['alu_id', 'criterio'], [1, 2, 3, 4, 5, 6, 7].map(i => ({ alu_id: 'A-' + i, criterio: 'C1', nota: '6' }))); });
+    h.olvidarLecturas_();
+    igual(h.leer_('NOTAS').map(x => x.alu_id + ':' + x.nota), ['A-1:6', 'A-2:6', 'A-3:6', 'A-4:6', 'A-5:6', 'A-6:6', 'A-7:6'], 'sin duplicados');
+    /* El índice que se entrega a quien lo pide es una copia (cambiarlo no estropea los guardados) */
+    enBloqueo(() => { const idx = h.indiceFilas_('NOTAS', ['alu_id', 'criterio']); Object.keys(idx).forEach(k => { idx[k] = -1; });
+      h.guardarFila_('NOTAS', ['alu_id', 'criterio'], { alu_id: 'A-1', criterio: 'C1', nota: '7' }); });
+    h.olvidarLecturas_();
+    igual(h.leer_('NOTAS').filter(x => x.alu_id === 'A-1').map(x => x.nota), ['7']);
   });
 }
 

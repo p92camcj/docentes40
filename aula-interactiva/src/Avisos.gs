@@ -160,8 +160,8 @@ function aulaResponderAviso(avisoId, texto) {
   if (!texto) throw new Error('Escribe tu respuesta.');
   var mios = yo.docente ? ['DOCENTE'] : alumnosActuales_().map(function (f) { return f.alu_id; });
   return conBloqueo_(function () {
-    var a = leer_('AVISOS').filter(function (x) { return x.aviso_id === id && mios.indexOf(x.alu_id) >= 0; })[0];
-    if (!a) throw new Error('Aviso desconocido.');
+    var a = buscarFila_('AVISOS', ['aviso_id'], { aviso_id: id });
+    if (!a || mios.indexOf(a.alu_id) < 0) throw new Error('Aviso desconocido.');
     var r = json_(a.respuestas, []);
     if (r.filter(function (x) { return x.de === 'alumno'; }).length >= 10) throw new Error('Ya has respondido muchas veces. Díselo a tu profesor en clase.');
     var t = ahora_();

@@ -240,6 +240,8 @@ function reemplazarRetoCriterios_(rec, reto, lista) {
     if (c) escribir(n, { rec_id: rec, reto: reto, criterio: c });
     else if (k < sobran.length) escribir(n, {});
   });
+  /* Se han reescrito filas a mano (sus claves cambian): lo leído y los índices de la hoja ya no valen */
+  olvidarHoja_('RETOS_CRITERIOS', true);
   if (quedan.length) guardarFilas_('RETOS_CRITERIOS', ['rec_id', 'reto', 'criterio'],
     quedan.map(function (c) { return { rec_id: rec, reto: reto, criterio: c }; }));
 }
