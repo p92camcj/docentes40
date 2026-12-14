@@ -140,7 +140,31 @@ function completarEntrega(d) {
     /* Con medallas, PROGRESO es solo del lab (sus retos y su nota); la de las capturas queda en ENTREGAS */
     if (!cfg.medallas) guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
   });
+  /* La nota por capturas cuenta en las tareas ya entregadas de ese lab (fuera del bloqueo) */
+  if (cfg.medallas) recalcularNotasTareas_([alu]);
   return true;
+}
+
+/**
+ * Labs con medallas (binario): nota (0-10) de la entrega con capturas ya corregida de un alumno, o null.
+ * entregas: ENTREGAS ya leída (opcional).
+ */
+function notaCapturasMedalla_(alu, rec, entregas) {
+  if (!CATALOGO[rec] || !CATALOGO[rec].medallas) return null;
+  var e = (entregas || leer_('ENTREGAS')).filter(function (x) { return x.alu_id === alu && x.rec_id === rec && x.estado === 'completado'; })[0];
+  var n = e ? numeroComa_(e.nota) : null;
+  return n === null ? null : n;
+}
+
+/**
+ * Detalle de una tarea { clave: valor 0-1 } con la nota por capturas: cada reto vale lo mejor entre lo que hizo en el
+ * lab y la medalla (nota / 10). Así la tarea, sus criterios y el informe cuentan la nota de las capturas.
+ */
+function detalleConCapturas_(det, nota) {
+  if (nota === null || nota === undefined || !det || typeof det !== 'object') return det;
+  var r = {}, v = Math.round(nota * 10) / 100;
+  Object.keys(det).forEach(function (k) { r[k] = Math.max(Number(det[k]) || 0, v); });
+  return r;
 }
 
 /** Deshace «completado» por si el docente se equivoca (la nota y los retos de PROGRESO se quedan). */
@@ -151,6 +175,7 @@ function reabrirEntrega(aluId, rec) {
     if (!entregaDe_(aluId, rec)) throw new Error('Esa entrega no existe.');
     guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: rec, estado: 'pendiente' });
   });
+  if (CATALOGO[rec] && CATALOGO[rec].medallas) recalcularNotasTareas_([aluId]);
   return true;
 }
 

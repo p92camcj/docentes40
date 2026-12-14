@@ -93,6 +93,7 @@ function informesDe_(filas) {
     var notas = leer_('NOTAS').filter(function (n) { return alus[n.alu_id] && n.tarea_id && !n.def_id && n.nota !== ''; });
     var analisis = leer_('ANALISIS').filter(function (a) { return alus[a.alu_id] && a.estado && a.reto !== ''; });
     var prog = leer_('PROGRESO').filter(function (p) { return alus[p.alu_id]; });
+    var entregas = leer_('ENTREGAS').filter(function (e) { return alus[e.alu_id]; });
     var pdfs = enlacesPdfInformes_(alus), r = [];
     filas.forEach(function (fila) {
       var lista = [];
@@ -109,7 +110,7 @@ function informesDe_(filas) {
       });
       lista.sort(function (a, b) { return new Date(a.e.fecha) - new Date(b.e.fecha); });
       var informes = lista.map(function (x, i) {
-        var inf = informeTarea_(fila.alu_id, x, lista.slice(0, i), { notas: notas, analisis: analisis, prog: prog, textos: textos });
+        var inf = informeTarea_(fila.alu_id, x, lista.slice(0, i), { notas: notas, analisis: analisis, prog: prog, textos: textos, entregas: entregas });
         inf.pdf = (pdfs[fila.alu_id] || {})[x.t.tarea_id] || '';
         return inf;
       }).reverse();
@@ -132,7 +133,9 @@ function notasTareaAlumno_(notas, alu, tareaId) {
 
 /** El informe formativo de una tarea (x: { t, e, devuelta }); antes: las tareas anteriores ya devueltas del grupo. */
 function informeTarea_(alu, x, antes, ctx) {
-  var t = x.t, rec = t.rec_id, cfg = CATALOGO[rec], det = json_(x.e.detalle, {}) || {};
+  var t = x.t, rec = t.rec_id, cfg = CATALOGO[rec], lab = json_(x.e.detalle, {}) || {};
+  /* Binario: con la nota por capturas, cada reto vale lo mejor de las dos (como en NOTAS) */
+  var det = detalleConCapturas_(lab, notaCapturasMedalla_(alu, rec, ctx.entregas || [])) || {};
   /* Solo pistas, intentos y teoría de ANALISIS: nada de indicios, rapidez, teclas ni pegado */
   var an = {};
   ctx.analisis.forEach(function (a) {
@@ -144,7 +147,7 @@ function informeTarea_(alu, x, antes, ctx) {
   var retos = retosDeTarea_(t).map(function (i) {
     var k = claveDeIndice_(rec, i), v = Number(det[k]) || 0, a = an[String(i)] || {};
     return { reto: i, numero: i + 1, titulo: nombreReto_(rec, i), valor: redondeoNota_(v, 2), superado: v > 0,
-      pista1: !!a.pista1, pista2: !!a.pista2 || (v > 0 && v < 1), intentos: a.intentos == null ? null : a.intentos, teoria: a.teoria || 0,
+      pista1: !!a.pista1, pista2: !!a.pista2 || (Number(lab[k]) > 0 && Number(lab[k]) < 1), intentos: a.intentos == null ? null : a.intentos, teoria: a.teoria || 0,
       apartados: apartadosTeoria_(rec, i) };
   });
   var porClave = {};

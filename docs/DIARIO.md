@@ -1625,3 +1625,8 @@ aula-interactiva/LEEME.md      |  2 ++
 > En «Capturas y reflexiones», cada tipo de tarea dentro de un grupo es también un bloque plegable (abierto si tiene pendientes). Fuera la lista fija `RECURSOS_CON_CAPTURAS`: un lab admite capturas si lleva `capturas: true` en CATALOGO (Config.gs) y es reflexión si su `servidor` es `'reflexion'` (`conCapturas_`, `tipoEntrega_` en Entregas.gs). `panelDatos().catalogo` y los recursos de cada sesión del alumno llevan `entrega`, y la página usa eso (antes comparaba ids «vonneumann», «binario», «talentland»); el texto del panel lista los labs de cada tipo desde el catálogo. Prueba nueva con un lab ficticio `capturas: true`. probar.js 138/138 dos veces.
 **Decisiones**: «que un lab nuevo con captura o reflexión salga solo» → una marca en su entrada del catálogo, sin más código (Claude).
 **Pendiente**: nada.
+
+## 2026-12-14 16:45 · Tareas de binario: la nota por capturas cuenta en la tarea (aula 1.40.2.70)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> El informe de una tarea de binario salía con 0 aunque la captura estaba corregida con un 9: la nota de la tarea se calcula con los retos (niveles) del lab y la medalla quedaba solo en ENTREGAS. Ahora `detalleConCapturas_` (Entregas.gs) hace que cada reto de la tarea valga lo mejor entre el lab y la medalla (nota/10) en `calculoNotasTareas_` (NOTAS), `notaTareaAlumno_` y `informeTarea_`; la pista 2 del informe sale solo de lo del lab. Corregir o reabrir una entrega de binario recalcula sus NOTAS. Prueba 65 ampliada; probar.js 138/138 dos veces.
+**Pendiente**: «Devolver y publicar informes» no devolvió ni publicó el anuncio en el Taller; falta ver el detalle de la devolución en el panel (sin acceso a la hoja desde aquí).
