@@ -38,7 +38,7 @@ function entorno() {
     insertSheet(n) { const h = new Hoja(n); this.hojas.push(h); return h; },
     deleteSheet(h) { this.hojas = this.hojas.filter(x => x !== h); }
   };
-  const archivo = (id) => ({ getBlob: () => ({ getDataAsString: () => est.archivos[id] }), moveTo() {} });
+  const archivo = (id) => ({ getBlob: () => ({ getDataAsString: () => est.archivos[id], getBytes: () => [1, 2, 3], getContentType: () => 'image/jpeg' }), getThumbnail: () => null, moveTo() {} });
   const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
   /*
    * PDF en Drive (InformePdf.gs): est.drive[id] = { nombre, contenido, acceso, editores, lectores, papelera }. Un archivo
@@ -146,7 +146,7 @@ function entorno() {
       if (cuerpo.labels) i.labels = cuerpo.labels.map(n => ({ name: n })); i.state = cuerpo.state || i.state; i.state_reason = cuerpo.state_reason || null; return r(200, i);
     } },
     Logger: { log() {} },
-    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), newBlob: blob,
+    Utilities: { base64Decode: t => Buffer.from(t, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: blob,
       formatDate: (d, tz, f) => { if (f !== FORMATO) throw new Error('formato no simulado: ' + f); const p = partes(d, tz); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; },
       parseDate: (s, tz, f) => {
         const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s); if (f !== FORMATO || !m) throw new Error('fecha no simulada: ' + s);
@@ -479,6 +479,12 @@ function ronda() {
     igual(l.map(x => [x.rec_id, x.capturas.length, x.estado, x.total]).sort(), [['binario', 1, 'pendiente', 0], ['vonneumann', 3, 'pendiente', 10]]);
     /* Para agrupar en el panel: grupo de Classroom y tipo de tarea */
     igual(l.map(x => [x.tipo, !!x.grupo_id, !!x.grupo]), [['capturas', true, true], ['capturas', true, true]]);
+    /* Miniatura y vista grande dentro del panel: solo de archivos de ENTREGAS */
+    const idCap = l.filter(x => x.rec_id === 'vonneumann')[0].capturas_id[0];
+    if (!/^data:image\/jpeg;base64,/.test(g.entregaCaptura(idCap, false))) throw new Error('sin miniatura');
+    if (!/^data:image\/jpeg;base64,/.test(g.entregaCaptura(idCap, true))) throw new Error('sin captura grande');
+    falla(() => g.entregaCaptura('OTRO123', true), 'ninguna entrega');
+    como('ana@g.educaand.es'); falla(() => g.entregaCaptura(idCap, true), 'Solo para el docente'); como(DOCENTE);
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'vonneumann', retos: 11 }), 'fuera de rango');
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '' }), 'Escribe la nota');
     falla(() => g.completarEntrega({ alu_id: ana, rec_id: 'binario', nota: '8,5' }), 'Elige la medalla');

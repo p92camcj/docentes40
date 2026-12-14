@@ -8,7 +8,7 @@ var FUNCIONES_GLOBALES = [
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
   'listarSdA', 'importarSdA', 'guardarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
   /* alumnado (y docente en el Taller) */
-  'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'completarEntrega', 'reabrirEntrega',
+  'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'entregaCaptura', 'completarEntrega', 'reabrirEntrega',
   'guardarFormula',
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaTareasLab','aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
