@@ -156,7 +156,8 @@ var VERSIONES = {
     { v: '1.14.1.25', fecha: '2026-12-13', cambios: 'En Práctica libre, cada apartado de la chuleta se abre y se cierra con un toque (y recuerda cuáles dejaste abiertos), para no tener que bajar tanto.' },
     { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).', avisos: ['AV-MXMYWUB6-BY24'] },
     { v: '1.16.0.27', fecha: '2026-12-14', cambios: 'La sesión 3 sube a 10 retos: «Palíndromo» y el nuevo reto final, «Agenda de teléfonos». «Mi nota» enseña la nota de cada sesión por separado y hay una medalla nueva a los 26 retos.' },
-    { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] }
+    { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] },
+    { v: '1.16.2.29', fecha: '2026-12-15', cambios: 'Mientras escribes código salen debajo las sugerencias que empiezan igual (las de Python y tus variables, aunque empieces en mayúscula): Tab o un clic las completa.', avisos: ['AV-MX5YBXHX-JTYX'] }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },
