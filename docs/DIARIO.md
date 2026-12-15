@@ -1651,3 +1651,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
 > Petición de Julio: en binario, la caja de «Sube tus capturas» dice «¿Cuál es la medalla más alta que conseguiste? ¿Y cuál es tu mejor racha?» en lugar de «¿Hasta qué reto llegaste?». `estadoEntrega_` manda `pregunta` en los labs con medallas. probar.js 138/138 dos veces.
 **Pendiente**: nada.
+
+## 2026-12-15 14:55 · Sugerencias mientras se escribe en Python (python 1.16.2.29)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> AV-MX5YBXHX-JTYX (#56, planificado): el alumno aclaró que quería una lista de sugerencias al escribir («Pr» → print). Ahora, con cada letra, debajo del editor salen las palabras de la teoría y las variables propias que empiezan igual, sin mirar mayúsculas (hasta 8). Tab completa la única opción o la parte común, y un clic en una la escribe (con paréntesis si es función). No sale dentro de comillas ni de comentarios. Teoría actualizada; index.html y apps-script/Index.html iguales. Comprobado en Chromium con eventos (pr, Pr, variables propias, dentro de un texto, clic) sin errores.
+**Pendiente**: desplegar fuera de clase.
