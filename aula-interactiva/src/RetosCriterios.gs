@@ -18,6 +18,20 @@
 function retosDeLab_(rec) {
   var l = []; for (var i = 0; i < CATALOGO[rec].retos; i++) l.push(rec + ':' + i); return l;
 }
+/**
+ * Sesiones de un lab: cada una agrupa sus retos seguidos (CATALOGO[rec].sesiones = cuántos retos tiene cada sesión;
+ * sin ella, una sola sesión con todos). Desde la sesión 3 de Python, 10 retos por sesión. [{ de, a }] (índices, a sin incluir).
+ */
+function tramosSesiones_(rec) {
+  var cfg = CATALOGO[rec], tam = cfg.sesiones || [cfg.retos], r = [], i = 0;
+  tam.forEach(function (n) { if (i < cfg.retos) { r.push({ de: i, a: Math.min(i + n, cfg.retos) }); i += n; } });
+  if (i < cfg.retos) r.push({ de: i, a: cfg.retos });
+  return r;
+}
+/** Retos de cada sesión de un lab: [['python:0', …], …]. */
+function sesionesDeLab_(rec) {
+  return tramosSesiones_(rec).map(function (t) { var l = []; for (var i = t.de; i < t.a; i++) l.push(rec + ':' + i); return l; });
+}
 function retoSeguro_(v) {
   var m = /^([a-z]+):(\d+)$/.exec(String(v == null ? '' : v).trim());
   if (!m || labsConPistas_().indexOf(m[1]) < 0 || Number(m[2]) >= CATALOGO[m[1]].retos) throw new Error('Reto no válido: ' + String(v).slice(0, 20));
@@ -64,29 +78,46 @@ function mapaRetosCriterios_() {
 
 /** Retos ligados a un criterio (según el mapa final). */
 function retosDeCriterio_(criterio, mapa) {
-  mapa = mapa || mapaRetosCriterios_();
+  mapa = mapa || mapaRetosCriteriosFinal_();
   return Object.keys(mapa).filter(function (k) { return mapa[k].criterios.indexOf(criterio) >= 0; });
 }
 
 /** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
 function valorReto_(reto, filasAlumno, costes) {
-  var p = reto.split(':'), rec = p[0], cfg = CATALOGO[rec], clave = clavesRetos_(rec)[Number(p[1])];
+  var p = reto.split(':'), rec = p[0], clave = clavesRetos_(rec)[Number(p[1])];
   var fila = filasAlumno.filter(function (x) { return x.rec_id === rec; })[0];
-  var d = json_(fila && fila.datos_json, {});
-  if (!superado_(d, cfg, clave)) return 0;
-  return d.pistas && d.pistas[clave] && d.pistas[clave].pen ? 1 - costePista_(rec, clave, costes) : 1;
+  return valorRetoDatos_(json_(fila && fila.datos_json, {}), rec, clave, costes);
 }
 
 /**
- * Práctica de un alumno en un criterio (0-10, un decimal): media aritmética de los retos ligados.
- * null si el criterio no tiene retos ligados. Un reto sin hacer cuenta 0.
+ * Práctica de un alumno en un criterio (0-10, un decimal), como en sus notas por criterio (NotasCriterio.gs): en cada
+ * sesión empezada de cada lab, la media de los retos ligados; la práctica es la media de esas sesiones.
+ * null si el criterio no tiene retos ligados en ninguna sesión empezada. Un reto sin hacer cuenta 0.
  */
 function practicaCriterio_(aluId, criterio, mapa) {
   var retos = retosDeCriterio_(criterio, mapa);
   if (!retos.length) return null;
   var filas = leer_('PROGRESO').filter(function (p) { return p.alu_id === aluId; }), c = costesPistas_();
-  var suma = retos.reduce(function (s, k) { return s + valorReto_(k, filas, c); }, 0);
-  return redondeo1_(suma / retos.length * 10);
+  return practicaPorSesiones_(retos, filas, c, sesionesEmpezadas_(aluId));
+}
+
+/**
+ * Práctica (0-10, un decimal) con unos retos: en cada sesión empezada de cada lab (empezadas = sesionesEmpezadas_), la
+ * media del valor de sus retos que estén en la lista; luego, la media de esas sesiones. Así, una sesión nueva de un lab
+ * no cambia lo que vale cada una de las anteriores. null si ninguna sesión empezada tiene retos de la lista.
+ */
+function practicaPorSesiones_(retos, filas, costes, empezadas) {
+  var medias = [];
+  labsConPistas_().forEach(function (rec) {
+    if (!filas.some(function (p) { return p.rec_id === rec; })) return;
+    sesionesDeLab_(rec).forEach(function (ses, s) {
+      var ks = ses.filter(function (k) { return retos.indexOf(k) >= 0; });
+      if (!ks.length || !(empezadas[rec] && empezadas[rec][s])) return;
+      medias.push(ks.reduce(function (t, k) { return t + valorReto_(k, filas, costes); }, 0) / ks.length);
+    });
+  });
+  if (!medias.length) return null;
+  return redondeo1_(medias.reduce(function (t, x) { return t + x; }, 0) / medias.length * 10);
 }
 
 /** Para el docente: la práctica de un alumno en un criterio ({ criterio, retos, practica (texto con coma o '') }). */
@@ -94,7 +125,7 @@ function practicaCriterio(aluId, criterio) {
   exigirDocente_();
   aluId = idSeguro_(aluId); criterio = idSeguro_(criterio);
   if (!leer_('ALUMNADO').some(function (a) { return a.alu_id === aluId; })) throw new Error('Alumno desconocido.');
-  var mapa = mapaRetosCriterios_(), n = practicaCriterio_(aluId, criterio, mapa);
+  var mapa = mapaRetosCriteriosFinal_(), n = practicaCriterio_(aluId, criterio, mapa);
   return { criterio: criterio, retos: retosDeCriterio_(criterio, mapa).length, practica: n === null ? '' : coma_(n) };
 }
 

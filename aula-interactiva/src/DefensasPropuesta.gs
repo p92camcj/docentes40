@@ -30,7 +30,9 @@ var GEMELOS_DEFENSA = {
     'Cuenta canciones', 'Busca los exámenes', 'Completa la agenda', 'Tubería de animales', 'Permisos de la copia', 'La llave perdida'],
   python: ['Python mola', 'Mi ciudad', 'El triple', 'Área del triángulo', '¿Múltiplo de 3?', 'El menor de dos', '¿Qué tiempo hace?',
     'Billete de autobús', 'Del 5 al 15', 'Tabla de sumar', 'Producto hasta n', 'Cuenta atrás hasta 0', 'Gasto medio',
-    'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong']
+    'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong',
+    'PIN del móvil', 'Adivina el año', 'Cuenta los pares', 'Lista de invitados', 'Temperaturas', 'Siglas', 'Recuento de votos', 'Tres en raya',
+    'Capicúa', 'Reto final: precios de la tienda']
 };
 
 /** Plantillas de preguntas. {t}: título del reto que defiende (el gemelo si lo hay). */
@@ -82,7 +84,17 @@ var PREGUNTAS_YSI = {
     '¿Y si no hubiera ningún número? ¿Qué pasaría al dividir?',
     '¿Y si el texto tuviera mayúsculas o tildes? ¿Las contaría tu programa?',
     '¿Y si quisieras el triángulo alineado a la derecha? ¿Qué añadirías en cada fila?',
-    '¿Y si cambiaras el orden de las condiciones? ¿Qué número saldría mal y por qué?'
+    '¿Y si cambiaras el orden de las condiciones? ¿Qué número saldría mal y por qué?',
+    '¿Y si te olvidaras de volver a pedir el dato dentro del while? ¿Qué pasaría?',
+    '¿Y si quisieras dar como mucho 5 intentos? ¿Qué cambiarías en tu bucle?',
+    '¿Y si cambiaras continue por break? ¿Qué haría tu programa con el primer número que se salta?',
+    '¿Y si quisieras quitar de la lista un elemento que el usuario escribe? ¿Qué método usarías y qué pasa si no está?',
+    '¿Y si no pudieras usar max ni min? ¿Cómo buscarías el mayor recorriendo la lista?',
+    '¿Y si las palabras vinieran separadas por comas en vez de por espacios? ¿Qué cambiarías?',
+    '¿Y si escribes la misma palabra una vez en mayúscula y otra en minúscula? ¿Cuenta como la misma? ¿Cómo lo arreglarías?',
+    '¿Y si el tablero fuera de 4 × 4? ¿Qué partes de tu programa tendrías que cambiar?',
+    '¿Y si el usuario escribiera la palabra con alguna mayúscula, como «Radar»? ¿Qué diría tu programa y cómo lo arreglarías?',
+    '¿Y si se escribe dos veces el mismo nombre con datos distintos? ¿Cuál se queda en el diccionario y por qué?'
   ]
 };
 
@@ -182,8 +194,8 @@ function repartoPropuesta_(nf, nd, np) {
  * Calcula (sin guardar) la propuesta de un alumno. reparto: { n_fuertes, n_debiles, preguntas_reto }.
  * Devuelve { retos: [{ reto, lab, n, titulo, version, titulo_defensa, rol, tipo, coste, motivo, preguntas }], aviso }.
  */
-function calcularPropuesta_(d, aluId, reparto) {
-  var costes = costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
+function calcularPropuesta_(d, aluId, reparto, usosDados, costesDados) {
+  var costes = costesDados || costeRetosAlumno_(aluId, retosElegiblesDefensa_(d));
   var azar = function (x) { return mezclaFija_(d.def_id + '|' + aluId + '|' + x.reto); };
   var hecho = function (x) { return x.superado || x.intentos > 0 || x.pista > 0; };
   var fuertes = costes.filter(function (x) { return x.superado; }).sort(function (a, b) { return a.coste - b.coste || azar(a) - azar(b); });
@@ -200,7 +212,7 @@ function calcularPropuesta_(d, aluId, reparto) {
   coger(debiles, 'debil', reparto.n_debiles, true);
   coger(fuertes, 'fuerte', reparto.n_fuertes, false);
   coger(debiles, 'debil', reparto.n_debiles, false);
-  var retos = [], usos = usosPreguntasDefensa_(d.def_id, aluId);
+  var retos = [], usos = usosDados || usosPreguntasDefensa_(d.def_id, aluId);
   /* Primero los fuertes (empezar por lo que domina), después los débiles */
   ['fuerte', 'debil'].forEach(function (rol) {
     elegidos[rol].forEach(function (x) {
@@ -255,15 +267,115 @@ function proponerRetosDefensa(defId, aluId, opciones) {
   });
 }
 
-/** Para el docente: propone los retos de todo el alumnado de la defensa que aún no tenga propuesta. */
+/**
+ * ¿Ha terminado los retos que defiende? Cuentan los retos elegibles de las sesiones ya empezadas por él o por su grupo
+ * (sesionesEmpezadas_, como la nota por sesión): tiene que haberlos superado todos, y al menos uno. Así se puede valorar
+ * qué le salió mejor y qué peor; a quien no ha terminado se le hace la propuesta al empezar su cita (estadoCitaDefensa).
+ */
+function retosTerminadosDefensa_(costes, empezadas) {
+  var cuentan = costes.filter(function (x) {
+    var s = -1;
+    sesionesDeLab_(x.lab).forEach(function (l, i) { if (l.indexOf(x.reto) >= 0) s = i; });
+    return !!(empezadas[x.lab] && empezadas[x.lab][s]);
+  });
+  return cuentan.length > 0 && cuentan.every(function (x) { return x.superado; });
+}
+
+/**
+ * Para el docente: «Generar propuestas». Resuelve de nuevo la propuesta de cada alumno cuya defensa aún no ha empezado
+ * (sin nota y sin cita, o con la cita por llegar y sin iniciar): si ha terminado sus retos (retosTerminadosDefensa_), se
+ * le calcula con lo que ha hecho hasta ahora (y solo se guarda si cambia); si no, se le quita la que tuviera y se le hará
+ * al empezar su cita. Las que el docente revisó a mano se conservan. Se puede pulsar cuantas veces se quiera.
+ * Con la clase trabajando, las hojas grandes (INTENTOS, PROGRESO…) se leen una sola vez para todos, se guarda todo
+ * con un solo bloqueo y, si se acerca el límite de tiempo, se guarda lo calculado (al pulsar otra vez, sigue con el resto).
+ * Devuelve { generadas: [{ alu_id, retos, aviso }] (nuevas), actualizadas, borradas, sin_terminar (cuántos no han
+ * terminado), sin_tiempo (los que quedan por el límite de tiempo), sin_propuesta (cuántos siguen sin ella), revisadas,
+ * empezadas (defensas ya empezadas o con nota, que no se tocan) }.
+ */
+var TIEMPO_PROPUESTAS_MS = 200000;
+var ESTADOS_CITA_EMPEZADA_ = ['en_curso', 'hecha', 'ausente'];
 function proponerRetosDefensaTodos(defId) {
   exigirDocente_();
-  var d = defensa_(defId);
-  var hechas = leer_('DEF_ALUMNO').filter(function (r) { return r.def_id === d.def_id && r.propuesta; }).map(function (r) { return r.alu_id; });
-  var ids = alumnadoDefensa_(d).filter(function (a) { return hechas.indexOf(a.alu_id) < 0; }).map(function (a) { return a.alu_id; });
-  return ids.map(function (id) {
-    var p = proponerRetosDefensa(d.def_id, id);
-    return { alu_id: id, retos: p.retos.map(function (r) { return r.reto; }), aviso: p.aviso };
+  var inicio = Date.now();
+  return conLecturaGuardada_(function () {
+    var d = defensa_(defId), ahora = ahoraMs_();
+    var reparto = repartoPropuesta_(d.n_fuertes, d.n_debiles, d.preguntas_reto);
+    var filaDe = {};
+    leer_('DEF_ALUMNO').forEach(function (r) { if (r.def_id === d.def_id) filaDe[r.alu_id] = r; });
+    var empezada = {};
+    citasActivas_(d).forEach(function (c) {
+      if (ESTADOS_CITA_EMPEZADA_.indexOf(c.estado) >= 0 || new Date(c.inicio).getTime() <= ahora) empezada[c.alu_id] = true;
+    });
+    var revisada = function (r) { var p = r && json_(r.propuesta, null); return !!(p && p.revisada); };
+    var fija = function (aluId) { var r = filaDe[aluId]; return empezada[aluId] || (r && r.nota !== '') || revisada(r); };
+    var alumnado = alumnadoDefensa_(d), ids = [], nRev = 0, nEmp = 0;
+    alumnado.forEach(function (a) {
+      if (!fija(a.alu_id)) ids.push(a.alu_id);
+      else if (empezada[a.alu_id] || filaDe[a.alu_id] && filaDe[a.alu_id].nota !== '') nEmp++;
+      else nRev++;
+    });
+    /* Usos de cada pregunta en las propuestas que se quedan como están; se van sumando las nuevas para repartir variantes */
+    var usos = {};
+    Object.keys(filaDe).forEach(function (k) {
+      if (ids.indexOf(k) >= 0) return;
+      var p = json_(filaDe[k].propuesta, null);
+      ((p && p.retos) || []).forEach(function (r) {
+        var u = usos[r.reto] = usos[r.reto] || {};
+        (r.preguntas || []).forEach(function (t) { u[t] = (u[t] || 0) + 1; });
+      });
+    });
+    var calculadas = [], borrar = [], elegibles = retosElegiblesDefensa_(d), base = baseEmpezadas_(), sinTerminar = 0, i;
+    var huella = function (retos) { return JSON.stringify(retos.map(function (r) { return [r.reto, r.rol, r.preguntas]; })); };
+    for (i = 0; i < ids.length && Date.now() - inicio < TIEMPO_PROPUESTAS_MS; i++) {
+      var previa = filaDe[ids[i]], antes = previa ? json_(previa.propuesta, null) : null;
+      var costes = costeRetosAlumno_(ids[i], elegibles);
+      if (!retosTerminadosDefensa_(costes, sesionesEmpezadas_(ids[i], null, base))) {
+        sinTerminar++;
+        if (antes) borrar.push(ids[i]);
+        continue;
+      }
+      var p = calcularPropuesta_(d, ids[i], reparto, usos, costes);
+      p.retos.forEach(function (r) {
+        var u = usos[r.reto] = usos[r.reto] || {};
+        r.preguntas.forEach(function (t) { u[t] = (u[t] || 0) + 1; });
+      });
+      /* Si sale la misma que tenía, no se escribe */
+      if (antes && huella(antes.retos || []) === huella(p.retos)) continue;
+      calculadas.push({ alu_id: ids[i], p: p, nueva: !antes });
+    }
+    var sinTiempo = ids.length - i;
+    var resumen = function (g, b) {
+      var nuevas = g.filter(function (x) { return x.nueva; });
+      var conPropuesta = alumnado.filter(function (a) {
+        var r = filaDe[a.alu_id];
+        return g.some(function (x) { return x.alu_id === a.alu_id; }) || (r && r.propuesta && b.indexOf(a.alu_id) < 0);
+      }).length;
+      return { generadas: nuevas.map(function (x) { return { alu_id: x.alu_id, retos: x.p.retos.map(function (r) { return r.reto; }), aviso: x.p.aviso }; }),
+        actualizadas: g.length - nuevas.length, borradas: b.length, sin_terminar: sinTerminar, sin_tiempo: sinTiempo,
+        sin_propuesta: alumnado.length - conPropuesta, revisadas: nRev, empezadas: nEmp };
+    };
+    if (!calculadas.length && !borrar.length) return resumen([], []);
+    return conBloqueo_(function () {
+      /* Dentro del bloqueo, DEF_ALUMNO otra vez de la hoja: no tocar a quien entretanto tiene nota o la propuesta revisada */
+      delete LECTURAS_GUARDADAS_.DEF_ALUMNO;
+      var cambio = {};
+      leer_('DEF_ALUMNO').forEach(function (r) { if (r.def_id === d.def_id) cambio[r.alu_id] = r; });
+      var sigue = function (aluId) {
+        var r = cambio[aluId], antes = filaDe[aluId];
+        if (!r) return !antes;
+        return r.nota === '' && !revisada(r) && (r.propuesta || '') === ((antes && antes.propuesta) || '');
+      };
+      var guardar = calculadas.filter(function (x) { return sigue(x.alu_id); }), quitar = borrar.filter(sigue), creada = ahora_();
+      guardarFilas_('DEF_ALUMNO', ['def_id', 'alu_id'], guardar.map(function (x) {
+        var g = { retos: x.p.retos, aviso: x.p.aviso, reparto: reparto, creada: creada };
+        return { def_id: d.def_id, alu_id: x.alu_id, propuesta: JSON.stringify(g),
+          retos: JSON.stringify(x.p.retos.map(function (r) { return r.reto; })), preguntas: JSON.stringify(preguntasSeguidas_(x.p.retos)),
+          estrellas: '[]', resultado_retos: JSON.stringify(x.p.retos.map(function () { return ''; })), actualizado: creada };
+      }).concat(quitar.map(function (aluId) {
+        return { def_id: d.def_id, alu_id: aluId, propuesta: '', retos: '[]', preguntas: '[]', estrellas: '[]', resultado_retos: '[]', actualizado: creada };
+      })));
+      return resumen(guardar, quitar);
+    });
   });
 }
 

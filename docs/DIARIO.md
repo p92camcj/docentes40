@@ -875,6 +875,18 @@ aula-interactiva/LEEME.md                 |   4 +
 - ¿Qué hora se guarda en DEF_CITAS.retos_hechos y cuándo se borra? → ISO de la primera vez que terminó todos sus retos (no cambia si sigue comprobando); se vacía al volver a empezar la cita. (decidió Claude)
 - ¿Qué es cerrar la cita «sola»? → Las vías de cierre que ya existen: «Terminar y guardar» (terminarDefensa), «■ Terminar»/desplegable (estadoCitaDefensa) y «Cerrar las … en curso» (cerrarDefensasEnCurso). No se ha añadido un cierre a… (decidió Claude)
 - ¿Qué versión lleva? → aula 1.24.0.41 (algo nuevo para el alumnado: el aviso de que solo le queda el oral). (decidió Claude)
+## 2026-12-12 10:30 · Calcular la nota por competencia y la nota final del alumno
+
+- Hecho por: Dukas (tarea t50aa453224d0) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> Ya está hecho el cálculo de la nota por competencia y de la nota final. Las pruebas pasan todas: **108/108 correctas** en las dos rondas, con la nueva prueba 52. Está en el commit `155dc01`, sin push ni despliegue. **Qué hace** (`aula-interactiva/src/NotasCriterio.gs`, solo servidor, sin pantalla todavía) - **Competencia de cada criterio** (`competenciaDeCriterio_`): es el número antes del último punto. Así, `1.5` da CE1 y un código de Séneca como `CYR.1.2.1.` da CE2. - Si el código no da la competencia (un solo número, como `C.7`, o un saber), se usa la columna `ce` de CRITERIOS. - Si el cód…
+
+**Decisiones**
+- Los códigos que no tienen competencia (saberes, o criterios como C.9 sin CRITERIOS.ce), ¿cuentan en la nota final? → A No cuentan: se ven aparte, en «sin_competencia», con su nota, pero la final es solo la media de las competencias (decidió Julio)
+- ¿Cómo se saca la competencia de los códigos reales de Séneca (CYR.1.2.1.), que tienen varios números? → El número que va antes del último punto, sin contar el punto final (CYR.1.2.1. → CE2; 1.5 → CE1). (decidió Claude)
+- ¿Qué pasa si la competencia del código no coincide con CRITERIOS.ce, o si el código no la da? → Si no coinciden, manda el código y el criterio lleva un aviso con las dos. Si el código no la da (un solo número o un saber), vale CRITERIOS.ce. (decidió Claude)
+- ¿Se usan las notas redondeadas o las exactas para hacer las medias? → Las que se ven, con un decimal: competencia = media de las notas de criterio que se ven, y final = media de las notas de competencia que se ven. (decidió Claude)
+- ¿Nombres y dónde va el código? → notaFinalAlumno_, competenciaDeCriterio_ y mediaNotas_ en NotasCriterio.gs, solo servidor; prueba 52; aula 1.23.2.41 (sin cambio visible). (decidió Claude)
 ## 2026-12-12 10:29 · Bloquear los retos de una tarea entregada y desbloquearlos al anular a tiempo
 
 - Hecho por: Dukas (tarea te81b7e302b66) · Hito: Integración con classroom (para el 2026-12-10)
@@ -906,6 +918,11 @@ aula-interactiva/LEEME.md               |  2 +-
  aula-interactiva/src/Interfaz.html      | 27 ++++++-----
  aula-interactiva/src/Versiones.gs       |  3 +-
  10 files changed, 149 insertions(+), 28 deletions(-)
+aula-interactiva/LEEME.md               |  2 ++
+ aula-interactiva/herramientas/probar.js | 61 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 58 +++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 4 files changed, 123 insertions(+), 1 deletion(-)
 aula-interactiva/LEEME.md                     |   6 +
  aula-interactiva/herramientas/probar.js       |  95 ++++++++-
  aula-interactiva/src/EntregasClassroom.gs     |  12 +-
@@ -922,3 +939,744 @@ aula-interactiva/LEEME.md                     |   6 +
  13 files changed, 495 insertions(+), 47 deletions(-)
 ```
 </details>
+
+## 2026-12-12 10:50 · Aula interactiva desplegada (5ea093e, despliegue @42)
+> Con el visto bueno de Julio: `node desplegar.js` desde 5ea093e, pruebas 106/106, despliegue @42 en la misma URL. Entran el oral con 2 preguntas distintas por alumno, la nota por criterio con su desglose y la sincronización de entregas de Classroom (la pestaña «Tareas» ya estaba en @41). Al abrir Julio la URL se crea el disparador de sincronización cada 15 min.
+**Pendiente**: probar en el Taller con Classroom real (entregar, anular, volver a entregar). Main 197c58a (aula 1.24.0.41, bloqueo de retos de tareas entregadas) **no** está desplegado: espera el visto bueno de Julio.
+
+## 2026-12-12 10:50 · Aula interactiva desplegada (aula 1.24.0.41, despliegue @43)
+> Con el visto bueno de Julio: `node desplegar.js` desde main (1802af6), pruebas 108/108, despliegue @43 en la misma URL. Entra el bloqueo de los retos de una tarea entregada (se desbloquean si el alumno anula a tiempo).
+**Pendiente**: Julio abre la URL para crear el disparador de sincronización y prueba en el Taller entregar, anular y volver a entregar.
+
+## 2026-12-12 11:40 · Una sola pantalla para los criterios de cada reto (aula 1.25.0.42)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio asoció el lab Linux a las sesiones de la actividad A4 (TICO.1.2.2.) y la tarjeta de «SdA y sesiones» no lo marcaba en los retos. Había dos pantallas que no se hablaban: la de Defensas (automática, RETO_CRITERIOS) y la de tareas (solo a mano, RETOS_CRITERIOS). Ahora hay una: `criteriosFinalesLab_` (Tareas.gs) da a cada reto lo marcado a mano si lo hay (vacío = «-», ninguno) y si no lo automático; «↺ Automático» vuelve a lo de las sesiones. La usan tareas de Classroom, notas por criterio y defensas. La sección de Defensas se quita de la interfaz (el servidor sigue). Pruebas 46 y 48 actualizadas, 108/108.
+**Decisiones**: una sola pantalla en «SdA y sesiones», con lo automático marcado y editable (Julio, tarjeta).
+> Desplegado a las 11:45 desde main 5c9c137: pruebas 108/108, despliegue @44. **Pendiente**: que Julio vea en «SdA y sesiones» los retos de Linux con TICO.1.2.2.
+
+## 2026-12-12 12:10 · El aviso de las tareas de Classroom ya no tapa el menú de los labs
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio vio que la tarjeta amarilla «Tareas de Classroom» (TareasBloqueo.gs, `tareasJs_`) flotaba arriba (position:fixed) y tapaba el menú del lab sin dejar pulsar. Ahora va al principio de la página, en su sitio, y empuja el lab hacia abajo; von Neumann (body de alto fijo) pasa a body en columna con `.app` flex:1 para que no se corte. Comprobado con capturas en Linux, Python y von Neumann. Además, dentro del aula ya no sale «Zona del profesor» en «Mi nota» de Linux (era el comprobador de códigos de la versión pública; no da acceso a nada). Versiones: Linux 1.8.1.12, von Neumann 1.3.1.6, Python 1.12.1.21. Pruebas 108/108.
+**Pendiente**: poner la nota en Classroom y devolver la tarea desde el aula (docs/CLASSROOM.md: «todavía no»).
+> Desplegado a las 11:55 desde main 8c7e7d2: pruebas 108/108, despliegue @45.
+
+## 2026-12-12 12:30 · Fuera los códigos de entrega y la «Zona del profesor» de los labs; decisiones para los hitos del aula
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: el alumnado entra siempre por el aula, nunca con el lab suelto. Se quitan de Linux el código LNX, «Copiar código», la zona del profesor y su comprobador, y de Python el cuadro «Para entregar» y el comprobador de códigos PY (las dos copias de Python). «Mi nota» se queda con nota, sesiones y medallas. Versiones: Linux 1.8.2.13, Python 1.12.2.22. Pruebas 108/108; sin errores de JavaScript al abrir «Mi nota» en los dos labs.
+**Decisiones**: en `aula-interactiva/DUKAS.md`, sección «Decisiones de Julio para los hitos del aula»: notas en la portada del aula y no en el lab, separar por materia (TIC y CDyPC), Classroom con nota orientativa e informe (Julio, tarjeta).
+**Pendiente**: retirar «Validar» y el formato de la exportación a Séneca, por decidir con Julio.
+> Desplegado a las 12:20 desde main 6fbe8f6: pruebas 108/108, despliegue @46 (con el visto bueno de Julio, tarjeta).
+
+## 2026-12-12 13:05 · Fuera «Validar» y tabla de notas por criterio para Séneca (aula 1.26.0.43)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: «Validar» y las defensas hacían lo mismo, así que fuera la pestaña. Las fórmulas se gestionan ahora en «Defensas». Las validaciones guardadas siguen contando en las notas. Se quitan `validacionesDatos`, `guardarEvaluacion`, `validacionGrupo` y `guardarValidacion`. Nueva tarjeta en «Progreso», «Notas por criterio (para Séneca)», con `tablaNotasGrupo`: «Apellidos, Nombre» (columna nueva `ALUMNADO.apellidos_nombre`, que rellena la sincronización con Classroom) × criterios del grupo, dos decimales y «Copiar tabla» para pegar en una hoja de cálculo. Prueba 19 rehecha (fórmulas) y prueba 49 con la tabla. 108/108.
+**Decisiones**: Julio (12:42): tareas de Classroom sin puntuación y sin devolver (salvo que haga falta para ver el informe); en «Mis notas», nota validada y nota previsible por criterio; menos es más. Todo apuntado en `aula-interactiva/DUKAS.md`.
+**Pendiente**: la columna «Apellidos, Nombre» se rellena en la próxima sincronización del alumnado (diaria, o con «Sincronizar» en Grupos). Mientras tanto sale el nombre completo.
+> Desplegado a las 12:47 desde main de526d1: pruebas 108/108, despliegue @47 (con el visto bueno de Julio, tarjeta).
+
+## 2026-12-12 14:04 · Cerrar automáticamente las tareas al vencer el plazo
+
+- Hecho por: Dukas (tarea t5e1cf4f429b4, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> No he tenido que cambiar nada: la opción que eligió Julio es la que ya estaba hecha en la rama. Cada tarea de «Tareas» → «Tareas de este grupo» tiene el botón «⏳ Prórroga…», donde se eligen el alumno y el nuevo plazo, con la lista de prórrogas debajo y «Quitar» en cada una. He vuelto a pasar las pruebas: **110/110** en las dos rondas de `probar.js`. El código sigue en el commit `2c5cf85` de la rama `orq/t5e1cf4f429b4`, sin push ni despliegue. Solo he quitado esa pregunta de `.orquestador/provisionales.json`, que git ignora, así que no hay commit nuevo. **Decisiones** - ¿Dónde da el docente un…
+
+**Decisiones**
+- ¿Dónde da el docente una prórroga a un alumno? → A Botón «⏳ Prórroga…» en cada tarea de «Tareas» → «Tareas de este grupo» (alumno y nuevo plazo), con la lista de prórrogas y «Quitar» (decidió Julio)
+- ¿Se puede dar una prórroga cuando la tarea ya se ha cerrado? → A Sí, reabre solo para ese alumno (decidió Julio)
+- ¿Se puede dar una prórroga cuando la tarea ya se ha cerrado? → A Sí, reabre solo para ese alumno (decidió Julio)
+- ¿Dónde se guardan las prórrogas individuales? → Fila PRORROGA (origen docente) en HISTORIAL_ENTREGAS con el nuevo plazo en «detalle»; manda la última; vacío = sin prórroga (decidió Claude)
+- ¿Cómo se registra el cierre por plazo? → Fila CERRADA_POR_PLAZO (origen aula) con fecha = vencimiento del alumno y la nota y el detalle congelados como en TURNED_IN (decidió Claude)
+- ¿Se bloquean los retos antes de que pase el disparador horario? → Sí: estadoEntregaTarea_ con la hora actual da «cerrada_plazo» al vencer; el disparador solo anota y congela la nota (decidió Claude)
+- ¿Cómo se trabaja por lotes? → No se empieza otra tarea tras 4,5 minutos; las que quedan, en la vuelta siguiente (sin disparador de continuación) (decidió Claude)
+- ¿Qué pasa si Classroom falla al cerrar? → La tarea espera a la vuelta siguiente (por si alguien entregó justo antes), salvo que haga más de un día que venció: entonces se cierra igual (decidió Claude)
+- ¿Cuándo pasa la tarea a «cerrada»? → Cuando ya nadie del grupo tiene prórroga pendiente; mientras, sigue «abierta» (y se sigue sincronizando con Classroom) (decidió Claude)
+- ¿Código nuevo o en un archivo existente? → Archivo nuevo src/TareasCierre.gs (globales cerrarTareasVencidas y prorrogaTarea en la lista blanca); TareasBloqueo.gs usa el vencimiento de cada alumno (decidió Claude)
+- Texto del lab al cerrar por plazo → «🔒 Plazo terminado: «…». Se ha cerrado al acabar el plazo y cuenta como entregada con lo que tenías hecho. Sus retos… están en modo práctica» (decidió Claude)
+- Versión → Aula 1.27.0.44 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |  11 ++-
+ aula-interactiva/herramientas/probar.js   | 117 +++++++++++++++++++++-
+ aula-interactiva/src/EntregasClassroom.gs |   2 +-
+ aula-interactiva/src/Hojas.gs             |   4 +-
+ aula-interactiva/src/Interfaz.html        |  46 ++++++++-
+ aula-interactiva/src/Panel.gs             |   6 +-
+ aula-interactiva/src/TareasBloqueo.gs     |  48 ++++++---
+ aula-interactiva/src/TareasCierre.gs      | 158 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/TareasClassroom.gs   |  11 +++
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 10 files changed, 379 insertions(+), 27 deletions(-)
+```
+</details>
+
+## 2026-12-12 14:12 · Definir y guardar la telemetría de los retos en el servidor
+
+- Hecho por: Dukas (tarea t54d7af085686, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He dejado definida y guardada en el servidor la telemetría de los retos. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → **112/112**, con la prueba 54 nueva) y está en el commit `35eac2f` de la rama. No he hecho push ni despliegue. Los labs todavía no envían nada: falta que cada uno llame al recolector (lo hacen dos tareas que ya están en cola). **Qué hace** - **Hoja nueva `TELEMETRIA`**, una fila por alumno, lab y reto. Guarda: inicio, intentos, primera vez de la pista 1 y de la 2, teoría consultada (veces y segundos), teclas, veces y caracteres pegados, texto pegado, seg…
+
+**Decisiones**
+- ¿Cómo se ve en el lab el aviso de que se registra la telemetría? → A Recuadro azul arriba del lab, completo la primera vez; con «Entendido» queda en una línea que se puede abrir (decidió Julio)
+- ¿Dónde se guarda la telemetría? → Hoja nueva TELEMETRIA (una fila por alumno, lab y reto, acumulada) y cada intento en la hoja INTENTOS ya existente (rec_id «lab:índice») (decidió Claude)
+- ¿Cómo se evita contar dos veces? → Cada lote lleva un id «sesión-n»; el servidor guarda en cada fila los últimos 40 ids sumados e ignora uno repetido; los intentos tienen id fijo T-<sesión>.<n> (decidió Claude)
+- ¿Quién anota las pistas? → El servidor, al darlas en aulaRecurso (primera fecha de la pista 1 y de la 2) (decidió Claude)
+- Límites del texto pegado → 300 caracteres por trozo y 2000 por alumno y reto; pegado_car sigue contando todo (decidió Claude)
+- ¿Cuenta lo que se hace en modo práctica (tarea ya entregada o cerrada)? → No: esos retos se ignoran (decidió Claude)
+- Qué es tiempo activo → De 5 en 5 s, con la página a la vista y alguna tecla, clic, rueda o toque en el último minuto, para el reto abierto (decidió Claude)
+- Lectura para el docente → Global telemetriaAlumno(alu_id, lab), solo docente, con el texto pegado; sin pantalla (decidió Claude)
+- Versión → Aula 1.28.0.45 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/docs/CLASSROOM.md      |  47 ++++++
+ aula-interactiva/herramientas/probar.js | 129 +++++++++++++++
+ aula-interactiva/src/Hojas.gs           |  10 +-
+ aula-interactiva/src/Interfaz.html      |   2 +
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Recursos.gs        |   4 +-
+ aula-interactiva/src/Sesiones.gs        |   2 +-
+ aula-interactiva/src/Telemetria.gs      | 268 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 10 files changed, 468 insertions(+), 5 deletions(-)
+```
+</details>
+
+## 2026-12-12 14:18 · Registrar la telemetría en el lab de Python
+
+- Hecho por: Dukas (tarea t467865214706, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He conectado el lab de Python a la telemetría del aula y he comprobado una sesión real en Chrome: 13 de 13 comprobaciones correctas. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → **112/112**). Todo está en el commit `3ca9032` de la rama; no he hecho push ni despliegue.
+>
+> **Qué hace ahora**
+> - El aula ya traía un recolector común que cuenta teclas, pegados con su texto y tiempo activo. Python ahora le dice qué reto tiene abierto: el de la pestaña de retos. Si el alumno pasa de ahí a la teoría, el reto sigue abierto y la teoría cuenta como consultada. En la práctica libre y en «Mi nota» no hay reto abierto, así que lo que se escribe ahí no cuenta.
+> - Cada «Comprobar» cuenta como un intento, con el código y una puntuación: la parte de las pruebas que pasa, que es 1 si las pasa todas y 0 si falta una instrucción obligatoria (`if`, `for`…).
+> - Las pistas ya las anotaba el servidor; no he tenido que cambiar nada.
+> - He tocado también el recolector común: ahora solo cuenta teclas y pegados en un editor o casilla. Antes, el espacio para pasar diapositivas de la teoría contaba como tecla.
+> - Versiones: Python 1.13.0.23 y aula 1.28.1.46. He actualizado `LEEME.md` y `docs/CLASSROOM.md`.
+>
+> **Cómo lo he comprobado**
+> - **Prueba 54 ampliada:** comprueba que una tecla o un pegado fuera de un editor no cuenta. También mira que el lab llama al recolector y que sus dos copias (`index.html` y `apps-script/Index.html`) son iguales.
+> - **Script nuevo `aula-interactiva/herramientas/t…
+
+**Decisiones**
+- ¿Cuándo está «abierto» un reto de Python para la telemetría? → En la pestaña de retos (sesión 1 o 2); sigue abierto si desde ahí se va a la teoría (cuenta como consultada). En la práctica libre y en «Mi nota» no hay reto abierto. (decidió Claude)
+- ¿Qué puntos lleva cada intento de Python? → La parte de las pruebas que pasa (redondeada a centésimas): 1 si las pasa todas; 0 si falta una instrucción obligatoria (if, for…). (decidió Claude)
+- ¿Se cuentan teclas y pegados fuera de los campos de escritura? → No: el recolector común (Telemetria.gs) solo los cuenta si el evento viene de un input, textarea o elemento editable. Versión del aula 1.28.1.46. (decidió Claude)
+- ¿Cómo se comprueba en Chromium? → Script nuevo herramientas/telemetria-python-chromium.js: abre el lab real con el puente y el recolector en Chrome sin interfaz por el protocolo DevTools (sin dependencias), con google.script.run fals… (decidió Claude)
+- Versión del lab → Python 1.13.0.23 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   3 +-
+ aula-interactiva/docs/CLASSROOM.md                 |   9 +-
+ aula-interactiva/herramientas/probar.js            |  11 +-
+ .../herramientas/telemetria-python-chromium.js     | 174 +++++++++++++++++++++
+ aula-interactiva/src/Telemetria.gs                 |   9 +-
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ recursos/python-basico/apps-script/Index.html      |  18 ++-
+ recursos/python-basico/index.html                  |  18 ++-
+ 8 files changed, 234 insertions(+), 14 deletions(-)
+```
+</details>
+
+## 2026-12-12 14:24 · Registrar la telemetría en los labs de Linux y von Neumann
+
+- Hecho por: Dukas (tarea t3d4be5937379, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He conectado la telemetría en el lab de Linux y en el de von Neumann, y en Chrome los dos envían los datos correctos. Las pruebas pasan (`node aula-interactiva/herramientas/probar.js` → 112/112). Está todo en el commit `d645f65`; no he hecho push ni despliegue.
+>
+> **Qué hace ahora**
+> - **Linux:** el reto abierto es el de la pestaña «Retos». Si desde ahí el alumno va a la teoría o a la chuleta, el reto sigue abierto y las dos cuentan como teoría consultada. En la práctica libre y en «Mi nota» no hay reto abierto, así que lo que se escribe ahí no cuenta.
+>   - Cada «Comprobar» cuenta como un intento, con 1 o 0 puntos y las últimas 40 órdenes como respuesta.
+>   - Completar con Tab no cuenta como pegado ni como tecla.
+> - **von Neumann:** el reto abierto es el elegido en «Retos», donde se leen el enunciado y las pistas, y también el que se resuelve en el simulador. Ir a la teoría desde ahí cuenta como consultada. En el simulador libre, después de «Salir del reto», no hay reto abierto.
+>   - Cuentan las teclas y lo pegado en las celdas y en «✎ Texto».
+>   - Cada «Comprobar» cuenta como un intento. Los puntos son la parte de los juegos de datos con los que funciona el programa, y la respuesta es el programa en texto. Para calcularlo, ahora se prueban todos los juegos de datos; el alumno sigue viendo el mensaje del primero que falla.
+> - Las pistas ya las anotaba el servidor; no he tenido que cambiar nada.
+> - **Versiones:** Linux 1.9.0.14 y von Neumann 1.4.0.7. El aula se queda en la misma versió…
+
+**Decisiones**
+- ¿Cuándo está «abierto» un reto de Linux para la telemetría? → En la pestaña «Retos» (el reto que se ve); sigue abierto si desde ahí se va a la teoría o a la chuleta, y las dos cuentan como teoría consultada. En la práctica libre y en «Mi nota» no hay reto abier… (decidió Claude)
+- ¿Cuándo está «abierto» un reto de von Neumann para la telemetría? → El elegido en «Retos» (donde se leen el enunciado y las pistas) y el que se resuelve en el simulador; sigue abierto si desde ahí se va a la teoría. En el simulador libre (tras «Salir del reto») no ha… (decidió Claude)
+- ¿Qué puntos y qué respuesta lleva cada intento? → Linux: 1 o 0 (su comprobación es de sí o no) y las últimas 40 órdenes del reto, como en la defensa. Von Neumann: la parte de los juegos de datos con los que funciona (ahora se prueban todos; el mensa… (decidió Claude)
+- ¿Cómo se comprueba en Chromium sin duplicar el script de Python? → Script único herramientas/telemetria-chromium.js [python|linux|vonneumann] con el mismo arnés DevTools y una escena por lab. telemetria-python-chromium.js queda como atajo de dos líneas (no se pudo r… (decidió Claude)
+- Versiones → Linux 1.9.0.14 y von Neumann 1.4.0.7 (menor: algo nuevo). El aula no cambia de versión: no se toca su código. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   4 +-
+ aula-interactiva/docs/CLASSROOM.md                 |   9 +-
+ aula-interactiva/herramientas/probar.js            |   7 +
+ .../herramientas/telemetria-chromium.js            | 326 +++++++++++++++++++++
+ .../herramientas/telemetria-python-chromium.js     | 174 +----------
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ recursos/linux-terminal/index.html                 |  19 +-
+ recursos/von-neumann/index.html                    |  37 ++-
+ 8 files changed, 398 insertions(+), 184 deletions(-)
+```
+</details>
+
+## 2026-12-12 14:30 · Calcular las notas por criterio y la nota orientativa de cada tarea
+
+- Hecho por: Dukas (tarea t877da44997de, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen
+>
+> Al entregar una tarea o cerrarse por plazo, el aula ya calcula la nota de cada criterio en esa tarea y en el acumulado de la SdA, y las guarda en NOTAS. También calcula la nota orientativa de la tarea. Las pruebas pasan: `node aula-interactiva/herramientas/probar.js` da **114/114 correctas** en las dos rondas, con la prueba 55 nueva. Está en el commit `ffa6719` de esta rama, sin push ni despliegue.
+>
+> **Qué hace**
+> - **Valor de cada reto:** ahora sale de una sola función, `valorRetoDatos_` (en `Pistas.gs`): 1 si está superado, 1 − coste si usó la pista 2 y 0 si no lo hizo. La usan `notaRetos_`, `valorReto_` y la nota de la tarea; antes eran tres copias del mismo cálculo. Ese valor se congela al entregar o al cerrar por plazo, así que los retos sin hacer cuentan 0 al cerrar.
+> - **Criterio en la tarea:** 10 × media de los retos de esa tarea ligados al criterio.
+> - **Criterio en la SdA:** 10 × media de todos sus retos en todas las tareas ya entregadas o cerradas de esa SdA, sin pesos. No es la media de las notas de cada tarea; en la prueba sale 6,9, mientras que la media de las tareas daría 7,1.
+> - **Nota orientativa de la tarea:** media de sus criterios. Queda guardada en el historial de entregas y no entra en ninguna media.
+> - **Redondeo:** a un decimal, una sola vez al final y con las medias exactas. Por ejemplo, 8,33 da 8,3; si se redondeara antes, saldría 8,4. Además evita el error de coma flotante.
+> - **Dónde se guarda:** NOTAS tiene una columna nueva, `tarea_id`, al …
+
+**Decisiones**
+- ¿Se envía a Classroom la nota orientativa de la tarea? → No: se calcula y se guarda en HISTORIAL_ENTREGAS.nota, pero no se envía (decidió Claude)
+- ¿De dónde sale el valor de cada reto? → Función única valorRetoDatos_ en Pistas.gs, usada por notaRetos_, valorReto_ y notaTareaAlumno_ (decidió Claude)
+- ¿Dónde va el cálculo de las notas por criterio de las tareas? → En NotasCriterio.gs (el módulo de notas por criterio), sin archivo nuevo ni globales nuevas (decidió Claude)
+- ¿Cómo se guardan en NOTAS? → Columna nueva tarea_id al final. Fila por alumno+tarea+criterio (con sda_id) y fila acumulada por alumno+SdA+criterio (sin tarea_id ni def_id). Clave: alu_id, sda_id, tarea_id, def_id, criterio (decidió Claude)
+- ¿El acumulado de la SdA es la media de las notas de cada tarea o la de todos los retos? → La de todos los retos asociados al criterio en las tareas congeladas de la SdA (decidió Claude)
+- ¿Cómo se redondea? → Un decimal, una sola vez al final y con las medias exactas; redondeoNota_ con un épsilon para evitar el error de coma flotante (decidió Claude)
+- ¿A qué SdA va un criterio de una tarea? → Entre las SdA de las sesiones que usan el lab (primero las abiertas en el grupo de la tarea), la primera que tiene ese código; si ninguna, la primera (decidió Claude)
+- ¿Qué nota orientativa tiene una tarea cuyos retos no tienen criterios? → 10 × media de sus retos (como antes) (decidió Claude)
+- ¿Cuándo se recalculan las notas por criterio? → Al anotar entregas o anulaciones, al cerrar por plazo, con una prórroga y al cambiar los criterios de un reto; solo se escribe lo que cambia y lo que deja de contar se queda sin nota (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   6 +-
+ aula-interactiva/herramientas/probar.js   |  77 +++++++++++++
+ aula-interactiva/src/EntregasClassroom.gs |   5 +-
+ aula-interactiva/src/Hojas.gs             |   8 +-
+ aula-interactiva/src/NotasCriterio.gs     | 172 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/Pistas.gs            |  16 ++-
+ aula-interactiva/src/RetosCriterios.gs    |   6 +-
+ aula-interactiva/src/Tareas.gs            |   2 +
+ aula-interactiva/src/TareasBloqueo.gs     |  40 ++++---
+ aula-interactiva/src/TareasCierre.gs      |  13 ++-
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 11 files changed, 314 insertions(+), 34 deletions(-)
+```
+</details>
+
+## 2026-12-12 17:47 · Calcular los indicadores objetivos de cada alumno al entregar
+
+- Hecho por: Dukas (tarea t6b584088f15c, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He terminado los indicadores objetivos de cada entrega, pero falta uno de los requisitos para dar la tarea por hecha: no lo he comprobado con datos reales del Taller. Desde aquí no puedo leer el libro de producción, y los datos del Taller los he simulado en las pruebas. Las pruebas pasan: `node aula-interactiva/herramientas/probar.js` da **116/116** en las dos rondas, con la prueba 56 nueva. Está en el commit `7374e69`, sin push ni despliegue.
+>
+> **Qué hace**
+> - **Cuándo se calcula:** al entregar una tarea en Classroom, al cerrarse por plazo y al dar una prórroga se recalcula la tarea entera, porque la mediana del grupo cambia con cada entrega. Solo escribe lo que cambia, y si una entrega deja de contar (por ejemplo, anulada a tiempo), sus filas se vacían. Si el cálculo falla, no frena la sincronización con Classroom; el error queda en la propiedad `ANALISIS_ULTIMA`.
+> - **Dónde se guarda:** en la hoja nueva ANALISIS, una fila por alumno, tarea y reto, y otra para la tarea entera.
+> - **Indicadores por reto:**
+>   - tiempo activo, intentos, pistas 1 y 2, y teoría consultada (veces y segundos);
+>   - teclas, pegados y el porcentaje de lo escrito que es pegado;
+>   - cuántos trozos de texto pegado hay, y los días distintos (el primero y el último);
+>   - rapidez: el tiempo dividido por la mediana de los compañeros que superaron ese reto, y dividido por la mediana de sus propios otros retos del lab.
+> - **Indicadores por tarea:** lo mismo sumado, los retos con indicios y una propuesta del tipo …
+
+**Decisiones**
+- ¿Dónde va el cálculo de los indicadores? → Archivo nuevo src/Analisis.gs y hoja nueva ANALISIS (no había nada que analizara la telemetría); reutiliza estadoEntregaTarea_, ENTREGAS_CONGELADAS, retosDeTarea_ y AJUSTES (decidió Claude)
+- ¿Qué filas tiene ANALISIS? → Una por alumno, tarea y reto (índice) y otra con reto vacío para la tarea; estado, indicadores e indicios en JSON, validacion_oral sí/no (decidió Claude)
+- ¿Con quién se compara la rapidez de un reto? → Grupo: mediana del tiempo activo de los DEMÁS alumnos de la tarea que superaron ese reto y tienen telemetría (mínimo 3). Propio: mediana de sus otros retos superados del mismo lab con telemetría (mín… (decidió Claude)
+- Umbrales por defecto de los indicios → pegado ≥ 50 % y ≥ 80 caracteres; rapidez ≤ 0,25 frente al grupo o a sí mismo; superado con < 20 s activos (decidió Claude)
+- ¿Dónde se guardan los umbrales? → En AJUSTES, clave umbrales_analisis (JSON), con globales umbralesAnalisis/guardarUmbralesAnalisis; sin pantalla todavía (decidió Claude)
+- ¿Se copia el texto pegado en ANALISIS? → No: solo el número de trozos; analisisTarea lo lee de TELEMETRIA (decidió Claude)
+- ¿Cuándo se recalcula? → Toda la tarea al anotar entregas o cierres por plazo y con una prórroga; también al cambiar los umbrales. Un fallo no para la sincronización (queda en ANALISIS_ULTIMA) (decidió Claude)
+- Versión → Aula 1.30.0.48 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                 |   4 +
+ aula-interactiva/docs/CLASSROOM.md        |   3 +-
+ aula-interactiva/herramientas/probar.js   | 124 ++++++++++++
+ aula-interactiva/src/Analisis.gs          | 300 ++++++++++++++++++++++++++++++
+ aula-interactiva/src/EntregasClassroom.gs |   2 +
+ aula-interactiva/src/Hojas.gs             |   8 +-
+ aula-interactiva/src/Panel.gs             |   4 +-
+ aula-interactiva/src/TareasCierre.gs      |   2 +
+ aula-interactiva/src/Versiones.gs         |   3 +-
+ 9 files changed, 446 insertions(+), 4 deletions(-)
+```
+</details>
+## 2026-12-12 17:50 · Reflexión Talent Land: un borrador por materia (talentland 1.0.1.2, AV-MXKJ367D-HTUE)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Aviso de un alumno que está en Creación Digital y en TIC: al hacer la segunda reflexión salían las respuestas de la primera. El borrador del navegador era uno solo (`talent-land-borrador`) y tenía prioridad sobre lo del servidor. Ahora hay uno por materia (`talent-land-borrador-TIC` / `-CD`). Al cambiar de materia se trae el de la otra, o el formulario en blanco, y el borrador antiguo pasa a su materia. Dentro del aula, la materia se elige sola con la reflexión ya enviada en ese grupo o con el nombre del grupo. Comprobado en Chromium: migración, cambio TIC ↔ CD y recarga. probar.js 114/114.
+
+## 2026-12-12 18:04 · Mostrar al docente el informe técnico por tarea y alumno
+
+- Hecho por: Dukas (tarea td5537158ee7a, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He añadido el informe técnico de cada tarea al panel docente y he hecho el commit (`9e1021c`, sin push ni despliegue). Falta un requisito para darla por terminada: **no lo he visto con los datos reales del alumno ficticio del Taller** ni he medido cuánto tarda con el libro real, porque desde aquí no puedo abrir el libro de producción. Hay que comprobarlo al desplegar. **Qué hace** - **Dónde está:** en «Tareas» → «Tareas de este grupo», cada tarea tiene un botón «📊 Informe técnico». El informe se carga solo al pulsarlo, así que la pestaña no tarda más en abrirse, y llega en una sola llamada a…
+
+**Decisiones**
+- ¿Dónde se abre el informe técnico de una tarea? → A Botón «📊 Informe técnico» en cada tarea de «Tareas de este grupo» (decidió Julio)
+- ¿Qué retos se apuntan al pulsar «Pedir validación oral»? → A Los retos con indicios o la tarea entera, con un solo clic (decidió Julio)
+- ¿Endpoint nuevo para el informe técnico o ampliar el que ya existe? → Ampliar analisisTarea (Analisis.gs) con nota orientativa, notas por criterio, historial, petición de oral y el resto del grupo (lista «otros») (decidió Claude)
+- ¿Dónde se guarda «Pedir validación oral» y qué tiene que ver con Validacion.gs? → Función global pedirValidacionOral en Validacion.gs; se guarda en una columna nueva al final, ANALISIS.oral_pedida, de la fila de la tarea, como { fecha, retos con indicios }. peticionesValidacionOra… (decidió Claude)
+- ¿Se puede pedir la validación oral de quien no tiene la entrega congelada? → No: solo de quien la tiene entregada, anulada fuera de plazo o cerrada por plazo; si después anula a tiempo, la petición se queda guardada pero no sale en la cola mientras no vuelva a contar (decidió Claude)
+- Versión → Aula 1.31.0.49 (menor: algo nuevo) (decidió Claude)
+- Orden de los alumnos en el informe → Alfabético, con ⚠ en la columna «Indicios» y el botón «Pedir validación oral» en azul cuando hay indicios (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+.chk-informe/captura.js                 |    6 +
+ .chk-informe/informe.html               | 1816 +++++++++++++++++++++++++++++++
+ .chk-informe/informe.png                |  Bin 0 -> 117389 bytes
+ aula-interactiva/LEEME.md               |    4 +-
+ aula-interactiva/herramientas/probar.js |   19 +
+ aula-interactiva/src/Analisis.gs        |   72 +-
+ aula-interactiva/src/Hojas.gs           |    5 +-
+ aula-interactiva/src/Interfaz.html      |  140 ++-
+ aula-interactiva/src/Panel.gs           |    4 +-
+ aula-interactiva/src/Validacion.gs      |   28 +
+ aula-interactiva/src/Versiones.gs       |    3 +-
+ 11 files changed, 2079 insertions(+), 18 deletions(-)
+```
+</details>
+
+## 2026-12-12 19:13 · Mostrar al alumno su informe formativo al devolver las calificaciones
+
+- Hecho por: Dukas (tarea t31a3e483a23a, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> No he tenido que cambiar nada. La opción que ha elegido Julio es la misma que la recomendada; en la lista solo la resumí en pocas palabras. En `aula-interactiva/src/Interfaz.html` (líneas 139-145), la portada del alumno ya pinta las tarjetas en este orden:
+>
+> 1. La defensa en curso.
+> 2. Los resultados de la defensa.
+> 3. «📝 Mis informes de tareas»: una tarjeta por grupo (materia), con el informe más reciente abierto y los anteriores plegados.
+> 4. Las tarjetas de reserva de cita de la defensa oral, que ya iban en ese sitio.
+> 5. Las sesiones.
+>
+> Como no ha cambiado código, no hay commit nuevo. El trabajo de la tarea sigue en `c7b72bd` y la última ejecución de `probar.js` dio 118/118.
+>
+> **Pendiente**, como ya estaba: desplegar (`node desplegar.js`) y comprobarlo en el Taller con el alumno ficticio:
+> 1. Entregar una tarea.
+> 2. En «Tareas», pulsar «📣 Publicar informes».
+> 3. Ver el informe en la portada del alumno.
+>
+> Devolver la entrega en Classroom y publicar el anuncio de la clase siguen siendo de la tarea en cola «Devolver notas e informes a Classroom».
+
+**Decisiones**
+- ¿Qué marca la «devolución» a partir de la cual el alumno ve su informe formativo? → A Botón «Publicar informes» que guarda TAREAS.devuelta, más el RETURNED de Classroom por alumno (decidió Julio)
+- ¿Dónde va la tarjeta de los informes en la portada del alumno? → A Arriba, después de la defensa en curso y sus resultados y antes de las sesiones; una tarjeta por grupo (materia), con el informe más reciente abierto y los anteriores plegados (decidió Julio)
+- ¿Qué medalla sale en el informe? → A La que tiene ahora en el lab (decidió Julio)
+- ¿Módulo nuevo o ampliar uno existente para el informe del alumno? → Archivo nuevo src/InformeAlumno.gs que solo lee y reutiliza NOTAS (notas por criterio de cada tarea), HISTORIAL_ENTREGAS (valor congelado), ANALISIS (solo pistas, intentos y teoría), los bancos de pr… (decidió Claude)
+- ¿Cómo se garantiza que un alumno no ve el informe de otro? → aulaInformesTareas() y alumnoDatos().informes no admiten parámetros: usan solo las filas de ALUMNADO de la cuenta que entra (exigirAlumno_/alumnosActuales_); la prueba 57 lo comprueba pasando el seud… (decidió Claude)
+- ¿Qué evolución se muestra? → Por criterio, la nota en las tareas anteriores ya devueltas del mismo grupo (con ↑/↓/=) y, de la tarea, los retos superados frente a la anterior (decidió Claude)
+- Textos de «lo que has hecho bien» y «recomendaciones» → Reglas fijas: todos superados, sin pistas, a la primera, con teoría, criterio ≥ 8, mejora; recomendaciones por reto sin superar o con pista 2 (con el apartado de la Teoría), ≥ 4 intentos, criterio < … (decidió Claude)
+- Versión → Aula 1.32.0.50 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/herramientas/probar.js |  95 +++++++++++++
+ aula-interactiva/src/Hojas.gs           |   2 +-
+ aula-interactiva/src/InformeAlumno.gs   | 238 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  56 +++++++-
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Sesiones.gs        |   2 +-
+ aula-interactiva/src/TareasClassroom.gs |   3 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 9 files changed, 400 insertions(+), 7 deletions(-)
+```
+</details>
+
+## 2026-12-12 19:25 · Generar el PDF del informe del alumno con permisos restringidos
+
+- Hecho por: Dukas (tarea tc15171b6a2a4, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> Ya está hecho el PDF del informe del alumno, en el commit `1ba7f63` (aula 1.33.0.51). Las pruebas locales dan 120/120, pero aún no lo he probado contra el Drive real: está sin desplegar y falta la comprobación que da la tarea por terminada. **Qué hace** - **Mismo contenido que en el aula:** cada alumno tiene un PDF por tarea con los mismos apartados y textos que su informe del aula, porque sale de los mismos datos. No lleva emojis, porque Apps Script no los pinta bien al pasar a PDF. Como en el aula, no incluye indicios, rapidez, teclas ni texto pegado. - **Dónde se guarda:** en una carpeta n…
+
+**Decisiones**
+- ¿Cuándo se generan los PDF de los informes de una tarea? → A Solos al publicar, más «📄 Rehacer PDF» (decidió Julio)
+- ¿Ve el alumno un enlace a su PDF en el aula? → A Sí, enlace en el informe del aula (decidió Julio)
+- ¿Módulo nuevo o ampliar InformeAlumno.gs para el PDF? → Archivo nuevo src/InformePdf.gs que reutiliza informesDe_ (los mismos datos y textos del informe del aula); InformeAlumno.gs solo añade el enlace y llama a la sincronización al publicar o retirar (decidió Claude)
+- ¿Dónde se recuerda qué archivo es el PDF de cada alumno y tarea para reutilizarlo? → Hoja nueva INFORMES_PDF (alu_id, tarea_id, archivo_id, generado, compartido) (decidió Claude)
+- ¿Cómo se regenera el PDF sin crear otro archivo? → Sustituir el contenido con la API de Drive v3 (PATCH upload, uploadType=media) por UrlFetchApp con ScriptApp.getOAuthToken() (decidió Claude)
+- ¿Cómo se garantiza que solo el alumno y el docente lo abren? → Carpeta propia «Informes del alumnado (PDF)»; en cada archivo: acceso PRIVATE (sin dominio ni enlace), sin editores, no compartible por editores y el alumno como único lector; se comprueba al final y… (decidió Claude)
+- ¿Qué pasa con el PDF al retirar los informes? → Se le quita el acceso al alumno y el archivo se queda (sin compartir) para reutilizarlo al volver a publicar (decidió Claude)
+- Nombre y contenido del PDF → Archivo «Informe · <tarea> · <Apellidos, Nombre>.pdf»; cabecera con el nombre, grupo, lab y fecha de revisión; mismos apartados y textos que la tarjeta del aula, sin emojis (decidió Claude)
+- Versión → Aula 1.33.0.51 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   2 +
+ aula-interactiva/herramientas/probar.js | 114 ++++++++++++++++-
+ aula-interactiva/src/Hojas.gs           |   8 +-
+ aula-interactiva/src/InformeAlumno.gs   |  15 ++-
+ aula-interactiva/src/InformePdf.gs      | 210 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  32 +++--
+ aula-interactiva/src/Panel.gs           |   4 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 8 files changed, 369 insertions(+), 19 deletions(-)
+```
+</details>
+
+## 2026-12-12 22:44 · Devolver notas e informes a Classroom a mano y de forma automática
+
+- Hecho por: Dukas (tarea te973939cdccc, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> He hecho la devolución a Classroom a mano y automática, pero **sin poner nota**, a diferencia de lo que pedía la tarea. La tarea todavía no se puede dar por terminada: no la he probado en el Taller y falta desplegar. Las pruebas locales (`node aula-interactiva/herramientas/probar.js`) dan **122/122** en las dos rondas. Commit `d1390bb` (aula 1.34.0.52), sin push ni despliegue.
+>
+> **Qué hace**
+> - **Botón:** el «📣 Publicar informes» que ya había se llama ahora «📣 Devolver y publicar informes». No he creado un botón aparte para no tener dos que hagan lo mismo.
+>   - Marca la tarea como devuelta.
+>   - En Classroom devuelve la entrega de cada alumno con la entrega cerrada, sin nota. Las que ya estaban devueltas no se tocan.
+>   - Marca `enviada_classroom` como «sí» en las notas de esa tarea.
+>   - Publica **un solo** anuncio en la clase: «La tarea «…» ya está revisada: mira tu informe en el aula virtual», con el enlace al aula.
+>   - Genera los PDF.
+> - **Vía automática:** un disparador cada hora devuelve la tarea el viernes siguiente al cierre, a la hora de informes (15:00 por defecto), si el docente no lo ha hecho antes.
+>   - Completa lo que haya fallado o quedado a medias, y a quien entrega o se cierra por plazo más tarde (por ejemplo, con prórroga).
+>   - Trabaja por lotes.
+>   - Si un error no se arregla, deja de reintentar a las 5 vueltas.
+> - **Panel:** cada tarea muestra cuántas entregas se han devuelto, si el anuncio está publicado, los errores con el nombre del alumno y la fecha en que se…
+
+**Decisiones**
+- La tarea pide poner assignedGrade con la nota orientativa al devolver; las decisiones de Julio del 12-12 dicen Classroom sin nota. ¿Qué se hace? → Devolver sin nota (return con el cuerpo vacío, sin assignedGrade) y publicar el anuncio de la clase, como dicen las decisiones de Julio en DUKAS.md (decidió Claude)
+- ¿Se adjunta el PDF del informe a la entrega de Classroom de cada alumno? → No: el alumno abre su PDF desde el informe del aula (enlace que ya existía) y el anuncio lleva al aula (decidió Claude)
+- ¿Botón nuevo «Devolver calificaciones» o reutilizar «📣 Publicar informes»? → Reutilizar el mismo botón y la misma global publicarInformesTarea, rebautizado «📣 Devolver y publicar informes», más «↻ Completar la devolución» solo si la última vuelta quedó a medias (decidió Claude)
+- ¿Dónde va la lógica de devolución y cómo se guarda el resultado? → Archivo nuevo src/DevolucionClassroom.gs y dos columnas nuevas al final de TAREAS: anuncio_id (el anuncio, una vez por tarea) y devolucion (JSON con el resumen de la última vuelta, alumnos hechos, er… (decidió Claude)
+- ¿Disparador nuevo o aprovechar el de cierre de cada hora? → Disparador propio devolverInformesPendientes cada hora (se crea solo, como los demás), con resultado en la propiedad DEVOLUCION_ULTIMA (decidió Claude)
+- ¿Qué fecha usa la devolución automática? → El viernes siguiente al día (local) del vencimiento de la tarea, a AJUSTES.hora_informe (15:00 por defecto); un cierre en viernes pasa al viernes siguiente. Se devuelve aunque alguien tenga prórroga;… (decidió Claude)
+- ¿Qué significa enviada_classroom en NOTAS si no se envía nota? → «sí» en las filas de NOTAS de la tarea de cada alumno cuya entrega ya está devuelta en Classroom (o que no tiene entrega allí): su informe ha llegado (decidió Claude)
+- ¿Qué pasa al retirar los informes de una tarea que el aula ya devolvió? → Se vacía TAREAS.devuelta (en Classroom siguen devueltas, la API no lo deshace), el RETURNED que puso el aula ya no enseña el informe y la tarea no se devuelve sola otra vez (decidió Claude)
+- ¿Cuántas veces reintenta el disparador una devolución con errores? → Hasta 5 vueltas seguidas (una por hora); después solo con el botón «↻ Completar la devolución», que vuelve a empezar la cuenta (decidió Claude)
+- Versión → Aula 1.34.0.52 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                   |   8 +-
+ aula-interactiva/docs/CLASSROOM.md          |   6 +
+ aula-interactiva/herramientas/probar.js     | 137 ++++++++++++++-
+ aula-interactiva/src/DevolucionClassroom.gs | 251 ++++++++++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs               |   5 +-
+ aula-interactiva/src/InformeAlumno.gs       |  26 ++-
+ aula-interactiva/src/InformePdf.gs          |  10 +-
+ aula-interactiva/src/Interfaz.html          |  51 ++++--
+ aula-interactiva/src/Panel.gs               |   6 +-
+ aula-interactiva/src/Tareas.gs              |   2 +-
+ aula-interactiva/src/TareasClassroom.gs     |   7 +-
+ aula-interactiva/src/Versiones.gs           |   3 +-
+ aula-interactiva/src/appsscript.json        |   1 +
+ 13 files changed, 475 insertions(+), 38 deletions(-)
+```
+</details>
+## 2026-12-12 22:50 · Terminal Linux: «man orden» explica que «orden» es un hueco (linux 1.9.1.15, AV-MXKR791L-G8LS)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Un alumno escribió literalmente «man orden», como pone la chuleta, y le salía «No hay ninguna entrada de manual». Ahora `man orden` (o `man comando`) responde que «orden» es un hueco y pone ejemplos (man ls, man cd), y la chuleta muestra «p. ej. man ls». probar.js 120/120.
+
+## 2026-12-12 22:47 · Probar el circuito completo en Taller, documentar y anotar en el diario
+
+- Hecho por: Dukas (tarea t8aaf6b7df8d5, urgente) · Hito: Integración con classroom (para el 2026-12-10)
+
+> ## Resumen
+>
+> **La tarea no está terminada del todo.** Las pruebas locales pasan enteras, pero la lista de comprobación en el Taller real está sin hacer. Para hacerla hay que desplegar, y eso no puedo hacerlo yo. Le toca a Julio.
+>
+> **Qué hice** (commit `fda0e74`, aula 1.34.1.53, sin push ni despliegue):
+> - **Prueba 60 nueva en `probar.js`**: recorre el circuito entero con el alumno ficticio del Taller y Classroom simulado:
+>   1. Crear la tarea con el enlace al aula.
+>   2. Hacer los retos: uno mirando la teoría y otro pegando texto y pidiendo las dos pistas.
+>   3. Entregar: los retos se bloquean y la nota orientativa queda en 5,8.
+>   4. Anular: se desbloquean.
+>   5. Volver a entregar: la nota pasa a 9,2.
+>   6. Cierre por plazo de una segunda tarea.
+>   7. Informe técnico: sale el indicio de pegado con su texto y se puede pedir la validación oral.
+>   8. Antes de devolver, el alumno no ve ningún informe.
+>   9. Devolución a mano: entregas devueltas sin nota, un solo anuncio, PDF que solo abre el alumno e informe sin indicios ni texto pegado.
+>   10. Devolución sola el viernes a las 15:00 de la tarea cerrada por plazo.
+>   11. Al repetir, no se duplican devoluciones ni anuncios.
+> - **Fallo encontrado y corregido:** las tareas se seguían creando en Classroom con 10 puntos, en contra de la decisión de Julio («Classroom sin puntuación»). Ahora se crean sin puntos (`TareasClassroom.gs`). Las tareas que ya existen no cambian.
+> - **Documentación:**
+>   - `docs/CLASSROOM.md`: lista de comprobación numerada (…
+
+**Decisiones**
+- Al recorrer el circuito, las tareas de Classroom se creaban con 10 puntos, contra la decisión de Julio («Classroom sin puntuación: las tareas se crean sin puntos»). ¿Se corrige en esta tarea? → Sí: crearTareaClassroom ya no manda maxPoints (tarea sin calificar en Classroom); las tareas ya creadas no se tocan. Aula 1.34.1.53 (corrección). (decidió Claude)
+- ¿Cómo se prueba el circuito completo sin poder desplegar ni entrar en el Taller real? → Prueba 60 nueva en probar.js que recorre todo seguido con Classroom simulado, más una lista de comprobación numerada en docs/CLASSROOM.md para que Julio la haga en el Taller real tras desplegar. (decidió Claude)
+- ¿Se añade la entrada de docs/DIARIO.md que pide la tarea? → No la escribo yo: la añade Dukas a partir del resumen, como dicen sus instrucciones. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/docs/CLASSROOM.md      |  40 +++++++++++-
+ aula-interactiva/docs/HISTORIA.md       |  20 +++++-
+ aula-interactiva/herramientas/probar.js | 109 +++++++++++++++++++++++++++++++-
+ aula-interactiva/src/TareasClassroom.gs |   9 +--
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 6 files changed, 175 insertions(+), 12 deletions(-)
+```
+</details>
+
+## 2026-12-12 23:47 · Mostrar al docente las notas por criterio y publicarlas por grupo
+
+- Hecho por: Dukas (tarea tbd98bb10cd5d, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> He terminado la tarjeta del docente con las notas por competencias y los botones para publicarlas y retirarlas por grupo. Está en el commit `d5982e6` (aula **1.35.0.55**), sin push ni despliegue. Hay un límite importante: **el alumno todavía no ve nada al publicar**, porque su tarjeta es la tarea «Mostrar al alumno su nota por competencias y criterios con su origen», que sigue en cola. ## Qué hice - **Tarjeta «🎓 Notas por competencias»** en la pestaña «Progreso», encima de «Notas por criterio (para Séneca)». Se pliega y usa el mismo selector de grupo. - Muestra una tabla alumno × competencia…
+
+**Decisiones**
+- La casilla «El alumnado ve sus notas» de la pestaña «Grupos» guardaba lo mismo que los nuevos botones «📣 Publicar» / «Retirar» (GRUPOS.alumnos_ven_notas). ¿Qué hacemos con ella? → A Quitarla: se publica y se retira solo desde «Progreso» → «Notas por competencias», viendo las notas (decidió Julio)
+- ¿Dónde va la tarjeta del docente con las notas por competencias? → A En «Progreso», encima de «Notas por criterio (para Séneca)», con el mismo selector de grupo (decidió Julio)
+- La tarjeta del alumno con sus notas publicadas, ¿la hago aquí o en la tarea en cola «Mostrar al alumno su nota por competencias y criterios con su origen»? → A En la tarea en cola: aquí solo dejo el servidor (notasPublicadasAlumno_, por grupo y al día) y la prueba (decidió Julio)
+- ¿Columna nueva en GRUPOS para publicar las notas o reutilizar alumnos_ven_notas? → Reutilizar GRUPOS.alumnos_ven_notas con cambiarGrupo (ya existente y en la lista blanca); sin función global nueva para publicar (decidió Claude)
+- ¿Cómo se separan las notas por materia (grupo)? → notaFinalAlumno_(alu, grupo) filtra con la misma regla que la tabla para Séneca (ambitoNotasGrupo_ / criterioDelGrupo_), y además una defensa solo cuenta en los grupos que la incluyen (decidió Claude)
+- ¿Se guarda una foto de las notas al publicar? → No: se calculan al pedirlas (panel y alumno), así el alumno las ve siempre al día (decidió Claude)
+- ¿El alumno ficticio del Taller sale en la tabla? → Sí, como «Docente (prueba)», igual que en defensas e informes (decidió Claude)
+- Versión → aula 1.35.0.55 (menor: algo nuevo) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   6 +-
+ aula-interactiva/docs/HISTORIA.md       |   4 +-
+ aula-interactiva/herramientas/probar.js |  74 ++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      |  90 ++++++++++++++++++++++++-
+ aula-interactiva/src/NotasCriterio.gs   | 116 ++++++++++++++++++++++++++------
+ aula-interactiva/src/Panel.gs           |   2 +-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ 7 files changed, 266 insertions(+), 29 deletions(-)
+```
+</details>
+
+## 2026-12-13 00:58 · Mostrar al alumno su nota por competencias y criterios con su origen
+
+- Hecho por: Dukas (tarea td12dabaed0a2, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> No he tenido que cambiar código: Julio ha elegido la opción que ya estaba hecha en la rama, la «A» con su texto completo. La tarea queda terminada en el commit `106de62` (aula **1.36.0.56**), sin push ni despliegue.
+>
+> **Qué hace la tarjeta**
+> - «📊 Mis notas por criterio» sale en la portada del alumno solo para los grupos publicados, una por materia.
+> - Muestra la nota final y cada competencia con su media, plegada. Al abrirla salen sus criterios: código, texto corto y nota o «sin nota».
+> - Cada criterio lista de dónde sale su nota (lab, entrega, validación o defensa) y la cuenta de la media, por ejemplo «(10 + 0 + 8) / 3 = 6».
+> - En cada criterio con algo pendiente añade «✅ Validada hasta ahora: 8 · ⏳ previsiblemente 7 si se valida lo pendiente». Cuenta como validado la defensa, la validación o la entrega corregida por el docente. Los retos de los labs quedan como pendientes.
+> - Hay dos pequeñas diferencias con el texto que eligió Julio:
+>   - Cuando hay más de una nota validada, también sale su cuenta entre paréntesis.
+>   - Si en un criterio no hay nada validado todavía, sale «⏳ Previsible: 6. Aún no se ha validado (en una defensa) y, si estás en plazo, puedes mejorarla.», para no enseñar «Validada hasta ahora: sin nota».
+> - Se calcula al abrir el aula, siempre con el alumno que ha entrado; nunca con un alumno que llegue de fuera.
+>
+> **Cómo lo he comprobado**
+> - Acabo de volver a pasar `node herramientas/probar.js`: **130/130 pruebas correctas**. La prueba 63, nueva, cubre las cuentas,…
+
+**Decisiones**
+- ¿La tarjeta enseña también la nota «validada hasta ahora» frente a la «previsible» en cada criterio (decisión de Julio en DUKAS.md)? → A Sí, en cada criterio con algo pendiente: «✅ Validada hasta ahora: 8 · ⏳ previsiblemente 7 si se valida lo pendiente»; validado = defensa, validación o entrega corregida por el docente; pendiente = … (decidió Julio)
+- ¿Cómo se ve la tarjeta en el móvil? → A Nota final arriba y competencias plegadas (decidió Julio)
+- ¿Función global nueva para la tarjeta del alumno o dentro de alumnoDatos? → Dentro de alumnoDatos (notas: notasAlumno_(yo)), sin global nueva (decidió Claude)
+- Alumno en dos grupos con un seudónimo distinto en cada uno: ¿qué notas se juntan? → Todas las filas activas de ALUMNADO de su cuenta (alumnosActuales_), notasPublicadasAlumno_ de cada seudónimo y una entrada por grupo sin repetir (decidió Claude)
+- ¿Qué campos llegan al navegador del alumno? → Solo los que pinta la tarjeta: sin aviso de configuración de CRITERIOS, alu_id, rec_id, def_id ni nota2 (decidió Claude)
+- ¿Cuánto mide el «texto corto» del criterio? → 110 caracteres como mucho, cortado en palabra y con «…» (decidió Claude)
+- ¿Dónde va la tarjeta en la portada? → Tras la defensa en curso y los resultados de defensa, antes de «Mis informes de tareas» (decidió Claude)
+- Versión → aula 1.36.0.56 (menor: algo nuevo para el alumnado) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  4 +-
+ aula-interactiva/docs/HISTORIA.md       |  7 ++-
+ aula-interactiva/herramientas/probar.js | 97 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html      | 41 ++++++++++++++
+ aula-interactiva/src/NotasCriterio.gs   | 60 +++++++++++++++++++-
+ aula-interactiva/src/Sesiones.gs        |  2 +-
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ 7 files changed, 207 insertions(+), 7 deletions(-)
+```
+</details>
+
+## 2026-12-13 00:58 · Documentar el cálculo de las notas por criterio
+
+- Hecho por: Dukas (tarea tf5b0024a8c96, urgente) · Hito: Publicar y actualizar las notas por criterios (para el 2026-12-17)
+
+> Ya he escrito el documento y lo he commiteado. Aquí va el resumen.
+>
+> **Qué hice**
+> - Creé `aula-interactiva/docs/NOTAS.md` con el cálculo de las notas, y añadí un enlace desde la sección de notas de `aula-interactiva/LEEME.md`. El documento cubre:
+>   - **Fuentes:** laboratorio, entrega (solo de labs sin retos), validación y defensa, con la fórmula de la nota de un criterio en la defensa.
+>   - **Sustitución:** la defensa sustituye a lab y entrega de sus labs, y la validación a las de su lab. Lo sustituido se sigue viendo, pero no cuenta.
+>   - **Medias:** criterio → competencia → final, todas aritméticas con un decimal. Explica cómo se deduce la competencia del código del criterio.
+>   - **«Sin nota»:** los criterios y competencias sin nota no cuentan, y los códigos sin competencia se enseñan aparte.
+>   - **Materias y publicación:** separación por grupo. Publicar o retirar cambia `GRUPOS.alumnos_ven_notas`. Las notas se calculan al pedirlas, así que siempre están al día.
+>   - **Classroom:** queda para después. Las notas viven solo en el aula y las entregas se devuelven sin nota.
+>
+> **Cómo lo comprobé**
+> Contrasté cada afirmación con `NotasCriterio.gs` y `DefensasNotas.gs`, y con las entradas del diario de 12 y 13 de diciembre. No ejecuté `probar.js`, porque solo he tocado documentación.
+>
+> **Decisiones**
+> - **Dónde va el documento:** en `docs/NOTAS.md` en vez de alargar LEEME, que ya tiene muchas líneas largas. Es una decisión menor, tomada por mí.
+>
+> **Pendiente:** nada de código. No hay push…
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md      |  2 ++
+ aula-interactiva/docs/NOTAS.md | 71 ++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 73 insertions(+)
+```
+</details>
+
+## 2026-12-13 01:25 · Aula interactiva desplegada con todo main (despliegue @48)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Con el visto bueno de Julio (tarjeta «Todo lo de main»): `node desplegar.js` desde main 3544b44, con las pruebas 130/130. Entran el arreglo de Talent Land (un borrador por materia), «man orden» en Linux y lo que hizo Dukas el 12-12: telemetría, cierre automático, informes, PDF, devolución sin nota con anuncio y notas por criterio y competencias.
+**Pendiente**: Julio abre la URL como docente y acepta el permiso nuevo de anuncios de Classroom. Hay que probar en el Taller la devolución automática (docs/CLASSROOM.md) antes del viernes 18.
+
+## 2026-12-13 14:35 · Revisar reflexiones sin recargar (aula 1.36.1.57)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio: revisar las reflexiones de Talent Land era lento, porque cada «Marcar completado» volvía a pedir todo el panel (`recargar()`) y repintaba la pestaña. Ahora solo cambia esa tarjeta: estado, «Cambiar nota», «Reabrir» y atenuada. El contador de la pestaña se actualiza sin llamar al servidor y se salta a la siguiente pendiente con el foco en su nota. «Reabrir» tampoco recarga. Comprobado en Chromium con google.script.run simulado: una sola llamada (`completarEntrega`), sin `panelDatos`. probar.js 130/130.
+> Desplegado a las 14:40 desde main 5161200: pruebas 130/130, despliegue @49 (lo pidió Julio).
+
+## 2026-12-13 14:55 · Notas por grupo sin mezclar materias (aula 1.36.2.58)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio vio en Progreso criterios de CDPC en el grupo de TIC 1.º Bach E, con medias mezcladas entre las dos materias. El motivo: el ámbito de un grupo (`ambitoNotasGrupo_`) incluía los criterios de los retos de sus labs, y un lab que usan las dos materias lleva criterios de las dos. Ahora el ámbito guarda los prefijos de los criterios de las sesiones del grupo (TICO, CDPC…) y `criterioDelGrupo_` descarta los de otro prefijo. Lo usan la tabla para Séneca, las notas por competencias del panel y «Mis notas» del alumno. Prueba 49 ampliada. probar.js 130/130.
+> Desplegado a las 14:58 desde main 4846952: pruebas 130/130, despliegue @50 (lo pidió Julio).
+
+## 2026-12-13 15:45 · Actividad común a dos materias sin mezclar notas (aula 1.36.3.59)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Julio aclaró que la mezcla venía de Talent Land: es una actividad para todas sus materias (excursión), con criterios de TIC y de CDPC. Con 1.36.2.58 esa sesión, abierta en el grupo de TIC, añadía el prefijo CDPC al grupo y el filtro no hacía nada. Ahora `ambitoNotasGrupo_` saca la materia del grupo solo de las sesiones de una sola materia (si no hay ninguna, de todas) y quita del ámbito los criterios de otro prefijo. El alumnado que está en las dos materias sigue sumando Talent Land en cada una con sus criterios. Prueba 49 ampliada. probar.js 130/130.
+> Desplegado a las 15:45 desde main 8dbec4e: pruebas 130/130, despliegue @51 (con el visto bueno de Julio en la tarjeta). Nota: quien está en TIC y en CDPC tiene un alu_id distinto en cada grupo y entra a Talent Land desde la sesión de cada uno, así que ya hace una reflexión por materia, con su entrega y su nota.
+
+## 2026-12-13 21:51 · Sesión 3 del laboratorio de Python (python 1.14.0.24, aula 1.37.0.60)
+- Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
+> Julio pidió ampliar el lab de Python con la sesión 3 según el reparto acordado: while, break/continue (else del bucle como curiosidad), listas, slicing, split/join, diccionarios con items() y listas de listas. Funciones, módulos, numpy, matplotlib y fpdf quedan fuera (sesión 4 y bloque de IA). En recursos/python-basico/index.html (y su copia apps-script/Index.html): 11 diapositivas nuevas (22-32), pestaña «Retos · Sesión 3», 8 retos (Contraseña, Adivina el número, Suma los positivos, Lista de la compra, Mayor menor y media, Frase al revés, Cuenta palabras, Reto final: cuadrado mágico), sus 8 gemelos (PIN del móvil, Adivina el año, Cuenta los pares, Lista de invitados, Temperaturas, Siglas, Recuento de votos, Reto final: tres en raya), pistas 1 con su diapositiva, chuleta, 6 ejemplos, autocompletado (while, break, continue, len, append, remove, max, min, sum, split, join, items, todo explicado en la teoría), KeyError traducido y medallas a 20 y 24. En el aula: CATALOGO python a 24 retos, banco de preguntas (3-4 orales y 3 escritas por reto), «¿Y si…?» con sus respuestas, soluciones de los gemelos y medallas del informe. GUION.md con la sesión 3. Comprobado: con Pyodide 0.26.4 en Node, cada reto nuevo falla con su código inicial y pasa con una solución de referencia, y cada gemelo igual con su sol (las 24 autopruebas de gemelos, también en Chromium con la página real, sin errores de consola); los códigos de las diapositivas se ejecutan sin error. probar.js 130/130 (ajustadas las pruebas 9, 25, 26, 33 y 49, que contaban 16 retos de Python).
+**Decisiones**: temario de la sesión 3 → while, colecciones y como mucho una tabla 3×3; funciones y librerías después (Julio, con la propuesta del coordinador).
+**Pendiente**: al desplegar, la nota del lab y la de los criterios ligados a Python bajan (cada reto pesa 1/24) hasta que el alumnado haga la sesión 3; Julio elige cuándo desplegar.
+
+## 2026-12-13 23:37 · Despliegue @52 del aula (sesión 3 de Python)
+- Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
+> Con el visto bueno de Julio en la tarjeta («Desplegar en cuanto esté»): `node desplegar.js` desde main 30f3a36 en su PC, con probar.js 130/130. Despliegue @52 en la URL de siempre.
+**Pendiente**: nada; las notas de Python cuentan ya sobre 24 retos.
+
+## 2026-12-13 23:43 · Chuleta de Python plegable (python 1.14.1.25)
+- Hecho por: hilo de Claude (Ampliar laboratorio de Python a sesión 3)
+> Julio: en Práctica libre, que cada apartado de la chuleta se pueda plegar para no hacer tanto scroll. Cada apartado es ahora un <details> cerrado por defecto; se recuerda en el navegador cuáles quedan abiertos (clave python-basico-chuleta). Comprobado en Chromium (abrir, recargar y sigue abierto, sin errores) y probar.js 130/130.
+**Pendiente**: nada.
+
+## 2026-12-14 09:40 · Python: input() en la propia terminal de salida
+- Hecho por: hilo de Claude (Aula interactiva)
+> En Práctica libre y en «Probar yo», input() ya no abre una ventana emergente: el prompt sale en la salida y el alumno escribe ahí (Intro envía, Esc cancela). Si el programa pide un dato que aún no tiene, se para y, con cada dato, se vuelve a ejecutar desde el principio con todos los datos (los programas del lab son deterministas). Comprobar (nota) y la defensa siguen con datos predefinidos (EOFError si faltan). Comprobado con Playwright + Pyodide local (contraseña con 3 intentos, input sin texto, cancelar) y probarGemelos 24/24; probar.js 130/130. Python 1.15.0.26.
+**Pendiente**: si en la sesión 4 se usa random, fijar la semilla por ejecución para que la reejecución dé lo mismo.
+
+## 2026-12-14 09:55 · Ventana de novedades que se repetía (aula 1.37.1.61)
+- Hecho por: hilo de Claude (Aula interactiva)
+> Julio: a una alumna, en el lab de Linux, le salía sin parar la ventana de novedades de Python. La 1.15.0.26 de Python era el 5.º cambio menor desde el último anuncio y abrió la ventana a todo el alumnado que usa Python. Al pulsar «Recargar ahora», la página se recargaba a los 4 s aunque `aulaNotificacionesVistas` siguiera esperando el bloqueo (hasta 30 s con la clase guardando a la vez, o fallaba), y la página nueva volvía a ver la novedad sin marcar → bucle. Arreglo: lo visto se guarda antes en CacheService (6 h, por correo) y en el localStorage de la página; la hoja se actualiza dentro del bloqueo y, si no se puede, en la siguiente consulta (tryLock de 2 s, sin insistir). Versión de corrección (no menor) para no abrir otra ventana. probar.js 130/130.
+**Pendiente**: subir de versión menor (Y) abre la ventana a toda la clase cada 5; en clase, mejor subir solo la corrección (Z) salvo que sea novedad de verdad.
+
+## 2026-12-14 10:20 · «Generar propuestas» de defensa que no terminaba (aula 1.37.2.62)
+- Hecho por: hilo de Claude (Aula interactiva)
+> Julio, en clase: generar las propuestas de defensa de Linux se quedaba en «trabajando». `proponerRetosDefensaTodos` llamaba a `proponerRetosDefensa` por alumno: cada uno leía entero PROGRESO, INTENTOS (enorme con la clase haciendo retos), ENTREGAS, DEF_ALUMNO, DEFENSAS y ALUMNADO y tomaba el bloqueo único (hasta 30 s de espera cada vez) → pasaba del límite de tiempo. Ahora todo va dentro de `conLecturaGuardada_` (una lectura de cada hoja para todos), los usos de preguntas se suman en memoria (`calcularPropuesta_` acepta `usos`), se guarda con un solo bloqueo y `guardarFilas_`, se salta a quien ya tenga nota y, si pasa de 200 s, guarda lo hecho (al pulsar otra vez sigue con el resto). probar.js 130/130.
+**Pendiente**: nada.
+
+## 2026-12-14 10:45 · Menos lecturas y guardados en toda el aula (aula 1.37.3.63)
+- Hecho por: hilo de Claude (Optimizar lecturas y guardados del aula)
+> Julio: los atascos de «Generar propuestas» pasan en muchas partes del aula con la clase entera a la vez. Revisado todo el servidor; los cambios van casi todos en `Hojas.gs`, así que valen para todas las funciones sin tocar su lógica: (1) `leer_` lee cada hoja una vez por petición (alumnoDatos, aulaRecurso, aulaGuardarLocal… pedían ALUMNADO, GRUPOS, APERTURAS, SESIONES varias veces cada una); se olvida al tomar y soltar el bloqueo y en cada guardado de esa hoja. (2) GRUPOS, SESIONES y APERTURAS en CacheService 2 min con versión que cambia al guardar. (3) `leer_('PROGRESO')` ya no lee `local_json` (copia del localStorage, hasta 45 KB por fila; solo la usa `buscarFila_`). (4) `guardarFilas_` no relee la hoja dentro del bloqueo: hasta 5 filas existentes, escribe solo sus columnas sin leer; con más, lee solo esas filas por bloques; el índice de claves se reutiliza en la misma sección crítica. (5) Telemetría de los labs, «visto» de avisos y respuesta a un aviso leían la hoja entera dentro del bloqueo: ahora solo sus filas (`buscarFilas_`). probar.js simula una ejecución nueva por llamada a global; prueba 61 nueva (lecturas, caché, que no se pisa `local_json`, sin duplicados). probar.js 132/132 en las dos rondas.
+**Pendiente**: un cambio hecho a mano en GRUPOS, SESIONES o APERTURAS tarda hasta 2 min en verse.
+
+## 2026-12-14 10:25 · Regla fija de lecturas y guardados para el aula y los labs nuevos
+- Hecho por: hilo de Claude (Optimizar lecturas y guardados del aula)
+> Julio pidió que la forma de trabajar de aula 1.37.3.63 se aplique siempre en todo el aula y en cualquier lab nuevo. Añadida como «Regla fija» en aula-interactiva/CLAUDE.md (y en la memoria del proyecto). Solo documentación: no hace falta desplegar.
+**Decisiones**: ¿regla para todo el aula y los labs nuevos? → sí, siempre (Julio).
+**Pendiente**: nada.
+
+## 2026-12-14 11:30 · Nota de los labs por sesión y sesión 3 de Python con 10 retos (aula 1.38.0.64, python 1.16.0.27, linux 1.9.2.16)
+- Hecho por: hilo de Claude (Calcular la nota de los labs por sesión)
+> Julio: la nota provisional debe ir por sesión del lab (Python 8 + 8 + 8, Linux 8 + 8, von Neumann 10), de modo que abrir una sesión nueva no cambie las anteriores; desde ahora cada sesión tiene 10 retos. Hecho: `CATALOGO[rec].sesiones` ([8, 8, 10], [8, 8], [10]); `PROGRESO.nota` y «Mi nota» de Python y Linux, por sesión («S1 8 · S2 6,3»); en las notas por criterio, la práctica de las defensas y `practicaCriterio`, cada sesión del lab es una aportación (media de sus retos ligados) y solo cuenta cuando el alumno o su grupo ha empezado esa sesión (`sesionesEmpezadas_`, una lectura de PROGRESO y ALUMNADO por petición y nada de leer dentro del bloqueo). Python: retos 25 «Palíndromo» (slicing) y 26 «Reto final: agenda de teléfonos» (diccionario, split, while/break), al final para no mover las claves; «Cuadrado mágico» deja de llamarse reto final; gemelos «Capicúa» y «Reto final: precios de la tienda», pistas 1, preguntas «¿Y si…?» con respuesta, banco oral/escrito y medalla de 26. Comprobado: probar.js 134/134 en las dos rondas (prueba 64 nueva) y los 2 retos nuevos y los 26 gemelos con Pyodide 0.26.4 en Node (soluciones buenas pasan, malas fallan).
+**Decisiones**: «8 los segundos de la tercera» → errata: cada sesión agrupa sus propios retos (coordinador). Una sesión cuenta en cuanto la empieza alguien del grupo (Claude: así las sesiones aún no abiertas no bajan la nota y quien se salta una sesión tiene un 0 en ella). Linux sube solo Z para no abrir la ventana de novedades con la clase en marcha (Claude).
+**Pendiente**: las notas de defensas ya guardadas en NOTAS no cambian hasta que se recalculen (corregir o publicar).
+
+## 2026-12-14 11:05 · El panel calcula la nota por sesión al abrirlo (aula 1.38.1.65)
+- Hecho por: hilo de Claude (Calcular la nota de los labs por sesión)
+> Julio quería ver ya las notas por sesión sin esperar a que el alumnado vuelva a guardar. `progresoGrupo` calcula la nota de cada lab con retos desde `datos_json` (`notaRetos_`) al abrir el panel, sin escribir; `recalcularNotas_` (al guardar costes de pistas) ya no se salta a quien no usó pistas. Prueba 64 lo comprueba; probar.js 134/134 en las dos rondas.
+**Pendiente**: nada.
+
+
+## 2026-12-14 12:10 · Avisos: sangría en Python y avisos duplicados (python 1.16.1.28, aula 1.38.1.66)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> Revisión de las 11:40. AV-MXMZLSE6-J45U (#106): en el editor de Python no había forma de quitar la sangría. Ahora Shift+Tab quita hasta 4 espacios a la línea o a las líneas elegidas, y Retroceso dentro de la sangría quita los 4 de golpe; la teoría y la pista lo dicen. index.html y apps-script/Index.html iguales; comprobado en Chromium con eventos de teclado. AV-MXMYWUB6-BY24 (#112): ya lo resolvía Python 1.15.0.26 (input en la salida), así que se añade a esa versión. Ese aviso tenía dos issues (#105 y #112): la issue se creó, pero con la clase guardando el bloqueo estaba ocupado, el número no se guardó y una hora después se creó otra. Ahora `sincronizarAvisos_` apunta el número en una propiedad (GH_ISSUE_<aviso>) antes de guardarlo y la reutiliza si el guardado falló. #105 está cerrada como duplicada. La prueba 23 cubre el caso (falla sin el arreglo). probar.js 134/134.
+**Pendiente**: desplegar fuera de clase (recreo o tarde).
+> Desplegado a las 13:10 desde main b7fa3f3: pruebas 134/134, despliegue @60 (lo pidió Julio: «despliega ahora»).
+
+## 2026-12-14 14:00 · Pestaña «Labs» para el profesor (aula 1.39.0.67)
+- Hecho por: hilo de Claude (Añadir pestaña de labs para el profesor)
+> Julio solo podía abrir un lab fuera de sesión con «Ver como alumno». Nueva pestaña «Labs» en el panel del docente: lista todo `D.catalogo` (ya viene en `panelDatos`, sin lecturas nuevas) con «Abrir» (el lab como «Docente (prueba)», seudónimo DOCENTE, que no entra en notas ni telemetría del alumnado) y «Sin guardar» (modo defensa libre, no escribe nada). Prueba nueva: todos los labs abren como docente y solo cambia la fila DOCENTE de PROGRESO. probar.js, dos rondas.
+**Pendiente**: desplegar fuera de clase.
+
+## 2026-12-14 14:30 · Tareas de Classroom con el lab de binario (aula 1.40.0.68, binario 1.4.0.8)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Binario no salía en «Tareas» porque en el catálogo tenía `retos: 0` y sin servidor: las tareas se crean eligiendo retos. Ahora sus retos son los 6 niveles de la escalera (`servidor: 'hechos'`, `sesiones: [6]`): el lab deduce los niveles hechos de su mejor racha y los guarda con `aulaGuardar` y en `binario-ascii-retos` (LOCAL_RETOS, para el bloqueo de tareas). Sin telemetría (`telemetria: false`). Capturas: el docente elige la medalla (Bronce 5 … Diamante 9, completa 10); la nota queda en ENTREGAS sin tocar PROGRESO, y en cada criterio cuenta la mejor de las dos (entrega o retos del lab). Las entregas antiguas de binario con nota a mano siguen contando. Pruebas ajustadas y prueba 65 nueva; probar.js en verde dos veces.
+**Decisiones**: ¿qué es un reto de binario? → los 6 niveles de la escalera; además se puede evaluar con capturas por medalla y se queda la mejor nota (Julio).
+**Pendiente**: nada.
+
+## 2026-12-14 14:45 · Propuestas de defensa solo a quien terminó los retos (aula 1.41.0.69)
+- Hecho por: hilo de Claude (Generar defensas solo a quien acabó los retos)
+> «Generar propuestas» (`proponerRetosDefensaTodos`) ya no se la hace a todo el alumnado sin propuesta: solo a quien ha superado todos los retos elegibles de la defensa que están en sesiones empezadas por él o por su grupo (`retosTerminadosDefensa_`, con `sesionesEmpezadas_` como la nota por sesión). A los demás se les sigue haciendo sola al empezar su cita (`estadoCitaDefensa`, ya existía). Devuelve `{ generadas, sin_terminar, sin_tiempo, sin_propuesta }` y el panel avisa de cuántas se generaron y cuántas quedan. Los costes se calculan una vez por alumno (se pasan a `calcularPropuesta_`), dentro de la lectura guardada. Pruebas 28, 29, 34 y 50 ajustadas; probar.js 138/138 dos veces.
+**Decisiones**: «retos acabados» → todos los retos elegibles de las sesiones ya empezadas, superados (Claude, por la nota por sesión).
+**Pendiente**: nada.
+
+## 2026-12-14 14:50 · «Generar propuestas» resuelve de nuevo al pulsar otra vez (aula 1.41.1.70)
+- Hecho por: hilo de Claude (Generar defensas solo a quien acabó los retos)
+> `proponerRetosDefensaTodos` ya no se salta a quien tiene propuesta: para cada alumno cuya defensa no ha empezado (sin nota y sin cita, o con la cita por llegar y sin iniciar) la recalcula con lo que lleva hecho si ha terminado sus retos (solo escribe si cambia) y, si no ha terminado, le quita la que tenía (se le hará al empezar su cita). Las propuestas revisadas a mano (`revisada`) se conservan. Los usos de preguntas salen solo de las que se quedan. Dentro del bloqueo se relee DEF_ALUMNO para no pisar una nota o una revisión hecha entretanto. Devuelve también `actualizadas`, `borradas`, `revisadas` y `empezadas`; el aviso del panel lo cuenta. Prueba 28 ampliada (borrar, idempotente, cita empezada, alumno que termina). probar.js 138/138 dos veces.
+**Decisiones**: ¿se rehacen las propuestas editadas a mano? → no, se conservan (Claude; Julio puede pedir lo contrario).
+**Pendiente**: nada.
+
+## 2026-12-14 16:10 · Nota de binario por capturas en Progreso (aula 1.40.1.69)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Desde 1.40.0.68 la nota por medalla de binario queda en ENTREGAS (no en PROGRESO) y la pestaña «Progreso» no la enseñaba. `progresoGrupo` lee ENTREGAS una vez y añade `captura` a los labs con medallas; la tabla pone «📷 nota por capturas N» junto a la de los retos. Prueba 18 lo comprueba; probar.js 138/138 dos veces.
+**Pendiente**: la reorganización de «Capturas y reflexiones» va en otro hilo.
+
+## 2026-12-14 15:20 · «Capturas y reflexiones» por grupo y por tipo de tarea (aula 1.42.0.71)
+- Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
+> La pestaña «Capturas y reflexiones» del panel agrupa las entregas por grupo de Classroom (bloques plegables con sus pendientes, abiertos los que tienen algo pendiente; «Sin grupo (pruebas)» al final) y, dentro, por tipo de tarea según su origen: 📷 Capturas de cada lab (von Neumann, binario) y ✍ Reflexión (Talent Land). Selector de grupo y casilla «Solo pendientes». Al marcar completado salta a la siguiente pendiente aunque esté en otro bloque (lo abre). `entregasLista` devuelve también `grupo_id` y `tipo`, y cruza alumnado, grupos y progreso con mapas (antes un filtro por entrega); misma una lectura por hoja. La lógica de notas (`completarEntrega`, Progreso) no se ha tocado. probar.js 138/138 dos veces y la pestaña comprobada en Chromium con datos de ejemplo.
+**Pendiente**: nada.
+
+## 2026-12-14 15:40 · Miniaturas de las capturas y visor superpuesto (aula 1.43.0.72)
+- Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
+> En «Capturas y reflexiones», los botones «Captura n» (que abrían Drive en otra pestaña) pasan a miniaturas; al pulsar, ventana superpuesta en la misma pestaña con la captura grande, anterior/siguiente, flechas, Esc y un enlace «Abrir en Drive» por si acaso. Nueva global `entregaCaptura(fileId, grande)` (solo docente, solo ids que estén en ENTREGAS): devuelve la imagen como data URL (miniatura de Drive o, si no hay, el archivo), con CacheService 6 h si cabe. Las miniaturas se piden solo cuando se ven (IntersectionObserver), sin el cargador global, y se guardan en memoria de la página. `entregasLista` añade `capturas_id`. Prueba de la global en probar.js (138/138 dos veces) y visor comprobado en Chromium.
+**Pendiente**: nada.
+
+## 2026-12-14 15:45 · Plegar por tipo de tarea y labs con capturas desde el catálogo (aula 1.44.0.73)
+- Hecho por: hilo de Claude (Organizar capturas y reflexiones por grupo)
+> En «Capturas y reflexiones», cada tipo de tarea dentro de un grupo es también un bloque plegable (abierto si tiene pendientes). Fuera la lista fija `RECURSOS_CON_CAPTURAS`: un lab admite capturas si lleva `capturas: true` en CATALOGO (Config.gs) y es reflexión si su `servidor` es `'reflexion'` (`conCapturas_`, `tipoEntrega_` en Entregas.gs). `panelDatos().catalogo` y los recursos de cada sesión del alumno llevan `entrega`, y la página usa eso (antes comparaba ids «vonneumann», «binario», «talentland»); el texto del panel lista los labs de cada tipo desde el catálogo. Prueba nueva con un lab ficticio `capturas: true`. probar.js 138/138 dos veces.
+**Decisiones**: «que un lab nuevo con captura o reflexión salga solo» → una marca en su entrada del catálogo, sin más código (Claude).
+**Pendiente**: nada.
+
+## 2026-12-14 16:45 · Tareas de binario: la nota por capturas cuenta en la tarea (aula 1.40.2.70)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> El informe de una tarea de binario salía con 0 aunque la captura estaba corregida con un 9: la nota de la tarea se calcula con los retos (niveles) del lab y la medalla quedaba solo en ENTREGAS. Ahora `detalleConCapturas_` (Entregas.gs) hace que cada reto de la tarea valga lo mejor entre el lab y la medalla (nota/10) en `calculoNotasTareas_` (NOTAS), `notaTareaAlumno_` y `informeTarea_`; la pista 2 del informe sale solo de lo del lab. Corregir o reabrir una entrega de binario recalcula sus NOTAS. Prueba 65 ampliada; probar.js 138/138 dos veces.
+**Pendiente**: «Devolver y publicar informes» no devolvió ni publicó el anuncio en el Taller; falta ver el detalle de la devolución en el panel (sin acceso a la hoja desde aquí).
+
+## 2026-12-14 17:15 · Devolver: quien no entregó en Classroom no es un error (aula 1.44.1.74)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> En el Taller, «Devolver y publicar informes» de una tarea de binario dio tres errores: (1) `return` → «Precondition check failed» para el alumno de prueba, que subió capturas en el aula pero no entregó en Classroom; (2) anuncio sin permiso `classroom.announcements` (falta que Julio vuelva a autorizar en el editor); (3) PDF: la carpeta «Informes del alumnado (PDF)» está compartida con una cuenta. Arreglo del (1): si Classroom rechaza la devolución por «precondition» y la entrega no está TURNED_IN, cuenta como `sin_entregar` (hecho, sin error) y el panel lo dice; el resto de errores lleva el estado de Classroom. Simulador: `est.devolverPrecondicion`; prueba 59 ampliada; probar.js 138/138 dos veces.
+**Pendiente**: (2) y (3) los hace Julio; luego «↻ Completar la devolución».
+
+## 2026-12-14 17:45 · PDF de informes con la carpeta del instituto compartida (aula 1.44.2.75)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> La carpeta «Informes del alumnado (PDF)» hereda que la del instituto está compartida con otra cuenta de Julio (la de alumno de prueba), y la app no generaba ningún PDF. Ahora `cuentasConfianza_` (InformePdf.gs) toma las cuentas que ya abren el libro de datos (`ID_LIBRO`): no cuentan como compartir ni se intentan quitar de los PDF, porque ya ven todos los datos. Prueba 58 ampliada; probar.js 138/138 dos veces. Los anuncios ya salen en Classroom tras autorizar.
+**Decisiones**: ¿bloquear los PDF si la carpeta hereda un permiso? → no, si es una cuenta que ya abre los datos (Julio: «solo tengo acceso yo»).
+**Pendiente**: nada.
+
+## 2026-12-14 17:50 · PDF: el alumno de prueba con acceso heredado (aula 1.44.3.76)
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Con la cuenta de confianza siendo también el alumno de prueba (editor heredado de la carpeta), `asegurarPermisosPdf_` daba «No se han podido dejar privados los permisos del PDF»: esperaba verlo como lector. Ahora vale que el alumno pueda abrirlo como lector o editor heredado, y no se le añade otra vez. Prueba 58 ampliada; probar.js 138/138 dos veces.
+**Pendiente**: nada.
+
+## 2026-12-14 19:40 · Binario: texto de la caja de capturas
+- Hecho por: hilo de Claude (Crear tarea de Classroom del lab binario y ASCII)
+> Petición de Julio: en binario, la caja de «Sube tus capturas» dice «¿Cuál es la medalla más alta que conseguiste? ¿Y cuál es tu mejor racha?» en lugar de «¿Hasta qué reto llegaste?». `estadoEntrega_` manda `pregunta` en los labs con medallas. probar.js 138/138 dos veces.
+**Pendiente**: nada.
+
+## 2026-12-15 14:55 · Sugerencias mientras se escribe en Python (python 1.16.2.29)
+- Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
+> AV-MX5YBXHX-JTYX (#56, planificado): el alumno aclaró que quería una lista de sugerencias al escribir («Pr» → print). Ahora, con cada letra, debajo del editor salen las palabras de la teoría y las variables propias que empiezan igual, sin mirar mayúsculas (hasta 8). Tab completa la única opción o la parte común, y un clic en una la escribe (con paréntesis si es función). No sale dentro de comillas ni de comentarios. Teoría actualizada; index.html y apps-script/Index.html iguales. Comprobado en Chromium con eventos (pr, Pr, variables propias, dentro de un texto, clic) sin errores.
+**Pendiente**: desplegar fuera de clase.

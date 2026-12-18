@@ -60,7 +60,7 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0];
           return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '' };
+            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0 };
         }) });
     });
   });
@@ -69,18 +69,63 @@ function alumnoDatos() {
   var avisos = novedadesAvisos_(filas.map(function (f) { return f.alu_id; }));
   return { nombre: yo.nombre, docente: yo.docente, grupo: nombres.join(' · '), varios: filas.length > 1, sesiones: sesiones,
     avisos_novedades: avisos, version_aula: versionDe_('aula'), defensas: defensasAlumno_(yo), defensa_en_curso: aulaDefensaEnCursoDe_(yo),
-    resultados_defensa: resultadosDefensaAlumno_(yo) };
+    resultados_defensa: resultadosDefensaAlumno_(yo), informes: informesAlumno_(yo), notas: notasAlumno_(yo) };
+}
+
+/**
+ * Labs de un grupo en Progreso y los criterios que evalúa cada uno: solo los labs de las sesiones que ese grupo tiene
+ * (o ha tenido) abiertas y de sus tareas, así no se mezclan materias; los criterios, los de la actividad (o la SdA) de
+ * esas sesiones, con las excepciones reto a reto en los labs con retos. { labs: ['linux', …], criterios: { linux: [...] } }.
+ * Un grupo sin sesiones ni tareas: todos los labs, sin criterios.
+ */
+function labsDelGrupo(grupoId) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId);
+  var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), mapa = mapaRetosCriterios_();
+  var abiertas = leer_('APERTURAS').filter(function (x) { return x.grupo_id === grupoId; }).map(function (x) { return x.ses_id; });
+  var crit = {}, labs = [];
+  var anota = function (rec) { if (CATALOGO[rec] && labs.indexOf(rec) < 0) { labs.push(rec); crit[rec] = []; } return crit[rec]; };
+  sesiones.filter(function (s) { return abiertas.indexOf(s.ses_id) >= 0; }).forEach(function (s) {
+    var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
+    var cods = listaCodigos_(a && a.criterios);
+    if (!cods.length) { var sda = sdas.filter(function (x) { return x.sda_id === s.sda_id; })[0]; cods = listaCodigos_(sda && sda.criterios); }
+    listaCodigos_(s.recursos).forEach(function (rec) {
+      var l = anota(rec);
+      if (l) cods.forEach(function (c) { if (l.indexOf(c) < 0) l.push(c); });
+    });
+  });
+  leer_('TAREAS').forEach(function (t) { if (t.grupo_id === grupoId) anota(t.rec_id); });
+  labs.forEach(function (rec) {
+    if (!(CATALOGO[rec].retos > 0 && CATALOGO[rec].servidor)) return;
+    retosDeLab_(rec).forEach(function (k) {
+      var m = mapa[k]; if (!m) return;
+      Object.keys(m.manual).forEach(function (c) {
+        var i = crit[rec].indexOf(c);
+        if (m.manual[c] && i < 0) crit[rec].push(c);
+      });
+    });
+  });
+  if (!labs.length) labs = Object.keys(CATALOGO);
+  return { labs: Object.keys(CATALOGO).filter(function (k) { return labs.indexOf(k) >= 0; }), criterios: crit };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */
 function progresoGrupo(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
-  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES');
+  var prog = leer_('PROGRESO'), vals = leer_('VALIDACIONES'), evals = leer_('EVALUACIONES'), costes = costesPistas_(), labs = labsConPistas_(), entregas = leer_('ENTREGAS');
   return leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).map(function (a) {
-    var fila = { nombre: a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
+    var fila = { nombre: a.nombre, apellidos_nombre: a.apellidos_nombre || a.nombre, recursos: {}, validadas: validadasDe_(vals, evals, a.alu_id) };
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
-      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: p.nota || '', actualizado: p.actualizado, pistas: pistasPenalizadas_(json_(p.datos_json, {}), p.rec_id) };
+      /* La nota de los labs con retos se calcula aquí con lo guardado (por sesiones, al día), sin esperar a que el alumno vuelva a guardar */
+      var d = json_(p.datos_json, {}) || {};
+      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes) : (p.nota || ''),
+        actualizado: p.actualizado, pistas: pistasPenalizadas_(d, p.rec_id) };
+    });
+    /* Labs con medallas (binario): la nota de la entrega con capturas va aparte (en los criterios cuenta la mejor) */
+    entregas.forEach(function (e) {
+      if (e.alu_id !== a.alu_id || e.estado !== 'completado' || !CATALOGO[e.rec_id] || !CATALOGO[e.rec_id].medallas || e.nota === '') return;
+      (fila.recursos[e.rec_id] = fila.recursos[e.rec_id] || { retos: 0, nota: '', actualizado: e.revisada || e.fecha, pistas: 0 }).captura = e.nota;
     });
     return fila;
   }).sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });

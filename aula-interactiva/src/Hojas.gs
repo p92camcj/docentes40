@@ -4,7 +4,7 @@
  */
 var ESQUEMA = {
   GRUPOS: ['grupo_id', 'nombre', 'curso', 'classroom_id', 'es_taller', 'nivel', 'alumnos_ven_notas', 'creado'],
-  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas'],
+  ALUMNADO: ['alu_id', 'grupo_id', 'correo', 'nombre', 'activo', 'actualizado', 'novedades_vistas', 'apellidos_nombre'],
   SDA: ['sda_id', 'titulo', 'curso', 'materia_key', 'materia', 'file_id', 'criterios', 'importada'],
   ACTIVIDADES: ['sda_id', 'act', 'titulo', 'tipo', 'sesiones', 'criterios', 'instrumentos'],
   CRITERIOS: ['materia_key', 'curso', 'codigo', 'ce', 'texto'],
@@ -19,8 +19,12 @@ var ESQUEMA = {
   ENTREGAS: ['alu_id', 'grupo_id', 'rec_id', 'fecha', 'texto', 'capturas', 'estado', 'nota', 'retos', 'revisada'],
   AVISOS: ['aviso_id', 'alu_id', 'grupo_id', 'rec_id', 'fecha', 'tipo', 'texto', 'capturas', 'pasos', 'entorno', 'estado',
     'respuestas', 'version', 'actualizado', 'visto_alumno', 'respuesta_alumno', 'issue', 'issue_sync'],
-  /* Notas por criterio de las defensas (DefensasNotas.gs): una fila por alumno, def_id y criterio; detalle = el cálculo */
-  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado'],
+  /*
+   * Notas por criterio; detalle = el cálculo (JSON). Defensas (DefensasNotas.gs): una fila por alumno, def_id y criterio.
+   * Tareas de Classroom (NotasCriterio.gs): una por alumno, tarea_id y criterio (con su sda_id) y el acumulado de la SdA,
+   * una por alumno, sda_id y criterio (sin tarea_id ni def_id).
+   */
+  NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado', 'tarea_id'],
   /* Defensas orales (Defensas.gs); resultados_publicados: { grupo_id: fecha } (DefensasNotas.gs); plazas: alumnos a la vez en cada hueco */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
     'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas'],
@@ -35,10 +39,13 @@ var ESQUEMA = {
    * Tareas con plazo (Tareas.gs). Una fila por tarea de un grupo sobre un lab. retos: JSON con los índices de los retos
    * que entran ([] = todos); coursework_id: la tarea de Classroom, si se crea; apertura y vencimiento en ISO
    * (vencimiento por defecto: plazoPorDefecto_); estado: borrador | abierta | cerrada; devuelta: fecha ISO en que se
-   * devolvió (vacía si no); titulo: el de la tarea en Classroom; enlace: su dirección en Classroom (alternateLink).
+   * devolvió (vacía si no; desde entonces el alumno ve su informe formativo, InformeAlumno.gs); titulo: el de la tarea en Classroom; enlace: su dirección en Classroom (alternateLink).
    * Las tareas que se crean desde el panel (TareasClassroom.gs) llevan siempre la lista de retos elegidos.
+   * anuncio_id: el anuncio de la clase publicado al devolverla (una vez); devolucion: JSON con el resumen de la última
+   * devolución en Classroom (DevolucionClassroom.gs: fecha, origen, devueltas, alumnos hechos, errores, completa…).
    */
-  TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace'],
+  TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace',
+    'anuncio_id', 'devolucion'],
   /*
    * Mapa reto → criterios o saberes de las tareas: una fila por lab, reto (índice desde 0) y código (criterio o saber).
    * Sin pesos: la nota de un criterio es siempre la media aritmética de sus notas, cada reto pesa lo mismo.
@@ -48,11 +55,34 @@ var ESQUEMA = {
    * Historial de entregas: solo se añaden filas (anotarEntrega_), nunca se cambian ni se borran. estado: el de la
    * entrega (NEW, CREATED, TURNED_IN, RECLAIMED_BY_STUDENT, RETURNED de Classroom, o los del aula); fecha en ISO;
    * origen: classroom | aula | docente. nota y detalle (JSON { reto: valor }): la nota de la tarea congelada al
-   * entregar (TURNED_IN); ANULADA_FUERA_DE_PLAZO (origen aula): una anulación después del vencimiento.
+   * entregar (TURNED_IN); ANULADA_FUERA_DE_PLAZO (origen aula): una anulación después del vencimiento;
+   * CERRADA_POR_PLAZO (origen aula, fecha = su vencimiento, con nota y detalle): no había entregado al vencer;
+   * PRORROGA (origen docente, detalle = nuevo vencimiento ISO, vacío = sin prórroga): manda la última (TareasCierre.gs).
    */
   HISTORIAL_ENTREGAS: ['alu_id', 'tarea_id', 'estado', 'fecha', 'origen', 'nota', 'detalle'],
   /* Ajustes del docente (clave → valor), con sus valores por defecto en AJUSTES_POR_DEFECTO (Tareas.gs) */
-  AJUSTES: ['clave', 'valor', 'actualizado']
+  AJUSTES: ['clave', 'valor', 'actualizado'],
+  /*
+   * Telemetría de los retos (Telemetria.gs; formato en docs/CLASSROOM.md): una fila por alumno, lab y reto (índice desde
+   * 0) con lo acumulado. inicio, pista1 y pista2 en ISO (la primera vez); teoria_seg y activo_seg en segundos;
+   * texto_pegado: JSON [{ f, t, recortado? }] (solo lo ve el docente); dias: JSON ['AAAA-MM-DD']; lotes: últimos ids
+   * de lote sumados (para no sumar dos veces). Los intentos, uno a uno, en INTENTOS (rec_id «lab:índice»).
+   */
+  TELEMETRIA: ['alu_id', 'rec_id', 'reto', 'inicio', 'intentos', 'pista1', 'pista2', 'teoria_veces', 'teoria_seg', 'teclas', 'pegados',
+    'pegado_car', 'texto_pegado', 'activo_seg', 'dias', 'lotes', 'actualizado'],
+  /*
+   * Indicadores objetivos al entregar una tarea (Analisis.gs): una fila por alumno, tarea y reto (índice desde 0) y otra
+   * con reto vacío para la tarea entera. estado: el de la entrega congelada (vacío = ya no cuenta); indicadores e
+   * indicios en JSON; validacion_oral «sí» si hay algún indicio (nunca resta nota). oral_pedida (solo en la fila de la
+   * tarea): JSON { fecha, retos } si el docente pide la validación oral (Validacion.gs); el recálculo no la toca.
+   */
+  ANALISIS: ['alu_id', 'tarea_id', 'rec_id', 'reto', 'estado', 'indicadores', 'indicios', 'validacion_oral', 'actualizado', 'oral_pedida'],
+  /*
+   * PDF del informe formativo de cada alumno y tarea (InformePdf.gs): archivo_id en la carpeta «Informes del alumnado
+   * (PDF)» (se reutiliza al regenerar); generado: la última vez que se escribió; compartido: desde cuándo lo ve el
+   * alumno (vacío = sin acceso).
+   */
+  INFORMES_PDF: ['alu_id', 'tarea_id', 'archivo_id', 'generado', 'compartido']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
@@ -118,40 +148,165 @@ function cabecera_(nombre) { asegurarHoja_(nombre); return hojasListas_[nombre].
 
 function asegurarTodas_() { Object.keys(ESQUEMA).forEach(asegurarHoja_); }
 
-/** Todas las filas de una hoja como objetos (las hojas de esta app son pequeñas). */
+/**
+ * Lecturas de la petición. Cada ejecución de Apps Script (cada google.script.run, cada visita) empieza con estas
+ * variables vacías: así una hoja se lee una sola vez por petición aunque la pidan varias funciones.
+ *   LEIDAS_: { hoja: filas } de leer_; INDICES_: { 'hoja|claves': { clave: fila } } de indiceFilas_.
+ * Al tomar el bloqueo se olvidan (dentro se lee lo último); cada escritura olvida lo leído de su hoja (los índices
+ * se quedan, porque guardarFilas_ los mantiene al día) y cambia la versión de su caché compartida.
+ */
+var LEIDAS_ = {}, INDICES_ = {};
+function olvidarLecturas_() { LEIDAS_ = {}; INDICES_ = {}; }
+function olvidarHoja_(nombre, tambienIndices) {
+  delete LEIDAS_[nombre];
+  if (tambienIndices) Object.keys(INDICES_).forEach(function (k) { if (k.indexOf(nombre + '|') === 0) delete INDICES_[k]; });
+  if (HOJAS_EN_CACHE_[nombre]) nuevaVersionCache_(nombre);
+}
+
+/**
+ * Columnas que leer_ no trae (solo las usa buscarFila_): PROGRESO.local_json es la copia del localStorage de cada lab
+ * (hasta MAX_LOCAL por fila) y nadie la necesita al recorrer la hoja.
+ */
+var COLUMNAS_SIN_LEER_ = { PROGRESO: ['local_json'] };
+
+/*
+ * Hojas pequeñas que pide cada alumno en cada llamada (¿en qué grupo está?, ¿está abierta la sesión?): se guardan
+ * unos segundos en CacheService, fuera del bloqueo. La clave lleva una versión que cambia con cada escritura, así
+ * que nunca se sirve algo anterior a un guardado del aula; un cambio hecho a mano en la hoja tarda CACHE_HOJA_S.
+ */
+var HOJAS_EN_CACHE_ = { GRUPOS: true, SESIONES: true, APERTURAS: true }, CACHE_HOJA_S = 120, CACHE_HOJA_MAX = 90000;
+function cacheHojas_() {
+  try { return typeof CacheService === 'undefined' ? null : CacheService.getScriptCache(); } catch (e) { return null; }
+}
+function nuevaVersionCache_(nombre) {
+  var c = cacheHojas_();
+  if (c) try { c.put('hoja_v:' + nombre, aleatorio_(10), 21600); } catch (e) { /* sin caché: se lee la hoja */ }
+}
+function leerConCache_(nombre) {
+  var c = cacheHojas_();
+  if (!c) return leerHoja_(nombre);
+  var v = null, clave = null;
+  try {
+    v = c.get('hoja_v:' + nombre);
+    if (!v) { v = aleatorio_(10); c.put('hoja_v:' + nombre, v, 21600); }
+    clave = 'hoja:' + nombre + ':' + firmaEsquema_() + ':' + v;
+    var t = c.get(clave), o = t ? json_(t, null) : null;
+    if (Array.isArray(o)) return o;
+  } catch (e) { clave = null; }
+  var filas = leerHoja_(nombre);
+  if (clave) try { var s = JSON.stringify(filas); if (s.length < CACHE_HOJA_MAX) c.put(clave, s, CACHE_HOJA_S); } catch (e) { /* se leerá la hoja */ }
+  return filas;
+}
+
+/** Todas las filas de una hoja como objetos (una lectura por petición; cada llamada recibe su propia copia). */
+/* Solo en lecturas largas que no escriben (conLecturaGuardada_): cada hoja se lee una vez y no se olvida al escribir */
+var LECTURAS_GUARDADAS_ = null;
 function leer_(nombre) {
+  if (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_[nombre]) return copias_(LECTURAS_GUARDADAS_[nombre]);
+  var filas = LEIDAS_[nombre];
+  if (!filas) {
+    filas = HOJAS_EN_CACHE_[nombre] && !bloqueoTomado_ ? leerConCache_(nombre) : leerHoja_(nombre);
+    LEIDAS_[nombre] = filas;
+  }
+  if (LECTURAS_GUARDADAS_) LECTURAS_GUARDADAS_[nombre] = filas;
+  return copias_(filas);
+}
+function copias_(filas) { return filas.map(function (o) { return Object.assign({}, o); }); }
+/** Lee la hoja (sin las columnas de COLUMNAS_SIN_LEER_, que no salen en los objetos). */
+function leerHoja_(nombre) {
   var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1;
   if (n < 1) return [];
-  return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  var fuera = COLUMNAS_SIN_LEER_[nombre] || [];
+  if (!fuera.length) return h.getRange(2, 1, n, cab.length).getValues().map(function (v, i) { return filaObjeto_(cab, v, i + 2); });
+  /* Tramos seguidos de columnas que sí se leen */
+  var tramos = [], t = null;
+  cab.forEach(function (c, j) {
+    if (fuera.indexOf(c) >= 0) { t = null; return; }
+    if (!t) { t = { de: j, a: j }; tramos.push(t); } else t.a = j;
+  });
+  var filas = [];
+  for (var i = 0; i < n; i++) filas.push({ _fila: i + 2 });
+  tramos.forEach(function (t) {
+    h.getRange(2, t.de + 1, n, t.a - t.de + 1).getValues().forEach(function (v, i) {
+      for (var j = t.de; j <= t.a; j++) filas[i][cab[j]] = v[j - t.de] === null || v[j - t.de] === undefined ? '' : String(v[j - t.de]);
+    });
+  });
+  return filas;
+}
+function conLecturaGuardada_(fn) {
+  var antes = LECTURAS_GUARDADAS_;
+  LECTURAS_GUARDADAS_ = antes || {};
+  try { return fn(); } finally { LECTURAS_GUARDADAS_ = antes; }
 }
 function filaObjeto_(cab, v, fila) {
   var o = { _fila: fila };
   cab.forEach(function (c, j) { o[c] = v[j] === null || v[j] === undefined ? '' : String(v[j]); });
   return o;
 }
+/** Dentro del bloqueo, las filas ya leídas en él están al día (no hay otros que escriban): sirven para no releer. */
+function leidasAlDia_(nombre) {
+  return bloqueoTomado_ && LEIDAS_[nombre] && !(COLUMNAS_SIN_LEER_[nombre] || []).length ? LEIDAS_[nombre] : null;
+}
 
-/** Número de fila (desde 2) de cada fila de la hoja por su clave, leyendo solo las columnas de las claves. */
-function indiceFilas_(nombre, claves) {
-  var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1, idx = {};
-  if (n < 1) return idx;
+/**
+ * Número de fila (desde 2) de cada fila de la hoja por su clave, leyendo solo las columnas de las claves (una vez por
+ * petición; dentro del bloqueo, una vez desde que se toma). guardarFilas_ lo mantiene al día con las filas nuevas.
+ */
+function indiceFilas_(nombre, claves) { return Object.assign({}, indiceVivo_(nombre, claves)); }
+/* El índice guardado de la petición (solo Hojas.gs: quien lo cambie, lo cambia para todos) */
+function indiceVivo_(nombre, claves, fresco) {
+  var memo = nombre + '|' + claves.join(',');
+  if (!fresco && INDICES_[memo]) return INDICES_[memo];
+  var idx = {}, ya = leidasAlDia_(nombre);
+  if (ya) {
+    ya.forEach(function (o) { var k = clave_(claves.map(function (c) { return o[c]; })); if (!idx.hasOwnProperty(k)) idx[k] = o._fila; });
+    INDICES_[memo] = idx;
+    return idx;
+  }
+  var h = asegurarHoja_(nombre), cab = cabecera_(nombre), n = h.getLastRow() - 1;
   var cols = claves.map(function (k) { var j = cab.indexOf(k); if (j < 0) throw new Error('Columna desconocida: ' + k); return j; });
-  var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols);
-  h.getRange(2, lo + 1, n, hi - lo + 1).getValues().forEach(function (v, i) {
-    var k = clave_(cols.map(function (j) { return v[j - lo]; }));
-    if (!idx.hasOwnProperty(k)) idx[k] = i + 2;
-  });
+  if (n >= 1) {
+    var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols);
+    h.getRange(2, lo + 1, n, hi - lo + 1).getValues().forEach(function (v, i) {
+      var k = clave_(cols.map(function (j) { return v[j - lo]; }));
+      if (!idx.hasOwnProperty(k)) idx[k] = i + 2;
+    });
+  }
+  INDICES_[memo] = idx;
   return idx;
 }
 function clave_(valores) {
   return JSON.stringify(valores.map(function (v) { return v === null || v === undefined ? '' : String(v); }));
 }
 
+/**
+ * Valores de unas filas (números desde 2) leyendo por bloques: las filas cercanas (hasta HUECO_FILAS de distancia)
+ * van en una sola lectura. Devuelve { fila: [valores] }.
+ */
+var HUECO_FILAS = 25, MAX_FILAS_SIN_LEER = 5;
+function valoresDeFilas_(h, ancho, nums) {
+  var r = {}, orden = nums.slice().sort(function (a, b) { return a - b; });
+  for (var i = 0; i < orden.length;) {
+    var j = i;
+    while (j + 1 < orden.length && orden[j + 1] - orden[j] <= HUECO_FILAS) j++;
+    var de = orden[i], vals = h.getRange(de, 1, orden[j] - de + 1, ancho).getValues();
+    for (var k = i; k <= j; k++) r[orden[k]] = vals[orden[k] - de];
+    i = j + 1;
+  }
+  return r;
+}
+
 /** La fila cuyas claves coinciden con obj (como la daría leer_), o null. Lee solo las claves y esa fila. */
 function buscarFila_(nombre, claves, obj) {
-  var n = indiceFilas_(nombre, claves)[clave_(claves.map(function (k) { return obj[k]; }))];
-  if (!n) return null;
-  var cab = cabecera_(nombre);
-  return filaObjeto_(cab, asegurarHoja_(nombre).getRange(n, 1, 1, cab.length).getValues()[0], n);
+  return buscarFilas_(nombre, claves, [obj])[0];
+}
+/** Lo mismo para varias: [fila o null] en el orden de objs, con una lectura por bloque de filas cercanas. */
+function buscarFilas_(nombre, claves, objs) {
+  var idx = indiceVivo_(nombre, claves), cab = cabecera_(nombre);
+  var nums = objs.map(function (o) { return idx[clave_(claves.map(function (k) { return o[k]; }))] || 0; });
+  var quiero = nums.filter(function (n, i) { return n && nums.indexOf(n) === i; });
+  var vals = quiero.length ? valoresDeFilas_(asegurarHoja_(nombre), cab.length, quiero) : {};
+  return nums.map(function (n) { return n && vals[n] ? filaObjeto_(cab, vals[n], n) : null; });
 }
 
 /**
@@ -163,24 +318,34 @@ function guardarFila_(nombre, claves, obj) {
 }
 
 /**
- * Lo mismo para varias filas a la vez: una lectura de la hoja y una escritura por tramo seguido de filas (las nuevas,
- * todas juntas al final). Para recalcular notas o asignar citas sin alargar el bloqueo. Llamar dentro de conBloqueo_.
+ * Lo mismo para varias filas a la vez: solo se leen las filas que cambian (por bloques cercanos, o ninguna si ya se
+ * leyó la hoja dentro de este bloqueo) y se escribe una vez por tramo seguido de filas (las nuevas, todas juntas al
+ * final). Para recalcular notas o asignar citas sin alargar el bloqueo. Llamar dentro de conBloqueo_.
  */
 function guardarFilas_(nombre, claves, objs) {
   if (!objs.length) return [];
   var h = asegurarHoja_(nombre), cab = cabecera_(nombre), total = h.getLastRow() - 1;
-  var idx = indiceFilas_(nombre, claves), cambios = {}, nuevas = [], filasDe = [];
-  /* Con varias filas, se lee la hoja de una vez; con una, solo esa fila */
-  var todo = objs.length > 3 && total > 0 ? h.getRange(2, 1, total, cab.length).getValues() : null;
-  var base = function (n) {
-    if (!cambios[n]) cambios[n] = filaObjeto_(cab, todo ? todo[n - 2] : h.getRange(n, 1, 1, cab.length).getValues()[0], n);
-    return cambios[n];
-  };
+  /* Fuera del bloqueo (no debería pasar), el índice se lee de nuevo */
+  var idx = indiceVivo_(nombre, claves, !bloqueoTomado_), cambios = {}, nuevas = [], filasDe = [], plan = [];
   objs.forEach(function (obj) {
-    var k = clave_(claves.map(function (c) { return obj[c]; })), n = idx[k], o;
-    if (n && n <= total + 1) o = base(n);
-    else if (n) o = nuevas[n - total - 2];
-    else { n = total + 2 + nuevas.length; idx[k] = n; o = {}; nuevas.push(o); }
+    var k = clave_(claves.map(function (c) { return obj[c]; })), n = idx[k];
+    if (!n) { n = total + 2 + nuevas.length; idx[k] = n; nuevas.push({}); }
+    plan.push(n);
+  });
+  /* Las filas que ya estaban: de lo leído en este bloqueo o, si no, de la hoja */
+  var ya = leidasAlDia_(nombre), porFila = {};
+  if (ya) ya.forEach(function (o) { porFila[o._fila] = o; });
+  var faltan = plan.filter(function (n, i) { return n <= total + 1 && !porFila[n] && plan.indexOf(n) === i; });
+  /* Pocas filas sin leer: no se leen; se escriben solo las columnas que llegan (leer obliga a volcar lo pendiente) */
+  var sinLeer = faltan.length <= MAX_FILAS_SIN_LEER, parciales = {};
+  var vals = faltan.length && !sinLeer ? valoresDeFilas_(h, cab.length, faltan) : {};
+  objs.forEach(function (obj, i) {
+    var n = plan[i], o;
+    if (n <= total + 1 && sinLeer && !porFila[n]) o = parciales[n] = parciales[n] || {};
+    else if (n <= total + 1) {
+      if (!cambios[n]) cambios[n] = porFila[n] ? Object.assign({}, porFila[n]) : filaObjeto_(cab, vals[n], n);
+      o = cambios[n];
+    } else o = nuevas[n - total - 2];
     cab.forEach(function (c) { if (obj.hasOwnProperty(c)) o[c] = obj[c] === undefined || obj[c] === null ? '' : String(obj[c]); });
     filasDe.push(n);
   });
@@ -195,10 +360,25 @@ function guardarFilas_(nombre, claves, objs) {
     r.setValues(nums.slice(i, j + 1).map(function (n) { return valores(cambios[n]); }));
     i = j + 1;
   }
+  /* Filas sin leer: cada tramo seguido de columnas que llegan */
+  Object.keys(parciales).forEach(function (n) {
+    var o = parciales[n], de = -1;
+    for (var j = 0; j <= cab.length; j++) {
+      var esta = j < cab.length && o.hasOwnProperty(cab[j]);
+      if (esta && de < 0) de = j;
+      if (!esta && de >= 0) {
+        var rp = h.getRange(Number(n), de + 1, 1, j - de);
+        rp.setNumberFormat('@');
+        rp.setValues([cab.slice(de, j).map(function (c) { return o[c]; })]);
+        de = -1;
+      }
+    }
+  });
   if (nuevas.length) {
     var rn = h.getRange(total + 2, 1, nuevas.length, cab.length);
     rn.setNumberFormat('@');
     rn.setValues(nuevas.map(valores));
   }
+  olvidarHoja_(nombre, false);
   return filasDe;
 }

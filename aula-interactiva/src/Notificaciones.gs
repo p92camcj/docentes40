@@ -59,8 +59,11 @@ function aulaNotificaciones() {
       mensaje: sis.texto || 'Resuelto.', cambios: ver ? ver.cambios : '',
       profe: r.filter(function (x) { return x.de === 'profe' && x.fecha === sis.fecha; }).map(function (x) { return x.texto; }).join('\n') };
   });
-  var base = hitosBase_(), vistas = [];
-  filas.forEach(function (f) { String(f.novedades_vistas || '').split(',').forEach(function (c) { if (c) vistas.push(c); }); });
+  var base = hitosBase_(), vistas = novedadesVistasCache_(), enHoja = [];
+  filas.forEach(function (f) { String(f.novedades_vistas || '').split(',').forEach(function (c) { if (c) { vistas.push(c); enHoja.push(c); } }); });
+  /* Lo visto que aún no llegó a la hoja (bloqueo ocupado): se intenta guardar otra vez, sin esperar */
+  var pend = vistas.filter(function (c) { return enHoja.indexOf(c) < 0; });
+  if (pend.length) try { guardarNovedadesVistas_(pend, 2000); } catch (e) {}
   var novedades = [];
   recursosDelAlumno_(filas.map(function (f) { return f.grupo_id; })).forEach(function (rec) {
     var hs = VERSIONES[rec] ? hitos_(rec) : [], u = hs[hs.length - 1];
@@ -78,18 +81,43 @@ function aulaNotificacionesVistas(d) {
   var claves = [];
   Object.keys(VERSIONES).forEach(function (k) { hitos_(k).forEach(function (x) { claves.push(x.clave); }); });
   var nuevas = (Array.isArray(d.novedades) ? d.novedades : []).map(String).filter(function (c) { return claves.indexOf(c) >= 0; });
-  conBloqueo_(function () {
-    var filas = alumnosActuales_(), ids = filas.map(function (f) { return f.alu_id; });
-    leer_('AVISOS').forEach(function (a) {
-      if (avisos.indexOf(a.aviso_id) >= 0 && ids.indexOf(a.alu_id) >= 0) guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, visto_alumno: ahora_() });
+  /* Primero en la caché (sin bloqueo): si la hoja está ocupada, la ventana no vuelve a salir al recargar */
+  if (nuevas.length) {
+    var cache = CacheService.getScriptCache(), k = claveNovedadesCache_(), v = novedadesVistasCache_();
+    nuevas.forEach(function (c) { if (v.indexOf(c) < 0) v.push(c); });
+    if (k) cache.put(k, v.slice(-60).join(','), 21600);
+  }
+  try {
+    conBloqueo_(function () {
+      var filas = alumnosActuales_(), ids = filas.map(function (f) { return f.alu_id; });
+      /* Solo las filas de esos avisos, y una escritura para todos */
+      if (avisos.length) guardarFilas_('AVISOS', ['aviso_id'], buscarFilas_('AVISOS', ['aviso_id'], avisos.map(function (id) { return { aviso_id: id }; }))
+        .filter(function (a) { return a && ids.indexOf(a.alu_id) >= 0; })
+        .map(function (a) { return { aviso_id: a.aviso_id, visto_alumno: ahora_() }; }));
+      if (nuevas.length) guardarNovedadesVistas_(nuevas);
     });
-    if (nuevas.length) filas.forEach(function (f) {
-      var v = String(f.novedades_vistas || '').split(',').filter(String);
-      nuevas.forEach(function (c) { if (v.indexOf(c) < 0) v.push(c); });
-      guardarFila_('ALUMNADO', ['alu_id', 'grupo_id'], { alu_id: f.alu_id, grupo_id: f.grupo_id, novedades_vistas: v.slice(-60).join(',') });
-    });
-  });
+  } catch (e) { if (avisos.length) throw e; }
   return true;
+}
+function claveNovedadesCache_() { var c = correoActivo_(); return c ? 'novedades_vistas:' + c : ''; }
+function novedadesVistasCache_() {
+  var k = claveNovedadesCache_(), t = k ? CacheService.getScriptCache().get(k) : null;
+  return t ? String(t).split(',').filter(String) : [];
+}
+/** Añade claves a novedades_vistas de las filas del alumno. Dentro de conBloqueo_ o, con espera, tomando el bloqueo sin insistir. */
+function guardarNovedadesVistas_(nuevas, espera) {
+  var hacer = function () {
+    alumnosActuales_().forEach(function (f) {
+      var v = String(f.novedades_vistas || '').split(',').filter(String), antes = v.length;
+      nuevas.forEach(function (c) { if (v.indexOf(c) < 0) v.push(c); });
+      if (v.length > antes) guardarFila_('ALUMNADO', ['alu_id', 'grupo_id'], { alu_id: f.alu_id, grupo_id: f.grupo_id, novedades_vistas: v.slice(-60).join(',') });
+    });
+  };
+  if (!espera || bloqueoTomado_) return hacer();
+  var l = LockService.getScriptLock();
+  if (!l.tryLock(espera)) return;
+  bloqueoTomado_ = true;
+  try { hacer(); SpreadsheetApp.flush(); } finally { bloqueoTomado_ = false; l.releaseLock(); }
 }
 
 /** JS de la ventana emergente (aula y recursos). Sin «//» ni innerHTML. Usa window.__aulaRun y window.__aulaRecargar. */
@@ -97,11 +125,13 @@ function notificacionesJs_() {
   return [
     '(function () {',
     '  if (window.__aulaNotif) return; window.__aulaNotif = true;',
-    '  var abierta = false, ultima = 0;',
+    '  var abierta = false, ultima = 0, vistas = {};',
+    '  try { (localStorage.getItem("aula-novedades-vistas") || "").split(",").forEach(function (c) { if (c) vistas[c] = 1; }); } catch (e) {}',
     '  function el(tag, estilo, texto) { var e = document.createElement(tag); if (estilo) e.setAttribute("style", estilo); if (texto) e.textContent = texto; return e; }',
     '  function pedir() { if (abierta || document.hidden || !window.__aulaRun || Date.now() - ultima < 60000) return; ultima = Date.now();',
     '    window.__aulaRun.withSuccessHandler(mostrar).withFailureHandler(function () {}).aulaNotificaciones(); }',
     '  function mostrar(n) {',
+    '    if (n) n.novedades = n.novedades.filter(function (x) { return !vistas[x.clave]; });',
     '    if (!n || abierta || (!n.resueltos.length && !n.novedades.length)) return; abierta = true;',
     '    var fondo = el("div", "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.45 system-ui,sans-serif");',
     '    fondo.id = "aula-notif"; fondo.setAttribute("role", "dialog"); fondo.setAttribute("aria-modal", "true");',
@@ -124,6 +154,8 @@ function notificacionesJs_() {
     '      caja.appendChild(el("hr", "border:0;border-top:1px solid #dde1e6;margin:14px 0"));',
     '    });',
     '    var vistos = { avisos: n.resueltos.map(function (a) { return a.aviso_id; }), novedades: n.novedades.map(function (x) { return x.clave; }) };',
+    '    vistos.novedades.forEach(function (c) { vistas[c] = 1; });',
+    '    try { localStorage.setItem("aula-novedades-vistas", Object.keys(vistas).slice(-60).join(",")); } catch (e) {}',
     '    var B = "font:inherit;border-radius:20px;padding:9px 16px;cursor:pointer;";',
     '    var recargar = el("button", B + "border:0;background:#1a73e8;color:#fff;font-weight:600", "🔄 Recargar ahora"); recargar.type = "button";',
     '    var luego = el("button", B + "border:1px solid #c7ccd1;background:#fff;color:#1f2328", "Más tarde"); luego.type = "button";',

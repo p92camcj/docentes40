@@ -3231,6 +3231,27 @@
     try {
       localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ v: 1, modo, quizType, rachas, preguntas, escalera }));
     } catch (e) { /* sin almacenamiento */ }
+    subirNiveles();
+  }
+
+  /* --------------------------------------------------------------------------
+     Dentro del aula: cada nivel completo de la escalera (A, B y C) es un reto
+     (0…5). Se guardan en la cuenta para las tareas de Classroom; nunca se quitan.
+     -------------------------------------------------------------------------- */
+  const CLAVE_RETOS = 'binario-ascii-retos';
+  let nivelesSubidos = -1;
+  function nivelesHechos() {
+    const n = Math.min(NIVEL_MAX, Math.floor(escalera.mejor / (ACIERTOS_PELDANO * TIPOS.length)));
+    return Array.from({ length: n }, (_, i) => i);
+  }
+  function subirNiveles() {
+    const hechos = nivelesHechos();
+    if (hechos.length === nivelesSubidos) return;
+    try { localStorage.setItem(CLAVE_RETOS, JSON.stringify({ hechos })); } catch (e) { /* sin almacenamiento */ }
+    const gas = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
+    if (!gas || !hechos.length) { nivelesSubidos = hechos.length; return; }
+    nivelesSubidos = hechos.length;
+    gas.withFailureHandler(() => { nivelesSubidos = -1; setTimeout(subirNiveles, 15000); }).aulaGuardar({ hechos });
   }
 
   function preguntaValida(q, t) {
@@ -3607,6 +3628,7 @@
     selectAsciiInspector(65);
     pintarSello();
     if (!cargarProgreso()) generateNewQuestion();
+    subirNiveles();
     /* En el móvil (llegan por el QR) se empieza directamente en los retos */
     if (window.matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches) {
       document.querySelector('[data-module="mod-ejercicios"]').click();

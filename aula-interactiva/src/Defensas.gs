@@ -305,14 +305,10 @@ function sortearRetosDefensa(defId, aluId, nuevo) {
   });
 }
 
-/** Nota de práctica: media aritmética de las notas de los labs de la defensa (0 si no hay nota). */
+/** Nota de práctica: media aritmética de las notas de los labs de la defensa (notaLabAlumno_; 0 si no hay nota). */
 function practicaDefensa_(d, aluId) {
   var labs = Object.keys(d.retos_lab);
-  var suma = labs.reduce(function (s, lab) {
-    var p = progresoDe_(aluId, lab);
-    var n = p && p.nota !== '' ? Number(String(p.nota).replace(',', '.')) : 0;
-    return s + (isNaN(n) ? 0 : n);
-  }, 0);
+  var suma = labs.reduce(function (s, lab) { return s + notaLabAlumno_(aluId, lab); }, 0);
   return labs.length ? redondeo1_(suma / labs.length) : 0;
 }
 

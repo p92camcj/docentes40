@@ -8,9 +8,6 @@
  * Necesita el permiso classroom.coursework.students (appsscript.json).
  */
 
-/** Puntos de la tarea en Classroom (la nota del aula va de 0 a 10). */
-var PUNTOS_TAREA = 10;
-
 /** Retos de una fila de TAREAS (índices desde 0). [] = todos los retos del lab. */
 function retosDeTarea_(t) {
   var r = json_(t.retos, []);
@@ -26,7 +23,8 @@ function retosDeTarea_(t) {
 function tareasDeGrupo_(grupoId) {
   return leer_('TAREAS').filter(function (t) { return t.tarea_id && t.grupo_id === grupoId; }).map(function (t) {
     return { tarea_id: t.tarea_id, rec_id: t.rec_id, lab: tituloRecurso_(t.rec_id), retos: retosDeTarea_(t), titulo: t.titulo,
-      coursework_id: t.coursework_id, enlace: t.enlace, apertura: t.apertura, vencimiento: t.vencimiento, estado: t.estado };
+      coursework_id: t.coursework_id, enlace: t.enlace, apertura: t.apertura, vencimiento: t.vencimiento, estado: t.estado,
+      devuelta: t.devuelta || '' };
   });
 }
 
@@ -47,7 +45,7 @@ function nombreReto_(rec, i) { return (CATALOGO[rec].nombres || [])[i] || 'Reto 
  * Cada reto cuenta una vez en cada uno de sus criterios (mismo peso siempre).
  */
 function criteriosDeRetos_(rec, retos) {
-  var m = retosCriteriosDe_(rec), textos = {}, lista = [], pos = {};
+  var m = criteriosRetosLab_(rec), textos = {}, lista = [], pos = {};
   opcionesCriteriosLab_(rec).forEach(function (o) { textos[o.codigo] = o.texto; });
   retos.forEach(function (r) {
     (m[r] || []).forEach(function (c) {
@@ -134,7 +132,7 @@ function tareasPanel(grupoId, recId) {
     vencimiento: localInput_(plazoPorDefecto_(ahoraMs_())), hora_cierre: ajuste_('hora_cierre') };
   if (!grupos.length) return r;
   var g = grupoId ? grupoTarea_(grupoId) : grupoTarea_(grupos[0].grupo_id);
-  var rec = recId ? labTareaSeguro_(recId) : labs[0].id, m = retosCriteriosDe_(rec), ocupados = retosOcupados_(g.grupo_id, rec);
+  var rec = recId ? labTareaSeguro_(recId) : labs[0].id, m = criteriosRetosLab_(rec), ocupados = retosOcupados_(g.grupo_id, rec);
   r.grupo_id = g.grupo_id;
   r.lab = rec;
   for (var i = 0; i < CATALOGO[rec].retos; i++) {
@@ -143,6 +141,22 @@ function tareasPanel(grupoId, recId) {
   }
   r.opciones = opcionesCriteriosLab_(rec).map(function (o) { return { codigo: o.codigo, texto: o.texto }; });
   r.tareas = tareasDeGrupo_(g.grupo_id);
+  /* Prórrogas de cada tarea y alumnado del grupo para darlas (TareasCierre.gs) */
+  var hist = r.tareas.length ? leer_('HISTORIAL_ENTREGAS') : [], alumnado = leer_('ALUMNADO'), nombres = {}, filasT = {};
+  alumnado.forEach(function (a) { nombres[a.alu_id] = a.nombre || a.alu_id; });
+  leer_('TAREAS').forEach(function (x) { filasT[x.tarea_id] = x; });
+  r.tareas.forEach(function (t) {
+    /* Devolución en Classroom: resumen de la última y fecha de la automática (DevolucionClassroom.gs) */
+    var dv = devolucionPanel_(filasT[t.tarea_id], nombres);
+    t.devolucion = dv.devolucion; t.devolucion_auto = dv.devolucion_auto; t.anunciada = dv.anunciada;
+    t.prorrogas = listaProrrogas_(t, hist, alumnado);
+    var cerrados = {};
+    hist.forEach(function (f) { if (f.tarea_id === t.tarea_id && f.estado === ESTADO_CERRADA_PLAZO) cerrados[f.alu_id] = true; });
+    t.cerradas_plazo = Object.keys(cerrados).length;
+  });
+  r.alumnado = alumnado.filter(function (a) { return a.grupo_id === g.grupo_id && a.activo !== 'no'; })
+    .map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre || a.alu_id }; })
+    .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
   r.enlace = enlaceLabTarea_(rec, g.grupo_id);
   /* El alumnado solo entra por el enlace si el lab está abierto en alguna sesión del grupo */
   r.lab_abierto = recursoAbierto_(g.grupo_id, rec);
@@ -151,8 +165,8 @@ function tareasPanel(grupoId, recId) {
 
 /**
  * Publica una tarea en Classroom: { grupo_id, rec_id, retos: [índices], vencimiento («AAAA-MM-DDTHH:MM» local),
- * titulo?, instrucciones? }. Crea el courseWork (publicado, PUNTOS_TAREA puntos, fecha de entrega en UTC, enlace al
- * lab) y lo guarda en TAREAS (estado «abierta»). Ningún reto puede estar ya en otra tarea del mismo grupo y lab.
+ * titulo?, instrucciones? }. Crea el courseWork (publicado, sin puntos —decisión de Julio: Classroom sin puntuación, la
+ * nota es la de los criterios en el aula—, fecha de entrega en UTC, enlace al lab) y lo guarda en TAREAS (estado «abierta»). Ningún reto puede estar ya en otra tarea del mismo grupo y lab.
  * Devuelve la tarea guardada con sus criterios.
  */
 function crearTareaClassroom(d) {
@@ -174,7 +188,7 @@ function crearTareaClassroom(d) {
     }
     var v = new Date(vence);
     var cw = Classroom.Courses.CourseWork.create({
-      title: titulo, description: instrucciones, workType: 'ASSIGNMENT', state: 'PUBLISHED', maxPoints: PUNTOS_TAREA,
+      title: titulo, description: instrucciones, workType: 'ASSIGNMENT', state: 'PUBLISHED',
       materials: [{ link: { url: enlace } }],
       dueDate: { year: v.getUTCFullYear(), month: v.getUTCMonth() + 1, day: v.getUTCDate() },
       dueTime: { hours: v.getUTCHours(), minutes: v.getUTCMinutes(), seconds: 0, nanos: 0 }

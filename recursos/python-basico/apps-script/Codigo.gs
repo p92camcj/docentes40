@@ -4,7 +4,8 @@
 const CARPETA_ = '1iXZYHahZd7banR57wTarpnU_kbVPWMMD';
 const DOMINIO_ = 'g.educaand.es';
 const RETOS_ = ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
-  'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz'];
+  'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
+  'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda'];
 const CAB_ = ['correo', 'nombre', 'grupo', 'retos', 'nota', 'sesion1', 'sesion2', 'ultima', 'hechos', 'codigos', 'pistas'];
 /* Un reto superado con la pista 2 vale 1 - PENALIZACION_ */
 const PENALIZACION_ = 0.25;
@@ -62,10 +63,10 @@ function texto_(x, max) {
 }
 function escribir_(h, f, correo, d) {
   const n = Object.keys(d.hechos).length;
-  const s1 = RETOS_.slice(0, 8).filter(id => d.hechos[id]).length;
+  const s1 = RETOS_.slice(0, 8).filter(id => d.hechos[id]).length, s2 = RETOS_.slice(8, 16).filter(id => d.hechos[id]).length;
   const puntos = Object.keys(d.hechos).reduce((t, id) => t + (d.pistas && d.pistas[id] && d.pistas[id].pen ? 1 - PENALIZACION_ : 1), 0);
   const nota = Math.round(puntos / RETOS_.length * 100) / 10;
-  const fila = [correo, d.nombre, d.grupo, String(n), String(nota).replace('.', ','), String(s1), String(n - s1),
+  const fila = [correo, d.nombre, d.grupo, String(n), String(nota).replace('.', ','), String(s1), String(s2),
     new Date().toISOString(), JSON.stringify(d.hechos), JSON.stringify(d.codigos).slice(0, 45000), JSON.stringify(d.pistas || {})];
   if (f) h.getRange(f, 1, 1, fila.length).setValues([fila]);
   else h.appendRow(fila);

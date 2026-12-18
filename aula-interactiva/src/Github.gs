@@ -153,13 +153,19 @@ function sincronizarAvisos_() {
     if (a.issue) return;
     var e = estadoAviso_(a.estado);
     if (e === 'resuelto' || e === 'denegado') { conBloqueo_(function () { guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, issue: '-' }); }); return; }
+    /* Si la issue se creó pero no se pudo guardar su número (bloqueo ocupado con la clase), se reutiliza: sin duplicados */
+    var pend = 'GH_ISSUE_' + a.aviso_id, num = Number(props.getProperty(pend)) || 0;
     try {
-      var titulo = a.aviso_id + ' · ' + tituloRecurso_(a.rec_id) + ' · ' + (tapar_(a.texto, palabras).replace(/\s+/g, ' ').slice(0, 70) || a.tipo);
-      var i = gh_(cfg, 'post', '/issues', { title: titulo, body: cuerpoIssue_(a, palabras), labels: etiquetasAviso_(a, e) });
+      if (!num) {
+        var titulo = a.aviso_id + ' · ' + tituloRecurso_(a.rec_id) + ' · ' + (tapar_(a.texto, palabras).replace(/\s+/g, ' ').slice(0, 70) || a.tipo);
+        num = gh_(cfg, 'post', '/issues', { title: titulo, body: cuerpoIssue_(a, palabras), labels: etiquetasAviso_(a, e) }).number;
+        props.setProperty(pend, String(num));
+        res.creadas++;
+      }
       conBloqueo_(function () {
-        guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, issue: String(i.number), issue_sync: JSON.stringify({ e: e, c: 0, r: 0 }) });
+        guardarFila_('AVISOS', ['aviso_id'], { aviso_id: a.aviso_id, issue: String(num), issue_sync: JSON.stringify({ e: e, c: 0, r: 0 }) });
       });
-      res.creadas++;
+      props.deleteProperty(pend);
     } catch (err) { res.errores.push(a.aviso_id + ': ' + err.message); }
   });
 

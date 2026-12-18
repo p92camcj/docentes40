@@ -50,7 +50,47 @@ var VERSIONES = {
     { v: '1.23.0.39', fecha: '2026-12-12', cambios: 'Defensas más ágiles: por defecto, 2 preguntas orales (una por reto) sacadas del banco, distintas entre compañeros que defienden el mismo reto.' },
     { v: '1.23.1.40', fecha: '2026-12-12', cambios: 'El aula anota sola cuándo entregas, anulas o vuelves a entregar una tarea de Classroom (aún no se ve en pantalla).' },
     { v: '1.24.0.41', fecha: '2026-12-12', cambios: 'Al entregar una tarea de Classroom, sus retos quedan entregados con la nota de ese momento; si anulas la entrega antes del plazo, puedes seguir con ellos.' },
-    { v: '1.25.0.42', fecha: '2026-12-18', cambios: 'En la defensa, cuando terminas todos tus retos te avisa de que solo te queda contestar las preguntas a tu profesor.' }
+    { v: '1.25.0.42', fecha: '2026-12-12', cambios: 'Profesorado: una sola pantalla para los criterios de cada reto (en «SdA y sesiones»), que sale ya marcada con los de las sesiones que usan el lab y se puede cambiar a mano.' },
+    { v: '1.26.0.43', fecha: '2026-12-12', cambios: 'Profesorado: en «Progreso», la tabla de notas por criterio del grupo para pasar a Séneca (Apellidos, Nombre × criterios, con dos decimales, lista para copiar). Se quita la pestaña «Validar», que hacía lo mismo que las defensas; las fórmulas pasan a «Defensas».' },
+    { v: '1.27.0.44', fecha: '2026-12-12', cambios: 'Las tareas de Classroom se cierran solas al acabar el plazo: quien no ha entregado queda con lo que tenía hecho y sus retos pasan a modo práctica. El profesorado puede dar prórrogas a un alumno desde «Tareas».' },
+    { v: '1.28.0.45', fecha: '2026-12-12', cambios: 'Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría, teclas y lo que pegas) para que tu profesor vea cómo te ha ido. Lo avisan el lab y el aula; el texto que pegues solo lo ve tu profesor.' },
+    { v: '1.28.1.46', fecha: '2026-12-12', cambios: 'Las teclas y lo que pegas solo se anotan cuando escribes en un editor o casilla del lab (no al pasar las diapositivas de la teoría).' },
+    { v: '1.29.0.47', fecha: '2026-12-12', cambios: 'Al entregar o cerrarse una tarea se calcula tu nota en cada criterio (en la tarea y en toda la situación de aprendizaje): cada reto pesa lo mismo y los que no hiciste cuentan 0.' },
+    { v: '1.30.0.48', fecha: '2026-12-12', cambios: 'Al entregar una tarea, tu profesor ve cómo la has trabajado (tiempo, intentos, pistas, teoría y lo pegado). No cambia tu nota: como mucho, te puede pedir que expliques un reto en el oral.' },
+    { v: '1.31.0.49', fecha: '2026-12-12', cambios: 'Tu profesor tiene un informe de cada tarea entregada para preparar el oral. No cambia tu nota.' },
+    { v: '1.32.0.50', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, ves en el aula tu informe: notas por criterio explicadas, lo que has hecho bien, qué te recomienda y tu evolución.' },
+    { v: '1.33.0.51', fecha: '2026-12-12', cambios: 'Tu informe de cada tarea revisada también está en PDF: solo puedes abrirlo tú, con tu cuenta.' },
+    { v: '1.34.0.52', fecha: '2026-12-12', cambios: 'Cuando tu profesor revisa una tarea, Classroom te la devuelve y te avisa con un anuncio: tu informe está en el aula.' },
+    { v: '1.34.1.53', fecha: '2026-12-12', cambios: 'Las tareas nuevas de Classroom ya no tienen puntos: tu nota es la de los criterios, en el aula.' },
+    { v: '1.34.2.54', fecha: '2026-12-12', cambios: 'Preparado, todavía sin verse en pantalla, el cálculo de la nota de cada competencia y de la nota final a partir de las notas de los criterios.' },
+    { v: '1.35.0.55', fecha: '2026-12-12', cambios: 'Tu profesor ve tus notas por competencias y criterios, separadas por materia, y puede publicarlas para tu grupo; pronto las verás en tu portada del aula.' },
+    { v: '1.36.0.56', fecha: '2026-12-12', cambios: 'Nueva tarjeta «📊 Mis notas por criterio» en tu portada (cuando tu profesor las publica): tu nota final, cada competencia y, al abrirla, tus criterios con de dónde sale cada nota y la cuenta de la media, separadas por materia.' },
+    { v: '1.36.1.57', fecha: '2026-12-13', cambios: 'Profesorado: en «Capturas y reflexiones», «Marcar completado» guarda sin recargar la pestaña y salta a la siguiente pendiente.' },
+    { v: '1.36.2.58', fecha: '2026-12-13', cambios: 'Las notas por criterio y por competencias de cada grupo ya no mezclan materias: en un grupo de TIC solo salen criterios de TIC (y en Creación Digital, los suyos), aunque los dos usen el mismo lab.' },
+    { v: '1.36.3.59', fecha: '2026-12-13', cambios: 'Una actividad común a varias materias (como Talent Land) ya no mete criterios de la otra materia en las notas de un grupo.' },
+    { v: '1.37.0.60', fecha: '2026-12-13', cambios: 'El lab de Python pasa a 24 retos: sesión 3 con while, break y continue, listas, diccionarios y tablas, con sus gemelos, preguntas de defensa y medallas nuevas.' },
+    { v: '1.37.1.61', fecha: '2026-12-14', cambios: 'La ventana de novedades no vuelve a salir una y otra vez cuando el aula va muy cargada: lo visto se recuerda al momento y se guarda en cuanto se puede.' },
+    { v: '1.37.2.62', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas termina aunque la clase esté trabajando: lee los datos una vez para todo el alumnado y guarda todo de una vez.' },
+    { v: '1.37.3.63', fecha: '2026-12-14', cambios: 'El aula va más ligera con toda la clase a la vez: cada hoja se lee una sola vez por acción, los grupos y las sesiones abiertas se recuerdan unos segundos y al guardar ya no se relee la hoja entera, así que la espera para guardar es mucho más corta.' },
+    { v: '1.38.0.64', fecha: '2026-12-14', cambios: 'La nota de los labs va por sesiones: cada sesión de un lab tiene su propia nota con sus retos, y empezar una sesión nueva no cambia la de las anteriores. En tus notas por criterio, cada sesión del lab cuenta una vez, en cuanto tu grupo la empieza. Desde ahora, cada sesión nueva trae 10 retos.' },
+    { v: '1.38.1.65', fecha: '2026-12-14', cambios: 'El panel de avance calcula la nota de cada lab por sesiones al abrirlo, con los retos ya guardados, sin esperar a que el alumno vuelva a entrar.' },
+    { v: '1.38.1.66', fecha: '2026-12-14', cambios: 'Los avisos ya no se duplican en GitHub cuando el aula está muy ocupada al sincronizarlos.' },
+    { v: '1.39.0.67', fecha: '2026-12-14', cambios: 'Nueva pestaña «Labs» para el profesor: lista todos los laboratorios y se abren en cualquier momento, sin sesión abierta ni «Ver como alumno». Lo que hagas queda como «Docente (prueba)» y no toca notas ni telemetría del alumnado; «Sin guardar» abre el lab en modo defensa, sin escribir nada.' },
+    { v: '1.40.0.68', fecha: '2026-12-14', cambios: 'El lab de binario y ASCII ya admite tareas de Classroom: sus retos son los 6 niveles de la escalera. Con capturas, la nota sale de la medalla y en cada criterio cuenta la mejor entre capturas y retos del lab.' },
+    { v: '1.40.1.69', fecha: '2026-12-14', cambios: 'La nota de binario por capturas (medalla) sale en «Progreso».' },
+    { v: '1.40.2.70', fecha: '2026-12-14', cambios: 'En las tareas de binario, la nota por capturas cuenta: cada nivel de la tarea vale lo mejor entre lo hecho en el lab y la medalla, en la nota de la tarea, sus criterios y el informe.' },
+    { v: '1.41.0.69', fecha: '2026-12-14', cambios: '«Generar propuestas» de las defensas solo las hace a quien ya terminó los retos de las sesiones empezadas, para valorar cuáles le salieron mejor y peor; a los demás se les hace al empezar su defensa. El aviso dice cuántas se generaron y cuántas quedan pendientes.' },
+    { v: '1.41.1.70', fecha: '2026-12-14', cambios: '«Generar propuestas» se puede pulsar otra vez: con la defensa aún sin empezar, rehace la propuesta con lo que lleva hecho cada alumno o se la quita si aún no ha terminado sus retos. Las revisadas a mano se conservan.' },
+    { v: '1.42.0.71', fecha: '2026-12-14', cambios: '«Capturas y reflexiones» del panel, ordenado: por grupo de Classroom (plegable, con sus pendientes) y, dentro, por tipo de tarea según su origen (capturas de von Neumann, de binario, reflexión de Talent Land). Se puede elegir un grupo y ver solo lo pendiente.' },
+    { v: '1.43.0.72', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones», cada captura se ve en miniatura y, al pulsarla, se abre en grande en una ventana superpuesta dentro del panel (con anterior/siguiente, flechas del teclado y Esc), sin abrir otra pestaña.' },
+    { v: '1.44.0.73', fecha: '2026-12-14', cambios: 'En «Capturas y reflexiones» también se pliega cada tipo de tarea dentro del grupo. Los labs con capturas o reflexión salen solos del catálogo: un lab nuevo de ese tipo aparece en el panel (y con su aviso para el alumnado) sin tocar más código.' },
+    { v: '1.44.1.74', fecha: '2026-12-14', cambios: 'Al devolver una tarea, quien no la entregó en Classroom ya no sale como error («Precondition check failed»): Classroom no deja devolverla y el alumno ve su informe en el aula y el anuncio.' },
+    { v: '1.44.2.75', fecha: '2026-12-14', cambios: 'Los PDF de los informes se generan aunque la carpeta herede un permiso de una cuenta que ya abre los datos del aula (otra cuenta del docente).' },
+    { v: '1.44.3.76', fecha: '2026-12-14', cambios: 'El PDF del informe se genera también cuando el alumno ya puede abrirlo por la carpeta (cuenta de prueba del docente).' },
+    { v: '1.44.4.77', fecha: '2026-12-14', cambios: 'En binario, la caja de subir capturas pregunta por la medalla más alta y la mejor racha.' },
+    { v: '1.45.0.78', fecha: '2026-12-14', cambios: 'En Progreso, el profesor ordena las tablas pulsando cualquier cabecera (apellidos, nombre, notas de cada lab, competencias o criterios) y debajo del título de cada lab salen los criterios que evalúa.', avisos: [] },
+    { v: '1.45.1.79', fecha: '2026-12-14', cambios: 'En Progreso, cada grupo solo ve los labs de sus sesiones y tareas (ya no se mezclan Python y TIC) y todos los labs, también las reflexiones, muestran sus criterios.', avisos: [] },
+    { v: '1.46.0.80', fecha: '2026-12-18', cambios: 'En la defensa, cuando terminas todos tus retos te avisa de que solo te queda contestar las preguntas a tu profesor.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -63,14 +103,21 @@ var VERSIONES = {
     { v: '1.5.0.8', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva a las diapositivas de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
     { v: '1.6.0.9', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.7.0.10', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos y tu profesor ve cuándo los superas.' },
-    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.8.0.11', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.8.1.12', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab. Dentro del aula ya no sale «Zona del profesor» en «Mi nota».' },
+    { v: '1.8.2.13', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código para entregar y la zona del profesor: tus retos ya se guardan solos en tu cuenta.' },
+    { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' },
+    { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] },
+    { v: '1.9.2.16', fecha: '2026-12-14', cambios: '«Mi nota» enseña la nota de cada sesión por separado (cada una sobre 10 con sus 8 retos).' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
     { v: '1.1.0.2', fecha: '2026-11-30', cambios: 'Guarda retos, nota y medalla con la cuenta educaand.' },
     { v: '1.1.1.3', fecha: '2026-11-30', cambios: 'La versión pública enlaza a la de la cuenta educaand.' },
     { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
-    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.3.1.6', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
+    { v: '1.4.0.7', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas) para que tu profesor vea cómo te ha ido.' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
@@ -79,7 +126,8 @@ var VERSIONES = {
     { v: '1.2.1.4', fecha: '2026-11-12', cambios: 'Cabe entero en la pizarra y tema oscuro.' },
     { v: '1.3.0.5', fecha: '2026-11-13', cambios: 'Modo Escalera con medallas y progreso guardado.' },
     { v: '1.3.1.6', fecha: '2026-11-13', cambios: 'En el móvil los retos caben sin scroll y el siguiente sale solo.' },
-    { v: '1.3.2.7', fecha: '2026-11-16', cambios: 'En el iPhone y dentro del Site se ven los botones de abajo.' }
+    { v: '1.3.2.7', fecha: '2026-11-16', cambios: 'En el iPhone y dentro del Site se ven los botones de abajo.' },
+    { v: '1.4.0.8', fecha: '2026-12-14', cambios: 'Dentro del aula, cada nivel completo de la escalera cuenta como un reto y se guarda en tu cuenta (sirve para las tareas de Classroom).' }
   ] },
   python: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Práctica y 16 retos con nota, Python en el navegador.' },
@@ -101,10 +149,20 @@ var VERSIONES = {
     { v: '1.9.2.17', fecha: '2026-12-04', cambios: 'El coste de la pista 2 lo decide el profesor (por defecto 0,25).' },
     { v: '1.10.0.18', fecha: '2026-12-07', cambios: 'Modo defensa: cada reto tiene un gemelo con otros datos para demostrar ante el profesor que sabes hacerlo.' },
     { v: '1.11.0.19', fecha: '2026-12-08', cambios: 'En tu defensa, el lab solo enseña tus retos, empiezas desde cero y tu profesor ve cuándo los superas.' },
-    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' }
+    { v: '1.12.0.20', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
+    { v: '1.12.1.21', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
+    { v: '1.12.2.22', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código y el cuadro para entregar: tus retos ya se guardan solos en tu cuenta.' },
+    { v: '1.13.0.23', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas en el editor) para que tu profesor vea cómo te ha ido. Deshacer y autocompletar funcionan igual.' },
+    { v: '1.14.0.24', fecha: '2026-12-13', cambios: 'Sesión 3: bucle while, break y continue, listas, split y join, diccionarios y listas de listas. 11 diapositivas de teoría, 8 retos nuevos (hasta el cuadrado mágico), sus gemelos para la defensa y dos medallas más.' },
+    { v: '1.14.1.25', fecha: '2026-12-13', cambios: 'En Práctica libre, cada apartado de la chuleta se abre y se cierra con un toque (y recuerda cuáles dejaste abiertos), para no tener que bajar tanto.' },
+    { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).', avisos: ['AV-MXMYWUB6-BY24'] },
+    { v: '1.16.0.27', fecha: '2026-12-14', cambios: 'La sesión 3 sube a 10 retos: «Palíndromo» y el nuevo reto final, «Agenda de teléfonos». «Mi nota» enseña la nota de cada sesión por separado y hay una medalla nueva a los 26 retos.' },
+    { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] },
+    { v: '1.16.2.29', fecha: '2026-12-15', cambios: 'Mientras escribes código salen debajo las sugerencias que empiezan igual (las de Python y tus variables, aunque empieces en mayúscula): Tab o un clic las completa.', avisos: ['AV-MX5YBXHX-JTYX'] }
   ] },
   talentland: { historial: [
-    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' }
+    { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },
+    { v: '1.0.1.2', fecha: '2026-12-12', cambios: 'Si estás en TIC y en Creación Digital, cada reflexión guarda su propio borrador: al cambiar de materia ya no salen las respuestas de la otra.', avisos: ['AV-MXKJ367D-HTUE'] }
   ] }
 };
 

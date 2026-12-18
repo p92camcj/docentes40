@@ -6,7 +6,10 @@
  * - Las capturas son archivos privados en «Capturas del alumnado», en la carpeta del proyecto.
  * - Al completar: PROGRESO guarda la nota (y, si el recurso tiene retos, los da por superados hasta ese número).
  */
-var RECURSOS_CON_CAPTURAS = ['vonneumann', 'binario'];
+/** Labs que admiten capturas: los que llevan «capturas: true» en CATALOGO (Config.gs); un lab nuevo no necesita más código. */
+function conCapturas_(rec) { return !!(CATALOGO[rec] && CATALOGO[rec].capturas); }
+/** Cómo se entrega el lab fuera de los retos: 'capturas', 'reflexion' o '' (para el panel y la página del alumno). */
+function tipoEntrega_(rec) { return esReflexion_(rec) ? 'reflexion' : conCapturas_(rec) ? 'capturas' : ''; }
 var MAX_CAPTURAS_ENTREGA = 10;
 
 function carpetaEntregas_() {
@@ -23,9 +26,11 @@ function entregaDe_(aluId, rec) {
 
 /** Lo que el puente del recurso necesita saber: si admite capturas y cuántas lleva el alumno. */
 function estadoEntrega_(aluId, rec) {
-  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) return null;
+  if (!conCapturas_(rec)) return null;
   var e = entregaDe_(aluId, rec);
-  return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA };
+  /* Texto de ayuda de la caja: en los labs con medallas (binario) se pregunta por la medalla y la racha */
+  var pregunta = CATALOGO[rec] && CATALOGO[rec].medallas ? '¿Cuál es la medalla más alta que conseguiste? ¿Y cuál es tu mejor racha?' : '';
+  return { capturas: e ? e.capturas.split(',').filter(String).length : 0, estado: e ? e.estado : '', max: MAX_CAPTURAS_ENTREGA, pregunta: pregunta };
 }
 
 /** El alumno sube capturas de lo que ya hizo: { rec, texto, imagenes: [dataURL…] }. */
@@ -33,7 +38,7 @@ function aulaEnviarEntrega(d) {
   exigirAlumno_();
   d = d || {};
   var rec = String(d.rec || '');
-  if (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0) throw new Error('En este laboratorio no se suben capturas.');
+  if (!conCapturas_(rec)) throw new Error('En este laboratorio no se suben capturas.');
   var yo = alumnoEn_(rec, d.grupo);
   var texto = textoSeguro_(d.texto, 500);
   var imagenes = (Array.isArray(d.imagenes) ? d.imagenes : []).slice(0, 5);
@@ -59,35 +64,65 @@ function aulaEnviarEntrega(d) {
   });
 }
 
-/** Entregas para el panel del docente, las pendientes primero. */
+/**
+ * Entregas para el panel del docente, las pendientes primero. Cada una lleva su grupo (grupo_id, grupo) y su tipo
+ * («capturas» o «reflexion»): el panel las agrupa por grupo de Classroom y, dentro, por recurso de origen.
+ */
 function entregasLista() {
   exigirDocente_();
-  var alumnado = leer_('ALUMNADO'), grupos = leer_('GRUPOS'), prog = leer_('PROGRESO');
+  var porId = function (filas, clave) { var m = {}; filas.forEach(function (f) { m[f[clave]] = f; }); return m; };
+  var alumnado = porId(leer_('ALUMNADO'), 'alu_id'), grupos = porId(leer_('GRUPOS'), 'grupo_id'), prog = {};
+  leer_('PROGRESO').forEach(function (a) { prog[a.alu_id + '|' + a.rec_id] = a; });
   return leer_('ENTREGAS').map(function (x) {
-    var al = alumnado.filter(function (a) { return a.alu_id === x.alu_id; })[0];
-    var g = grupos.filter(function (a) { return a.grupo_id === x.grupo_id; })[0];
-    var p = prog.filter(function (a) { return a.alu_id === x.alu_id && a.rec_id === x.rec_id; })[0];
-    var cfg = CATALOGO[x.rec_id] || {};
-    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.retos || 0,
-      alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo: g ? g.nombre : '',
+    var al = alumnado[x.alu_id], g = grupos[x.grupo_id], p = prog[x.alu_id + '|' + x.rec_id];
+    var cfg = CATALOGO[x.rec_id] || {}, refl = esReflexion_(x.rec_id);
+    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
+      alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo_id: x.grupo_id || '', grupo: g ? g.nombre : '',
+      tipo: refl ? 'reflexion' : 'capturas',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
-      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: esReflexion_(x.rec_id) ? reflexionParaDocente_(p) : null,
+      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: refl ? reflexionParaDocente_(p) : null,
+      capturas_id: x.capturas.split(',').filter(String),
       capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
 }
 
 /**
+ * Una captura de una entrega como data URL, para verla dentro del panel (miniatura o en grande en una ventana
+ * superpuesta) sin abrir Drive en otra pestaña. Solo el docente y solo archivos que estén en ENTREGAS.
+ * Las miniaturas (y las grandes que caben) quedan en CacheService 6 h: son pequeñas y no cambian.
+ */
+function entregaCaptura(fileId, grande) {
+  exigirDocente_();
+  var id = idSeguro_(fileId), clave = (grande ? 'capG:' : 'capM:') + id, cache = null;
+  try { cache = CacheService.getScriptCache(); var c = cache.get(clave); if (c) return c; } catch (e) { cache = null; }
+  var es = leer_('ENTREGAS').some(function (x) { return String(x.capturas || '').split(',').indexOf(id) >= 0; });
+  if (!es) throw new Error('Esa captura no es de ninguna entrega.');
+  var f = DriveApp.getFileById(id), b = null;
+  if (!grande) { try { b = f.getThumbnail(); } catch (e) { b = null; } }
+  if (!b) b = f.getBlob();
+  var tipo = b.getContentType && b.getContentType() || 'image/jpeg';
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(tipo)) tipo = 'image/jpeg';
+  var url = 'data:' + tipo + ';base64,' + Utilities.base64Encode(b.getBytes());
+  if (cache && url.length < 95000) { try { cache.put(clave, url, 21600); } catch (e) {} }
+  return url;
+}
+
+/**
  * El docente califica y da por completado: { alu_id, rec_id, retos (si el recurso tiene), nota (0-10) }.
  * Con retos, la nota sale de ellos (todos pesan igual) y quedan superados en el recurso.
+ * Con medallas (binario), la nota es la de la medalla y los retos del lab no se tocan: el alumno puede hacerlos desde 0
+ * y, en cada criterio, cuenta la mejor de las dos (NotasCriterio.gs).
  */
 function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
   var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
-  if (!cfg || (RECURSOS_CON_CAPTURAS.indexOf(rec) < 0 && !esReflexion_(rec))) throw new Error('Laboratorio no válido.');
-  if (!cfg.retos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
-  var retos = cfg.retos ? enteroEn_(d.retos, 0, cfg.retos) : '';
-  var nota = cfg.retos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;
+  if (!cfg || !tipoEntrega_(rec)) throw new Error('Laboratorio no válido.');
+  var porRetos = cfg.retos && !cfg.medallas;
+  if (!porRetos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');
+  var retos = porRetos ? enteroEn_(d.retos, 0, cfg.retos) : '';
+  var nota = porRetos ? Math.round(retos / cfg.retos * 100) / 10 : Math.round(Number(String(d.nota).replace(',', '.')) * 10) / 10;
+  if (cfg.medallas && !cfg.medallas.some(function (m) { return m.nota === nota; })) throw new Error('Elige la medalla.');
   if (!(nota >= 0 && nota <= 10)) throw new Error('La nota tiene que ir de 0 a 10.');
   var notaTxt = String(nota).replace('.', ',');
   conBloqueo_(function () {
@@ -95,18 +130,43 @@ function completarEntrega(d) {
     guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: alu, rec_id: rec, estado: 'completado', nota: notaTxt,
       retos: String(retos), revisada: ahora_() });
     var p = progresoDe_(alu, rec), datos = json_(p && p.datos_json, {}), fila = { alu_id: alu, rec_id: rec, nota: notaTxt, actualizado: ahora_() };
-    if (cfg.retos && cfg.servidor === 'hechos') {
+    if (porRetos && cfg.servidor === 'hechos') {
       var hasta = []; for (var i = 0; i < retos; i++) hasta.push(i);
       datos.hechos = hechosLista_((Array.isArray(datos.hechos) ? datos.hechos : []).concat(hasta), cfg);
       fila.datos_json = JSON.stringify(datos);
       fila.retos = String(datos.hechos.length);
-      fila.nota = String(Math.round(Math.max(datos.hechos.length / cfg.retos * 10, nota) * 10) / 10).replace('.', ',');
+      fila.nota = notaRetos_(datos, rec); /* por sesiones, como al guardar desde el lab */
     } else {
       fila.retos = '';
     }
-    guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
+    /* Con medallas, PROGRESO es solo del lab (sus retos y su nota); la de las capturas queda en ENTREGAS */
+    if (!cfg.medallas) guardarFila_('PROGRESO', ['alu_id', 'rec_id'], fila);
   });
+  /* La nota por capturas cuenta en las tareas ya entregadas de ese lab (fuera del bloqueo) */
+  if (cfg.medallas) recalcularNotasTareas_([alu]);
   return true;
+}
+
+/**
+ * Labs con medallas (binario): nota (0-10) de la entrega con capturas ya corregida de un alumno, o null.
+ * entregas: ENTREGAS ya leída (opcional).
+ */
+function notaCapturasMedalla_(alu, rec, entregas) {
+  if (!CATALOGO[rec] || !CATALOGO[rec].medallas) return null;
+  var e = (entregas || leer_('ENTREGAS')).filter(function (x) { return x.alu_id === alu && x.rec_id === rec && x.estado === 'completado'; })[0];
+  var n = e ? numeroComa_(e.nota) : null;
+  return n === null ? null : n;
+}
+
+/**
+ * Detalle de una tarea { clave: valor 0-1 } con la nota por capturas: cada reto vale lo mejor entre lo que hizo en el
+ * lab y la medalla (nota / 10). Así la tarea, sus criterios y el informe cuentan la nota de las capturas.
+ */
+function detalleConCapturas_(det, nota) {
+  if (nota === null || nota === undefined || !det || typeof det !== 'object') return det;
+  var r = {}, v = Math.round(nota * 10) / 100;
+  Object.keys(det).forEach(function (k) { r[k] = Math.max(Number(det[k]) || 0, v); });
+  return r;
 }
 
 /** Deshace «completado» por si el docente se equivoca (la nota y los retos de PROGRESO se quedan). */
@@ -117,6 +177,7 @@ function reabrirEntrega(aluId, rec) {
     if (!entregaDe_(aluId, rec)) throw new Error('Esa entrega no existe.');
     guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: rec, estado: 'pendiente' });
   });
+  if (CATALOGO[rec] && CATALOGO[rec].medallas) recalcularNotasTareas_([aluId]);
   return true;
 }
 
@@ -145,7 +206,7 @@ function entregasJs_() {
     '    } else {',
     '      caja.appendChild(el("p", "margin:0 0 10px;font-size:13px;color:#5f6670", "Si ya hiciste esta actividad antes y guardaste capturas de pantalla, súbelas aquí. Tu profesor las revisa y te pone la nota según hasta dónde llegaste." + (E.capturas ? " Ya has enviado " + E.capturas + "; puedes añadir más." : "")));',
     '      var texto = el("textarea", "font:inherit;width:100%;box-sizing:border-box;min-height:64px;padding:8px;border:1px solid #c7ccd1;border-radius:8px");',
-    '      texto.maxLength = 500; texto.placeholder = "¿Hasta qué reto llegaste? (opcional)";',
+    '      texto.maxLength = 500; texto.placeholder = E.pregunta || "¿Hasta qué reto llegaste? (opcional)";',
     '      var lista = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0");',
     '      var hueco = Math.max(0, Math.min(5, E.max - E.capturas));',
     '      function pintar() { lista.textContent = ""; imgs.forEach(function (u, i) { var f = el("div", "position:relative");',

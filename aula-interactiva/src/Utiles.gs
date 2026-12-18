@@ -64,7 +64,9 @@ function conBloqueo_(fn) {
   var l = LockService.getScriptLock();
   if (!l.tryLock(ESPERA_BLOQUEO_MS)) throw new Error(MENSAJE_OCUPADO);
   bloqueoTomado_ = true;
-  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { bloqueoTomado_ = false; l.releaseLock(); }
+  /* Dentro se lee lo último (lo leído antes de esperar puede haber cambiado); al salir, igual (Hojas.gs) */
+  olvidarLecturas_();
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { bloqueoTomado_ = false; olvidarLecturas_(); l.releaseLock(); }
 }
 
 /** Texto plano, sin caracteres de control, corto y que no empiece como una fórmula. */
