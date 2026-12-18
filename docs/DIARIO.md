@@ -1702,6 +1702,21 @@ aula-interactiva/LEEME.md      |  2 ++
 > Petición de Julio: que no haya límite de alumnos defendiendo a la vez, para que toda la clase la haga simultáneamente. `PLAZAS_MAX` (Defensas.gs) pasa de 10 a 200 (en la práctica, sin límite; queda un tope solo por seguridad) y el campo «A la vez» del editor admite hasta 200. Prueba 36 ajustada; probar.js 140/140 dos veces.
 **Pendiente**: nada.
 
+## 2026-12-18 08:09 · Rehacer la fila de sesión con labs como fichas y guardado automático
+
+- Hecho por: Dukas (tarea t0d716dbb475e) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> He rehecho la fila de sesión de «SdA y sesiones» y está en el commit `4104623`, sin push ni despliegue. Las pruebas están en verde y la página simulada en Chromium funciona: añadir, quitar, recargar y que se mantenga. **Qué hace ahora** - Los labs de cada sesión se ven como fichas, en el orden en que se añadieron. Con ✕ se quita uno. - «+ Añadir lab» abre una ventana con los labs que aún no están en la sesión. Cada uno muestra su título, el número de retos (o «sin retos») y una frase que lo describe, con su botón «Añadir». Se cierra con «Cerrar», con Escape o pulsando fuera. - Al añadir o qui…
+
+**Decisiones**
+- ¿Cómo se elige un lab al pulsar «+ Añadir lab»? → A Ventana con la lista de labs que aún no están en la sesión (título, nº de retos, descripción) y un botón «Añadir» en cada uno; se cierra al añadir (decidió Julio)
+- ¿Cuándo se crea una sesión que aún no existía? → A Al añadir su primer lab o cambiar su título (como antes al pulsar «Guardar sesión») (decidió Julio)
+- ¿De dónde sale la descripción breve de cada lab en el selector? → Campo nuevo `descripcion` en cada entrada de CATALOGO (Config.gs), pasado en panelDatos().catalogo (decidió Claude)
+- ¿Cómo se evitan guardados cruzados al añadir y quitar muy seguido? → Cola de guardados por fila: cada uno manda la lista entera; si falla, la fila vuelve a lo último guardado (decidió Claude)
+- ¿Se recarga el panel entero tras cada guardado, como hacía «Guardar sesión»? → No: se actualiza D.sesiones en el navegador (decidió Claude)
+- ¿Cómo se comprueba en Chromium? → Script nuevo herramientas/sesiones-chromium.js con el mismo arnés DevTools que telemetria-chromium.js y un servidor falso en memoria (catálogo y versión reales) (decidió Claude)
+- Versión del aula → 1.47.0.82 (novedad: sube la menor) (decidió Claude)
+- Textos de las descripciones de los 5 labs y de «Sin labs», «✓ Guardado», «No se ha guardado» → Frases cortas (menos de 100 caracteres) escritas por Claude (decidió Claude)
 ## 2026-12-18 04:30 · Crear el mapa del proyecto
 
 - Hecho por: Dukas (tarea t6f278587911f)
@@ -1741,6 +1756,14 @@ aula-interactiva/LEEME.md                         |   9 +-
  aula-interactiva/src/Panel.gs                     |   2 +
  aula-interactiva/src/Versiones.gs                 |   3 +-
  11 files changed, 542 insertions(+), 11 deletions(-)
+aula-interactiva/LEEME.md                          |   5 +
+ aula-interactiva/herramientas/probar.js            |   8 +
+ aula-interactiva/herramientas/sesiones-chromium.js | 189 +++++++++++++++++++++
+ aula-interactiva/src/Config.gs                     |  11 +-
+ aula-interactiva/src/Interfaz.html                 |  72 +++++++-
+ aula-interactiva/src/Panel.gs                      |   2 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ 7 files changed, 274 insertions(+), 16 deletions(-)
 docs/MAPA.md | 174 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 174 insertions(+)
 ```
