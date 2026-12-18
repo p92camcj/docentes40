@@ -618,7 +618,9 @@ function pintarSdA(v) {
     var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), el('p', { clase: 'suave', texto: s.curso })]);
     D.actividades.filter(function (a) { return a.sda_id === s.sda_id; }).forEach(function (a) {
       t.appendChild(el('p', {}, [el('b', { texto: a.act + ' · ' + a.titulo }), ' ', el('span', { clase: 'suave', texto: a.criterios || 'sin criterios' })]));
-      for (var n = 1; n <= Number(a.sesiones || 1); n++) t.appendChild(filaSesion(s.sda_id, a, n));
+      var caja = el('div', { clase: 'sesiones-act', 'data-act': a.act });
+      t.appendChild(caja);
+      pintarSesionesAct(caja, s.sda_id, a);
     });
     v.appendChild(t);
   });
@@ -694,6 +696,47 @@ function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
     el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
     el('div', {}, marcas)
   ]);
+}
+/*
+ * Sesiones de una actividad: las de la SdA (a.sesiones) o las guardadas, las que sean más (como sesionesVisibles_ en
+ * Sesiones.gs). «+ Sesión» añade una al final; «Quitar sesión» solo sale en la última si se añadió en el aula y nunca
+ * se ha abierto en ningún grupo. Se añaden o quitan filas sin repintar las demás (no se pierde un título a medio escribir).
+ */
+function pintarSesionesAct(caja, sdaId, a) {
+  var filas = el('div'), botones = el('div', { clase: 'fila', style: 'margin:0 0 12px' });
+  var delGenerador = Number(a.sesiones) || 1;
+  function deAct() { return D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === a.act; }); }
+  function total() { var m = delGenerador; deAct().forEach(function (x) { m = Math.max(m, Number(x.n) || 0); }); return m; }
+  function pintarBotones() {
+    vaciar(botones);
+    var n = total(), ult = deAct().filter(function (x) { return Number(x.n) === n; })[0];
+    botones.appendChild(el('button', { clase: 'anadir-lab anadir-sesion', texto: '+ Sesión', title: 'Añadir una sesión al final de ' + a.act, onclick: function (e) {
+      e.target.disabled = true;
+      srv('anadirSesion', sdaId, a.act).then(function (r) {
+        D.sesiones.push({ ses_id: r.ses_id, sda_id: sdaId, act: a.act, n: String(r.n), titulo: r.titulo, recursos: [] });
+        filas.appendChild(filaSesion(sdaId, a, r.n));
+        pintarBotones();
+        aviso('Sesión ' + r.n + ' añadida');
+      }, function () { e.target.disabled = false; });
+    } }));
+    var abierta = ult && D.aperturas.some(function (ap) { return ap.ses_id === ult.ses_id; });
+    if (n > delGenerador && ult && !abierta) botones.appendChild(el('button', { clase: 'quitar-sesion', texto: 'Quitar sesión ' + n,
+      title: 'Quitar la sesión ' + n + ' (no se ha abierto en ningún grupo)', onclick: function (e) {
+        if (ult.recursos.length && !confirm('¿Quitar la sesión «' + ult.titulo + '» con sus labs?')) return;
+        e.target.disabled = true;
+        srv('quitarSesion', ult.ses_id).then(function () {
+          D.sesiones = D.sesiones.filter(function (x) { return x !== ult; });
+          if (filas.lastChild) filas.removeChild(filas.lastChild);
+          pintarBotones();
+          aviso('Sesión ' + n + ' quitada');
+        }, function () { e.target.disabled = false; });
+      } }));
+  }
+  vaciar(caja);
+  for (var n = 1; n <= total(); n++) filas.appendChild(filaSesion(sdaId, a, n));
+  caja.appendChild(filas);
+  caja.appendChild(botones);
+  pintarBotones();
 }
 /* Fila de una sesión: sus labs como fichas (✕ quita) y «+ Añadir lab»; cada cambio se guarda solo, el título al salir del campo */
 function filaSesion(sdaId, a, n) {
