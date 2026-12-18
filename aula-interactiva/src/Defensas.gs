@@ -15,7 +15,7 @@
  */
 var DEFENSA_POR_DEFECTO = { plazas: 1, duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 /* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
-var PLAZAS_MAX = 10;
+var PLAZAS_MAX = 200; /* En la práctica, sin límite: toda la clase puede defender a la vez */
 var ESTADOS_CITA = ['reservada', 'en_curso', 'hecha', 'ausente', 'anulada'];
 var ESTRELLAS_MAX = 5;
 /* Descriptores de la rúbrica de cada pregunta (0 a 5 estrellas); el panel «Defensas de hoy» los enseña al puntuar */
@@ -157,7 +157,7 @@ function defensasDatos() {
 }
 
 /**
- * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min), plazas (1-10),
+ * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min), plazas (1-200),
  * peso_retos, peso_preguntas (suman 1), formula_id (por defecto «suave»), publicada }.
  */
 function guardarDefensa(d) {

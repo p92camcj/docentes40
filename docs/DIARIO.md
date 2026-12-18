@@ -1656,3 +1656,8 @@ aula-interactiva/LEEME.md      |  2 ++
 - Hecho por: hilo de Claude (Atender avisos del Aula interactiva)
 > AV-MX5YBXHX-JTYX (#56, planificado): el alumno aclaró que quería una lista de sugerencias al escribir («Pr» → print). Ahora, con cada letra, debajo del editor salen las palabras de la teoría y las variables propias que empiezan igual, sin mirar mayúsculas (hasta 8). Tab completa la única opción o la parte común, y un clic en una la escribe (con paréntesis si es función). No sale dentro de comillas ni de comentarios. Teoría actualizada; index.html y apps-script/Index.html iguales. Comprobado en Chromium con eventos (pr, Pr, variables propias, dentro de un texto, clic) sin errores.
 **Pendiente**: desplegar fuera de clase.
+
+## 2026-12-18 04:10 · Defensas: toda la clase a la vez (aula 1.45.1.79)
+- Hecho por: hilo de Claude (Quitar el límite de defensas simultáneas)
+> Petición de Julio: que no haya límite de alumnos defendiendo a la vez, para que toda la clase la haga simultáneamente. `PLAZAS_MAX` (Defensas.gs) pasa de 10 a 200 (en la práctica, sin límite; queda un tope solo por seguridad) y el campo «A la vez» del editor admite hasta 200. Prueba 36 ajustada; probar.js 138/138 dos veces.
+**Pendiente**: nada.

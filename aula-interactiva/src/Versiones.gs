@@ -89,6 +89,7 @@ var VERSIONES = {
     { v: '1.44.3.76', fecha: '2026-12-14', cambios: 'El PDF del informe se genera también cuando el alumno ya puede abrirlo por la carpeta (cuenta de prueba del docente).' },
     { v: '1.44.4.77', fecha: '2026-12-14', cambios: 'En binario, la caja de subir capturas pregunta por la medalla más alta y la mejor racha.' },
     { v: '1.45.0.78', fecha: '2026-12-14', cambios: 'En Progreso, el profesor ordena las tablas pulsando cualquier cabecera (apellidos, nombre, notas de cada lab, competencias o criterios) y debajo del título de cada lab salen los criterios que evalúa.', avisos: [] },
+    { v: '1.45.1.79', fecha: '2026-12-18', cambios: 'Defensas: ya no hay tope de 10 alumnos a la vez; toda la clase puede defender en el mismo hueco.' },
     { v: '1.45.1.79', fecha: '2026-12-14', cambios: 'En Progreso, cada grupo solo ve los labs de sus sesiones y tareas (ya no se mezclan Python y TIC) y todos los labs, también las reflexiones, muestran sus criterios.', avisos: [] }
   ] },
   linux: { historial: [
