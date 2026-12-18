@@ -108,15 +108,20 @@ function preguntasReto_(lab, i, titulo, rol, n) {
   return (rol === 'debil' ? [explica, costo, ysi, extra] : [explica, ysi, costo, extra]).slice(0, n);
 }
 
-/** Variantes orales del banco del reto i de un lab ([] si el lab no tiene banco o el reto va «sin pregunta»). */
-function oralesBanco_(lab, i) {
+/** Elemento del banco de preguntas del reto i de un lab (con sus listas «oral» y «escrita»), o null si no lo hay. */
+function bancoPreguntasReto_(lab, i) {
   var bancos = {
     linux: typeof BANCO_PREGUNTAS_LINUX !== 'undefined' ? BANCO_PREGUNTAS_LINUX : null,
     python: typeof BANCO_PREGUNTAS_PYTHON !== 'undefined' ? BANCO_PREGUNTAS_PYTHON : null,
     vonneumann: typeof BANCO_PREGUNTAS_VONNEUMANN !== 'undefined' ? BANCO_PREGUNTAS_VONNEUMANN : null
   };
   var b = bancos[lab] && bancos[lab][i];
-  return b && b.reto === i && Array.isArray(b.oral) ? b.oral : [];
+  return b && b.reto === i ? b : null;
+}
+/** Variantes orales del banco del reto i de un lab ([] si el lab no tiene banco o el reto va «sin pregunta»). */
+function oralesBanco_(lab, i) {
+  var b = bancoPreguntasReto_(lab, i);
+  return b && Array.isArray(b.oral) ? b.oral : [];
 }
 
 /** Cuántas veces ha salido cada pregunta de cada reto en las propuestas guardadas de los demás alumnos de la defensa. */

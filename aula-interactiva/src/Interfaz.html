@@ -197,8 +197,76 @@ function tarjetaDefensaEnCurso(x) {
   });
   if (x.preguntas.length) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Preguntas' }),
     el('ol', { style: 'margin:6px 0 0;padding-left:22px' }, x.preguntas.map(function (p) { return el('li', { texto: p }); }))]));
+  ESCRITO.caja = null;
+  if (x.escrito) t.appendChild(bloqueEscrito(x.def_id, x.escrito));
   return t;
 }
+/* Cuestionario escrito de teoría (DefensasEscrito.gs): con los retos terminados, sin apuntes; se envía una sola vez.
+   Mientras no se envía, cada salida de la pestaña (ocultarla o cambiar de ventana) se cuenta y se anota en el servidor.
+   El borrador se guarda en sessionStorage para no perderlo si el aula se repinta o se recarga. */
+var ESCRITO = { caja: null, def_id: '', fuera: false, ignorar: false, salidas: 0 };
+function claveEscrito(defId) { return 'aula_escrito_' + defId; }
+function borradorEscrito(defId) { try { var b = JSON.parse(sessionStorage.getItem(claveEscrito(defId)) || 'null'); return b && Array.isArray(b.r) ? b : { r: [], s: 0 }; } catch (e) { return { r: [], s: 0 }; } }
+function guardarBorradorEscrito(defId, b) { try { sessionStorage.setItem(claveEscrito(defId), JSON.stringify(b)); } catch (e) {} }
+function bloqueEscrito(defId, e) {
+  var caja = el('div', { clase: 'bloque escrito', style: 'border:2px solid #b06000;border-radius:10px;padding:10px 12px;margin-top:10px' }, [
+    el('h3', { texto: '📝 Cuestionario escrito de teoría' })]);
+  if (e.enviado) {
+    caja.appendChild(el('p', { clase: 'aviso-def', texto: '✔ Enviado a las ' + e.enviado + '. Ya no se puede cambiar. Tu profesor lo corregirá.' }));
+    e.preguntas.forEach(function (q, i) {
+      caja.appendChild(el('div', { style: 'margin:8px 0' }, [el('b', { texto: (i + 1) + '. ' + q.pregunta }),
+        el('p', { clase: 'suave', style: 'margin:4px 0 0;white-space:pre-wrap', texto: e.respuestas[i] || '(sin respuesta)' })]));
+    });
+    return caja;
+  }
+  var b = borradorEscrito(defId);
+  ESCRITO.caja = caja; ESCRITO.def_id = defId; ESCRITO.fuera = false; ESCRITO.salidas = b.s || 0;
+  caja.appendChild(el('p', { clase: 'aviso-def', style: 'font-weight:700', texto: '🚫 Sin apuntes. Contesta tú solo, sin la teoría de los labs, sin otras pestañas ni ayuda.' }));
+  caja.appendChild(el('p', { clase: 'suave', style: 'margin:4px 0', texto: 'Respuestas cortas, con tus palabras. Si sales de esta pestaña o cambias de ventana, queda anotado. Solo puedes enviarlo una vez: después no se puede cambiar.' }));
+  var contador = el('p', { clase: 'suave salidas-escrito', style: 'margin:4px 0' });
+  var pintarContador = function () { contador.textContent = ESCRITO.salidas ? '⚠ Has salido de la pestaña ' + ESCRITO.salidas + (ESCRITO.salidas === 1 ? ' vez.' : ' veces.') : ''; };
+  ESCRITO.pintar = pintarContador; pintarContador();
+  var areas = e.preguntas.map(function (q, i) {
+    var a = el('textarea', { rows: '4', maxlength: '1500', 'aria-label': 'Respuesta ' + (i + 1), oninput: function () { b.r[i] = a.value; b.s = ESCRITO.salidas; guardarBorradorEscrito(defId, b); } });
+    a.value = b.r[i] || '';
+    caja.appendChild(el('div', { style: 'margin:10px 0' }, [el('b', { texto: (i + 1) + '. ' + q.pregunta }),
+      el('small', { clase: 'suave', style: 'display:block;margin-bottom:4px', texto: '🧪 ' + q.lab_titulo + ' · ' + q.reto_titulo }), a]));
+    return a;
+  });
+  var enviar = el('button', { clase: 'principal', texto: 'Enviar el cuestionario', onclick: function () {
+    var r = areas.map(function (a) { return a.value; });
+    if (!r.some(function (t) { return t.trim(); })) { aviso('Escribe al menos una respuesta antes de enviar.'); return; }
+    var vacias = r.filter(function (t) { return !t.trim(); }).length;
+    ESCRITO.ignorar = true;
+    var si = confirm((vacias ? 'Te quedan ' + vacias + ' sin contestar. ' : '') + '¿Enviar el cuestionario? Después ya no podrás cambiar nada.');
+    setTimeout(function () { ESCRITO.ignorar = false; }, 300);
+    if (!si) return;
+    enviar.disabled = true;
+    srv('aulaEscritoEnviar', defId, { respuestas: r, salidas: ESCRITO.salidas }).then(function (v) {
+      try { sessionStorage.removeItem(claveEscrito(defId)); } catch (er) {}
+      ESCRITO.caja = null;
+      caja.replaceWith(bloqueEscrito(defId, v));
+      aviso('Cuestionario enviado.');
+    }, function () { enviar.disabled = false; });
+  } });
+  caja.appendChild(contador);
+  caja.appendChild(el('div', { clase: 'fila' }, [enviar]));
+  return caja;
+}
+/* Salir de la pestaña con el cuestionario a la vista y sin enviar: una salida (hasta volver no se cuenta otra) */
+function salidaEscrito() {
+  if (!ESCRITO.caja || !document.body.contains(ESCRITO.caja) || ESCRITO.fuera || ESCRITO.ignorar) return;
+  ESCRITO.fuera = true; ESCRITO.salidas++;
+  var b = borradorEscrito(ESCRITO.def_id); b.s = ESCRITO.salidas; guardarBorradorEscrito(ESCRITO.def_id, b);
+  if (ESCRITO.pintar) ESCRITO.pintar();
+  google.script.run.withSuccessHandler(function (x) {
+    if (x && x.salidas > ESCRITO.salidas) { ESCRITO.salidas = x.salidas; if (ESCRITO.pintar) ESCRITO.pintar(); }
+  }).withFailureHandler(function () {}).aulaEscritoSalida(ESCRITO.def_id);
+}
+function vueltaEscrito() { ESCRITO.fuera = false; }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') salidaEscrito(); else vueltaEscrito(); });
+window.addEventListener('blur', salidaEscrito);
+window.addEventListener('focus', vueltaEscrito);
 /* Resultado publicado de la defensa (alumnado): el cálculo paso a paso, práctica → factor de la defensa → nota por criterio */
 function tarjetaResultadoDefensa(x) {
   var p = x.pasos, aus = x.estado === 'ausente';

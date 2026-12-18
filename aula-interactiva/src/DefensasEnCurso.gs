@@ -140,8 +140,14 @@ function vistaDefensaEnCurso_(x) {
     }),
     preguntas: r.preguntas,
     /* Ya ha superado o entregado todos sus retos: solo le queda el oral */
-    retos_hechos: x.cita.estado === 'retos_hechos'
+    retos_hechos: x.cita.estado === 'retos_hechos',
+    /* Con los retos terminados, su cuestionario escrito de teoría (se crea la primera vez; DefensasEscrito.gs) */
+    escrito: escritoSinFallo_(x)
   };
+}
+/* Si no se puede crear ahora (bloqueo ocupado), sin cuestionario: el aula lo vuelve a pedir en 30 s y nada más falla */
+function escritoSinFallo_(x) {
+  try { return vistaEscrito_(escritoDefensa_(x)); } catch (e) { return null; }
 }
 
 /** Para el aula del alumno: su defensa si la cita está en curso; si no, null (no devuelve nada más). */
