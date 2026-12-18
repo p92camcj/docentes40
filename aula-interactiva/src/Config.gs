@@ -25,23 +25,24 @@ var COSTE_PISTA_INICIAL = 0.25;
  * telemetria: false si el lab no manda telemetría de sus retos (binario).
  * capturas: true si el alumnado puede subir capturas de lo que ya hizo (Entregas.gs); servidor 'reflexion', si es una reflexión
  * escrita (Reflexion.gs). Con cualquiera de las dos, el lab sale solo en «Capturas y reflexiones» del panel, sin tocar más código.
+ * descripcion: frase breve que ve el docente al elegir el lab de una sesión («+ Añadir lab» en «SdA y sesiones»).
  * sesiones: cuántos retos tiene cada sesión del lab, en orden (la nota provisional va por sesión; RetosCriterios.gs).
  * Desde diciembre de 2026, cada sesión nueva tiene 10 retos. Los retos nuevos van siempre al final (las claves «lab:índice»
  * de criterios, costes, tareas y defensas no se mueven).
  */
 var CATALOGO = {
-  linux: { titulo: 'Terminal Linux', archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16, sesiones: [8, 8],
+  linux: { titulo: 'Terminal Linux', descripcion: 'Terminal simulada: carpetas, archivos, grep, tuberías y permisos.',archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16, sesiones: [8, 8],
     nombres: ['¿Dónde estoy?', 'Mi primera carpeta', 'Escribe un archivo', 'Copia de seguridad', 'Mover y renombrar', 'Limpieza', 'Sin moverte de sitio', 'Estructura de una web',
       'El archivo oculto', 'Principio y final', 'Cuenta líneas', 'Busca con grep', 'Añadir sin borrar', 'Tubería', 'Permisos', 'Caza del tesoro'] },
-  vonneumann: { titulo: 'Máquina de von Neumann', archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10, sesiones: [10], capturas: true,
+  vonneumann: { titulo: 'Máquina de von Neumann', descripcion: 'Programa la máquina de von Neumann y mira cómo ejecuta cada instrucción.',archivo: 'R_vonneumann', prefijo: 'von-neumann-', servidor: 'hechos', retos: 10, sesiones: [10], capturas: true,
     nombres: ['Sumar', 'Restar', 'Multiplicar', 'Potencia', 'Tres sumandos', 'Con paréntesis', 'La máscara AND', 'Dos resultados', 'La de la pizarra', 'Suma por diferencia'] },
   /* Binario: cada reto es un nivel completo (A, B y C) de la escalera; el lab los deduce de su mejor racha */
-  binario: { titulo: 'Binario y ASCII', archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: 'hechos', retos: 6, sesiones: [6], telemetria: false, capturas: true,
+  binario: { titulo: 'Binario y ASCII', descripcion: 'Escalera de niveles con binario, decimal y ASCII; se entrega con capturas.',archivo: 'R_binario', prefijo: 'binario-ascii-', servidor: 'hechos', retos: 6, sesiones: [6], telemetria: false, capturas: true,
     nombres: ['Nivel 1 de la escalera', 'Nivel 2 (Bronce)', 'Nivel 3 (Plata)', 'Nivel 4 (Oro)', 'Nivel 5 (Platino)', 'Nivel 6 (Diamante)'],
     /* Entrega con capturas (Entregas.gs): la nota sale de la medalla de los «retos de pizarra», como en el lab (decisión de Julio) */
     medallas: [{ nota: 0, texto: 'Sin medalla' }, { nota: 5, texto: '🥉 Bronce' }, { nota: 6, texto: '🥈 Plata' }, { nota: 7, texto: '🥇 Oro' },
       { nota: 8, texto: '💠 Platino' }, { nota: 9, texto: '💎 Diamante' }, { nota: 10, texto: '💎 Diamante y 4 aciertos más' }] },
-  python: { titulo: 'Python básico', archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
+  python: { titulo: 'Python básico', descripcion: 'Programas en Python en el navegador: print, input, condiciones, bucles y listas.',archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
     retos: 26, sesiones: [8, 8, 10], ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
       'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
       'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda'],
@@ -49,7 +50,7 @@ var CATALOGO = {
       'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz',
       'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Cuadrado mágico', 'Palíndromo', 'Reto final: agenda de teléfonos'] },
   /* Reflexión escrita: el docente la lee en «Capturas» y pone la nota (Reflexion.gs) */
-  talentland: { titulo: 'Reflexión Talent Land 2026', archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
+  talentland: { titulo: 'Reflexión Talent Land 2026', descripcion: 'Reflexión escrita sobre Talent Land, sin retos: la corrige el docente.',archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
 };
 
 /** Qué funciones del recurso llama la página y a qué acción del servidor van. */

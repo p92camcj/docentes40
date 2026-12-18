@@ -130,6 +130,6 @@ function panelDatos() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String) };
     }),
     aperturas: leer_('APERTURAS').map(function (a) { return { grupo_id: a.grupo_id, ses_id: a.ses_id, estado: a.estado }; }),
-    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, version: versionDe_(k), entrega: tipoEntrega_(k) }; })
+    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, descripcion: CATALOGO[k].descripcion || '', version: versionDe_(k), entrega: tipoEntrega_(k) }; })
   };
 }
