@@ -1697,6 +1697,34 @@ aula-interactiva/LEEME.md      |  2 ++
 - ¿Se guarda el borrador antes de enviar? → Sí, en sessionStorage del navegador (por defensa), y se borra al enviar. No va al servidor. (decidió Claude)
 - ¿Qué versión lleva? → aula 1.47.0.81 (algo nuevo para el alumnado). (decidió Claude)
 - ¿Cómo comprobarlo en Chromium? → Herramienta nueva herramientas/escrito-chromium.js: la página real que da doGet a una alumna, en Chrome sin interfaz, con google.script.run falso que llama por DevTools al servidor simulado de probar… (decidió Claude)
+## 2026-12-18 04:10 · Defensas: toda la clase a la vez (aula 1.46.1.81)
+- Hecho por: hilo de Claude (Quitar el límite de defensas simultáneas)
+> Petición de Julio: que no haya límite de alumnos defendiendo a la vez, para que toda la clase la haga simultáneamente. `PLAZAS_MAX` (Defensas.gs) pasa de 10 a 200 (en la práctica, sin límite; queda un tope solo por seguridad) y el campo «A la vez» del editor admite hasta 200. Prueba 36 ajustada; probar.js 140/140 dos veces.
+**Pendiente**: nada.
+
+## 2026-12-18 04:30 · Crear el mapa del proyecto
+
+- Hecho por: Dukas (tarea t6f278587911f)
+
+> He creado `docs/MAPA.md` (174 líneas) y lo he guardado en el commit `cfc8396`. No he cambiado ningún otro fichero del proyecto ni he hecho push.
+>
+> **Qué contiene**, con el formato que pediste: Pantallas, Datos, Servidor y lógica, y Cosas que se parecen. Cada sección se divide por partes del repositorio:
+> - **Web del GT:** las páginas de GitHub Pages y `comun/`.
+> - **App del GT:** `app/`, con sus vistas, las seis hojas del libro, las funciones globales, los marcadores de Séneca y las herramientas.
+> - **Aula interactiva:** las 12 pestañas del panel docente, la portada del alumnado, las 26 hojas, los módulos con sus funciones globales y las 5 tareas programadas.
+> - **Labs** y las **versiones sueltas antiguas** de los labs.
+>
+> No he copiado claves, ID de Drive, URL de despliegue ni datos personales; solo nombro el fichero o la propiedad donde están.
+>
+> **Cómo lo he comprobado:** todo sale del código (la lista de hojas de `Hojas.gs`, las pestañas de `Interfaz.html`, la lista de funciones globales de `Panel.gs` y los disparadores), de los README y LEEME, de `aula-interactiva/docs/HISTORIA.md` y del diario. Antes del commit busqué en el código las afirmaciones dudosas, y tres del primer borrador eran erróneas y las corregí.
+>
+> **Lo que se parece o sobra:**
+> - **Criterios de cada reto:** hay dos hojas (`RETO_CRITERIOS` y `RETOS_CRITERIOS`) pero una sola pantalla desde la versión 1.25.0.42 del aula. Lo dejo escrito en el mapa para que nadie vuelva a crear otra.
+> - **Hoja sin uso:** `TAREAS_CLASSR…
+
+**Decisiones**
+- ¿Cómo organizar el mapa si el repositorio tiene varias apps? → Subsecciones por parte en cada sección: web del GT, app del GT, Aula interactiva, Labs y versiones sueltas antiguas (decidió Claude)
+- ¿Se copian en el mapa los ID de carpetas de Drive y las URL de despliegue que aparecen en el código? → No: solo se nombra el fichero o la propiedad donde están (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -1713,5 +1741,7 @@ aula-interactiva/LEEME.md                         |   9 +-
  aula-interactiva/src/Panel.gs                     |   2 +
  aula-interactiva/src/Versiones.gs                 |   3 +-
  11 files changed, 542 insertions(+), 11 deletions(-)
+docs/MAPA.md | 174 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 174 insertions(+)
 ```
 </details>

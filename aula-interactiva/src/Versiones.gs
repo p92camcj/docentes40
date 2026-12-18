@@ -91,7 +91,8 @@ var VERSIONES = {
     { v: '1.45.0.78', fecha: '2026-12-14', cambios: 'En Progreso, el profesor ordena las tablas pulsando cualquier cabecera (apellidos, nombre, notas de cada lab, competencias o criterios) y debajo del título de cada lab salen los criterios que evalúa.', avisos: [] },
     { v: '1.45.1.79', fecha: '2026-12-14', cambios: 'En Progreso, cada grupo solo ve los labs de sus sesiones y tareas (ya no se mezclan Python y TIC) y todos los labs, también las reflexiones, muestran sus criterios.', avisos: [] },
     { v: '1.46.0.80', fecha: '2026-12-18', cambios: 'En la defensa, cuando terminas todos tus retos te avisa de que solo te queda contestar las preguntas a tu profesor.' },
-    { v: '1.47.0.81', fecha: '2026-12-18', cambios: 'En la defensa, al terminar tus retos te sale un cuestionario escrito de teoría de 3 preguntas cortas, sin apuntes, que envías una sola vez.' }
+    { v: '1.46.1.81', fecha: '2026-12-18', cambios: 'Defensas: ya no hay tope de 10 alumnos a la vez; toda la clase puede defender en el mismo hueco.' },
+    { v: '1.47.0.82', fecha: '2026-12-18', cambios: 'En la defensa, al terminar tus retos te sale un cuestionario escrito de teoría de 3 preguntas cortas, sin apuntes, que envías una sola vez.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

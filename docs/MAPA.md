@@ -1,0 +1,174 @@
+# Mapa del proyecto
+Qué hay y dónde. Lo ponen al día las tareas que añaden, cambian o quitan algo de esta lista, en el mismo commit.
+
+El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en GitHub Pages, raíz y `comun/`), la **app del GT** (`app/`, Apps Script), el **Aula interactiva** (`aula-interactiva/`, Apps Script, con sus propias reglas en `aula-interactiva/CLAUDE.md` y `LEEME.md`) y los **Labs** (`recursos/<lab>/`, páginas que el aula sirve dentro de su webapp), más tres versiones sueltas antiguas de los Labs con cuenta educaand (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`).
+
+## Pantallas
+
+### Web del GT (GitHub Pages, se incrusta en el Google Site; ver README)
+- Inicio — portada del GT: el curso en cuatro fases y lista de sesiones — `index.html`
+- Apunta al cielo — proyectos del profesorado publicados (lee la app PUBLICO) y botón para añadir el suyo — `cielo/index.html`
+- Recursos — recursos del grupo publicados (lee la app PUBLICO) — `recursos/index.html`
+- Participantes — tarjetas de participantes, «Sites del grupo» e «Invitadas» (lee la app PUBLICO) — `participantes/index.html`
+- Sesión 1 — presentación de la sesión 1 (agenda del profe con Gemini, site personal, Apunta al cielo); lleva el acta en `<script id="datos-acta">` — `sesion01/index.html`
+- Guía rápida — manual de la web del GT paso a paso — `manual/index.html`
+- Marcadores para Séneca — cómo crear marcadores con la «Radiografía» y Gemini — `marcadores/index.html`, `marcadores/radiografia.js`, `marcadores/instrucciones-gem.txt`
+- Séneca de práctica — imitación de una pantalla de evaluación de Séneca con alumnado inventado para probar marcadores — `marcadores/practica/index.html`, `marcadores/practica/cuerpo.html`
+- Claustro TDE y STEAM 4.0 — presentación «Plan de Actuación Digital 2026-27» — `claustro/index.html`
+- Común: estilo, botón claro/oscuro, lectura de la app (`GT.datos`, `GT.app`) e ideas «¡Necesito inspiración!» — `comun/gt.css`, `comun/gt.js`, `comun/ideas.js`, `comun/api.js`
+
+### App del GT (`app/src/Interfaz.html`, despliegue APP, cuentas del centro)
+- `?v=cielo` — añadir o editar mi proyecto de Apunta al cielo — `app/src/Interfaz.html`, `app/src/Panel.gs`
+- `?v=recursos` — proponer un recurso (espera aprobación) — mismos ficheros
+- `?v=pedir` — pedir acceso (manda correo al propietario); responde con texto plano — `app/src/Panel.gs`
+- `?v=admin` → Personas / Proyectos / Recursos / Participantes / Acta de sesión — administración solo para la cuenta propietaria; «Acta de sesión» carga el acta de cada presentación para pasarla a Séneca — `app/src/Interfaz.html`
+- Marcador «Rellenar acta GT» — rellena el acta del GT en Séneca (nunca guarda) — `app/marcador/marcador.js` (se incrusta con `app/herramientas/poner-marcador.js`)
+
+### Aula interactiva — panel del docente (`aula-interactiva/src/Interfaz.html`, `PESTANAS`)
+- Grupos — grupos y Taller desde Classroom, sincronizar alumnado, horas de cierre y de informes (`ajustesTareas`) — `Grupos.gs`, `Tareas.gs`
+- SdA y sesiones — importar SdA del Generador, sesiones con sus labs y la única pantalla «Criterios o saberes de cada reto» — `Generador.gs`, `Sesiones.gs`, `Tareas.gs` (`criteriosFinalesLab_`), `RetosCriterios.gs`
+- Abrir sesiones — abrir y cerrar sesiones por grupo — `Sesiones.gs`
+- Tareas — crear tarea de Classroom sobre retos de un lab, prórrogas, informe técnico, pedir validación oral, devolver y publicar informes, rehacer PDF — `TareasClassroom.gs`, `TareasCierre.gs`, `Analisis.gs`, `Validacion.gs`, `DevolucionClassroom.gs`, `InformePdf.gs`
+- Progreso — avance por lab y sesión, «Notas por criterio (para Séneca)» y «🎓 Notas por competencias» con Publicar/Retirar — `Sesiones.gs` (`progresoGrupo`), `NotasCriterio.gs`
+- Avisos — avisos del alumnado («Avisar al profesor») con estados y respuestas — `Avisos.gs`
+- Capturas y reflexiones — entregas por grupo y tipo (capturas de von Neumann y binario, reflexión Talent Land), miniaturas y visor, poner nota — `Entregas.gs`, `Reflexion.gs`
+- Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», puntuar en directo con estrellas y guía — `DefensasHoy.gs`, `DefensasGuia.gs`
+- Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar) y «Notas por criterio y publicación» — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `Validacion.gs`
+- Pistas — coste de la pista 2 por lab — `Pistas.gs`
+- Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) — `Interfaz.html` (`pintarLabs`), `Recursos.gs`
+- Ver como alumno — la portada del alumnado vista por el docente (Taller) — `Interfaz.html`
+- Proyección de citas en la pizarra (solo seudónimo y hora) — `DefensasCitas.gs` (`proyeccionDefensa`)
+
+### Aula interactiva — portada del alumnado (`Interfaz.html`, datos de `alumnoDatos`)
+- Sesiones abiertas de sus grupos con sus labs — `Sesiones.gs`, `Recursos.gs`
+- Mis avisos al profesor y botón «Avisar al profesor» (con captura y últimos pasos) — `Avisos.gs`
+- Ventanas de versiones nuevas y de aviso resuelto — `Notificaciones.gs`, `Versiones.gs`
+- Reservar cita de defensa y «🎓 Defensa» en curso — `DefensasCitas.gs`, `DefensasEnCurso.gs`
+- «📊 Resultado de tu defensa» (cuando se publica) — `DefensasNotas.gs`
+- «📝 Mis informes de tareas» (informe formativo y PDF) — `InformeAlumno.gs`, `InformePdf.gs`
+- «📊 Mis notas por criterio» (una por materia publicada) — `NotasCriterio.gs`
+- Subir capturas / reflexión de un lab — `Entregas.gs`, `Reflexion.gs`
+
+### Labs (`recursos/`; el aula los copia a `src/R_*.html` al desplegar y los sirve con `?r=<lab>`)
+- Terminal Linux (`linux`, 16 retos en 2 sesiones, gemelos para defensa) — `recursos/linux-terminal/index.html`
+- Máquina de von Neumann (`vonneumann`, 10 retos, capturas) — `recursos/von-neumann/index.html`
+- Binario y ASCII (`binario`, 6 niveles de la escalera, capturas por medalla, sin telemetría) — `recursos/binario-ascii/index.html`
+- Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos) — `recursos/python-basico/index.html` (+ `GUION.md`)
+- Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
+- Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
+
+### Versiones sueltas antiguas de los Labs (Apps Script propio, hoja del profesor)
+- Terminal Linux con cuenta educaand — `linux-tic/src/Codigo.gs` (sirve `Terminal.html` copiado por `linux-tic/desplegar.js`)
+- Von Neumann con cuenta educaand — `von-neumann-tic/src/Codigo.gs` (sirve `Simulador.html`)
+- Python básico con cuenta educaand — `recursos/python-basico/apps-script/Codigo.gs` + `Index.html`
+
+## Datos
+
+### App del GT — libro «Docentes 4.0 (datos)» (`app/src/Hojas.gs`; en pruebas, copias con sufijo `_TEST`)
+- PERSONAS — quién puede añadir proyectos y proponer recursos — escribe admin (`Datos.gs`); lee `rolDe_`
+- SOLICITUDES — peticiones de acceso y su estado — escribe `?v=pedir` y admin; lee admin
+- PROYECTOS — proyectos de Apunta al cielo (peldaño, enlace, visible) — escriben autores y admin; lee PUBLICO (`?que=cielo`)
+- RECURSOS — recursos propuestos (pendiente/publicado/oculto) — escriben autores y admin; lee PUBLICO (`?que=recursos`)
+- PARTICIPANTES — tarjetas de la página Participantes (con avatar como data URL) — escribe admin; lee PUBLICO
+- REGISTRO — registro de acciones — escribe `Datos.gs`
+- `app/src/Integrantes.gs` — nombres de los integrantes tal como salen en Séneca — no va a git (README)
+- Acta de cada sesión — JSON dentro de `sesionNN/index.html` (`datos-acta`) — lo escribe quien hace la presentación; lo lee Administración › Acta
+
+### Aula interactiva — libro «Aula interactiva (datos)» (`aula-interactiva/src/Hojas.gs`, `ESQUEMA`)
+- GRUPOS — grupos de Classroom y Taller, `alumnos_ven_notas` — escribe `Grupos.gs`/`cambiarGrupo`; lee casi todo (en caché 2 min)
+- ALUMNADO — seudónimo `A-XXXXX` ↔ correo y nombre (único sitio con datos personales) — escribe `Grupos.gs` (diario); lee identidad, tablas para Séneca
+- SDA, ACTIVIDADES, CRITERIOS — SdA importadas del Generador, sus actividades y criterios — escribe `Generador.gs`; leen sesiones, criterios y notas
+- SESIONES, APERTURAS — sesiones con sus labs y su apertura por grupo — escribe `Sesiones.gs`; lee todo (en caché 2 min)
+- PROGRESO — progreso de cada alumno en cada lab (`datos_json`, `local_json`, retos, nota por sesión) — escribe `Recursos.gs` (puente); leen notas, defensas, coste
+- INTENTOS — cada intento de un reto — escriben `Recursos.gs` y `Telemetria.gs`; leen `RetosCoste.gs`, `Analisis.gs`
+- ENTREGAS — capturas y reflexiones «ya lo hice» con nota del docente — escriben `Entregas.gs`/`Reflexion.gs`; leen Capturas, Progreso, notas
+- AVISOS — avisos del alumnado con respuestas y número de issue — escriben `Avisos.gs`, `Github.gs`; lee el panel
+- FORMULAS, EVALUACIONES, VALIDACIONES — fórmulas de nota con suelo y validaciones orales antiguas («Validar») — escribe `Validacion.gs` (las fórmulas, desde Defensas); leen `NotasCriterio.gs` y defensas
+- NOTAS — nota por alumno y criterio (de defensas `def_id`, de tareas `tarea_id` y acumulado por SdA) — escriben `DefensasNotas.gs`, `NotasCriterio.gs`, `DevolucionClassroom.gs` (`enviada_classroom`); leen informes y paneles
+- TAREAS_CLASSROOM — prevista para tareas de Classroom — **sin uso**: solo se crea en `Hojas.gs`
+- DEFENSAS, DEF_CITAS, DEF_ALUMNO — defensas, citas por alumno y propuesta/resultados/estrellas — escriben `Defensas*.gs`; leen los mismos y el aula del alumno
+- RETO_CRITERIOS — excepciones reto → criterio (ligado sí/no) del mapa automático — escribe `RetosCriterios.gs`; lee `criteriosFinalesLab_`
+- RETOS_CRITERIOS — criterios marcados a mano por reto (manda sobre lo automático) — escribe `Tareas.gs`; lee `criteriosFinalesLab_`
+- TAREAS — tareas de Classroom creadas desde el aula (retos, plazo, estado, devolución) — escriben `TareasClassroom.gs`, `TareasCierre.gs`, `DevolucionClassroom.gs`; leen bloqueo, análisis, informes
+- HISTORIAL_ENTREGAS — cambios de cada entrega (solo se añaden filas), nota congelada, prórrogas — escriben `EntregasClassroom.gs`, `TareasBloqueo.gs`, `TareasCierre.gs`; leen bloqueo, notas, informes
+- AJUSTES — `hora_cierre`, `hora_informe`, `umbrales_analisis` — escriben `Tareas.gs`, `Analisis.gs`
+- TELEMETRIA — cómo trabaja cada alumno cada reto (tiempo, pistas, teclas, pegado) — escribe `Telemetria.gs` (lotes de los labs); leen `Analisis.gs` y el docente
+- ANALISIS — indicadores e indicios por alumno, tarea y reto, `oral_pedida` — escriben `Analisis.gs`, `Validacion.gs`; leen informe técnico e informe del alumno (sin indicios)
+- INFORMES_PDF — PDF del informe de cada alumno y tarea y si está compartido — escribe `InformePdf.gs`
+- Carpeta de Drive «Informes del alumnado (PDF)» — los PDF — escribe `InformePdf.gs`
+- Propiedades del script — `ID_LIBRO`, `GITHUB_TOKEN`, `GH_ISSUE_<aviso>` y resultados `*_ULTIMA` de cada disparador — escriben los disparadores
+- Datos en código: `CATALOGO` de labs (`Config.gs`), versiones (`Versiones.gs`), currículo generado (`Curriculo.gs`, de `herramientas/generar-curriculo.js`), bancos de preguntas (`BancoPreguntasLinux/Python/VonNeumann.gs`)
+
+### Labs y versiones sueltas
+- `localStorage` del navegador — progreso de cada lab (prefijo del `CATALOGO`, p. ej. `linux-terminal-`); dentro del aula, copia en `PROGRESO.local_json`
+- Hojas del profesor de las versiones sueltas — correo, nombre, grupo, retos y nota — escriben `linux-tic`, `von-neumann-tic` y `python-basico/apps-script` («Python básico · retos (datos)»)
+
+## Servidor y lógica
+
+### App del GT (`app/`)
+- `doGet` — PUBLICO devuelve JSON de lo publicado (`?que=cielo|recursos|participantes|todo`); APP abre la página según rol — `app/src/Panel.gs`
+- `appInicio`, `appGuardarProyecto`, `appProponerRecurso` — lo del autor — `app/src/Panel.gs`, `Datos.gs`
+- `adminDatos`, `adminAutorizar/Rechazar/QuitarPersona`, `adminGuardar/BorrarProyecto|Recurso|Participante` — administración — `app/src/Panel.gs`, `Datos.gs`
+- `instalar` (idempotente) y `ejecutarPruebas` — en el editor — `app/src/Instalar.gs`, `Pruebas.gs`
+- Configuración, utilidades y esquema — `app/src/Config.gs`, `Utiles.gs`, `Hojas.gs`
+- Herramientas: pruebas locales (`simular-apps-script.js`), interfaz en Chromium (`probar-interfaz.js`), marcador (`poner-marcador.js`), despliegue de los dos despliegues y escritura de `comun/api.js` (`desplegar.js`) — `app/herramientas/`, `app/desplegar.js`
+
+### Aula interactiva (`aula-interactiva/src/`; globales en `FUNCIONES_GLOBALES` de `Panel.gs`)
+- `doGet` — entrada única por rol; `?r=<lab>` sirve un lab, `&defensa=` modo defensa; crea los disparadores al abrir el docente — `Panel.gs`
+- Identidad, roles, `conBloqueo_`, saneado — `Utiles.gs`; lecturas y guardados (`leer_`, `buscarFila(s)_`, `guardarFilas_`, caché) — `Hojas.gs`
+- Grupos y alumnado de Classroom (`cursosClassroom`, `anadirGrupo`, `sincronizarAlumnado`, `cambiarGrupo`) — `Grupos.gs`
+- SdA del Generador (`listarSdA`, `importarSdA`) — `Generador.gs`
+- Sesiones y aperturas (`guardarSesion`, `abrirSesion`, `cerrarSesion`, `progresoGrupo`, `labsDelGrupo`) — `Sesiones.gs`
+- Puente de los labs (`aulaRecurso`, `aulaGuardarLocal`, `aulaTareasLab`, `alumnoDatos`) — `Recursos.gs`
+- Pistas y valor de cada reto (`pistasDatos`, `guardarCostesPistas`, `valorRetoDatos_`) — `Pistas.gs`
+- Avisos (`aulaEnviarAviso`, `aulaMisAvisos`, `avisosLista`, `cambiarAviso`, `responderAviso`) — `Avisos.gs`
+- Avisos ↔ issues de GitHub para Dukas (`sincronizarAvisos`) — `Github.gs` (convenciones en `aula-interactiva/DUKAS.md`)
+- Notificaciones y versiones (`aulaNotificaciones`, `aulaVersiones`) — `Notificaciones.gs`, `Versiones.gs`
+- Capturas y reflexiones (`aulaEnviarEntrega`, `entregasLista`, `entregaCaptura`, `completarEntrega`, `reabrirEntrega`) — `Entregas.gs`, `Reflexion.gs`
+- Criterios de cada reto: automático + excepciones (`retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`) — `RetosCriterios.gs`; a mano y fuente única `criteriosFinalesLab_` (`retosCriteriosTareas`, `guardarRetosCriteriosTareas`) — `Tareas.gs`
+- Puntos fuertes y débiles por reto (`puntosFuertesDebiles`, `puntosFuertesDebilesGrupo`) — `RetosCoste.gs`
+- Defensas: configuración y puntuación (`defensasDatos`, `guardarDefensa`, `defensaDetalle`, `guardarCitaDefensa`, `sortearRetosDefensa`, `guardarDefensaAlumno`) — `Defensas.gs`
+- Propuesta de retos y preguntas (`proponerRetosDefensa`, `proponerRetosDefensaTodos`, `guardarPropuestaDefensa`) — `DefensasPropuesta.gs`
+- Citas (`citasDefensa`, `moverCitaDefensa`, `estadoCitaDefensa`, `asignarCitasDeOficio`, `proyeccionDefensa`, `aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`) — `DefensasCitas.gs`
+- Defensa en curso (`aulaDefensaEnCurso`, `aulaDefensaResultado`, `iniciarCitasASuHora`, `cerrarDefensasEnCurso`) — `DefensasEnCurso.gs`
+- Defensas de hoy (`defensasHoy`, `defensaEnDirecto`, `resultadosDefensaEnDirecto`, `terminarDefensa`) — `DefensasHoy.gs`; guía de respuestas — `DefensasGuia.gs`
+- Nota por criterio de la defensa y publicación (`resultadosDefensa`, `publicarResultadosDefensa`, `aulaResultadosDefensa`) — `DefensasNotas.gs`
+- Fórmulas y validación oral (`guardarFormula`, `pedirValidacionOral`) — `Validacion.gs`
+- Notas por criterio, competencia y final (`tablaNotasGrupo`, `notasCompetenciasGrupo`, `notasCriteriosAlumno_`, `notaFinalAlumno_`, `recalcularNotasTareas_`) — `NotasCriterio.gs` (explicación en `docs/NOTAS.md`)
+- Tareas con plazo y ajustes (`ajustesTareas`, `guardarAjustesTareas`, `plazoPorDefecto_`) — `Tareas.gs`
+- Crear tareas de Classroom (`tareasPanel`, `crearTareaClassroom`) — `TareasClassroom.gs`
+- Retos bloqueados por tarea entregada — `TareasBloqueo.gs`; cierre por plazo y prórrogas (`prorrogaTarea`) — `TareasCierre.gs`
+- Telemetría (`aulaTelemetria`, `telemetriaAlumno`) — `Telemetria.gs`
+- Indicadores e informe técnico (`analisisTarea`, `umbralesAnalisis`, `guardarUmbralesAnalisis`) — `Analisis.gs`
+- Informe formativo del alumno (`aulaInformesTareas`, `publicarInformesTarea`) — `InformeAlumno.gs`; PDF (`pdfsInformesTarea`) — `InformePdf.gs`
+- Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`
+- Disparadores: `actualizarAlumnadoDiario` (diario, 7 h, `Grupos.gs`), `sincronizarAvisos` (cada hora, `Github.gs`), `sincronizarEntregas` (cada 15 min, `EntregasClassroom.gs`), `cerrarTareasVencidas` (cada hora, `TareasCierre.gs`), `devolverInformesPendientes` (cada hora, `DevolucionClassroom.gs`); se crean solos al abrir el docente la URL
+- Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), currículo (`generar-curriculo.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
+- Prueba aparte de la API de Classroom en el Taller (no se despliega con el aula) — `aula-interactiva/pruebas-classroom/`
+- Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`)
+
+### Raíz
+- QR de un recurso hacia su página del site — `herramientas/qr.py`
+- Diario del proyecto — `docs/DIARIO.md`
+- Comprobación temporal de captura de un informe — `.chk-informe/` (su propio comentario dice «no se commitea», pero está en git)
+
+## Cosas que se parecen
+- RETO_CRITERIOS y RETOS_CRITERIOS: hojas distintas; la primera guarda excepciones del mapa automático (sí/no), la segunda la lista marcada a mano. Desde aula 1.25.0.42 hay **una sola pantalla** («SdA y sesiones» → criterios de cada reto) y una sola función que decide (`criteriosFinalesLab_`); `retosCriteriosDatos`/`guardarRetoCriterio` siguen en el servidor sin pantalla. Hubo dos pantallas duplicadas: no volver a crear otra.
+- «Validar» (FORMULAS/EVALUACIONES/VALIDACIONES) y Defensas: hacían lo mismo; la pestaña «Validar» se quitó (1.26.0.43). Las validaciones guardadas siguen contando y las fórmulas se gestionan en «Defensas».
+- `pedirValidacionOral` (Tareas → informe técnico, columna `ANALISIS.oral_pedida`) y las defensas: los dos llevan al oral; `peticionesValidacionOral_()` (`Validacion.gs`) daría la cola del oral, pero hoy no la llama ningún otro fichero: lo pedido no llega todavía a las defensas.
+- `sortearRetosDefensa` (azar, `Defensas.gs`) y `proponerRetosDefensa` (fuertes y débiles, `DefensasPropuesta.gs`): dos formas de elegir los retos de una defensa; la propuesta es la que usa la interfaz actual; el sorteo sigue como global, sin llamada desde `Interfaz.html`.
+- TAREAS_CLASSROOM y TAREAS: TAREAS_CLASSROOM es la hoja prevista al principio y **no se usa**; las tareas reales van en TAREAS.
+- ENTREGAS y HISTORIAL_ENTREGAS: ENTREGAS = capturas/reflexiones subidas en el aula con nota del docente; HISTORIAL_ENTREGAS = estado de las entregas de Classroom (entregar, anular, cierre, prórroga).
+- INTENTOS, TELEMETRIA y ANALISIS: INTENTOS = cada intento suelto; TELEMETRIA = lo acumulado por alumno y reto; ANALISIS = indicadores e indicios calculados al entregar.
+- Informe técnico (docente, con indicios y pegados, `Analisis.gs`), informe formativo (alumno, sin indicios, `InformeAlumno.gs`) y PDF (misma plantilla que el formativo, `InformePdf.gs`).
+- Notas por criterio: «Notas por criterio (para Séneca)» (`tablaNotasGrupo`), «Notas por competencias» del panel (`notasCompetenciasGrupo`) y «Mis notas por criterio» del alumno usan el mismo cálculo (`NotasCriterio.gs`); además NOTAS guarda las de defensas y tareas. La columna `NOTAS.enviada_seneca` no la pone a «sí» nada: a Séneca se pasa copiando la tabla.
+- `PROGRESO.nota` (texto por sesión del lab) y las notas por criterio: la primera es la nota provisional del lab; la que cuenta para la evaluación es la de los criterios.
+- «Recursos» en la app del GT (hoja RECURSOS: recursos que comparte el profesorado) y «recursos» en el aula (`Recursos.gs`, `rec_id`: los Labs). Mismo nombre, cosas distintas.
+- Labs del aula (`recursos/<lab>/`) y versiones sueltas (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`): las sueltas son anteriores al aula y guardan en su propia hoja; según el diario el alumnado entra siempre por el aula. No está claro en el repositorio si las sueltas siguen desplegadas.
+- `recursos/python-basico/index.html` y `recursos/python-basico/apps-script/Index.html`: **duplicado** mantenido a mano; el diario los cambia siempre a la vez («iguales»).
+- Avisos del aula (hoja AVISOS) e issues de GitHub con etiqueta `aviso`: la misma cosa sincronizada en los dos sentidos cada hora (`Github.gs`).
+- Pruebas locales: `app/herramientas/simular-apps-script.js` y `aula-interactiva/herramientas/probar.js` simulan Apps Script cada una para su app; no se comparten.
+- Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, `linux-tic/desplegar.js`, `von-neumann-tic/desplegar.js`, uno por proyecto de Apps Script.
+- Marcadores de Séneca: «Rellenar acta GT» (`app/marcador/marcador.js`, rellena el acta) y «Radiografía» (`marcadores/radiografia.js`, describe una pantalla para que Gemini escriba marcadores nuevos).
+- Acta: el JSON va en cada presentación (`sesionNN/index.html`); Administración › Acta lo lee y el marcador lo pasa a Séneca.
+- Dudas: `LEEME.md` dice que los bancos de preguntas «aún no los usa ninguna pantalla», pero `DefensasPropuesta.gs` (preguntas de la defensa) e `InformeAlumno.gs` (apartado de teoría de las recomendaciones) los usan; y la cabecera de `Tareas.gs` dice «sin interfaz todavía», aunque ya la tiene. `comun/iconos/conserjeria-vega.png` no lo cita ningún fichero.

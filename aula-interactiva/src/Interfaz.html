@@ -1718,8 +1718,8 @@ function formDefensa(d, DD) {
   }
   t.appendChild(filaDef('Cada cita:', [campoDef('number', E, 'duracion', 'Duración de cada cita en minutos', pintarCapacidad, { min: '1', max: '120', step: '1', style: 'width:5em' }), el('span', { texto: 'min y' }),
     campoDef('number', E, 'margen', 'Margen entre citas en minutos', pintarCapacidad, { min: '0', max: '60', step: '1', style: 'width:5em' }), el('span', { texto: 'min de margen para cambiar de alumno' })]));
-  t.appendChild(filaDef('A la vez:', [campoDef('number', E, 'plazas', 'Alumnos que defienden a la vez en cada hueco', pintarCapacidad, { min: '1', max: '10', step: '1', style: 'width:5em' }),
-    el('span', { texto: 'alumnos en cada hueco (1 = uno detrás de otro)' })]));
+  t.appendChild(filaDef('A la vez:', [campoDef('number', E, 'plazas', 'Alumnos que defienden a la vez en cada hueco', pintarCapacidad, { min: '1', max: '200', step: '1', style: 'width:5em' }),
+    el('span', { texto: 'alumnos en cada hueco (1 = uno detrás de otro; para toda la clase a la vez, pon cuántos son)' })]));
   function pintarFranjas() {
     vaciar(franjasCaja);
     if (!E.franjas.length) franjasCaja.appendChild(el('p', { clase: 'suave', texto: 'Aún no hay días. Añade uno con su franja y sus pausas (por ejemplo, el recreo).' }));
