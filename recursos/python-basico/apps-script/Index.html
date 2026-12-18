@@ -806,6 +806,9 @@ let hechos = DEFENSA ? {} : leer('hechos', {});
 let codigos = DEFENSA ? {} : leer('codigos', {});
 /* Pistas abiertas por reto: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } */
 let pistas = DEFENSA ? {} : leer('pistas', {});
+/* Tarea de Classroom entregada (lo dice el aula): sus retos quedan en modo práctica, sin nota y sin guardar nada */
+function bloqueado(id) { return !DEFENSA && typeof window.__aulaBloqueado === 'function' && window.__aulaBloqueado(id); }
+const pistasPractica = {};
 function valorReto(id) { return hechos[id] ? (pistas[id] && pistas[id].pen ? 1 - costePista(id) : 1) : 0; }
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(id => { const a = pistas[id] || { n: 0, pen: false }, b = otras[id] || {};
@@ -834,8 +837,8 @@ async function cargarDelServidor() {
     if (e.alumno) { alumno = e.alumno; guardar('alumno', alumno); }
     Object.assign(codigos, e.codigos || {});
     juntarPistas(e.pistas);
-    Object.keys(pistas).filter(id => !e.pistas || !e.pistas[id] || (+e.pistas[id].n || 0) < pistas[id].n).forEach(id => subirPista(id, pistas[id].n));
-    Object.keys(hechos).filter(id => !e.hechos[id]).forEach(id => subirReto(id, codigos[id] || ''));
+    Object.keys(pistas).filter(id => !bloqueado(id) && (!e.pistas || !e.pistas[id] || (+e.pistas[id].n || 0) < pistas[id].n)).forEach(id => subirPista(id, pistas[id].n));
+    Object.keys(hechos).filter(id => !e.hechos[id]).forEach(id => { if (bloqueado(id)) delete hechos[id]; else subirReto(id, codigos[id] || ''); });
     hechos = Object.assign({}, hechos, e.hechos); guardar('hechos', hechos); guardar('codigos', codigos);
     avisoGuardado(true);
   } catch (err) { avisoGuardado(false); }
@@ -896,13 +899,15 @@ function pintarRetos(s) {
     if (r.id === actual) b.setAttribute('aria-current', 'true');
     const n = document.createElement('span'); n.className = 'n'; n.textContent = hechos[r.id] ? '✓' : RETOS.indexOf(r) + 1;
     const t = document.createElement('span'); t.textContent = r.t;
-    const sm = document.createElement('small'); sm.textContent = hechos[r.id] ? 'Superado' : 'Pendiente'; t.appendChild(sm);
+    const sm = document.createElement('small'); sm.textContent = (hechos[r.id] ? 'Superado' : 'Pendiente') + (bloqueado(r.id) ? ' · 📌 entregado (práctica)' : ''); t.appendChild(sm);
     b.append(n, t); b.addEventListener('click', () => { guardarCodigoActual(); actual = r.id; guardar('actual', actual); pintarRetos(s); });
     caja.appendChild(b);
   });
   pintarReto();
 }
 function retoActual() { return RETOS.find(r => r.id === actual); }
+/* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
+window.addEventListener('aula-tareas', () => { if (DEFENSA) return; guardarCodigoActual(); pintarCabecera(); mostrar(vista); });
 function pintarReto() {
   const r = retoActual(), en = $('enunciado'); en.textContent = '';
   const h = document.createElement('h2'); h.textContent = (RETOS.indexOf(r) + 1) + '. ' + r.t; en.appendChild(h);
@@ -912,11 +917,13 @@ function pintarReto() {
   $('ed-reto').value = codigos[r.id] != null ? codigos[r.id] : r.ini;
   $('pista').hidden = true; $('pista').textContent = '';
   $('sal-reto').textContent = ''; $('res-reto').textContent = '';
-  if (hechos[r.id]) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar al siguiente.');
+  if (bloqueado(r.id)) mensaje('aviso', '📌 Este reto está en una tarea entregada: modo práctica. Puedes probarlo y comprobarlo, pero no cambia tu nota ni el código entregado.');
+  else if (hechos[r.id]) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar al siguiente.');
 }
 function guardarCodigoActual() { if ($('v-retos').hidden) return; codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); }
 $('ed-reto').addEventListener('input', () => { codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); });
 function usarPista(id, n) {
+  if (bloqueado(id)) { pistasPractica[id] = Math.max(pistasPractica[id] || 0, n); return; }
   const a = pistas[id] || { n: 0, pen: false };
   if (a.n >= n) return;
   pistas[id] = { n, pen: a.pen || (n === 2 && !hechos[id]) }; guardar('pistas', pistas); subirPista(id, n);
@@ -930,7 +937,8 @@ function irATeoria(titulo) {
 }
 $('volver-reto').addEventListener('click', () => { const v = $('volver-reto'); v.hidden = true; mostrar(v.dataset.vista || 's1'); });
 function pintarPistas() {
-  const r = retoActual(), c = $('pista'), u = pistas[r.id] || { n: 0, pen: false };
+  const r = retoActual(), c = $('pista'), pr = bloqueado(r.id), g = pistas[r.id] || { n: 0, pen: false };
+  const u = pr ? { n: Math.max(g.n || 0, pistasPractica[r.id] || 0), pen: !!g.pen } : g;
   c.textContent = '';
   const p1 = PISTAS1[r.id] || ['Repasa la teoría de esta sesión.', []];
   const a = document.createElement('p'); const b1 = document.createElement('b'); b1.textContent = '💡 Pista 1 (no resta): '; a.append(b1, p1[0]); c.appendChild(a);
@@ -949,7 +957,7 @@ function pintarPistas() {
   ver.addEventListener('click', () => {
     d2.textContent = '';
     const o = document.createElement('p'); o.className = 'ojo';
-    o.textContent = hechos[r.id] || costePista(r.id) === 0 ? (hechos[r.id] ? 'Ya has superado este reto, así que la pista 2 no te resta nada.' : 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?')
+    o.textContent = pr ? 'Modo práctica: este reto está en una tarea entregada, así que la pista 2 no cambia tu nota.' : hechos[r.id] || costePista(r.id) === 0 ? (hechos[r.id] ? 'Ya has superado este reto, así que la pista 2 no te resta nada.' : 'En este reto la pista 2 no resta, pero casi te da la solución: ¿has mirado ya la teoría de la pista 1?')
       : 'La pista 2 casi te da la solución: si la abres, este reto valdrá ' + valorConPista(r.id) + ' en vez de 1 en tu nota. ¿Has mirado ya la teoría de la pista 1?';
     const si = document.createElement('button'); si.className = 'btn peq'; si.textContent = 'Sí, ver la pista 2';
     si.addEventListener('click', () => { usarPista(r.id, 2); pintarPistas(); });
@@ -990,6 +998,7 @@ $('comprobar-reto').addEventListener('click', () => {
   }
   if (!fallo) {
     pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
+    if (bloqueado(r.id)) { mensaje('ok', '✓ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota ni el código entregado.'); return; }
     const antes = superados(), nuevo = !hechos[r.id];
     hechos[r.id] = new Date().toISOString(); guardar('hechos', hechos); subirReto(r.id, cod);
     pintarCabecera(); pintarRetos(r.s);
