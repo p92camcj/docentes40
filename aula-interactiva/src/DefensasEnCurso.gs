@@ -8,6 +8,8 @@
  *     gemelo si lo hay), sin pistas, sin su código ni su progreso guardados, y sin guardar nada en PROGRESO.
  *   - Cada «Comprobar» del lab va a aulaDefensaResultado, que lo apunta en DEF_ALUMNO.resultado_lab
  *     ({ 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }). Nunca toca PROGRESO.
+ * Cuando todos sus retos están superados o entregados, la cita pasa a «retos_hechos» (DEF_CITAS.retos_hechos = la hora):
+ * sigue abierta como en curso hasta que el docente la cierra («hecha»); solo le queda el oral.
  * El docente ve ese resultado en defensaDetalle (resultado_lab) y, en directo, en el panel «Defensas de hoy»
  * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
@@ -66,11 +68,14 @@ function iniciarCitasASuHora(activar) {
   return { citas: n, avisos: avisos };
 }
 
-/** Cierra (como «hecha») todas las citas que sigan en curso: el alumnado deja de ver su defensa. Devuelve cuántas. */
+/**
+ * Cierra (como «hecha») todas las citas que sigan en curso, también las de «retos terminados» (no quedan pendientes de
+ * oral): el alumnado deja de ver su defensa. Devuelve cuántas.
+ */
 function cerrarDefensasEnCurso() {
   exigirDocente_();
   return conBloqueo_(function () {
-    var abiertas = leer_('DEF_CITAS').filter(function (c) { return c.estado === 'en_curso'; });
+    var abiertas = leer_('DEF_CITAS').filter(citaEnCurso_);
     guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], abiertas.map(function (c) {
       return { def_id: c.def_id, alu_id: c.alu_id, estado: 'hecha', actualizado: ahora_() };
     }));
@@ -111,7 +116,7 @@ function defensaEnCurso_(yo, defId) {
   var filas = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
   if (!filas.length) return null;
   var defensas = leer_('DEFENSAS');
-  var citas = activarCitasAuto_().filter(function (c) { return c.estado === 'en_curso' && (!defId || c.def_id === defId); });
+  var citas = activarCitasAuto_().filter(function (c) { return citaEnCurso_(c) && (!defId || c.def_id === defId); });
   for (var i = 0; i < citas.length; i++) {
     var c = citas[i], f = filas.filter(function (x) { return x.alu_id === c.alu_id; })[0];
     var fd = defensas.filter(function (x) { return x.def_id === c.def_id; })[0];
@@ -133,7 +138,9 @@ function vistaDefensaEnCurso_(x) {
       return { reto: t.reto, lab: t.lab, lab_titulo: CATALOGO[t.lab].titulo, numero: t.i + 1, titulo: t.titulo, gemelo: t.gemelo,
         preguntas: t.preguntas, superado: hecho.superado === true, intentos: Number(hecho.intentos) || 0 };
     }),
-    preguntas: r.preguntas
+    preguntas: r.preguntas,
+    /* Ya ha superado o entregado todos sus retos: solo le queda el oral */
+    retos_hechos: x.cita.estado === 'retos_hechos'
   };
 }
 
@@ -175,21 +182,36 @@ function aulaDefensaResultado(defId, rec, reto, datos) {
   return conBloqueo_(function () {
     /* Dentro, solo se comprueba que la cita sigue en curso (lo demás se ha mirado antes) */
     var c = buscarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id });
-    if (!c || c.estado !== 'en_curso') throw new Error(sinCurso);
+    if (!citaEnCurso_(c)) throw new Error(sinCurso);
     var r = retosDefensaAlumno_(x.d, x.alu_id);
     if (!r.retos.some(function (t) { return t.reto === clave; })) throw new Error('Ese reto no es de tu defensa.');
     var lab = json_(r.fila.resultado_lab, {}), antes = lab[clave] || {};
     var ahora = ahora_(), superado = antes.superado === true || datos.superado === true;
     var nuevo = { superado: superado, intentos: Math.min(999, (Number(antes.intentos) || 0) + 1), ultimo: ahora };
     if (superado) nuevo.superado_en = antes.superado_en || ahora;
+    /* Entregado: el lab lo da por acabado sin corrección automática (lo valora el docente); también sigue así */
+    if (antes.entregado === true || datos.entregado === true) { nuevo.entregado = true; nuevo.entregado_en = antes.entregado_en || ahora; }
     var resp = datos.respuesta == null ? antes.respuesta : String(datos.respuesta).slice(0, RESPUESTA_DEFENSA_MAX);
     if (resp) nuevo.respuesta = resp;
     lab[clave] = nuevo;
     guardarFila_('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id, resultado_lab: JSON.stringify(lab), actualizado: ahora });
+    /* Todos sus retos superados o entregados: la cita pasa a «retos terminados» con la hora (sigue abierta para el oral) */
+    var hechos = retosTerminados_(r.retos, lab);
+    if (hechos && c.estado === 'en_curso') {
+      guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], { def_id: x.d.def_id, alu_id: x.alu_id, estado: 'retos_hechos',
+        retos_hechos: c.retos_hechos || new Date(ahoraMs_()).toISOString(), actualizado: ahora });
+    }
     /* El panel del docente lo lee de la caché cada pocos segundos (resultadosDefensaEnDirecto) */
     ponerResultadoLabCache_(x.d.def_id, x.alu_id, lab);
-    return { reto: clave, superado: nuevo.superado, intentos: nuevo.intentos };
+    var res = { reto: clave, superado: nuevo.superado, intentos: nuevo.intentos };
+    if (hechos) res.retos_hechos = true;
+    return res;
   });
+}
+
+/** ¿Están todos los retos de la defensa superados o entregados? (false si no tiene retos) */
+function retosTerminados_(retos, lab) {
+  return retos.length > 0 && retos.every(function (t) { var h = lab[t.reto] || {}; return h.superado === true || h.entregado === true; });
 }
 
 /* ---------- Caché de los resultados en directo (CacheService) ---------- */

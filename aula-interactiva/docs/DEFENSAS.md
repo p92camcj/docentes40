@@ -163,7 +163,15 @@ que sigue disponible: si se usa, borra la propuesta).
    respuesta } }`; un reto superado sigue superado). Respuesta: el código (Python) o las últimas 40 órdenes (Linux).
    El docente lo ve en la propuesta de cada alumno («✔ Superado en la defensa · 2 intentos», «Ver lo que escribió»;
    «↻ Actualizar» lo vuelve a leer). No rellena `resultado_retos`: la nota la sigue poniendo el docente.
-5. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
+   Con `{ entregado: true }` el reto queda entregado (`entregado`, `entregado_en`) aunque no esté superado (para un lab
+   que se entregue sin corrección automática; hoy Linux y Python solo mandan `superado`).
+5. **Retos terminados**: cuando todos los retos de su defensa están superados o entregados, la cita pasa de `en_curso`
+   a `retos_hechos` y la hora queda en `DEF_CITAS.retos_hechos` (ISO; columna nueva al final). Cuenta como en curso: el
+   alumno sigue viendo su defensa (con «Has terminado todos tus retos…»), puede seguir comprobando y el docente puntúa
+   igual; en «Defensas de hoy» sale «● Retos terminados · falta el oral (HH:MM)». Al cerrar la cita («Terminar y
+   guardar», «■ Terminar», «Cerrar las … en curso» o el desplegable de estado) pasa a `hecha`. Volver a empezar una cita
+   borra la hora.
+6. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
 
 ## Panel «Defensas de hoy» (defensa en directo)
 
