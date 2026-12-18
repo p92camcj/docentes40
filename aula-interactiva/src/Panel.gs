@@ -23,6 +23,8 @@ var FUNCIONES_GLOBALES = [
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
   /* cuestionario escrito de teoría al terminar los retos de la defensa (alumnado, DefensasEscrito.gs) */
   'aulaEscritoSalida', 'aulaEscritoEnviar',
+  /* corrección del cuestionario escrito fuera del aula: exportar anónimos e importar propuestas (docente, DefensasEscrito.gs) */
+  'exportarEscritosSinCorregir', 'importarCorreccionesEscrito',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
   'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso', 'iniciarCitasASuHora',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */

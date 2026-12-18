@@ -8,7 +8,9 @@
  * llamada viaja por el protocolo DevTools a node, que la ejecuta en el Apps Script simulado de probar.js (mismo código
  * del servidor, libro en memoria). Recorre: retos sin terminar (sin cuestionario) → termina → aparece con «sin apuntes»
  * → escribe → sale de la pestaña (cuenta una vez) → el aula se repinta y el borrador sigue → envía (confirmación) →
- * queda bloqueado y las salidas ya no cuentan. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
+ * queda bloqueado y las salidas ya no cuentan. Después, como docente, la tarjeta «Cuestionarios escritos»: exportar
+ * (descarga real del JSON, sin datos personales) e importar un archivo de correcciones (subida real con el selector).
+ * No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -16,7 +18,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
-const { entorno } = require('./probar.js');
+const { entorno, DOCENTE } = require('./probar.js');
 
 const CHROMES = [process.argv[2], process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/chromium-browser',
@@ -83,7 +85,7 @@ async function main() {
     const t = await json('http://127.0.0.1:' + PUERTO_CDP + '/json/new?about:blank', { method: 'PUT' });
     const ws = new WebSocket(t.webSocketDebuggerUrl);
     await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
-    let n = 0; const pend = {}, errores = [], dialogos = [];
+    let n = 0, quien = ANA; const pend = {}, errores = [], dialogos = [];
     const cdp = (method, params) => new Promise((ok, ko) => { const k = ++n; pend[k] = m => m.error ? ko(new Error(method + ': ' + m.error.message)) : ok(m.result); ws.send(JSON.stringify({ id: k, method, params: params || {} })); });
     const js = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error('JS: ' + (r.exceptionDetails.exception ? r.exceptionDetails.exception.description : r.exceptionDetails.text)); return r.result.value; };
@@ -95,7 +97,7 @@ async function main() {
       /* Llamada de la página al servidor simulado, como Ana */
       if (m.method === 'Runtime.bindingCalled' && m.params.name === '__srv') {
         const q = JSON.parse(m.params.payload); let bien = true, v;
-        e.activo = ANA;
+        e.activo = quien;
         try { v = h[q.fn].apply(null, q.args); } catch (er) { bien = false; v = er.message; }
         if (v === undefined) v = null;
         setTimeout(() => js('window.__resp(' + q.id + ', ' + bien + ', ' + JSON.stringify(v) + ')').catch(() => {}), 10);
@@ -165,6 +167,35 @@ async function main() {
     comprobar('tras enviar, salir de la pestaña ya no cuenta', fila().salidas === '2' && (await js('window.__llamadas.filter(function (x) { return x === "aulaEscritoSalida"; }).length')) === 2);
     const otraVez = await js('new Promise(function (ok) { google.script.run.withSuccessHandler(function () { ok("sin error"); }).withFailureHandler(function (er) { ok(er.message); }).aulaEscritoEnviar(' + JSON.stringify(id) + ', { respuestas: ["otra"] }); })');
     comprobar('volver a enviar da error', otraVez.indexOf('Ya enviaste') >= 0, otraVez);
+
+    /* 8. El docente: tarjeta «Cuestionarios escritos» (la de la pestaña Defensas), exportar (descarga real) e importar (archivo real) */
+    quien = DOCENTE;
+    const descargas = path.join(perfil, 'descargas');
+    fs.mkdirSync(descargas, { recursive: true });
+    await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: descargas });
+    await js('document.body.appendChild(tarjetaEscritos()).id = "t-escritos"');
+    const boton = txt => 'Array.prototype.filter.call(document.querySelectorAll("#t-escritos button"), function (b) { return b.textContent === ' + JSON.stringify(txt) + '; })[0]';
+    await js(boton('⬇ Exportar escritos sin corregir') + '.click()');
+    let archivo = null;
+    for (let i = 0; i < 50 && !archivo; i++) { archivo = fs.readdirSync(descargas).filter(x => /^escritos-sin-corregir-.*\.json$/.test(x))[0]; if (!archivo) await esperar(100); }
+    comprobar('«Exportar» descarga el JSON', !!archivo, archivo);
+    const J = archivo ? JSON.parse(fs.readFileSync(path.join(descargas, archivo), 'utf8')) : { escritos: [] };
+    const texto = JSON.stringify(J);
+    comprobar('un escrito con su código, sin seudónimo, nombre ni defensa', J.escritos.length === 1 && J.escritos[0].codigo === fila().codigo &&
+      ['A-AAAA1', 'Ana', 'ana@', 'Defensa de prueba', id].every(t => texto.indexOf(t) < 0), J.escritos.map(x => x.codigo));
+    const cor = J.plantilla_correccion;
+    cor.correcciones[0].preguntas.forEach((q, i) => { q.puntos = [10, 8, 0][i]; q.motivo = 'Motivo ' + (i + 1); });
+    cor.correcciones[0].nota_propuesta = 6;
+    cor.correcciones.push({ codigo: 'ESC-NOEXIS', preguntas: [], nota_propuesta: 1 });
+    const subir = path.join(perfil, 'correcciones.json');
+    fs.writeFileSync(subir, JSON.stringify(cor));
+    const doc = await cdp('DOM.getDocument', {});
+    const nodo = await cdp('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#t-escritos input[type=file]' });
+    await cdp('DOM.setFileInputFiles', { nodeId: nodo.nodeId, files: [subir] });
+    await hasta('document.querySelector("#t-escritos").textContent.indexOf("Guardadas 1") >= 0');
+    comprobar('«Importar» sube el archivo: guarda 1 y rechaza el código desconocido', await js('(function (t) { return t.indexOf("Guardadas 1") >= 0 && t.indexOf("rechazadas 1") >= 0 && t.indexOf("ESC-NOEXIS: código desconocido") >= 0; })(document.querySelector("#t-escritos").textContent)'));
+    const prop = JSON.parse(fila().propuesta || '{}');
+    comprobar('la propuesta queda en DEF_ESCRITO', prop.nota === 6 && (prop.preguntas || []).map(q => q.puntos).join() === '10,8,0', prop);
     comprobar('sin errores de JavaScript en la página', !errores.length, errores);
     try { ws.close(); } catch (er) { /* nada */ }
     const bien = todos.filter(Boolean).length;

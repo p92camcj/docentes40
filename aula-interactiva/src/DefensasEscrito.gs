@@ -10,7 +10,10 @@
  * Se eligen una sola vez (la primera vez que el aula pide su defensa con los retos terminados) y se guardan en DEF_ESCRITO.
  * Responde y envía una sola vez (aulaEscritoEnviar): después queda bloqueado. Mientras no lo envía, cada vez que sale de
  * la pestaña (la oculta o la ventana pierde el foco) el aula lo anota (aulaEscritoSalida → DEF_ESCRITO.salidas).
- * La corrección (propuesta y nota validada) se hace aparte; aquí solo se crean las columnas.
+ * Corrección fuera del aula (docente): exportarEscritosSinCorregir da un JSON con los enviados sin propuesta ni nota
+ * validada, cada uno con un código anónimo (DEF_ESCRITO.codigo), sin seudónimo, nombre, grupo ni defensa; con las
+ * preguntas, las respuestas, la respuesta de referencia y los criterios del banco. importarCorreccionesEscrito guarda en
+ * DEF_ESCRITO.propuesta los puntos y el motivo de cada pregunta y la nota propuesta. La nota validada va aparte.
  */
 var ESCRITO_N = 3;
 var ESCRITO_RESPUESTA_MAX = 1500;
@@ -145,4 +148,166 @@ function aulaEscritoEnviar(defId, datos) {
       salidas: String(Math.max(Number(f.salidas) || 0, salidasNav)), enviado: new Date(ahoraMs_()).toISOString(), actualizado: ahora_() });
     return vistaEscrito_(buscarFila_('DEF_ESCRITO', ['def_id', 'alu_id'], clave));
   });
+}
+
+/* ---------- Corrección fuera del aula: exportar escritos anónimos e importar propuestas (docente) ---------- */
+var ESCRITO_FORMATO = 'aula-escritos-1';
+var ESCRITO_PUNTOS_MAX = 10;
+var ESCRITO_MOTIVO_MAX = 1000;
+var ESCRITO_IMPORTAR_MAX = 2000000;
+
+/** Pregunta del banco (respuesta de referencia, criterios) de una pregunta guardada; por su posición o, si cambió, por su texto. */
+function bancoEscrita_(q) {
+  var p = String(q.reto || '').split(':'), lista = escritasBanco_(p[0], Number(p[1]));
+  var b = lista[q.n];
+  if (b && b.pregunta === q.pregunta) return b;
+  return lista.filter(function (x) { return x.pregunta === q.pregunta; })[0] || null;
+}
+function escritoValidado_(f) { return String(f.nota_validada == null ? '' : f.nota_validada).trim() !== ''; }
+function escritoSinCorregir_(f) { return !!f.enviado && !escritoValidado_(f) && !String(f.propuesta || '').trim(); }
+function codigoEscrito_(t) { return String(t == null ? '' : t).trim().toUpperCase(); }
+
+/**
+ * Escritos enviados sin propuesta ni nota validada, para corregirlos fuera del aula. A cada uno le da (una vez) un código
+ * anónimo ESC-XXXXXX que se guarda en DEF_ESCRITO.codigo. Devuelve { n, nombre (del archivo), json (texto) }: por escrito,
+ * solo el código y, por pregunta, el lab y el reto, la pregunta, la respuesta del alumno, la de referencia, los criterios y
+ * el apartado de la teoría. Nada de seudónimo, nombre, grupo, defensa ni salidas de la pestaña.
+ */
+function exportarEscritosSinCorregir() {
+  exigirDocente_();
+  var todas = leer_('DEF_ESCRITO'), usados = {};
+  todas.forEach(function (f) { if (f.codigo) usados[codigoEscrito_(f.codigo)] = 1; });
+  var pend = todas.filter(escritoSinCorregir_);
+  var nuevos = pend.filter(function (f) { return !f.codigo; }).map(function (f) {
+    var c;
+    do { c = 'ESC-' + aleatorio_(6); } while (usados[c]);
+    usados[c] = 1;
+    return { def_id: f.def_id, alu_id: f.alu_id, codigo: c };
+  });
+  if (nuevos.length) {
+    var puestos = conBloqueo_(function () {
+      /* Otra exportación a la vez puede haberle puesto ya código: manda el que haya */
+      var ya = buscarFilas_('DEF_ESCRITO', ['def_id', 'alu_id'], nuevos);
+      var escribir = nuevos.filter(function (x, i) { return ya[i] && !ya[i].codigo; });
+      if (escribir.length) guardarFilas_('DEF_ESCRITO', ['def_id', 'alu_id'], escribir.map(function (x) {
+        return { def_id: x.def_id, alu_id: x.alu_id, codigo: x.codigo, actualizado: ahora_() };
+      }));
+      return nuevos.map(function (x, i) { return ya[i] && ya[i].codigo ? ya[i].codigo : x.codigo; });
+    });
+    var porClave = {};
+    nuevos.forEach(function (x, i) { porClave[x.def_id + '|' + x.alu_id] = puestos[i]; });
+    pend.forEach(function (f) { if (!f.codigo) f.codigo = porClave[f.def_id + '|' + f.alu_id]; });
+  }
+  var escritos = pend.map(function (f) {
+    var resp = json_(f.respuestas, []);
+    return {
+      codigo: codigoEscrito_(f.codigo),
+      preguntas: json_(f.preguntas, []).map(function (q, i) {
+        var b = bancoEscrita_(q), lab = CATALOGO[String(q.reto).split(':')[0]];
+        return { n: i + 1, lab: lab ? lab.titulo : String(q.reto).split(':')[0], reto: versionDefensa_(q.reto).titulo_defensa,
+          pregunta: q.pregunta, respuesta_alumno: resp[i] == null ? '' : String(resp[i]),
+          respuesta_referencia: b ? b.respuesta : '', criterios: b && Array.isArray(b.criterios) ? b.criterios : [],
+          apartado: q.apartado || (b && b.apartado) || '' };
+      })
+    };
+  }).sort(function (a, b) { return a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0; });
+  var hoy = localDe_(new Date(ahoraMs_()).toISOString()).fecha;
+  var datos = {
+    formato: ESCRITO_FORMATO,
+    exportado: new Date(ahoraMs_()).toISOString(),
+    instrucciones: 'Corrige cada pregunta de 0 a ' + ESCRITO_PUNTOS_MAX + ' puntos según sus criterios y la respuesta de referencia, ' +
+      'con un motivo breve para el alumno, y da una nota propuesta de 0 a ' + ESCRITO_PUNTOS_MAX + ' para cada escrito. ' +
+      'Devuelve un JSON como «plantilla_correccion», con el mismo código de cada escrito y una entrada por pregunta (n = su número).',
+    escala: { puntos_pregunta: [0, ESCRITO_PUNTOS_MAX], nota_propuesta: [0, ESCRITO_PUNTOS_MAX] },
+    escritos: escritos,
+    plantilla_correccion: { formato: ESCRITO_FORMATO, correcciones: escritos.map(function (e) {
+      return { codigo: e.codigo, preguntas: e.preguntas.map(function (q) { return { n: q.n, puntos: null, motivo: '' }; }), nota_propuesta: null };
+    }) }
+  };
+  return { n: escritos.length, nombre: 'escritos-sin-corregir-' + hoy + '.json', json: JSON.stringify(datos, null, 2) };
+}
+
+/** Número de 0 a ESCRITO_PUNTOS_MAX (admite «7,5»), con dos decimales; null si no vale. */
+function puntosEscrito_(v) {
+  if (v === null || v === undefined || typeof v === 'boolean' || String(v).trim() === '') return null;
+  var x = Number(String(v).trim().replace(',', '.'));
+  if (!isFinite(x) || x < 0 || x > ESCRITO_PUNTOS_MAX) return null;
+  return Math.round(x * 100) / 100;
+}
+
+/** Comprueba una corrección del archivo frente a su fila de DEF_ESCRITO; devuelve { propuesta } o { error }. */
+function revisarCorreccionEscrito_(c, f) {
+  if (!f) return { error: 'código desconocido' };
+  if (!f.enviado) return { error: 'el escrito aún no se ha enviado' };
+  if (escritoValidado_(f)) return { error: 'el escrito ya tiene la nota validada: no se cambia' };
+  var n = json_(f.preguntas, []).length, l = Array.isArray(c.preguntas) ? c.preguntas : null;
+  if (!l) return { error: 'falta la lista «preguntas»' };
+  if (l.length !== n) return { error: 'trae ' + l.length + ' preguntas y el escrito tiene ' + n };
+  var porN = [], err = '';
+  l.forEach(function (q, i) {
+    if (err) return;
+    if (!q || typeof q !== 'object') { err = 'la pregunta ' + (i + 1) + ' no es un objeto'; return; }
+    var k = q.n === undefined || q.n === null || q.n === '' ? i + 1 : Number(q.n);
+    if (!(k >= 1 && k <= n && Math.floor(k) === k) || porN[k - 1]) { err = 'número de pregunta no válido o repetido: ' + q.n; return; }
+    var p = puntosEscrito_(q.puntos);
+    if (p === null) { err = 'pregunta ' + k + ': los puntos van de 0 a ' + ESCRITO_PUNTOS_MAX; return; }
+    var m = String(q.motivo == null ? '' : q.motivo).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, ESCRITO_MOTIVO_MAX);
+    if (!m) { err = 'pregunta ' + k + ': falta el motivo'; return; }
+    porN[k - 1] = { puntos: p, motivo: m };
+  });
+  if (err) return { error: err };
+  var nota = puntosEscrito_(c.nota_propuesta);
+  if (nota === null) return { error: 'la nota propuesta va de 0 a ' + ESCRITO_PUNTOS_MAX };
+  return { propuesta: { preguntas: porN, nota: nota } };
+}
+
+/**
+ * Importa las propuestas de corrección: texto = el JSON ({ correcciones: [{ codigo, preguntas: [{ n, puntos, motivo }],
+ * nota_propuesta }] }, o directamente la lista). Guarda en DEF_ESCRITO.propuesta las que están bien (sustituye una
+ * propuesta anterior sin validar) y rechaza, con su motivo, los códigos desconocidos o repetidos, los escritos ya
+ * validados y las correcciones mal formadas. Devuelve { guardadas, sustituidas, rechazadas: [{ codigo, motivo }] }.
+ */
+function importarCorreccionesEscrito(texto) {
+  exigirDocente_();
+  texto = String(texto == null ? '' : texto);
+  if (!texto.trim()) throw new Error('El archivo está vacío.');
+  if (texto.length > ESCRITO_IMPORTAR_MAX) throw new Error('El archivo es demasiado grande.');
+  var datos;
+  try { datos = JSON.parse(texto.replace(/^﻿/, '')); } catch (e) { throw new Error('El archivo no es un JSON válido: ' + e.message); }
+  var lista = Array.isArray(datos) ? datos : datos && Array.isArray(datos.correcciones) ? datos.correcciones :
+    datos && datos.plantilla_correccion && Array.isArray(datos.plantilla_correccion.correcciones) ? datos.plantilla_correccion.correcciones : null;
+  if (!lista) throw new Error('No encuentro la lista «correcciones» en el archivo.');
+  if (!lista.length) throw new Error('El archivo no trae ninguna corrección.');
+  var porCodigo = {};
+  leer_('DEF_ESCRITO').forEach(function (f) { if (f.codigo) porCodigo[codigoEscrito_(f.codigo)] = f; });
+  var vistos = {}, rechazadas = [], buenas = [];
+  lista.forEach(function (c, i) {
+    var cod = c && typeof c === 'object' ? codigoEscrito_(c.codigo) : '';
+    if (!cod) { rechazadas.push({ codigo: '(corrección ' + (i + 1) + ')', motivo: 'falta el código' }); return; }
+    if (vistos[cod]) { rechazadas.push({ codigo: cod, motivo: 'código repetido en el archivo' }); return; }
+    vistos[cod] = 1;
+    var r = revisarCorreccionEscrito_(c, porCodigo[cod]);
+    if (r.error) rechazadas.push({ codigo: cod, motivo: r.error });
+    else buenas.push({ codigo: cod, f: porCodigo[cod], propuesta: r.propuesta });
+  });
+  var guardadas = 0, sustituidas = 0;
+  if (buenas.length) {
+    var cuando = new Date(ahoraMs_()).toISOString();
+    conBloqueo_(function () {
+      /* Se vuelve a mirar dentro del bloqueo: entre medias pueden haberlo validado */
+      var ya = buscarFilas_('DEF_ESCRITO', ['def_id', 'alu_id'], buenas.map(function (b) { return { def_id: b.f.def_id, alu_id: b.f.alu_id }; }));
+      var escribir = [];
+      buenas.forEach(function (b, i) {
+        var f = ya[i];
+        if (!f || codigoEscrito_(f.codigo) !== b.codigo) { rechazadas.push({ codigo: b.codigo, motivo: 'código desconocido' }); return; }
+        if (escritoValidado_(f)) { rechazadas.push({ codigo: b.codigo, motivo: 'el escrito ya tiene la nota validada: no se cambia' }); return; }
+        if (String(f.propuesta || '').trim()) sustituidas++;
+        b.propuesta.importado = cuando;
+        escribir.push({ def_id: f.def_id, alu_id: f.alu_id, propuesta: JSON.stringify(b.propuesta), actualizado: ahora_() });
+      });
+      if (escribir.length) guardarFilas_('DEF_ESCRITO', ['def_id', 'alu_id'], escribir);
+      guardadas = escribir.length;
+    });
+  }
+  return { guardadas: guardadas, sustituidas: sustituidas, rechazadas: rechazadas };
 }

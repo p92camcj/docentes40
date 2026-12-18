@@ -1700,6 +1700,54 @@ function pintarDefensas(v) {
     if (d) caja.appendChild(seccionNotasDefensa(d));
     caja.appendChild(el('p', { clase: 'suave', texto: 'Los criterios de evaluación de cada reto se marcan en «SdA y sesiones», al final: salen solos de las sesiones que usan cada lab y ahí los cambias.' }));
   });
+  v.appendChild(tarjetaEscritos());
+}
+
+/* Cuestionarios escritos: exportar los enviados sin corregir (anónimos, con un código) e importar las propuestas de corrección */
+function descargarTexto(nombre, texto) {
+  var url = URL.createObjectURL(new Blob([texto], { type: 'application/json;charset=utf-8' }));
+  var a = el('a', { href: url, download: nombre, style: 'display:none' });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
+function tarjetaEscritos() {
+  var res = el('div', {});
+  function mostrarImportado(r) {
+    vaciar(res);
+    res.appendChild(el('p', { clase: r.rechazadas.length ? 'aviso-def' : 'suave', texto: 'Guardadas ' + r.guardadas + (r.sustituidas ? ' (' + r.sustituidas + ' sustituyen una propuesta anterior)' : '') +
+      ' · rechazadas ' + r.rechazadas.length + '.' }));
+    if (r.rechazadas.length) res.appendChild(el('ul', {}, r.rechazadas.map(function (x) { return el('li', { texto: x.codigo + ': ' + x.motivo }); })));
+    aviso('Correcciones guardadas: ' + r.guardadas + (r.rechazadas.length ? ' · rechazadas: ' + r.rechazadas.length : '') + '.');
+  }
+  function importar(texto) { return srv('importarCorreccionesEscrito', texto).then(function (r) { mostrarImportado(r); return true; }, function () { return false; }); }
+  var exportar = el('button', { texto: '⬇ Exportar escritos sin corregir', title: 'Descarga un JSON sin nombres ni grupo: cada escrito va con un código', onclick: function () {
+    exportar.disabled = true;
+    srv('exportarEscritosSinCorregir').then(function (r) {
+      exportar.disabled = false; vaciar(res);
+      if (!r.n) { aviso('No hay escritos enviados sin corregir.'); res.appendChild(el('p', { clase: 'suave', texto: 'No hay escritos enviados sin corregir.' })); return; }
+      descargarTexto(r.nombre, r.json);
+      aviso('Descargado ' + r.nombre + ' con ' + r.n + (r.n === 1 ? ' escrito.' : ' escritos.'));
+      var ver = el('textarea', { readonly: 'readonly', rows: '6', style: 'width:100%', 'aria-label': 'JSON exportado' });
+      ver.value = r.json;
+      res.appendChild(el('p', { clase: 'suave', texto: r.n + (r.n === 1 ? ' escrito exportado' : ' escritos exportados') + ' en ' + r.nombre + '.' }));
+      res.appendChild(el('details', {}, [el('summary', { clase: 'suave', texto: 'Ver el JSON (por si no se ha descargado)' }), ver]));
+    }, function () { exportar.disabled = false; });
+  } });
+  var archivo = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: function () {
+    var f = archivo.files && archivo.files[0];
+    if (!f) return;
+    var lector = new FileReader();
+    lector.onload = function () { importar(String(lector.result || '')); archivo.value = ''; };
+    lector.onerror = function () { aviso('No se ha podido leer el archivo.'); archivo.value = ''; };
+    lector.readAsText(f, 'utf-8');
+  } });
+  var importarB = el('button', { texto: '⬆ Importar correcciones', title: 'Sube el JSON con los puntos y el motivo de cada pregunta y la nota propuesta', onclick: function () { archivo.click(); } });
+  var pegado = el('textarea', { rows: '5', style: 'width:100%', placeholder: '{ "correcciones": [ … ] }', 'aria-label': 'JSON de las correcciones' });
+  var pegar = el('details', {}, [el('summary', { clase: 'suave', texto: 'O pega aquí el JSON de las correcciones' }), pegado,
+    el('button', { texto: 'Importar lo pegado', onclick: function () { importar(pegado.value).then(function (ok) { if (ok) pegado.value = ''; }); } })]);
+  return el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: '📝 Cuestionarios escritos: corrección' }), exportar, importarB, archivo]),
+    el('p', { clase: 'suave', texto: 'Exporta los cuestionarios escritos ya enviados que aún no tienen propuesta ni nota validada: cada uno sale con un código, sin nombre, seudónimo ni grupo, con las preguntas, las respuestas, la respuesta de referencia y los criterios. Después importa el JSON con los puntos (0 a 10) y el motivo de cada pregunta y la nota propuesta de cada escrito. Se rechazan los códigos que no existen y los escritos ya validados.' }),
+    pegar, res]);
 }
 
 function formDefensa(d, DD) {

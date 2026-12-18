@@ -33,7 +33,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Avisos — avisos del alumnado («Avisar al profesor») con estados y respuestas — `Avisos.gs`
 - Capturas y reflexiones — entregas por grupo y tipo (capturas de von Neumann y binario, reflexión Talent Land), miniaturas y visor, poner nota — `Entregas.gs`, `Reflexion.gs`
 - Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», puntuar en directo con estrellas y guía — `DefensasHoy.gs`, `DefensasGuia.gs`
-- Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar) y «Notas por criterio y publicación» — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `Validacion.gs`
+- Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar), «Notas por criterio y publicación» y «📝 Cuestionarios escritos: corrección» (exportar anónimos e importar propuestas) — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `DefensasEscrito.gs`, `Validacion.gs`
 - Pistas — coste de la pista 2 por lab — `Pistas.gs`
 - Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) — `Interfaz.html` (`pintarLabs`), `Recursos.gs`
 - Ver como alumno — la portada del alumnado vista por el docente (Taller) — `Interfaz.html`
@@ -43,7 +43,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Sesiones abiertas de sus grupos con sus labs — `Sesiones.gs`, `Recursos.gs`
 - Mis avisos al profesor y botón «Avisar al profesor» (con captura y últimos pasos) — `Avisos.gs`
 - Ventanas de versiones nuevas y de aviso resuelto — `Notificaciones.gs`, `Versiones.gs`
-- Reservar cita de defensa y «🎓 Defensa» en curso — `DefensasCitas.gs`, `DefensasEnCurso.gs`
+- Reservar cita de defensa y «🎓 Defensa» en curso, con el cuestionario escrito de teoría al terminar los retos — `DefensasCitas.gs`, `DefensasEnCurso.gs`, `DefensasEscrito.gs`
 - «📊 Resultado de tu defensa» (cuando se publica) — `DefensasNotas.gs`
 - «📝 Mis informes de tareas» (informe formativo y PDF) — `InformeAlumno.gs`, `InformePdf.gs`
 - «📊 Mis notas por criterio» (una por materia publicada) — `NotasCriterio.gs`
@@ -87,6 +87,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - NOTAS — nota por alumno y criterio (de defensas `def_id`, de tareas `tarea_id` y acumulado por SdA) — escriben `DefensasNotas.gs`, `NotasCriterio.gs`, `DevolucionClassroom.gs` (`enviada_classroom`); leen informes y paneles
 - TAREAS_CLASSROOM — prevista para tareas de Classroom — **sin uso**: solo se crea en `Hojas.gs`
 - DEFENSAS, DEF_CITAS, DEF_ALUMNO — defensas, citas por alumno y propuesta/resultados/estrellas — escriben `Defensas*.gs`; leen los mismos y el aula del alumno
+- DEF_ESCRITO — cuestionario escrito de cada alumno y defensa (preguntas, respuestas, salidas, propuesta de corrección importada, nota validada, código anónimo de exportación) — escribe `DefensasEscrito.gs`; leen el aula del alumno y la exportación
 - RETO_CRITERIOS — excepciones reto → criterio (ligado sí/no) del mapa automático — escribe `RetosCriterios.gs`; lee `criteriosFinalesLab_`
 - RETOS_CRITERIOS — criterios marcados a mano por reto (manda sobre lo automático) — escribe `Tareas.gs`; lee `criteriosFinalesLab_`
 - TAREAS — tareas de Classroom creadas desde el aula (retos, plazo, estado, devolución) — escriben `TareasClassroom.gs`, `TareasCierre.gs`, `DevolucionClassroom.gs`; leen bloqueo, análisis, informes
@@ -131,6 +132,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Propuesta de retos y preguntas (`proponerRetosDefensa`, `proponerRetosDefensaTodos`, `guardarPropuestaDefensa`) — `DefensasPropuesta.gs`
 - Citas (`citasDefensa`, `moverCitaDefensa`, `estadoCitaDefensa`, `asignarCitasDeOficio`, `proyeccionDefensa`, `aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`) — `DefensasCitas.gs`
 - Defensa en curso (`aulaDefensaEnCurso`, `aulaDefensaResultado`, `iniciarCitasASuHora`, `cerrarDefensasEnCurso`) — `DefensasEnCurso.gs`
+- Cuestionario escrito (`aulaEscritoSalida`, `aulaEscritoEnviar`) y su corrección fuera del aula (`exportarEscritosSinCorregir`, `importarCorreccionesEscrito`) — `DefensasEscrito.gs`
 - Defensas de hoy (`defensasHoy`, `defensaEnDirecto`, `resultadosDefensaEnDirecto`, `terminarDefensa`) — `DefensasHoy.gs`; guía de respuestas — `DefensasGuia.gs`
 - Nota por criterio de la defensa y publicación (`resultadosDefensa`, `publicarResultadosDefensa`, `aulaResultadosDefensa`) — `DefensasNotas.gs`
 - Fórmulas y validación oral (`guardarFormula`, `pedirValidacionOral`) — `Validacion.gs`
