@@ -1768,3 +1768,29 @@ docs/MAPA.md | 174 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 174 insertions(+)
 ```
 </details>
+
+## 2026-12-18 09:10 · Mantener el orden de los labs dentro de una sesión
+
+- Hecho por: Dukas (tarea t4c748bc72207) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Las flechas ↑↓ ya están en cada ficha de sesión, y las 142 pruebas de `probar.js` pasan. No he abierto el panel en un navegador ni he probado las flechas con clics. Los cambios no están commiteados.
+>
+> - **Cambio en el panel:** en `Interfaz.html` (`filaSesion`), cada ficha de lab tiene ahora ↑ y ↓, además de ✕. Cada pulsación guarda la lista entera con `guardarSesion`, sin arrastrar. Una flecha queda desactivada en el primer o el último lab.
+> - **El orden se respeta por el camino:**
+>   - `guardarSesion` guarda `SESIONES.recursos` tal cual llega.
+>   - «Abrir sesiones» y Progreso pintan `s.recursos` sin ordenar.
+>   - `alumnoDatos` recorre `s.recursos.split(',')` en su orden.
+>   - No he añadido una prueba que lea `alumnoDatos` y compruebe el orden.
+>   - En Progreso, la lista de labs de un grupo (`labsDelGrupo`) sí sale en el orden del catálogo, no en el de la sesión. No lo he tocado porque no era lo pedido.
+> - **Prueba nueva:** en `probar.js` guardo `['python','linux']` y leo `['python','linux']` en `panelDatos`; luego restauro el orden anterior.
+>
+> No he tocado `docs/MAPA.md` (no cambia ninguna pantalla ni dato nuevo) ni `docs/DIARIO.md` (lo añade Dukas). Tampoco hubo decisiones que anotar.
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/herramientas/probar.js | 4 ++++
+ aula-interactiva/src/Interfaz.html      | 7 ++++++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+```
+</details>
