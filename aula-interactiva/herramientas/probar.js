@@ -3761,6 +3761,8 @@ function ronda() {
   });
 }
 
+/* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */
+if (require.main !== module) { module.exports = { entorno, DOCENTE }; return; }
 ronda();
 ronda();
 console.log('\n' + ok + '/' + total + ' pruebas correctas');

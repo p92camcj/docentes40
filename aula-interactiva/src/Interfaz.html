@@ -184,7 +184,7 @@ function tarjetaDefensaEnCurso(x) {
     el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: '🎓 Defensa · ' + x.nombre }),
       el('button', { texto: '↻ Actualizar', onclick: function () { srv('alumnoDatos').then(pintarAlumno); } })]),
     el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Tu defensa está en curso (hasta las ' + x.fin + '). Abre cada reto en su lab: sale sin pistas y sin lo que tenías guardado, y lo que hagas aquí no cambia tu progreso ni tu nota del lab. Tu profesor ve si lo superas. Después contesta en voz alta las preguntas.' })]);
-  if (x.retos_hechos) t.appendChild(el('p', { clase: 'aviso-def', texto: '✔ Has terminado todos tus retos. Ahora te queda contestar las preguntas a tu profesor.' }));
+  if (x.retos_hechos) t.appendChild(el('p', { clase: 'aviso-def', texto: '✔ Has terminado todos tus retos. Ahora te queda ' + (x.escrito && !x.escrito.enviado ? 'el cuestionario escrito (abajo) y ' : '') + 'contestar las preguntas a tu profesor.' }));
   if (!x.retos.length) t.appendChild(el('p', { texto: 'Tu profesor aún no ha preparado tus retos. Espera un momento y pulsa «Actualizar».' }));
   x.retos.forEach(function (r, i) {
     var estado = r.superado ? '✔ Superado' : r.intentos ? 'Aún sin superar · ' + r.intentos + (r.intentos === 1 ? ' intento' : ' intentos') : 'Sin empezar';
@@ -238,7 +238,7 @@ function bloqueEscrito(defId, e) {
     if (!r.some(function (t) { return t.trim(); })) { aviso('Escribe al menos una respuesta antes de enviar.'); return; }
     var vacias = r.filter(function (t) { return !t.trim(); }).length;
     ESCRITO.ignorar = true;
-    var si = confirm((vacias ? 'Te quedan ' + vacias + ' sin contestar. ' : '') + '¿Enviar el cuestionario? Después ya no podrás cambiar nada.');
+    var si = confirm((vacias ? (vacias === 1 ? 'Te queda 1 pregunta' : 'Te quedan ' + vacias + ' preguntas') + ' sin contestar. ' : '') + '¿Enviar el cuestionario? Después ya no podrás cambiar nada.');
     setTimeout(function () { ESCRITO.ignorar = false; }, 300);
     if (!si) return;
     enviar.disabled = true;

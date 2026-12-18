@@ -172,6 +172,20 @@ que sigue disponible: si se usa, borra la propuesta).
    guardar», «■ Terminar», «Cerrar las … en curso» o el desplegable de estado) pasa a `hecha`. Volver a empezar una cita
    borra la hora.
 6. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
+7. **Cuestionario escrito de teoría** (`src/DefensasEscrito.gs`, hoja `DEF_ESCRITO`): con la cita en `retos_hechos`,
+   la tarjeta de la defensa del alumno muestra «📝 Cuestionario escrito de teoría» con el aviso «🚫 Sin apuntes» y
+   3 preguntas (`ESCRITO_N`) de la lista `escrita` del banco de sus retos (`BancoPreguntas*.gs`): repartidas entre sus
+   retos (una de cada uno por vuelta), primero las que menos han salido a sus compañeros de la misma defensa (hasta
+   agotar el banco; empates con `mezclaFija_`) y nunca una de sus preguntas orales. Se eligen y se guardan la primera
+   vez que el aula pide su defensa con los retos terminados (`DEF_ESCRITO.preguntas`: `reto`, `n` = posición en el
+   banco, `pregunta`, `apartado`); el alumno no ve la respuesta de referencia ni los criterios. Responde (borrador en
+   `sessionStorage`, sobrevive al repintado de cada 30 s) y envía **una vez** (`aulaEscritoEnviar(def_id, { respuestas,
+   salidas })`, con confirmación y solo con la cita en curso): `respuestas` (JSON, 1500 caracteres por respuesta como
+   mucho) y `enviado` (ISO); después queda bloqueado. Mientras no lo envía, cada salida de la pestaña (la oculta o la
+   ventana pierde el foco; una por salida aunque lleguen los dos eventos) llama a `aulaEscritoSalida(def_id)` y suma 1
+   en `DEF_ESCRITO.salidas`; al enviar se guarda la mayor entre la del servidor y la del navegador. `propuesta` y
+   `nota_validada` quedan para la corrección (aparte). Prueba 67 de `probar.js` y, en Chrome sin interfaz y contra el
+   servidor simulado, `node herramientas/escrito-chromium.js`.
 
 ## Panel «Defensas de hoy» (defensa en directo)
 

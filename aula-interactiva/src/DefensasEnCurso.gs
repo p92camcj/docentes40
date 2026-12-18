@@ -9,7 +9,8 @@
  *   - Cada «Comprobar» del lab va a aulaDefensaResultado, que lo apunta en DEF_ALUMNO.resultado_lab
  *     ({ 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }). Nunca toca PROGRESO.
  * Cuando todos sus retos están superados o entregados, la cita pasa a «retos_hechos» (DEF_CITAS.retos_hechos = la hora):
- * sigue abierta como en curso hasta que el docente la cierra («hecha»); solo le queda el oral.
+ * sigue abierta como en curso hasta que el docente la cierra («hecha»); le queda el cuestionario escrito de teoría
+ * (DefensasEscrito.gs, va en la misma vista) y el oral.
  * El docente ve ese resultado en defensaDetalle (resultado_lab) y, en directo, en el panel «Defensas de hoy»
  * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
