@@ -13,6 +13,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 ```bash
 node herramientas/probar.js            # pruebas en local (todas correctas; se ejecutan dos rondas)
 node herramientas/telemetria-chromium.js [python|linux|vonneumann]   # sesión de los labs con retos en Chrome sin interfaz: recuentos de telemetría (Python necesita red para Pyodide)
+node herramientas/sesiones-chromium.js # panel «SdA y sesiones» en Chrome sin interfaz: añadir y quitar labs de una sesión, título y recargar
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
@@ -30,6 +31,10 @@ La primera vez, tras desplegar, el docente abre la URL: Google le pide los permi
 ## Cuadros del panel docente (plegables)
 
 Todo cuadro del panel docente es un `.tarjeta` y se puede plegar solo: `vigilarPlegables()` (`src/Interfaz.html`) vigila `#vista` y a cada `.tarjeta` nueva le pone el botón ▾/▸; plegada, solo se ve su **primer elemento** (el título). El estado se recuerda en el navegador (`localStorage` `aula_plegadas`, por pestaña y título; los números del título no cuentan). **Cuadros nuevos:** basta con usar `el('div', { clase: 'tarjeta' }, [título, …])` con el título (un `h3` o una fila con el título y sus botones) como primer hijo; no hay que añadir nada. Las `<details class="tarjeta">` ya se pliegan por sí mismas y no llevan botón; para un cuadro que no deba plegarse, `data-fija`.
+
+## Labs de cada sesión (pestaña «SdA y sesiones»)
+
+Cada sesión de una actividad es una fila (`filaSesion`, `src/Interfaz.html`): el título y sus labs como **fichas** en el orden en que se añadieron. «✕» quita un lab y **«+ Añadir lab»** abre un selector (`elegirLabSesion`) con los labs que aún no están, cada uno con su título, el número de retos (o «sin retos») y una descripción breve (`CATALOGO[lab].descripcion`, `Config.gs`; llega en `panelDatos().catalogo`). **No hay botón de guardar** (aula 1.47.0.82): cada añadir o quitar llama a `guardarSesion` con la lista entera y avisa «Guardado»; el título se guarda al salir del campo (evento `change`). Los guardados de una fila van en cola, uno tras otro; si uno falla, la fila vuelve a lo último guardado y dice «No se ha guardado». Una sesión que aún no existía se crea al añadir su primer lab o cambiar su título. La fila actualiza `D.sesiones` sin recargar el panel. Prueba 6 y `node herramientas/sesiones-chromium.js` (página simulada en Chrome: añadir, quitar, título, Escape y recargar).
 
 ## Versiones de los laboratorios
 

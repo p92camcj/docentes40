@@ -235,6 +235,14 @@ function ronda() {
     igual(g.panelDatos().sesiones[0].recursos, ['linux', 'python']);
     igual(id, 'sda-prog:1-A1-S1');
     falla(() => g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A9', n: 1 }), 'Actividad');
+    /* Fichas del panel: cada «+ Añadir lab» o ✕ manda la lista entera, en el orden en que se añadieron */
+    g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python', 'binario'] });
+    igual(g.panelDatos().sesiones[0].recursos, ['linux', 'python', 'binario']);
+    g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits y bytes', recursos: ['linux', 'python'] });
+    igual([g.panelDatos().sesiones.length, g.panelDatos().sesiones[0].titulo, g.panelDatos().sesiones[0].recursos], [1, 'Bits y bytes', ['linux', 'python']]);
+    g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python'] });
+    /* El selector enseña título, retos y una descripción breve de cada lab */
+    g.panelDatos().catalogo.forEach(c => { if (!c.descripcion || c.descripcion.length > 100) throw new Error('descripción de ' + c.id); });
   });
   prueba('7. El alumno solo entra en recursos abiertos en su grupo', () => {
     como('ana@g.educaand.es');
