@@ -27,7 +27,9 @@ function defensasHoy() {
     var d = defs[c.def_id], r = res[c.def_id + '|' + c.alu_id] || {};
     return { def_id: c.def_id, defensa: d.nombre, alu_id: c.alu_id, nombre: nombres[c.alu_id] || c.alu_id,
       inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
-      estado: c.estado, auto: c.auto === 'sí', empezada_ms: c.estado === 'en_curso' ? msDe_(c.empezada) : null, duracion: d.duracion,
+      estado: c.estado, auto: c.auto === 'sí', empezada_ms: citaEnCurso_(c) ? msDe_(c.empezada) : null, duracion: d.duracion,
+      /* Hora (local) a la que terminó todos sus retos; vacío si no está en «retos_hechos» */
+      retos_hechos: c.estado === 'retos_hechos' && msDe_(c.retos_hechos) !== null ? localDe_(c.retos_hechos).hora : '',
       nota_defensa: r.nota_defensa || '', nota: r.nota || '' };
   }).sort(function (x, y) { return x.ini_ms - y.ini_ms; });
   return { fecha: hoy, ahora_ms: ahoraMs_(), citas: citas };

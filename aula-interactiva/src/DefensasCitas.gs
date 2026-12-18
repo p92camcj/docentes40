@@ -138,7 +138,7 @@ function aulaReservarCita(defId, hueco) {
     var citas = citasActivas_(d), h = huecoDe_(huecosEstado_(d, citas), hueco);
     if (h.pasado) throw new Error('Ese hueco ya ha empezado: elige otro.');
     var mia = citas.filter(function (c) { return c.alu_id === x.alu_id; })[0];
-    if (mia && mia.estado === 'en_curso') throw new Error('Tu defensa ya ha empezado.');
+    if (citaEnCurso_(mia)) throw new Error('Tu defensa ya ha empezado.');
     if (mia && mia.estado !== 'reservada') throw new Error('Tu cita ya está cerrada; habla con tu profesor.');
     if (mia && new Date(mia.inicio).getTime() <= ahoraMs_()) throw new Error('Tu cita ya ha empezado; no se puede cambiar.');
     if (chocaCita_(d, citas, x.alu_id, h.ini_ms, h.fin_ms)) throw new Error('Ese hueco ya está ocupado: elige otro.');
@@ -221,7 +221,7 @@ function moverCitaDefensa(defId, aluId, hueco) {
 
 /**
  * Cambia el estado de la cita de un alumno: reservada, en_curso (empieza la defensa; apunta la hora en «empezada»),
- * hecha, ausente (no se presentó: su defensa vale 0) o anulada. Una cita hecha no pasa a ausente.
+ * retos_hechos (lo pone solo aulaDefensaResultado al terminar los retos; falta el oral), hecha, ausente (no se presentó: su defensa vale 0) o anulada. Una cita hecha no pasa a ausente.
  */
 function estadoCitaDefensa(defId, aluId, estado) {
   exigirDocente_();
@@ -244,7 +244,8 @@ function estadoCitaDefensa(defId, aluId, estado) {
     }
     if (estado === 'ausente' && c.estado === 'hecha') throw new Error('Esa defensa ya está hecha y puntuada: no se puede marcar como no presentada.');
     var cambio = { def_id: d.def_id, alu_id: a.alu_id, estado: estado, actualizado: ahora_() };
-    if (estado === 'en_curso' && c.estado !== 'en_curso') cambio.empezada = new Date(ahoraMs_()).toISOString();
+    if (estado === 'en_curso' && !citaEnCurso_(c)) { cambio.empezada = new Date(ahoraMs_()).toISOString(); cambio.retos_hechos = ''; }
+    if (estado === 'retos_hechos' && !c.retos_hechos) cambio.retos_hechos = new Date(ahoraMs_()).toISOString();
     guardarFila_('DEF_CITAS', ['def_id', 'alu_id'], cambio);
     if (cero && c.estado !== 'ausente') defensaCero_(d, a.alu_id, cero.practica, cero.suelo);
   });
