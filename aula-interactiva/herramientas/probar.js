@@ -1546,7 +1546,7 @@ function ronda() {
     const como = c => { e.activo = c.indexOf('@') > 0 ? c : c + '@g.educaand.es'; };
     const base = { nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 1 }, duracion: 10, margen: 2, plazas: 2, publicada: true,
       franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '09:22' }] };
-    falla(() => h.guardarDefensa(Object.assign({}, base, { plazas: 11 })), 'de 1 a 10');
+    falla(() => h.guardarDefensa(Object.assign({}, base, { plazas: 201 })), 'de 1 a 200');
     const id = h.guardarDefensa(base).def_id;
     igual(h.defensa_(id).plazas, 2);
     igual(h.guardarDefensa(Object.assign({ def_id: id }, base, { plazas: '' })).def_id, id);

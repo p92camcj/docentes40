@@ -15,7 +15,7 @@
  */
 var DEFENSA_POR_DEFECTO = { plazas: 1, duracion: 10, margen: 2, peso_retos: 0.6, peso_preguntas: 0.4, formula_id: 'suave' };
 /* en_curso: el docente ha empezado la cita; solo entonces el alumno ve su defensa (DefensasEnCurso.gs) */
-var PLAZAS_MAX = 10;
+var PLAZAS_MAX = 200; /* En la práctica, sin límite: toda la clase puede defender a la vez */
 /* retos_hechos: en curso, pero el alumno ya ha superado o entregado todos sus retos (falta el oral); hora en DEF_CITAS.retos_hechos */
 var ESTADOS_CITA = ['reservada', 'en_curso', 'retos_hechos', 'hecha', 'ausente', 'anulada'];
 /* Citas empezadas y aún sin cerrar: el alumno ve su defensa y, al cerrar, pasan a «hecha» */
@@ -161,7 +161,7 @@ function defensasDatos() {
 }
 
 /**
- * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min), plazas (1-10),
+ * Crea o cambia una defensa: { def_id?, nombre, grupos: [ids], retos_lab: { lab: n }, duracion (min), margen (min), plazas (1-200),
  * peso_retos, peso_preguntas (suman 1), formula_id (por defecto «suave»), publicada }.
  */
 function guardarDefensa(d) {
