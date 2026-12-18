@@ -708,8 +708,13 @@ function filaSesion(sdaId, a, n) {
   function nombre(id) { var c = labDe(id); return c ? c.titulo : id; }
   function pintarFichas() {
     vaciar(fichas);
-    labs.forEach(function (id) {
+    labs.forEach(function (id, i) {
+      var mover = function (d) { var n2 = labs.slice(); n2.splice(i, 1); n2.splice(i + d, 0, id); guardar(n2); };
       fichas.appendChild(el('span', { clase: 'ficha', 'data-lab': id }, [nombre(id),
+        el('button', { clase: 'quitar subir', texto: '↑', title: 'Subir «' + nombre(id) + '» (se hace antes)', 'aria-label': 'Subir ' + nombre(id),
+          disabled: i > 0 ? null : 'disabled', onclick: function () { mover(-1); } }),
+        el('button', { clase: 'quitar bajar', texto: '↓', title: 'Bajar «' + nombre(id) + '» (se hace después)', 'aria-label': 'Bajar ' + nombre(id),
+          disabled: i < labs.length - 1 ? null : 'disabled', onclick: function () { mover(1); } }),
         el('button', { clase: 'quitar', texto: '✕', title: 'Quitar «' + nombre(id) + '» de esta sesión', 'aria-label': 'Quitar ' + nombre(id),
           onclick: function () { guardar(labs.filter(function (x) { return x !== id; })); } })]));
     });

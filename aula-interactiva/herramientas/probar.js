@@ -241,6 +241,10 @@ function ronda() {
     g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits y bytes', recursos: ['linux', 'python'] });
     igual([g.panelDatos().sesiones.length, g.panelDatos().sesiones[0].titulo, g.panelDatos().sesiones[0].recursos], [1, 'Bits y bytes', ['linux', 'python']]);
     g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python'] });
+    /* Flechas ↑↓: el orden guardado es el que se lee, en el panel, en Abrir sesiones y en la portada del alumno */
+    g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['python', 'linux'] });
+    igual(g.panelDatos().sesiones[0].recursos, ['python', 'linux']);
+    g.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python'] });
     /* El selector enseña título, retos y una descripción breve de cada lab */
     g.panelDatos().catalogo.forEach(c => { if (!c.descripcion || c.descripcion.length > 100) throw new Error('descripción de ' + c.id); });
   });
