@@ -1768,3 +1768,36 @@ docs/MAPA.md | 174 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 174 insertions(+)
 ```
 </details>
+
+## 2026-12-18 09:15 · Exportar los escritos sin corregir e importar las propuestas de corrección
+
+- Hecho por: Dukas (tarea tdf2199fc66f7) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> Ya funcionan los dos botones: exportar los cuestionarios escritos sin corregir e importar las propuestas de corrección. Las pruebas pasan todas y está en el commit `6868650` (aula **1.49.0.84**). No he desplegado ni hecho push. **Qué hace** - **Dónde está:** en la pestaña «Defensas» hay una tarjeta nueva, «📝 Cuestionarios escritos: corrección». - **«⬇ Exportar escritos sin corregir»** descarga un JSON con los escritos enviados que aún no tienen propuesta ni nota validada, de todas las defensas. Cada escrito va solo con un código `ESC-XXXXXX`, que se crea una vez y se guarda en una columna nu…
+
+**Decisiones**
+- ¿Dónde van los botones y qué escritos exporta? → A Una tarjeta al final de «Defensas» con todas las defensas a la vez (decidió Julio)
+- ¿Cómo se relaciona el código anónimo con el escrito? → Código aleatorio ESC-XXXXXX (6 caracteres sin ambiguos) guardado en una columna nueva DEF_ESCRITO.codigo, al final (decidió Claude)
+- ¿Qué escala usan los puntos y la nota propuesta? → Puntos de 0 a 10 por pregunta y nota propuesta de 0 a 10 (admite decimales y coma) (decidió Claude)
+- Si un archivo trae correcciones buenas y malas, ¿se guarda algo? → Se guardan las buenas y se listan las rechazadas con su motivo (decidió Claude)
+- ¿Se puede importar sobre un escrito que ya tiene propuesta sin validar? → Sí: se sustituye y se cuenta en «sustituidas»; solo se rechazan los que tienen nota validada (decidió Claude)
+- ¿Qué cuenta como «sin corregir» al exportar? → Enviado, sin propuesta y sin nota validada (decidió Claude)
+- ¿Qué formato de importación se admite? → { correcciones: [...] }, la lista sola o el propio archivo exportado con plantilla_correccion rellena; archivo o JSON pegado (decidió Claude)
+- ¿Versión del aula? → 1.49.0.84 (novedad: sube la menor) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                         |   2 +-
+ aula-interactiva/docs/DEFENSAS.md                 |  14 ++
+ aula-interactiva/herramientas/escrito-chromium.js |  39 ++++-
+ aula-interactiva/herramientas/probar.js           | 108 +++++++++++++-
+ aula-interactiva/src/DefensasEscrito.gs           | 167 +++++++++++++++++++++-
+ aula-interactiva/src/Hojas.gs                     |   5 +-
+ aula-interactiva/src/Interfaz.html                |  48 +++++++
+ aula-interactiva/src/Panel.gs                     |   2 +
+ aula-interactiva/src/Versiones.gs                 |   3 +-
+ docs/MAPA.md                                      |   6 +-
+ 10 files changed, 382 insertions(+), 12 deletions(-)
+```
+</details>
