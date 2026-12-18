@@ -2332,7 +2332,7 @@ function ronda() {
     const fila = a => h.leer_('DEF_ESCRITO').filter(x => x.alu_id === a)[0];
     const textos = l => l.map(q => q.pregunta);
     reloj('2026-12-10T07:55:00Z');
-    igual(h.ESQUEMA.DEF_ESCRITO, ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado']);
+    igual(h.ESQUEMA.DEF_ESCRITO, ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado', 'codigo']);
     if (h.FUNCIONES_GLOBALES.indexOf('aulaEscritoEnviar') < 0 || h.FUNCIONES_GLOBALES.indexOf('aulaEscritoSalida') < 0) throw new Error('faltan en la lista blanca');
     const banco = h.BANCO_PREGUNTAS_LINUX, esc0 = textos(banco[0].escrita), esc1 = textos(banco[1].escrita);
     f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
@@ -2417,6 +2417,112 @@ function ronda() {
     /* La interfaz: aviso «sin apuntes», envío y conteo de salidas (sin «//» en el script) */
     const pag = h.doGet({ parameter: {} }).html;
     ['aulaEscritoEnviar', 'aulaEscritoSalida', 'Sin apuntes', 'visibilitychange'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
+  prueba('68. Escritos: exportar los enviados sin corregir con un código y sin datos personales; importar las propuestas (bien y con errores: códigos desconocidos, ya validados, mal formadas)', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const fila = a => h.leer_('DEF_ESCRITO').filter(x => x.alu_id === a)[0];
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:30:00Z');
+    igual(h.ESQUEMA.DEF_ESCRITO.slice(-1), ['codigo']);
+    ['exportarEscritosSinCorregir', 'importarCorreccionesEscrito'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta en la lista blanca: ' + n); });
+    const banco = h.BANCO_PREGUNTAS_LINUX;
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GZ4B', nombre: 'Grupo Zeta 4B', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'GZ4B', correo: 'anaz@g.educaand.es', nombre: 'Anacleta Zorrilla', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'GZ4B', correo: 'beaz@g.educaand.es', nombre: 'Bernarda Zapata', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA3', grupo_id: 'GZ4B', correo: 'ceciz@g.educaand.es', nombre: 'Cecilia Zamora', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Kappa Omega', grupos: ['GZ4B'], retos_lab: { linux: 2 }, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    const preg = JSON.stringify([
+      { reto: 'linux:0', n: 0, pregunta: banco[0].escrita[0].pregunta, apartado: banco[0].escrita[0].apartado },
+      { reto: 'linux:1', n: 1, pregunta: banco[1].escrita[1].pregunta, apartado: banco[1].escrita[1].apartado }]);
+    const base = { def_id: id, preguntas: preg, salidas: '4', creado: '2026-12-10T08:00:00.000Z' };
+    /* Ana: enviado sin corregir. Bea: ya validado. Cecilia: sin enviar. Docente: con propuesta anterior sin validar */
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA1', respuestas: JSON.stringify(['Usuario, equipo y carpeta', '']), enviado: '2026-12-10T08:09:00.000Z' }, base));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA2', respuestas: JSON.stringify(['x', 'y']), enviado: '2026-12-10T08:10:00.000Z',
+      propuesta: '{"nota":6}', nota_validada: '7', codigo: 'ESC-VALIDA' }, base));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA3', respuestas: '' }, base));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'DOCENTE', respuestas: JSON.stringify(['a', 'b']), enviado: '2026-12-10T08:11:00.000Z',
+      propuesta: '{"nota":3}', codigo: 'ESC-DOCEN1' }, base));
+    /* Solo el docente */
+    e.activo = 'anaz@g.educaand.es';
+    falla(() => h.exportarEscritosSinCorregir(), 'Solo para el docente');
+    falla(() => h.importarCorreccionesEscrito('[]'), 'Solo para el docente');
+    e.activo = DOCENTE;
+
+    /* Exportar: solo el de Ana, con código nuevo, preguntas, respuestas, referencia y criterios */
+    const ex = h.exportarEscritosSinCorregir();
+    igual([ex.n, ex.nombre], [1, 'escritos-sin-corregir-2026-12-10.json']);
+    const J = JSON.parse(ex.json), esc = J.escritos[0];
+    if (!/^ESC-[A-Z0-9]{6}$/.test(esc.codigo)) throw new Error('código raro: ' + esc.codigo);
+    igual(fila('A-AAAA1').codigo, esc.codigo);
+    igual([fila('A-AAAA2').codigo, fila('A-AAAA3').codigo, fila('DOCENTE').codigo], ['ESC-VALIDA', '', 'ESC-DOCEN1']);
+    igual(esc.preguntas.map(q => [q.n, q.pregunta, q.respuesta_alumno, q.respuesta_referencia, q.criterios, q.apartado]), [
+      [1, banco[0].escrita[0].pregunta, 'Usuario, equipo y carpeta', banco[0].escrita[0].respuesta, banco[0].escrita[0].criterios, banco[0].escrita[0].apartado],
+      [2, banco[1].escrita[1].pregunta, '', banco[1].escrita[1].respuesta, banco[1].escrita[1].criterios, banco[1].escrita[1].apartado]]);
+    igual(J.plantilla_correccion.correcciones, [{ codigo: esc.codigo, preguntas: [{ n: 1, puntos: null, motivo: '' }, { n: 2, puntos: null, motivo: '' }], nota_propuesta: null }]);
+    /* Sin datos personales ni nada que lleve al alumno: ni seudónimo, nombre, correo, grupo, defensa ni salidas */
+    ['A-AAAA', 'Anacleta', 'Zorrilla', 'anaz@', 'educaand', 'GZ4B', 'Zeta', 'Kappa', id, 'DOCENTE', '"salidas"', '"alu_id"', '"def_id"', '"grupo', '"nombre"', '"enviado"']
+      .forEach(t => { if (ex.json.indexOf(t) >= 0) throw new Error('el JSON exportado contiene «' + t + '»'); });
+    const claves = new Set();
+    (function recorrer(o) { if (Array.isArray(o)) o.forEach(recorrer); else if (o && typeof o === 'object') Object.keys(o).forEach(k => { claves.add(k); recorrer(o[k]); }); })(J);
+    igual([...claves].sort(), ['apartado', 'codigo', 'correcciones', 'criterios', 'escala', 'escritos', 'exportado', 'formato', 'instrucciones', 'lab', 'motivo', 'n',
+      'nota_propuesta', 'plantilla_correccion', 'pregunta', 'preguntas', 'puntos', 'puntos_pregunta', 'respuesta_alumno', 'respuesta_referencia', 'reto']);
+    /* Exportar otra vez: el mismo código (no se rehace) */
+    igual(JSON.parse(h.exportarEscritosSinCorregir().json).escritos.map(x => x.codigo), [esc.codigo]);
+
+    /* Importar bien: puntos con coma, código en minúsculas; guarda la propuesta y ya no sale como sin corregir */
+    const bien = { correcciones: [{ codigo: ' ' + esc.codigo.toLowerCase() + ' ', nota_propuesta: '8,75', preguntas: [
+      { n: 2, puntos: 7.5, motivo: 'Le falta decir de qué palabras viene.' }, { n: 1, puntos: '10', motivo: 'Completa.' }] }] };
+    igual(h.importarCorreccionesEscrito(JSON.stringify(bien)), { guardadas: 1, sustituidas: 0, rechazadas: [] });
+    igual(JSON.parse(fila('A-AAAA1').propuesta), { preguntas: [{ puntos: 10, motivo: 'Completa.' }, { puntos: 7.5, motivo: 'Le falta decir de qué palabras viene.' }],
+      nota: 8.75, importado: '2026-12-10T09:30:00.000Z' });
+    igual(fila('A-AAAA1').nota_validada, '');
+    igual(h.exportarEscritosSinCorregir().n, 0);
+
+    /* Importar con errores: cada uno rechazado con su motivo; lo bueno se guarda (sustituye la propuesta sin validar) */
+    const q2 = (a, b) => [{ n: 1, puntos: a, motivo: 'm1' }, { n: 2, puntos: b, motivo: 'm2' }];
+    const r = h.importarCorreccionesEscrito(JSON.stringify([
+      { codigo: 'ESC-NOEXIS', nota_propuesta: 5, preguntas: q2(5, 5) },
+      { codigo: 'ESC-VALIDA', nota_propuesta: 9, preguntas: q2(9, 9) },
+      { codigo: 'ESC-DOCEN1', nota_propuesta: 4, preguntas: q2(4, '4,5') },
+      { codigo: 'ESC-DOCEN1', nota_propuesta: 1, preguntas: q2(1, 1) },
+      { codigo: esc.codigo, nota_propuesta: 5, preguntas: q2(5, 5).slice(0, 1) },
+      { codigo: esc.codigo, nota_propuesta: 5, preguntas: q2(5, 11) },
+      { nota_propuesta: 5, preguntas: q2(5, 5) }]));
+    igual(r, { guardadas: 1, sustituidas: 1, rechazadas: [
+      { codigo: 'ESC-NOEXIS', motivo: 'código desconocido' },
+      { codigo: 'ESC-VALIDA', motivo: 'el escrito ya tiene la nota validada: no se cambia' },
+      { codigo: 'ESC-DOCEN1', motivo: 'código repetido en el archivo' },
+      { codigo: esc.codigo, motivo: 'trae 1 preguntas y el escrito tiene 2' },
+      { codigo: esc.codigo, motivo: 'código repetido en el archivo' },
+      { codigo: '(corrección 7)', motivo: 'falta el código' }] });
+    igual(JSON.parse(fila('DOCENTE').propuesta).preguntas, [{ puntos: 4, motivo: 'm1' }, { puntos: 4.5, motivo: 'm2' }]);
+    igual([fila('A-AAAA2').propuesta, fila('A-AAAA2').nota_validada], ['{"nota":6}', '7']);
+    igual(JSON.parse(fila('A-AAAA1').propuesta).nota, 8.75);
+    /* Mal formadas, una a una */
+    const una = (c, motivo) => igual(h.importarCorreccionesEscrito(JSON.stringify({ correcciones: [Object.assign({ codigo: esc.codigo }, c)] })).rechazadas, [{ codigo: esc.codigo, motivo }]);
+    una({ nota_propuesta: 5, preguntas: q2(5, 11) }, 'pregunta 2: los puntos van de 0 a 10');
+    una({ nota_propuesta: 5, preguntas: q2(-1, 5) }, 'pregunta 1: los puntos van de 0 a 10');
+    una({ nota_propuesta: 5, preguntas: q2(null, 5) }, 'pregunta 1: los puntos van de 0 a 10');
+    una({ nota_propuesta: 5, preguntas: [{ n: 1, puntos: 5, motivo: '  ' }, { n: 2, puntos: 5, motivo: 'x' }] }, 'pregunta 1: falta el motivo');
+    una({ nota_propuesta: 5, preguntas: [{ n: 1, puntos: 5, motivo: 'x' }, { n: 1, puntos: 5, motivo: 'x' }] }, 'número de pregunta no válido o repetido: 1');
+    una({ nota_propuesta: 12, preguntas: q2(5, 5) }, 'la nota propuesta va de 0 a 10');
+    una({ preguntas: q2(5, 5) }, 'la nota propuesta va de 0 a 10');
+    una({ nota_propuesta: 5 }, 'falta la lista «preguntas»');
+    igual(JSON.parse(fila('A-AAAA1').propuesta).nota, 8.75);
+    falla(() => h.importarCorreccionesEscrito('{ esto no es json'), 'no es un JSON válido');
+    falla(() => h.importarCorreccionesEscrito('{"otra":1}'), 'correcciones');
+    falla(() => h.importarCorreccionesEscrito('  '), 'vacío');
+    falla(() => h.importarCorreccionesEscrito('{"correcciones":[]}'), 'ninguna corrección');
+    /* También admite el archivo exportado con la plantilla rellena */
+    const plant = JSON.parse(ex.json);
+    plant.plantilla_correccion.correcciones[0].preguntas.forEach(q => { q.puntos = 6; q.motivo = 'Bien a medias.'; });
+    plant.plantilla_correccion.correcciones[0].nota_propuesta = 6;
+    igual(h.importarCorreccionesEscrito(JSON.stringify(plant)), { guardadas: 1, sustituidas: 1, rechazadas: [] });
+    igual(e.sinBloqueo, []);
+    /* La interfaz: botones y llamadas (sin «//» en el script) */
+    const pag = h.doGet({ parameter: {} }).html;
+    ['exportarEscritosSinCorregir', 'importarCorreccionesEscrito', '⬇ Exportar escritos sin corregir', '⬆ Importar correcciones'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
   prueba('61. Nota por competencia y nota final: media de los criterios con nota; sin nota no cuenta; competencia vacía fuera de la final', () => {
     const { ctx: h } = entorno();

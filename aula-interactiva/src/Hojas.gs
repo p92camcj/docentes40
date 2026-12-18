@@ -87,9 +87,10 @@ var ESQUEMA = {
    * Cuestionario escrito de teoría de la defensa (DefensasEscrito.gs): una fila por alumno y defensa. preguntas: JSON
    * [{ reto, n (posición en la lista «escrita» del banco), pregunta, apartado }]; respuestas: JSON [texto] en el mismo
    * orden; salidas: veces que salió de la pestaña antes de enviar; enviado: ISO (desde entonces, bloqueado); propuesta y
-   * nota_validada: la corrección (se rellenan aparte).
+   * nota_validada: la corrección; propuesta: JSON { preguntas: [{ puntos, motivo }], nota, importado } que llega con
+   * «Importar correcciones»; codigo: el código anónimo (ESC-XXXXXX) con el que se exporta para corregirlo fuera.
    */
-  DEF_ESCRITO: ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado']
+  DEF_ESCRITO: ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado', 'codigo']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
