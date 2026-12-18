@@ -82,7 +82,14 @@ var ESQUEMA = {
    * (PDF)» (se reutiliza al regenerar); generado: la última vez que se escribió; compartido: desde cuándo lo ve el
    * alumno (vacío = sin acceso).
    */
-  INFORMES_PDF: ['alu_id', 'tarea_id', 'archivo_id', 'generado', 'compartido']
+  INFORMES_PDF: ['alu_id', 'tarea_id', 'archivo_id', 'generado', 'compartido'],
+  /*
+   * Cuestionario escrito de teoría de la defensa (DefensasEscrito.gs): una fila por alumno y defensa. preguntas: JSON
+   * [{ reto, n (posición en la lista «escrita» del banco), pregunta, apartado }]; respuestas: JSON [texto] en el mismo
+   * orden; salidas: veces que salió de la pestaña antes de enviar; enviado: ISO (desde entonces, bloqueado); propuesta y
+   * nota_validada: la corrección (se rellenan aparte).
+   */
+  DEF_ESCRITO: ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */

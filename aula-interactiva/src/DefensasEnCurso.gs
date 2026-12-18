@@ -9,7 +9,8 @@
  *   - Cada «Comprobar» del lab va a aulaDefensaResultado, que lo apunta en DEF_ALUMNO.resultado_lab
  *     ({ 'lab:n': { superado, intentos, superado_en, ultimo, respuesta } }). Nunca toca PROGRESO.
  * Cuando todos sus retos están superados o entregados, la cita pasa a «retos_hechos» (DEF_CITAS.retos_hechos = la hora):
- * sigue abierta como en curso hasta que el docente la cierra («hecha»); solo le queda el oral.
+ * sigue abierta como en curso hasta que el docente la cierra («hecha»); le queda el cuestionario escrito de teoría
+ * (DefensasEscrito.gs, va en la misma vista) y el oral.
  * El docente ve ese resultado en defensaDetalle (resultado_lab) y, en directo, en el panel «Defensas de hoy»
  * (DefensasHoy.gs), que lo lee de CacheService cada pocos segundos (resultadoLabCache_).
  * En el Taller, el docente hace de alumno ficticio (DOCENTE) con su propia cita.
@@ -140,8 +141,14 @@ function vistaDefensaEnCurso_(x) {
     }),
     preguntas: r.preguntas,
     /* Ya ha superado o entregado todos sus retos: solo le queda el oral */
-    retos_hechos: x.cita.estado === 'retos_hechos'
+    retos_hechos: x.cita.estado === 'retos_hechos',
+    /* Con los retos terminados, su cuestionario escrito de teoría (se crea la primera vez; DefensasEscrito.gs) */
+    escrito: escritoSinFallo_(x)
   };
+}
+/* Si no se puede crear ahora (bloqueo ocupado), sin cuestionario: el aula lo vuelve a pedir en 30 s y nada más falla */
+function escritoSinFallo_(x) {
+  try { return vistaEscrito_(escritoDefensa_(x)); } catch (e) { return null; }
 }
 
 /** Para el aula del alumno: su defensa si la cita está en curso; si no, null (no devuelve nada más). */

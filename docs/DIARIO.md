@@ -1681,6 +1681,22 @@ aula-interactiva/LEEME.md      |  2 ++
 > AV-MX5YBXHX-JTYX (#56, planificado): el alumno aclaró que quería una lista de sugerencias al escribir («Pr» → print). Ahora, con cada letra, debajo del editor salen las palabras de la teoría y las variables propias que empiezan igual, sin mirar mayúsculas (hasta 8). Tab completa la única opción o la parte común, y un clic en una la escribe (con paréntesis si es función). No sale dentro de comillas ni de comentarios. Teoría actualizada; index.html y apps-script/Index.html iguales. Comprobado en Chromium con eventos (pr, Pr, variables propias, dentro de un texto, clic) sin errores.
 **Pendiente**: desplegar fuera de clase.
 
+## 2026-12-18 08:09 · Mostrar al alumno el cuestionario escrito de teoría al terminar los retos
+
+- Hecho por: Dukas (tarea t3627d2cc445d) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> El cuestionario escrito ya funciona: cuando la cita pasa a «retos_hechos», el alumno ve 3 preguntas cortas con el aviso «Sin apuntes», responde, envía una sola vez y queda bloqueado. Las pruebas pasan (142/142 en las dos rondas) y la comprobación en Chromium también (18/18). Está en la rama en dos commits (`cffea60` y `40d006f`), sin push ni despliegue. **Qué hace** - **Hoja nueva `DEF_ESCRITO`** con las columnas pedidas y, al final, `creado` y `actualizado`. Se crea sola en la primera visita del docente tras desplegar. - **Elección de las preguntas** (`src/DefensasEscrito.gs`): salen de las …
+
+**Decisiones**
+- ¿Dónde ve el alumno el cuestionario escrito al terminar los retos? → A Dentro de la misma tarjeta «🎓 Defensa», debajo de sus retos y preguntas orales, con borde naranja y el aviso «🚫 Sin apuntes» (decidió Julio)
+- ¿El alumno ve cuántas veces ha salido de la pestaña mientras contesta? → A Sí: «⚠ Has salido de la pestaña N veces» bajo las preguntas, además del aviso previo de que queda anotado (decidió Julio)
+- ¿Cuándo se eligen y guardan las 3 preguntas del cuestionario escrito? → La primera vez que el aula pide la defensa del alumno con la cita en «retos_hechos» (alumnoDatos o el sondeo de cada 30 s); se guardan en DEF_ESCRITO y no se rehacen. (decidió Claude)
+- ¿Cómo se reparten las 3 preguntas entre los retos y cómo se consigue que sean distintas de las de los compañeros? → Por vueltas: una de cada reto por vuelta; dentro, primero las que menos han salido en DEF_ESCRITO de la misma defensa, empates con mezclaFija_ (defensa + alumno + reto + pregunta). Se excluye cualqui… (decidió Claude)
+- ¿Qué cuenta como «salida de la pestaña»? → Ocultar la pestaña (visibilitychange) o que la ventana pierda el foco (blur); una sola salida hasta volver (aunque lleguen los dos eventos). No cuenta el diálogo de confirmar el envío ni nada tras en… (decidió Claude)
+- ¿Qué columnas lleva DEF_ESCRITO además de las pedidas? → def_id, alu_id, preguntas, respuestas, salidas, enviado, propuesta, nota_validada y, al final, creado y actualizado. En preguntas se guarda reto, n (posición en la lista «escrita» del banco), pregunt… (decidió Claude)
+- ¿Se guarda el borrador antes de enviar? → Sí, en sessionStorage del navegador (por defensa), y se borra al enviar. No va al servidor. (decidió Claude)
+- ¿Qué versión lleva? → aula 1.47.0.81 (algo nuevo para el alumnado). (decidió Claude)
+- ¿Cómo comprobarlo en Chromium? → Herramienta nueva herramientas/escrito-chromium.js: la página real que da doGet a una alumna, en Chrome sin interfaz, con google.script.run falso que llama por DevTools al servidor simulado de probar… (decidió Claude)
 ## 2026-12-18 04:10 · Defensas: toda la clase a la vez (aula 1.46.1.81)
 - Hecho por: hilo de Claude (Quitar el límite de defensas simultáneas)
 > Petición de Julio: que no haya límite de alumnos defendiendo a la vez, para que toda la clase la haga simultáneamente. `PLAZAS_MAX` (Defensas.gs) pasa de 10 a 200 (en la práctica, sin límite; queda un tope solo por seguridad) y el campo «A la vez» del editor admite hasta 200. Prueba 36 ajustada; probar.js 140/140 dos veces.
@@ -1728,6 +1744,18 @@ aula-interactiva/LEEME.md      |  2 ++
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md                         |   9 +-
+ aula-interactiva/docs/DEFENSAS.md                 |  14 ++
+ aula-interactiva/herramientas/escrito-chromium.js | 180 ++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js           |  96 ++++++++++++
+ aula-interactiva/src/DefensasEnCurso.gs           |  11 +-
+ aula-interactiva/src/DefensasEscrito.gs           | 148 ++++++++++++++++++
+ aula-interactiva/src/DefensasPropuesta.gs         |  11 +-
+ aula-interactiva/src/Hojas.gs                     |   9 +-
+ aula-interactiva/src/Interfaz.html                |  70 ++++++++-
+ aula-interactiva/src/Panel.gs                     |   2 +
+ aula-interactiva/src/Versiones.gs                 |   3 +-
+ 11 files changed, 542 insertions(+), 11 deletions(-)
 aula-interactiva/LEEME.md                          |   5 +
  aula-interactiva/herramientas/probar.js            |   8 +
  aula-interactiva/herramientas/sesiones-chromium.js | 189 +++++++++++++++++++++

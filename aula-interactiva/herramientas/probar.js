@@ -2324,6 +2324,100 @@ function ronda() {
     const pag = h.doGet({ parameter: {} }).html;
     if (pag.indexOf('retos_hechos') < 0 || pag.indexOf('Retos terminados') < 0) throw new Error('la interfaz no muestra «retos terminados»');
   });
+  prueba('67. Cuestionario escrito: al terminar los retos, 3 preguntas escritas del banco de sus retos, distintas de las de sus compañeros y de sus orales; se guarda, se envía una vez y queda bloqueado; cuenta las salidas', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    const fila = a => h.leer_('DEF_ESCRITO').filter(x => x.alu_id === a)[0];
+    const textos = l => l.map(q => q.pregunta);
+    reloj('2026-12-10T07:55:00Z');
+    igual(h.ESQUEMA.DEF_ESCRITO, ['def_id', 'alu_id', 'preguntas', 'respuestas', 'salidas', 'enviado', 'propuesta', 'nota_validada', 'creado', 'actualizado']);
+    if (h.FUNCIONES_GLOBALES.indexOf('aulaEscritoEnviar') < 0 || h.FUNCIONES_GLOBALES.indexOf('aulaEscritoSalida') < 0) throw new Error('faltan en la lista blanca');
+    const banco = h.BANCO_PREGUNTAS_LINUX, esc0 = textos(banco[0].escrita), esc1 = textos(banco[1].escrita);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Taller', grupos: ['GT', 'G1'], retos_lab: { linux: 2 }, publicada: true,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA2', inicio: '2026-12-10T08:12:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'DOCENTE', inicio: '2026-12-10T08:24:00Z' });
+    const dos = [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }, { reto: 'linux:1', preguntas: ['¿Qué hace mkdir?'] }];
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA1', retos: dos });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA2', retos: dos });
+    /* El docente (alumno ficticio) lleva como orales justo las escritas del reto 0: no le pueden salir en el escrito */
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'DOCENTE', retos: [{ reto: 'linux:0', preguntas: esc0.slice(0, 4) }, { reto: 'linux:1', preguntas: ['¿Qué hace mkdir?'] }] });
+    /* Ana empieza; con un reto sin superar no hay cuestionario ni se puede enviar */
+    reloj('2026-12-10T08:01:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'en_curso');
+    e.activo = 'ana@g.educaand.es';
+    h.aulaDefensaResultado(id, 'linux', 0, { superado: true, respuesta: 'ls' });
+    igual(h.aulaDefensaEnCurso().escrito, null);
+    igual(h.leer_('DEF_ESCRITO').length, 0);
+    falla(() => h.aulaEscritoSalida(id), 'termina antes tus retos');
+    falla(() => h.aulaEscritoEnviar(id, { respuestas: ['x'] }), 'termina antes tus retos');
+    /* Termina sus retos: 3 preguntas escritas de sus retos (2 de uno, 1 del otro), sin la respuesta de referencia */
+    h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir tic' });
+    const v = h.aulaDefensaEnCurso();
+    igual([v.retos_hechos, v.escrito.preguntas.length, v.escrito.enviado, v.escrito.respuestas], [true, 3, '', []]);
+    const deAna = textos(v.escrito.preguntas);
+    deAna.forEach(t => { if (esc0.concat(esc1).indexOf(t) < 0) throw new Error('no es del banco escrito de sus retos: ' + t); });
+    igual([deAna.filter(t => esc0.indexOf(t) >= 0).length > 0, deAna.filter(t => esc1.indexOf(t) >= 0).length > 0], [true, true]);
+    igual(Object.keys(v.escrito.preguntas[0]).sort(), ['lab_titulo', 'pregunta', 'reto_titulo']);
+    if (JSON.stringify(v).indexOf(banco[0].escrita[0].respuesta) >= 0) throw new Error('el alumno ve la respuesta de referencia');
+    const guardada = JSON.parse(fila('A-AAAA1').preguntas);
+    igual(guardada.map(q => [q.reto, typeof q.n, !!q.apartado]), guardada.map(q => [q.reto, 'number', true]));
+    igual([fila('A-AAAA1').salidas, fila('A-AAAA1').enviado, fila('A-AAAA1').respuestas], ['0', '', '']);
+    /* Pedir otra vez la defensa no lo rehace ni lo duplica */
+    igual(textos(h.aulaDefensaEnCurso().escrito.preguntas), deAna);
+    igual(h.leer_('DEF_ESCRITO').length, 1);
+    /* Sale de la pestaña dos veces: quedan anotadas */
+    igual(h.aulaEscritoSalida(id), { salidas: 1 });
+    igual(h.aulaEscritoSalida(id), { salidas: 2 });
+    igual(fila('A-AAAA1').salidas, '2');
+    /* Enviar: vacío no; con respuestas sí, una vez (las salidas, las mayores entre servidor y navegador) */
+    falla(() => h.aulaEscritoEnviar(id, { respuestas: ['  ', '', ''] }), 'al menos una respuesta');
+    reloj('2026-12-10T08:09:00Z');
+    const env = h.aulaEscritoEnviar(id, { respuestas: ['Muestra la ruta', 'mkdir crea carpetas', '', 'de más'], salidas: 3 });
+    igual([env.enviado, env.respuestas], ['09:09', ['Muestra la ruta', 'mkdir crea carpetas', '']]);
+    igual([fila('A-AAAA1').salidas, fila('A-AAAA1').enviado, JSON.parse(fila('A-AAAA1').respuestas).length], ['3', '2026-12-10T08:09:00.000Z', 3]);
+    /* Bloqueado: no se puede volver a enviar y las salidas ya no cuentan */
+    falla(() => h.aulaEscritoEnviar(id, { respuestas: ['otra cosa', '', ''] }), 'Ya enviaste');
+    igual(h.aulaEscritoSalida(id), { salidas: 3, enviado: true });
+    igual(JSON.parse(fila('A-AAAA1').respuestas)[0], 'Muestra la ruta');
+    igual([h.aulaDefensaEnCurso().escrito.enviado, h.aulaDefensaEnCurso().escrito.respuestas[1]], ['09:09', 'mkdir crea carpetas']);
+    /* Bea, con los mismos retos: ninguna pregunta repetida con Ana (el banco da para las dos) */
+    e.activo = DOCENTE;
+    reloj('2026-12-10T08:13:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA2', 'en_curso');
+    e.activo = 'bea@g.educaand.es';
+    h.aulaDefensaResultado(id, 'linux', 0, { superado: true, respuesta: 'ls' });
+    h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir tic' });
+    const deBea = textos(h.aulaDefensaEnCurso().escrito.preguntas);
+    igual([deBea.length, deBea.filter(t => deAna.indexOf(t) >= 0)], [3, []]);
+    /* Bea no puede tocar el de Ana (solo el suyo) ni enviar el suyo con la cita cerrada */
+    igual(h.aulaEscritoSalida(id), { salidas: 1 });
+    igual(fila('A-AAAA1').salidas, '3');
+    e.activo = DOCENTE;
+    h.estadoCitaDefensa(id, 'A-AAAA2', 'hecha');
+    e.activo = 'bea@g.educaand.es';
+    falla(() => h.aulaEscritoEnviar(id, { respuestas: ['algo'] }), 'no está en curso');
+    igual(fila('A-AAAA2').enviado, '');
+    /* El alumno ficticio del Taller: nunca le sale una de sus preguntas orales */
+    e.activo = DOCENTE;
+    reloj('2026-12-10T08:25:00Z');
+    h.estadoCitaDefensa(id, 'DOCENTE', 'en_curso');
+    h.aulaDefensaResultado(id, 'linux', 0, { superado: true, respuesta: 'ls' });
+    h.aulaDefensaResultado(id, 'linux', 1, { superado: true, respuesta: 'mkdir tic' });
+    const deDoc = textos(h.aulaDefensaEnCurso().escrito.preguntas);
+    igual([deDoc.length > 0, deDoc.filter(t => esc0.slice(0, 4).indexOf(t) >= 0)], [true, []]);
+    igual(e.sinBloqueo, []);
+    /* La interfaz: aviso «sin apuntes», envío y conteo de salidas (sin «//» en el script) */
+    const pag = h.doGet({ parameter: {} }).html;
+    ['aulaEscritoEnviar', 'aulaEscritoSalida', 'Sin apuntes', 'visibilitychange'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('61. Nota por competencia y nota final: media de los criterios con nota; sin nota no cuenta; competencia vacía fuera de la final', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });
@@ -3675,6 +3769,8 @@ function ronda() {
   });
 }
 
+/* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */
+if (require.main !== module) { module.exports = { entorno, DOCENTE }; return; }
 ronda();
 ronda();
 console.log('\n' + ok + '/' + total + ' pruebas correctas');
