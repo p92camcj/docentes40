@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, lecturas: {}, celdasLeidas: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
+    bloqueos: 0, tomas: 0, escrituras: {}, lecturas: {}, celdasLeidas: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -25,7 +25,7 @@ function entorno() {
       const h = this; nr = nr || 1; nc = nc || 1;
       const rango = {
         getValues() { est.lecturas[h.nombre] = (est.lecturas[h.nombre] || 0) + 1; est.celdasLeidas += nr * nc; const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
-        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
+        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); est.escrituras[h.nombre] = (est.escrituras[h.nombre] || 0) + 1; if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
         setNumberFormat() { return rango; }, setFontWeight() { return rango; }
       };
       return rango;
@@ -70,7 +70,7 @@ function entorno() {
     CacheService: { getScriptCache: () => ({ get: k => (Object.prototype.hasOwnProperty.call(est.cache, k) ? est.cache[k] : null), put: (k, v) => { est.cache[k] = String(v); } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; }, deleteProperty: k => { delete est.props[k]; } }) },
     /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
-    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; est.tomas++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
     DriveApp: {
       Access: { PRIVATE: 'PRIVATE', DOMAIN: 'DOMAIN', DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK', ANYONE: 'ANYONE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
@@ -3920,6 +3920,58 @@ function ronda() {
     /* Guardar la sesión 3 tras borrar filas: se actualiza su fila, no se duplica */
     h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Repaso', recursos: ['python'] });
     igual(ses(), [['1', ''], ['3', 'python']]);
+  });
+  prueba('70. Copiar labs a otras sesiones de la SdA: a 3 sesiones con un solo bloqueo y una escritura, labs iguales y títulos intactos; sesiones abiertas piden confirmar', () => {
+    const { ctx: h, est: e } = entorno();
+    e.archivos = est.archivos;
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('551655425723', 'Taller');
+    const G = h.leer_('GRUPOS')[0].grupo_id;
+    h.importarSdA('sda-prog', 1);
+    const labsDe = () => h.panelDatos().sesiones.filter(s => s.act === 'A1').map(s => [s.n, s.titulo, s.recursos.join()]).sort();
+    const copiar = (destinos, confirmar) => h.copiarLabsSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, destinos, confirmar });
+    igual(h.FUNCIONES_GLOBALES.indexOf('copiarLabsSesion') >= 0, true);
+    falla(() => copiar([{ act: 'A1', n: 2 }]), 'origen');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['python', 'linux'] });
+    /* A la siguiente, que aún no tenía fila: se crea con el título por defecto */
+    igual(copiar([{ act: 'A1', n: 2 }]).copiadas, 1);
+    igual(labsDe(), [['1', 'Bits', 'python,linux'], ['2', 'A1 · sesión 2', 'python,linux']]);
+    h.anadirSesion('sda-prog:1', 'A1'); h.anadirSesion('sda-prog:1', 'A1');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['vonneumann'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 4, titulo: 'Final', recursos: ['binario', 'talentland'] });
+    /* A todas las de la actividad (3 sesiones): un bloqueo, una escritura en SESIONES y los mismos labs en el mismo orden */
+    const antes = { tomas: e.tomas, escrituras: Object.assign({}, e.escrituras) };
+    const r = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }, { act: 'A1', n: 4 }]);
+    igual([e.tomas - antes.tomas, (e.escrituras.SESIONES || 0) - (antes.escrituras.SESIONES || 0)], [1, 1], 'un bloqueo y una escritura');
+    igual(Object.keys(e.escrituras).filter(k => e.escrituras[k] !== antes.escrituras[k]), ['SESIONES'], 'no escribe en otras hojas');
+    igual([r.copiadas, r.sin_cambios, r.sesiones.map(s => [s.n, s.titulo, s.recursos.join()])],
+      [3, 0, [['2', 'Repaso', 'python,linux'], ['3', 'A1 · sesión 3', 'python,linux'], ['4', 'Final', 'python,linux']]]);
+    igual(labsDe(), [['1', 'Bits', 'python,linux'], ['2', 'Repaso', 'python,linux'], ['3', 'A1 · sesión 3', 'python,linux'], ['4', 'Final', 'python,linux']]);
+    igual(h.leer_('SESIONES').length, 4, 'sin filas repetidas');
+    /* Repetirlo no escribe nada */
+    const esc = e.escrituras.SESIONES;
+    igual([copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]).copiadas, e.escrituras.SESIONES], [0, esc]);
+    /* Errores: otra actividad, una sesión que no existe, solo la de origen; y solo el docente */
+    falla(() => copiar([{ act: 'A9', n: 1 }]), 'Actividad desconocida');
+    falla(() => copiar([{ act: 'A1', n: 5 }]), 'no tiene sesión 5');
+    falla(() => copiar([{ act: 'A1', n: 1 }]), 'Elige');
+    falla(() => h.copiarLabsSesion({ sda_id: 'otra:1', act: 'A1', n: 1, destinos: [{ act: 'A1', n: 2 }] }), 'origen');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => copiar([{ act: 'A1', n: 2 }]));
+    e.activo = DOCENTE;
+    /* Destino abierto en un grupo: no guarda nada y avisa de lo que cambia; con confirmar, sí. Una cerrada no avisa */
+    h.abrirSesion(G, 'sda-prog:1-A1-S2');
+    h.abrirSesion(G, 'sda-prog:1-A1-S3'); h.cerrarSesion(G, 'sda-prog:1-A1-S3');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['binario', 'linux'] });
+    const esc2 = e.escrituras.SESIONES;
+    const p = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]);
+    igual(p, { confirmar: true, abiertas: [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }] });
+    igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc2, 'python,linux', 'python,linux'], 'sin confirmar no cambia nada');
+    igual(copiar([{ act: 'A1', n: 3 }]).copiadas, 1, 'la cerrada no pide confirmar');
+    igual(copiar([{ act: 'A1', n: 2 }], true).copiadas, 1);
+    igual(labsDe().map(x => x[2]), ['binario,linux', 'binario,linux', 'binario,linux', 'python,linux']);
+    /* El alumnado del grupo ve los labs nuevos de la sesión abierta */
+    igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === 'sda-prog:1-A1-S2')[0].recursos.map(x => x.id), ['binario', 'linux']);
   });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
     const { ctx: h } = entorno();

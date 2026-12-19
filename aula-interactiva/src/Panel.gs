@@ -6,7 +6,7 @@ var FUNCIONES_GLOBALES = [
   'doGet', 'instalar',
   /* docente */
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
-  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'abrirSesion', 'cerrarSesion', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
+  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'copiarLabsSesion','abrirSesion', 'cerrarSesion', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'entregaCaptura', 'completarEntrega', 'reabrirEntrega',
   'guardarFormula',
