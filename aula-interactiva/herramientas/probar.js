@@ -3974,7 +3974,7 @@ function ronda() {
     const tiene = (x, texto) => { const e = errores(x); if (!e.some(m => m.indexOf(texto) >= 0)) throw new Error('esperaba «' + texto + '» y llegó ' + JSON.stringify(e)); };
     /* Los ejemplos de la documentación (bloques ```json de docs/RETOS-PROPIOS.md) son válidos y no cambian al sanearlos */
     const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'RETOS-PROPIOS.md'), 'utf8');
-    const ejemplos = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1]);
+    const ejemplos = [...doc.matchAll(/```json\r?\n([\s\S]*?)```/g)].map(m => m[1]);
     igual(ejemplos.length >= 2, true, 'ejemplos en la documentación:');
     const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = canon(x[k]); return o; }, {}) : x;
     ejemplos.forEach(t => { const r = v(t); igual(r.errores, []); igual(canon(r.reto), canon(JSON.parse(t))); });
