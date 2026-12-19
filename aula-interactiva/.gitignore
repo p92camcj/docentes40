@@ -1,3 +1,6 @@
 .clasp.json
 despliegue.local.json
 src/R_*.html
+# Escritos reales del alumnado y sus correcciones: nunca al repositorio (herramientas/corregir-escritos.md)
+escritos-sin-corregir-*.json
+correcciones-*.json

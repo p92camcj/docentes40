@@ -200,6 +200,11 @@ que sigue disponible: si se usa, borra la propuesta).
      códigos desconocidos o repetidos en el archivo, escritos ya validados (`nota_validada`), número de preguntas
      distinto, puntos o nota fuera de 0-10 y motivos vacíos. Una propuesta anterior sin validar se sustituye. Prueba 68
      y el final de `escrito-chromium.js` (descarga y subida reales en Chrome).
+   - **Quién corrige**: una sesión de Claude o una tarea de Dukas al final del día, con el procedimiento de
+     [`herramientas/corregir-escritos.md`](../herramientas/corregir-escritos.md): cada criterio de la pregunta pesa lo
+     mismo, puntos de medio en medio punto, un motivo de una frase y nota propuesta = media aritmética de las preguntas.
+     Antes de importar, `node herramientas/validar-correcciones.js <exportado> <correcciones>`. Prueba 69 (3 escritos
+     inventados en `herramientas/ejemplo-escritos/`).
 
 ## Panel «Defensas de hoy» (defensa en directo)
 

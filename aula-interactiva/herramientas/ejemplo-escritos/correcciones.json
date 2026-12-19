@@ -1,0 +1,32 @@
+{
+  "formato": "aula-escritos-1",
+  "correcciones": [
+    {
+      "codigo": "ESC-PRUEB1",
+      "preguntas": [
+        { "n": 1, "puntos": 10, "motivo": "Identificas usuario, equipo y carpeta y explicas que el $ indica un usuario normal." },
+        { "n": 2, "puntos": 5, "motivo": "Relacionas mkdir con make directory, pero con -p se crean las tres carpetas y no solo css." },
+        { "n": 3, "puntos": 5, "motivo": "La orden con echo y > hacia saludo.txt está bien, pero falta comprobarlo con cat saludo.txt." }
+      ],
+      "nota_propuesta": 6.67
+    },
+    {
+      "codigo": "ESC-PRUEB2",
+      "preguntas": [
+        { "n": 1, "puntos": 5, "motivo": "Dices para qué sirve cada orden, pero no de qué palabras vienen (print working directory y change directory)." },
+        { "n": 2, "puntos": 0, "motivo": "No respondes." },
+        { "n": 3, "puntos": 10, "motivo": "Distingues bien que la primera sale en pantalla y la segunda se guarda en a.txt." }
+      ],
+      "nota_propuesta": 5
+    },
+    {
+      "codigo": "ESC-PRUEB3",
+      "preguntas": [
+        { "n": 1, "puntos": 5, "motivo": "La ruta /home/alumno es correcta, pero ~ es el atajo de tu carpeta personal y no la raíz." },
+        { "n": 2, "puntos": 10, "motivo": "Distingues y asignas bien la orden, la opción y el argumento." },
+        { "n": 3, "puntos": 0, "motivo": "No explicas que cat -n numera las líneas ni que con dos archivos los muestra uno detrás de otro." }
+      ],
+      "nota_propuesta": 5
+    }
+  ]
+}

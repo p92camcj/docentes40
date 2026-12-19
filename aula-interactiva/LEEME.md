@@ -14,6 +14,7 @@ Una sola webapp de Apps Script (una sola URL) para el docente y el alumnado. El 
 node herramientas/probar.js            # pruebas en local (todas correctas; se ejecutan dos rondas)
 node herramientas/telemetria-chromium.js [python|linux|vonneumann]   # sesión de los labs con retos en Chrome sin interfaz: recuentos de telemetría (Python necesita red para Pyodide)
 node herramientas/escrito-chromium.js  # cuestionario escrito de la defensa en Chrome sin interfaz, contra el servidor simulado
+node herramientas/validar-correcciones.js <exportado.json> <correcciones.json>   # comprueba las correcciones de los escritos antes de importarlas (herramientas/corregir-escritos.md)
 node herramientas/sesiones-chromium.js # panel «SdA y sesiones» en Chrome sin interfaz: añadir y quitar labs de una sesión, título y recargar
 node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json

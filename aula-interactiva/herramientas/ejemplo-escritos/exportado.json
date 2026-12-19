@@ -1,0 +1,217 @@
+{
+  "formato": "aula-escritos-1",
+  "exportado": "2026-12-19T15:00:00.000Z",
+  "instrucciones": "Corrige cada pregunta de 0 a 10 puntos según sus criterios y la respuesta de referencia, con un motivo breve para el alumno, y da una nota propuesta de 0 a 10 para cada escrito. Devuelve un JSON como «plantilla_correccion», con el mismo código de cada escrito y una entrada por pregunta (n = su número).",
+  "escala": {
+    "puntos_pregunta": [
+      0,
+      10
+    ],
+    "nota_propuesta": [
+      0,
+      10
+    ]
+  },
+  "escritos": [
+    {
+      "codigo": "ESC-PRUEB1",
+      "preguntas": [
+        {
+          "n": 1,
+          "lab": "Terminal Linux",
+          "reto": "Explora Descargas",
+          "pregunta": "Explica qué significa cada parte del prompt alumno@mint:~$",
+          "respuesta_alumno": "alumno es el usuario, mint el ordenador, ~ la carpeta personal y $ que no eres administrador",
+          "respuesta_referencia": "alumno es el usuario con el que has entrado; mint, el nombre del equipo; ~, la carpeta en la que estás (tu carpeta personal); $, que eres un usuario normal (el administrador, root, vería #).",
+          "criterios": [
+            "Identifica usuario, equipo y carpeta.",
+            "Explica el $ (usuario normal; root ve #)."
+          ],
+          "apartado": "El prompt: la terminal te espera"
+        },
+        {
+          "n": 2,
+          "lab": "Terminal Linux",
+          "reto": "Carpeta de apuntes",
+          "pregunta": "¿De qué palabras viene mkdir? ¿Qué crea mkdir -p proyecto/web/css si todavía no existe ninguna de esas carpetas?",
+          "respuesta_alumno": "mkdir viene de make directory y crea solo la carpeta css",
+          "respuesta_referencia": "De make directory. Crea las tres carpetas: proyecto, proyecto/web y proyecto/web/css.",
+          "criterios": [
+            "Relaciona mkdir con make directory.",
+            "Dice que se crean las tres carpetas (gracias a -p)."
+          ],
+          "apartado": "mkdir · crear carpetas"
+        },
+        {
+          "n": 3,
+          "lab": "Terminal Linux",
+          "reto": "Una frase en un archivo",
+          "pregunta": "Escribe la orden que guarda el texto Buenos días en saludo.txt y la orden para comprobar que está bien.",
+          "respuesta_alumno": "echo Buenos días > saludo.txt",
+          "respuesta_referencia": "echo \"Buenos días\" > saludo.txt y después cat saludo.txt",
+          "criterios": [
+            "Usa echo con el texto y > hacia saludo.txt.",
+            "Comprueba con cat saludo.txt."
+          ],
+          "apartado": "echo y > · escribir en archivos"
+        }
+      ]
+    },
+    {
+      "codigo": "ESC-PRUEB2",
+      "preguntas": [
+        {
+          "n": 1,
+          "lab": "Terminal Linux",
+          "reto": "Explora Descargas",
+          "pregunta": "¿De qué palabras vienen pwd y cd? ¿Para qué sirve cada una?",
+          "respuesta_alumno": "pwd te dice donde estas y cd sirve para cambiar de carpeta",
+          "respuesta_referencia": "pwd: print working directory, muestra la ruta absoluta de la carpeta actual. cd: change directory, cambia de carpeta.",
+          "criterios": [
+            "Dice para qué sirve cada orden.",
+            "Relaciona las letras con print working directory y change directory."
+          ],
+          "apartado": "pwd · ¿dónde estoy?"
+        },
+        {
+          "n": 2,
+          "lab": "Terminal Linux",
+          "reto": "Carpeta de apuntes",
+          "pregunta": "¿Por qué conviene evitar espacios en los nombres de carpetas? Si aun así quieres la carpeta «mis fotos», ¿qué orden escribes?",
+          "respuesta_alumno": "",
+          "respuesta_referencia": "Porque el espacio separa las partes de una orden. Hay que poner el nombre entre comillas: mkdir \"mis fotos\".",
+          "criterios": [
+            "Explica que el espacio separa las partes de la orden.",
+            "Escribe el nombre entre comillas."
+          ],
+          "apartado": "mkdir · crear carpetas"
+        },
+        {
+          "n": 3,
+          "lab": "Terminal Linux",
+          "reto": "Una frase en un archivo",
+          "pregunta": "¿Qué diferencia hay entre echo \"hola\" y echo \"hola\" > a.txt?",
+          "respuesta_alumno": "el primero lo enseña en pantalla y el segundo lo guarda en a.txt",
+          "respuesta_referencia": "La primera escribe hola en la pantalla; la segunda no saca nada en pantalla y guarda hola en a.txt (sobrescribiéndolo si existía).",
+          "criterios": [
+            "La primera, en pantalla.",
+            "La segunda, en el archivo a.txt."
+          ],
+          "apartado": "echo y > · escribir en archivos"
+        }
+      ]
+    },
+    {
+      "codigo": "ESC-PRUEB3",
+      "preguntas": [
+        {
+          "n": 1,
+          "lab": "Terminal Linux",
+          "reto": "Explora Descargas",
+          "pregunta": "Escribe la ruta absoluta de tu carpeta personal y explica qué es ~.",
+          "respuesta_alumno": "/home/alumno y ~ es la carpeta raiz",
+          "respuesta_referencia": "/home/alumno. El símbolo ~ es el atajo de esa carpeta personal.",
+          "criterios": [
+            "Escribe /home/alumno (o /home/su usuario).",
+            "Dice que ~ es el atajo de la carpeta personal."
+          ],
+          "apartado": "El árbol de carpetas"
+        },
+        {
+          "n": 2,
+          "lab": "Terminal Linux",
+          "reto": "Carpeta de apuntes",
+          "pregunta": "Di cuáles son las tres partes de la orden mkdir -p tic/practicas y qué es cada una.",
+          "respuesta_alumno": "mkdir es el comando, -p es la opcion y tic/practicas es el argumento",
+          "respuesta_referencia": "mkdir es la orden (el programa que se ejecuta); -p, una opción (cambia cómo funciona); tic/practicas, el argumento (sobre qué actúa).",
+          "criterios": [
+            "Distingue orden, opción y argumento.",
+            "Asigna bien cada parte."
+          ],
+          "apartado": "Anatomía de una orden"
+        },
+        {
+          "n": 3,
+          "lab": "Terminal Linux",
+          "reto": "Una frase en un archivo",
+          "pregunta": "¿De qué palabra viene cat? ¿Qué hacen cat -n notas.txt y cat a.txt b.txt?",
+          "respuesta_alumno": "cat viene de gato",
+          "respuesta_referencia": "De concatenate. cat -n muestra notas.txt con las líneas numeradas; cat a.txt b.txt muestra a.txt y después b.txt.",
+          "criterios": [
+            "cat -n numera las líneas.",
+            "Con dos archivos los muestra uno detrás de otro."
+          ],
+          "apartado": "cat · ver un archivo"
+        }
+      ]
+    }
+  ],
+  "plantilla_correccion": {
+    "formato": "aula-escritos-1",
+    "correcciones": [
+      {
+        "codigo": "ESC-PRUEB1",
+        "preguntas": [
+          {
+            "n": 1,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 2,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 3,
+            "puntos": null,
+            "motivo": ""
+          }
+        ],
+        "nota_propuesta": null
+      },
+      {
+        "codigo": "ESC-PRUEB2",
+        "preguntas": [
+          {
+            "n": 1,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 2,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 3,
+            "puntos": null,
+            "motivo": ""
+          }
+        ],
+        "nota_propuesta": null
+      },
+      {
+        "codigo": "ESC-PRUEB3",
+        "preguntas": [
+          {
+            "n": 1,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 2,
+            "puntos": null,
+            "motivo": ""
+          },
+          {
+            "n": 3,
+            "puntos": null,
+            "motivo": ""
+          }
+        ],
+        "nota_propuesta": null
+      }
+    ]
+  }
+}
