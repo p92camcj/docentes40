@@ -128,6 +128,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Capturas y reflexiones (`aulaEnviarEntrega`, `entregasLista`, `entregaCaptura`, `completarEntrega`, `reabrirEntrega`) — `Entregas.gs`, `Reflexion.gs`
 - Criterios de cada reto: automático + excepciones (`retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`) — `RetosCriterios.gs`; a mano y fuente única `criteriosFinalesLab_` (`retosCriteriosTareas`, `guardarRetosCriteriosTareas`) — `Tareas.gs`
 - Puntos fuertes y débiles por reto (`puntosFuertesDebiles`, `puntosFuertesDebilesGrupo`) — `RetosCoste.gs`
+- Retos propios de Python y Linux: formato JSON declarativo `aula-reto-1` y su validador con saneado (`validarRetoPropio_`, solo servidor, aún sin hoja ni interfaz) — `RetosPropios.gs` (formato en `aula-interactiva/docs/RETOS-PROPIOS.md`)
 - Defensas: configuración y puntuación (`defensasDatos`, `guardarDefensa`, `defensaDetalle`, `guardarCitaDefensa`, `sortearRetosDefensa`, `guardarDefensaAlumno`) — `Defensas.gs`
 - Propuesta de retos y preguntas (`proponerRetosDefensa`, `proponerRetosDefensaTodos`, `guardarPropuestaDefensa`) — `DefensasPropuesta.gs`
 - Citas (`citasDefensa`, `moverCitaDefensa`, `estadoCitaDefensa`, `asignarCitasDeOficio`, `proyeccionDefensa`, `aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`) — `DefensasCitas.gs`
