@@ -1,0 +1,22 @@
+{
+  "formato": "aula-reto-1",
+  "id": "lx-grep-errores",
+  "lab": "linux",
+  "titulo": "Filtra los errores del registro",
+  "enunciado": "En `~/reto/registro.log` hay un registro de un programa, con líneas INFO, WARNING y ERROR.\n\nGuarda en `~/reto/errores.txt` solo las líneas que contienen **ERROR**, tal como están en el registro, usando `grep` con `>`. No cambies `registro.log`.",
+  "ejemplo": "$ {{grep ERROR ~/reto/registro.log > ~/reto/errores.txt}}\n$ {{cat ~/reto/errores.txt}}\nERROR No se pudo abrir la base de datos\nERROR Tiempo de espera agotado\nERROR Archivo no encontrado",
+  "pista": "`grep` muestra las líneas que contienen un texto. Si añades `> archivo` al final, lo que saldría en pantalla se guarda en ese archivo.",
+  "errores_tipicos": ["Usar `grep -v ERROR`: muestra las líneas que NO contienen ERROR.", "Escribir con `>` sobre `registro.log`: pierdes el registro original y ya no puedes revisarlo."],
+  "req": ["grep", ">"],
+  "preparacion": [
+    { "tipo": "carpeta", "ruta": "~/reto" },
+    { "tipo": "archivo", "ruta": "~/reto/registro.log", "contenido": "INFO Servidor iniciado\nERROR No se pudo abrir la base de datos\nINFO Usuario conectado\nERROR Tiempo de espera agotado\nWARNING Memoria al 80%\nINFO Copia de seguridad lista\nERROR Archivo no encontrado\n" }
+  ],
+  "empezar_en": "~/reto",
+  "pruebas": [
+    { "tipo": "existe", "ruta": "~/reto/errores.txt", "clase": "archivo", "mensaje": "No encuentro ~/reto/errores.txt. Guarda ahí las líneas con ERROR." },
+    { "tipo": "contenido", "ruta": "~/reto/errores.txt", "comparar": "exacta", "texto": "ERROR No se pudo abrir la base de datos\nERROR Tiempo de espera agotado\nERROR Archivo no encontrado", "mensaje": "El archivo no tiene exactamente las líneas ERROR, en el mismo orden (¿has usado grep -v?)." },
+    { "tipo": "contenido", "ruta": "~/reto/registro.log", "comparar": "contiene", "texto": "Memoria al 80%", "mensaje": "¡Has cambiado registro.log! Pulsa «Repetir» y no escribas sobre él." },
+    { "tipo": "salida", "orden": "wc -l ~/reto/errores.txt", "comparar": "contiene", "texto": "3" }
+  ]
+}

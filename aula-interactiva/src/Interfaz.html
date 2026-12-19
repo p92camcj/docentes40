@@ -173,6 +173,10 @@ function pintarAlumno(datos) {
       texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
     v.appendChild(t);
   });
+  var labsReto = datos.docente ? LABS_RETO.map(function (l) { return l[0]; }) : LABS_RETO.map(function (l) { return l[0]; }).filter(function (id) {
+    return datos.sesiones.some(function (s) { return s.recursos.some(function (r) { return r.id === id; }); });
+  });
+  if (labsReto.length) v.appendChild(tarjetaCrearReto(labsReto));
   var caja = el('div', {});
   var n = datos.avisos_novedades || 0;
   var abrir = el('button', { texto: n ? '⚑ Mis avisos · ' + n + (n === 1 ? ' novedad' : ' novedades') : '⚑ Mis avisos', clase: n ? 'principal' : '', onclick: function () {
@@ -181,6 +185,56 @@ function pintarAlumno(datos) {
   v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
+}
+/* ---------- «🧩 Crear un reto con IA» (alumnado en su portada, docente en «Labs»): el aula arma el prompt (aulaPromptReto,
+   RetosPropios.gs) y el usuario lo copia en la IA que quiera. El aula no llama a ninguna IA. ---------- */
+var LABS_RETO = [['python', 'Python', 'Por ejemplo: un programa que pida tres notas, diga la media y si aprueba o suspende.'],
+  ['linux', 'Linux', 'Por ejemplo: buscar con grep las líneas de un registro que dicen ERROR y guardarlas en un archivo.']];
+function tarjetaCrearReto(labs) {
+  var lab = labs[0];
+  var t = el('div', { clase: 'tarjeta crear-reto' }, [el('h3', { texto: '🧩 Crear un reto con IA' }),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Elige el lab y escribe qué reto quieres. El aula te prepara el texto exacto para pedírselo a una IA (Gemini, ChatGPT…): lo copias, lo pegas en la IA y te devuelve el reto en formato JSON. El aula no manda nada a ninguna IA.' })]);
+  var chips = el('div', { clase: 'fila', style: 'margin-bottom:6px' });
+  var peticion = el('textarea', { rows: '3', maxlength: '600', 'aria-label': 'Qué reto quieres' });
+  function pintarChips() {
+    vaciar(chips);
+    if (labs.length > 1) chips.appendChild(el('span', { clase: 'suave', texto: 'Lab:' }));
+    labs.forEach(function (id) {
+      var l = LABS_RETO.filter(function (x) { return x[0] === id; })[0];
+      chips.appendChild(labs.length > 1 ? el('button', { clase: 'chip' + (id === lab ? ' elegida' : ''), texto: '🧪 ' + l[1], onclick: function () { lab = id; pintarChips(); } })
+        : el('span', { clase: 'lab', texto: '🧪 ' + l[1] }));
+      if (id === lab) peticion.placeholder = l[2];
+    });
+  }
+  pintarChips();
+  var resultado = el('div', {});
+  var preparar = el('button', { clase: 'principal', texto: 'Preparar el texto para la IA', onclick: function () {
+    if (peticion.value.trim().length < 5) { aviso('Escribe qué reto quieres (al menos unas palabras).'); return; }
+    preparar.disabled = true;
+    srv('aulaPromptReto', lab, peticion.value).then(function (r) { preparar.disabled = false; pintarPromptReto(resultado, r); }, function () { preparar.disabled = false; });
+  } });
+  t.appendChild(chips);
+  t.appendChild(peticion);
+  t.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [preparar]));
+  t.appendChild(resultado);
+  return t;
+}
+function pintarPromptReto(caja, r) {
+  vaciar(caja);
+  var texto = el('textarea', { rows: '10', readonly: 'readonly', 'aria-label': 'Texto para la IA', style: 'font:12px/1.4 ui-monospace,Consolas,monospace;margin-top:8px' });
+  texto.value = r.prompt;
+  var copiar = el('button', { clase: 'principal', texto: '📋 Copiar', onclick: function () {
+    var hecho = function () { aviso('Copiado: pégalo en la IA.'); copiar.textContent = '✔ Copiado'; };
+    var aMano = function () {
+      texto.focus(); texto.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) hecho(); else aviso('No se pudo copiar: el texto está seleccionado, cópialo con Ctrl+C.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.prompt).then(hecho, aMano); else aMano();
+  } });
+  caja.appendChild(texto);
+  caja.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [copiar,
+    el('span', { clase: 'suave crece', texto: 'Pégalo en la IA y guarda el JSON que te devuelva. Si no te convence, pídele que lo cambie: «hazlo más fácil», «añade otra prueba»…' })]));
 }
 /* ---------- Defensa en curso (alumnado): sus retos, sus preguntas y los labs en modo defensa ---------- */
 function urlDefensa(lab, defId) { return INICIO.url + '?r=' + encodeURIComponent(lab) + '&defensa=' + encodeURIComponent(defId); }
@@ -1432,6 +1486,7 @@ function pintarLabs(v) {
     ]));
   });
   v.appendChild(tar);
+  v.appendChild(tarjetaCrearReto(LABS_RETO.map(function (l) { return l[0]; })));
 }
 function pintarPistasCoste(v) {
   v.appendChild(el('p', { clase: 'suave', texto: 'En los retos, la pista 1 nunca resta: lleva a la teoría. La pista 2 casi da la solución: si el alumno la abre antes de superar el reto, ese reto pierde el coste que pongas aquí (0 = no resta, 1 = el reto no cuenta). Manda lo más concreto: reto, después laboratorio, después el general. Al cambiarlo se recalculan las notas.' }));

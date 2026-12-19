@@ -13,6 +13,8 @@ var FUNCIONES_GLOBALES = [
   'alumnoDatos', 'aulaRecurso', 'aulaGuardarLocal', 'aulaTareasLab','aulaEnviarAviso', 'aulaEnviarEntrega', 'aulaMisAvisos', 'aulaResponderAviso',
   'aulaNotificaciones', 'aulaNotificacionesVistas', 'aulaVersiones',
   'pistasDatos', 'guardarCostesPistas',
+  /* «🧩 Crear un reto con IA»: el prompt para pedir un reto propio a una IA (alumnado y docente, RetosPropios.gs) */
+  'aulaPromptReto',
   /* defensas (docente) */
   'defensasDatos', 'guardarDefensa', 'defensaDetalle', 'guardarCitaDefensa', 'sortearRetosDefensa', 'guardarDefensaAlumno',
   'proponerRetosDefensa', 'proponerRetosDefensaTodos', 'guardarPropuestaDefensa',
