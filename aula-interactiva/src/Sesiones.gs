@@ -65,6 +65,65 @@ function quitarSesion(sesId) {
   });
 }
 
+/**
+ * «Copiar labs a…» (fila de sesión): los labs de una sesión pasan, en el mismo orden, a otras sesiones de la misma SdA
+ * (la siguiente, todas las de la actividad o las elegidas). Sustituye los labs de cada destino y no toca su título.
+ * o = { sda_id, act, n, destinos: [{ act, n }], confirmar }. Los labs del origen son los guardados en SESIONES.
+ * Si algún destino que cambia está abierto en un grupo y no llega `confirmar`, no guarda nada y devuelve
+ * { confirmar: true, abiertas: [...] } para avisar antes. Si no, { copiadas, sin_cambios, sesiones: [{ ses_id, act, n, titulo, recursos }] }.
+ */
+function copiarLabsSesion(o) {
+  exigirDocente_();
+  o = o || {};
+  var sdaId = idSeguro_(o.sda_id), act = idSeguro_(o.act), n = enteroEn_(o.n, 1, 50);
+  var destinos = (Array.isArray(o.destinos) ? o.destinos : []).slice(0, 200).map(function (d) {
+    d = d || {}; return { sda_id: sdaId, act: idSeguro_(d.act), n: enteroEn_(d.n, 1, 50) };
+  });
+  return conBloqueo_(function () {
+    var origen = leer_('SESIONES').filter(function (s) { return s.sda_id === sdaId && s.act === act && Number(s.n) === n; })[0];
+    if (!origen) throw new Error('La sesión de origen aún no tiene labs guardados.');
+    var recursos = listaCodigos_(origen.recursos).filter(function (r) { return CATALOGO[r]; });
+    destinos = destinos.filter(function (d) { return !(d.act === act && d.n === n); });
+    if (!destinos.length) throw new Error('Elige al menos otra sesión de la SdA.');
+    return guardarLabsSesiones_(destinos.map(function (d) { return { sda_id: d.sda_id, act: d.act, n: d.n, recursos: recursos }; }), !!o.confirmar);
+  });
+}
+
+/**
+ * Pone los labs de varias sesiones de una vez, con una sola escritura (guardarFilas_). Llamar dentro de conBloqueo_.
+ * cambios = [{ sda_id, act, n, recursos: [...] }]: cada sesión tiene que existir en la actividad (n hasta
+ * sesionesVisibles_); las que aún no tienen fila se crean con el título por defecto. Las que no cambian no se escriben.
+ * Si una que cambia está abierta en algún grupo y no se confirma, no guarda nada: { confirmar: true, abiertas: [...] }
+ * (cada una con sus grupos y los labs que se quitan y se añaden). Sirve para copiar labs y para la asignación múltiple.
+ */
+function guardarLabsSesiones_(cambios, confirmado) {
+  var acts = leer_('ACTIVIDADES'), sesiones = leer_('SESIONES'), aperturas = leer_('APERTURAS'), grupos = leer_('GRUPOS');
+  var filas = [], salida = [], abiertas = [], vistas = {}, sinCambios = 0;
+  cambios.forEach(function (c) {
+    var a = acts.filter(function (x) { return x.sda_id === c.sda_id && x.act === c.act; })[0];
+    if (!a) throw new Error('Actividad desconocida: ' + c.act + '.');
+    if (c.n > sesionesVisibles_(a, sesiones)) throw new Error(c.act + ' no tiene sesión ' + c.n + '.');
+    var sesId = c.sda_id + '-' + c.act + '-S' + c.n;
+    if (vistas[sesId]) return;
+    vistas[sesId] = true;
+    var s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0];
+    var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return CATALOGO[r] && c.recursos.indexOf(r) === i; });
+    var titulo = s ? s.titulo : c.act + ' · sesión ' + c.n;
+    salida.push({ ses_id: sesId, act: c.act, n: String(c.n), titulo: titulo, recursos: nuevos });
+    if (s && antes.join(',') === nuevos.join(',')) { sinCambios++; return; }
+    filas.push(s ? { ses_id: sesId, recursos: nuevos.join(',') } : { ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo,
+      recursos: nuevos.join(','), notas_docente: '', creada: ahora_() });
+    var enGrupos = aperturas.filter(function (ap) { return ap.ses_id === sesId && ap.estado === 'abierta'; }).map(function (ap) {
+      var g = grupos.filter(function (x) { return x.grupo_id === ap.grupo_id; })[0]; return g ? g.nombre : ap.grupo_id;
+    });
+    if (enGrupos.length) abiertas.push({ ses_id: sesId, titulo: titulo, grupos: enGrupos,
+      quita: antes.filter(function (r) { return nuevos.indexOf(r) < 0; }), anade: nuevos.filter(function (r) { return antes.indexOf(r) < 0; }) });
+  });
+  if (abiertas.length && !confirmado) return { confirmar: true, abiertas: abiertas };
+  guardarFilas_('SESIONES', ['ses_id'], filas);
+  return { copiadas: filas.length, sin_cambios: sinCambios, sesiones: salida };
+}
+
 function abrirSesion(grupoId, sesId) {
   exigirDocente_();
   return cambiarApertura_(grupoId, sesId, 'abierta');

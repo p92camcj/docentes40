@@ -3,7 +3,8 @@
  * sesiones-chromium.js — Panel docente en Chrome/Chromium sin interfaz: «SdA y sesiones» con los labs de cada sesión como
  * fichas. Añade un lab con «+ Añadir lab», quita otro con ✕, cambia el título, recarga la página y comprueba que todo
  * sigue (guardado automático, sin botón «Guardar sesión»). Después, «+ Sesión» y «Quitar sesión» en una actividad, y que
- * una sesión ya abierta en un grupo no ofrece quitarse.
+ * una sesión ya abierta en un grupo no ofrece quitarse. Por último, «Copiar labs a…»: a la siguiente, a las elegidas
+ * (también de otra actividad de la SdA) y a una sesión abierta, que pide «Copiar igualmente».
  *
  *   node herramientas/sesiones-chromium.js [ruta de chrome.exe]
  *
@@ -62,6 +63,27 @@ const FUNCIONES = {
     if (BD.aperturas.some(x => x.ses_id === id)) throw new Error('Esta sesión ya se ha abierto en algún grupo: no se puede quitar.');
     if (Number(s.n) <= Number(a.sesiones) || Number(s.n) < visibles(s.sda_id, s.act)) throw new Error('No se puede quitar.');
     BD.sesiones = BD.sesiones.filter(x => x !== s); return true; },
+  /* Como copiarLabsSesion / guardarLabsSesiones_ de Sesiones.gs: sustituye los labs, no toca el título y pide confirmar si hay destinos abiertos */
+  copiarLabsSesion: o => {
+    BD.copias = (BD.copias || 0) + 1;
+    const origen = BD.sesiones.find(s => s.sda_id === o.sda_id && s.act === o.act && Number(s.n) === o.n);
+    if (!origen) throw new Error('La sesión de origen aún no tiene labs guardados.');
+    const salida = [], abiertas = [], filas = [];
+    o.destinos.filter(d => !(d.act === o.act && d.n === o.n)).forEach(d => {
+      if (d.n > visibles(o.sda_id, d.act)) throw new Error(d.act + ' no tiene sesión ' + d.n + '.');
+      const id = o.sda_id + '-' + d.act + '-S' + d.n, s = BD.sesiones.find(x => x.ses_id === id), antes = s ? s.recursos : [];
+      const titulo = s ? s.titulo : d.act + ' · sesión ' + d.n;
+      salida.push({ ses_id: id, act: d.act, n: String(d.n), titulo, recursos: origen.recursos.slice() });
+      if (s && antes.join() === origen.recursos.join()) return;
+      filas.push({ id, s, d, titulo });
+      if (BD.aperturas.some(a => a.ses_id === id && a.estado === 'abierta')) abiertas.push({ ses_id: id, titulo, grupos: ['TIC I A'],
+        quita: antes.filter(r => origen.recursos.indexOf(r) < 0), anade: origen.recursos.filter(r => antes.indexOf(r) < 0) });
+    });
+    if (abiertas.length && !o.confirmar) return { confirmar: true, abiertas };
+    filas.forEach(f => { if (f.s) f.s.recursos = origen.recursos.slice();
+      else BD.sesiones.push({ ses_id: f.id, sda_id: o.sda_id, act: f.d.act, n: String(f.d.n), titulo: f.titulo, recursos: origen.recursos.slice() }); });
+    return { copiadas: filas.length, sin_cambios: salida.length - filas.length, sesiones: salida };
+  },
   retosCriteriosTareas: () => ({ lab: 'linux', labs: [], retos: [], opciones: [] }),
   ajustesTareas: () => ({ hora_cierre: '23:59', hora_informe: '15:00', por_defecto: { hora_cierre: '23:59', hora_informe: '15:00' } })
 };
@@ -185,6 +207,7 @@ async function main() {
       (await js('document.querySelectorAll(".sesion")[0].querySelector("input[type=text]").value')) === 'Primera sesión de Python', await fichas(0));
     comprobar('tras recargar, la sesión 2 sigue con von Neumann', JSON.stringify(await fichas(1)) === '["vonneumann"]', await fichas(1));
     comprobar('la sesión sin labs dice «Sin labs»', await js('document.querySelectorAll(".sesion")[2].textContent.indexOf("Sin labs") >= 0'));
+    comprobar('sin labs, «Copiar labs a…» está desactivado', await js('document.querySelectorAll(".sesion")[2].querySelector(".copiar-labs").disabled'));
 
     /* «+ Sesión» y «Quitar sesión» (A1 trae 2 sesiones del Generador) */
     const botonesA1 = () => js('[].slice.call(document.querySelector(".sesiones-act[data-act=A1]").querySelectorAll("button.anadir-sesion, button.quitar-sesion")).map(b => b.textContent)');
@@ -206,6 +229,56 @@ async function main() {
     await hasta('document.querySelectorAll(".sesion").length === 4');
     comprobar('tras recargar, la sesión añadida sigue y, ya abierta en un grupo, no se puede quitar', (await js('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion").length')) === 3 &&
       JSON.stringify(await botonesA1()) === '["+ Sesión"]', await botonesA1());
+
+    /* «Copiar labs a…»: filas 0-2 = A1 sesiones 1-3, fila 3 = A2 sesión 1 */
+    const abrirCopia = async i => { await js('document.querySelectorAll(".sesion")[' + i + '].querySelector(".copiar-labs").click()'); return hasta('!!document.querySelector(".modal-fondo .copiar-elegidas")'); };
+    const modalAbierto = () => js('!!document.querySelector(".modal-fondo")');
+    comprobar('«Copiar labs a…» abre el selector', await abrirCopia(0));
+    const rapidos = await js('[].slice.call(document.querySelectorAll(".modal .copiar-siguiente, .modal .copiar-actividad")).map(b => b.textContent)');
+    comprobar('ofrece la siguiente y todas las de la actividad', JSON.stringify(rapidos) === '["A la siguiente (sesión 2)","A todas las de A1 (2)"]', rapidos);
+    comprobar('para elegir salen las demás sesiones de la SdA (no la de origen)', (await js('document.querySelectorAll(".modal .destino-copia").length')) === 3);
+    await js('document.querySelector(".modal .copiar-siguiente").click()');
+    await hasta('!document.querySelector(".modal-fondo")');
+    comprobar('«A la siguiente» copia y cierra', !(await modalAbierto()) && JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S2').recursos) === '["python"]' &&
+      (await js('document.getElementById("aviso").textContent')) === 'Labs copiados a 1 sesión');
+    comprobar('la fila de destino se actualiza sin recargar', JSON.stringify(await fichas(1)) === '["python"]', await fichas(1));
+    /* Elegir: la sesión 3 de A1 y la 1 de A2 (que aún no tenía fila) */
+    await abrirCopia(0);
+    await js('document.querySelector(".modal details.elegir-destinos").open = true');
+    await js('document.querySelector(".modal input[data-act=A1][data-n=\'3\']").click(); document.querySelector(".modal input[data-act=A2][data-n=\'1\']").click();');
+    comprobar('el botón cuenta las elegidas', (await js('document.querySelector(".modal .copiar-elegidas").textContent')) === 'Copiar a las elegidas (2)');
+    const copiasAntes = BD.copias;
+    await js('document.querySelector(".modal .copiar-elegidas").click()');
+    await hasta('!document.querySelector(".modal-fondo")');
+    comprobar('copia a las elegidas en una sola llamada', BD.copias === copiasAntes + 1 && JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A2-S1').recursos) === '["python"]' &&
+      JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S3').recursos) === '["python"]');
+    comprobar('las dos filas de destino se actualizan', JSON.stringify([await fichas(2), await fichas(3)]) === '[["python"],["python"]]', [await fichas(2), await fichas(3)]);
+    comprobar('el título del destino no cambia', (await js('document.querySelectorAll(".sesion")[2].querySelector("input[type=text]").value')) === 'A1 · sesión 3');
+    /* Destino abierto: se avisa en el selector y solo se copia con «Copiar igualmente» */
+    BD.aperturas.push({ grupo_id: 'G1', ses_id: 'sda-p:1-A1-S2', estado: 'abierta' });
+    await js('document.querySelectorAll(".sesion")[0].querySelector(".anadir-lab").click()');
+    await hasta('!!document.querySelector(".modal-fondo .opcion-lab")');
+    await js('document.querySelector(".opcion-lab[data-lab=linux] button").click()');
+    await esperaGuardado(0);
+    await abrirCopia(0);
+    await js('document.querySelector(".modal .copiar-siguiente").click()');
+    comprobar('con un destino abierto avisa en el selector', await hasta('!!document.querySelector(".modal .aviso-abiertas")'));
+    const textoAviso = await js('document.querySelector(".modal .aviso-abiertas").textContent');
+    comprobar('el aviso dice qué sesión, en qué grupo y qué lab se añade', textoAviso.indexOf('Primera') < 0 && textoAviso.indexOf('TIC I A') >= 0 && textoAviso.indexOf('se añade ' + CATALOGO.linux.titulo) >= 0, textoAviso);
+    comprobar('sin confirmar no se copia', JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S2').recursos) === '["python"]');
+    await js('document.querySelector(".modal .copiar-igualmente").click()');
+    await hasta('!document.querySelector(".modal-fondo")');
+    comprobar('«Copiar igualmente» copia', JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S2').recursos) === '["python","linux"]' &&
+      JSON.stringify(await fichas(1)) === '["python","linux"]', await fichas(1));
+    await abrirCopia(0);
+    await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
+    comprobar('Escape cierra el selector de copia', !(await modalAbierto()));
+    await p.cdp('Page.reload');
+    await esperar(300);
+    await hasta('!!document.querySelector("#menu button")');
+    await js('[].slice.call(document.querySelectorAll("#menu button")).filter(b => b.textContent === "SdA y sesiones")[0].click()');
+    await hasta('document.querySelectorAll(".sesion").length === 4');
+    comprobar('tras recargar, las copias siguen', JSON.stringify([await fichas(1), await fichas(2), await fichas(3)]) === '[["python","linux"],["python"],["python"]]');
     comprobar('sin errores de JavaScript en la página', !p.errores.length, p.errores);
     try { p.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;
