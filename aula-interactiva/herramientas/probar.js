@@ -3967,6 +3967,100 @@ function ronda() {
     igual(validar(exportado, c2).avisos, ['ESC-PRUEB1 pregunta 1: el motivo parece tener más de una frase']);
     igual(validar(exportado, corr.correcciones).errores, ['correcciones: debe ser un objeto { "formato": "aula-escritos-1", "correcciones": [...] }']);
   });
+  prueba('70. Retos propios (docs/RETOS-PROPIOS.md): los ejemplos válidos de Python y Linux pasan saneados; JSON maliciosos o mal hechos se rechazan con su motivo', () => {
+    const { ctx: h } = entorno();
+    const v = x => h.validarRetoPropio_(x);
+    const errores = x => { const r = v(x); if (r.ok) throw new Error('debía fallar: ' + JSON.stringify(x).slice(0, 200)); return r.errores; };
+    const tiene = (x, texto) => { const e = errores(x); if (!e.some(m => m.indexOf(texto) >= 0)) throw new Error('esperaba «' + texto + '» y llegó ' + JSON.stringify(e)); };
+    /* Los ejemplos de la documentación (bloques ```json de docs/RETOS-PROPIOS.md) son válidos y no cambian al sanearlos */
+    const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'RETOS-PROPIOS.md'), 'utf8');
+    const ejemplos = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1]);
+    igual(ejemplos.length >= 2, true, 'ejemplos en la documentación:');
+    const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = canon(x[k]); return o; }, {}) : x;
+    ejemplos.forEach(t => { const r = v(t); igual(r.errores, []); igual(canon(r.reto), canon(JSON.parse(t))); });
+    const py = JSON.parse(ejemplos.find(t => /"lab": "python"/.test(t))), lx = JSON.parse(ejemplos.find(t => /"lab": "linux"/.test(t)));
+    const con = (base, cambiar) => { const o = JSON.parse(JSON.stringify(base)); cambiar(o); return o; };
+    /* También como objeto ya leído; los números en entradas pasan a texto; el saneado quita controles y \r */
+    const r1 = v(con(py, o => { o.titulo = '  Suma\u0007 de pares‮ '; o.pruebas[0].entradas = [4, 'x\u0000']; o.enunciado = 'Pide n\r\ny suma.'; }));
+    igual([r1.ok, r1.reto.titulo, r1.reto.pruebas[0].entradas, r1.reto.enunciado], [true, 'Suma de pares', ['4', 'x'], 'Pide n\ny suma.']);
+    /* Lo que no es un reto */
+    tiene('{"formato": ', 'no es un JSON válido');
+    tiene('[1, 2]', 'debe ser un objeto');
+    tiene('x'.repeat(20001), 'más de 20000 caracteres');
+    tiene(con(py, o => { o.formato = 'otro'; }), 'formato: debe ser "aula-reto-1"');
+    tiene(con(py, o => { o.lab = 'vonneumann'; }), 'lab: debe ser "python" o "linux"');
+    tiene(con(py, o => { o.id = '../../etc'; }), 'id: de 3 a 40');
+    tiene(con(py, o => { o.id = 'Hola Mundo'; }), 'id: de 3 a 40');
+    /* JS y HTML: funciones como en RETOS_BASE, etiquetas, entidades, enlaces y javascript: */
+    tiene(con(py, o => { o.ok = 's => true'; }), 'reto: campo no permitido «ok»');
+    tiene(con(py, o => { o.pruebas[0].ok = 's => true'; }), 'pruebas[0]: campo no permitido «ok»');
+    tiene(JSON.stringify(py).replace('{', '{"__proto__": {"admin": true}, '), 'campo no permitido «__proto__»');
+    igual(Object.prototype.admin, undefined);
+    tiene(con(py, o => { o.enunciado = 'Haz esto <script>alert(1)</script>'; }), 'enunciado: sin HTML');
+    tiene(con(py, o => { o.pista = 'Mira <img src=x onerror=alert(1)>'; }), 'pista: sin HTML');
+    tiene(con(py, o => { o.titulo = '<b>Negrita</b>'; }), 'titulo: sin HTML');
+    tiene(con(py, o => { o.enunciado = 'Pulsa &lt;aquí&gt; para seguir'; }), 'enunciado: sin entidades HTML');
+    tiene(con(py, o => { o.enunciado = 'Abre [esto](javascript:alert(1)) ya'; }), 'enunciado: sin «javascript:»');
+    tiene(con(py, o => { o.enunciado = 'Abre [la teoría](https://ejemplo.org) antes'; }), 'enunciado: sin enlaces');
+    tiene(con(py, o => { o.enunciado = 'Mira ![x](x.png) antes'; }), 'enunciado: sin enlaces');
+    tiene(con(py, o => { o.errores_tipicos = ['Mira ```\nprint(1)\n``` así']; }), 'errores_tipicos[0]: sin bloques de código');
+    tiene(con(py, o => { o.titulo = 'Usa **for**'; }), 'titulo: sin formato');
+    tiene(con(py, o => { o.enunciado = 'Usa `for sin cerrar y sigue'; }), 'hay un ` sin cerrar');
+    tiene(con(py, o => { o.ejemplo = 'Nombre: <b>Ana</b>'; }), 'ejemplo: sin HTML');
+    tiene(con(py, o => { o.ejemplo = 'Nombre: {{Ana\nHola'; }), 'ejemplo: cada {{ se cierra');
+    /* Comparar con «<» y asteriscos sueltos sí vale; el código de Python puede llevar «<» */
+    igual(v(con(py, o => { o.enunciado = 'Si n < 5 escribe `poco`; el doble es n * 2 y el triple n*3.'; o.codigo_inicial = 'if n<5:\n    print("<b>")\n'; })).ok, true);
+    /* Límites de tamaño y de número */
+    tiene(con(py, o => { o.titulo = 'x'.repeat(81); }), 'titulo: más de 80 caracteres');
+    tiene(con(py, o => { o.titulo = 'Uno\nDos'; }), 'titulo: debe ir en una sola línea');
+    tiene(con(py, o => { o.enunciado = 'x'.repeat(1501); }), 'enunciado: más de 1500');
+    tiene(con(py, o => { o.pista = ''; }), 'pista: falta');
+    tiene(con(py, o => { o.pruebas = []; }), 'pruebas: de 1 a 10 elementos y tiene 0');
+    tiene(con(py, o => { o.pruebas = Array(11).fill(py.pruebas[0]); }), 'pruebas: de 1 a 10 elementos y tiene 11');
+    tiene(con(py, o => { o.errores_tipicos = Array(6).fill('Olvidar el int'); }), 'errores_tipicos: de 0 a 5');
+    tiene(con(py, o => { o.pruebas[0].entradas = Array(21).fill('1'); }), 'pruebas[0].entradas: de 0 a 20');
+    tiene(con(py, o => { o.pruebas[0].entradas = ['a\nb']; }), 'entradas[0]: debe ir en una sola línea');
+    tiene(con(py, o => { o.pruebas[0].entradas = [{ x: 1 }]; }), 'entradas[0]: debe ser texto');
+    /* Python: req es una palabra (no una expresión regular), comparar y salida según el tipo */
+    tiene(con(py, o => { o.req = ['for|.*']; }), 'req[0]: una palabra de Python');
+    tiene(con(py, o => { o.pruebas[0].comparar = 'regex'; }), 'pruebas[0].comparar: debe ser "contiene", "exacta" o "numero"');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'numero', salida: '12' }; }), 'pruebas[0].salida: con "numero", un número');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'exacta', salida: 'x', tolerancia: 1 }; }), 'tolerancia: solo con');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'numero', salida: 3, tolerancia: -1 }; }), 'tolerancia: un número de 0 a 1000');
+    tiene(con(py, o => { o.preparacion = []; }), 'campo no permitido «preparacion»');
+    /* Linux: rutas solo dentro de ~, sin «..»; las comprobaciones «salida» solo con órdenes que leen */
+    tiene(con(lx, o => { o.preparacion[0].ruta = '/etc/passwd'; }), 'preparacion[0].ruta: debe empezar por "~/"');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/../../etc'; }), 'nombre no válido «..»');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/a//b'; }), 'nombre no válido');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/' + 'a/'.repeat(9) + 'b'; }), 'más de 8 carpetas');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/$(rm -rf ~)'; }), 'nombre no válido');
+    tiene(con(lx, o => { o.preparacion[0].tipo = 'enlace'; }), 'preparacion[0].tipo: debe ser "carpeta" o "archivo"');
+    tiene(con(lx, o => { o.preparacion = Array(31).fill({ tipo: 'carpeta', ruta: '~/a' }); }), 'preparacion: de 0 a 30');
+    tiene(con(lx, o => { o.preparacion = Array(6).fill({ tipo: 'archivo', ruta: '~/a.txt', contenido: 'x'.repeat(1999) }); }), 'los archivos suman más de 10000');
+    tiene(con(lx, o => { o.preparacion[1].contenido = 'x'.repeat(2001); }), 'contenido: más de 2000');
+    tiene(con(lx, o => { o.empezar_en = '/'; }), 'empezar_en: debe empezar por "~/"');
+    const salida = orden => con(lx, o => { o.pruebas.push({ tipo: 'salida', orden, comparar: 'contiene', texto: 'x' }); });
+    tiene(salida('rm -r ~/Documentos'), '«rm» no vale aquí');
+    tiene(salida('cat a.txt | rm a.txt'), '«rm» no vale aquí');
+    tiene(salida('cat a.txt > b.txt'), 'sin «;», «&», «<», «>»');
+    tiene(salida('ls; rm -r ~'), 'sin «;»');
+    tiene(salida('echo $(rm x)'), 'sin «;»');
+    tiene(salida('ls\nrm x'), 'una sola línea');
+    igual(v(salida('cat ~/notas.txt | grep -c Linux')).ok, true);
+    tiene(con(lx, o => { o.pruebas[0].tipo = 'js'; }), 'pruebas[0].tipo: debe ser "existe"');
+    tiene(con(lx, o => { o.pruebas[0].clase = 'enlace'; }), 'pruebas[0].clase: debe ser "archivo" o "carpeta"');
+    tiene(con(lx, o => { o.pruebas.push({ tipo: 'contenido', ruta: '~/a.txt', comparar: 'contiene', texto: '' }); }), 'texto: falta');
+    igual(v(con(lx, o => { o.pruebas.push({ tipo: 'contenido', ruta: '~/vacio.txt', comparar: 'exacta', texto: '' }); })).ok, true);
+    tiene(con(lx, o => { o.req = ['grep', 'rm -rf']; }), 'req[1]: el nombre de una orden');
+    tiene(con(lx, o => { o.codigo_inicial = 'x = 1'; }), 'campo no permitido «codigo_inicial»');
+    tiene(con(lx, o => { o.pruebas[0].mensaje = '<i>No</i> está'; }), 'mensaje: sin HTML');
+    /* Muchos errores a la vez: salen todos (como mucho 30) y nunca lanza */
+    const muchos = v({ formato: 1, id: 2, lab: 'python', titulo: 3, enunciado: [], pista: {}, pruebas: Array(10).fill({ comparar: 'x', ok: 1, a: 2, b: 3 }) });
+    igual([muchos.ok, muchos.errores.length, muchos.reto], [false, 30, null]);
+    igual(v(null).ok, false); igual(v(42).ok, false); igual(v('"texto"').ok, false);
+    let hondo = '1'; for (let i = 0; i < 4000; i++) hondo = '[' + hondo + ']';
+    igual(v('{"formato": "aula-reto-1", "lab": "python", "pruebas": ' + hondo + '}').ok, false);
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */
