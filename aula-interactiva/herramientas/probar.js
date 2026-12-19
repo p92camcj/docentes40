@@ -20,7 +20,7 @@ function entorno() {
   Hoja.prototype = {
     getName() { return this.nombre; }, setName(n) { this.nombre = n; return this; },
     getLastRow() { return this.d.length; }, getLastColumn() { return this.d.reduce((m, f) => Math.max(m, f.length), 0); },
-    setFrozenRows() {},
+    setFrozenRows() {}, deleteRow(r) { if (r < 1 || r > this.d.length) throw new Error('Fila fuera de rango'); this.d.splice(r - 1, 1); },
     getRange(r, c, nr, nc) {
       const h = this; nr = nr || 1; nc = nc || 1;
       const rango = {
@@ -3876,6 +3876,50 @@ function ronda() {
     const antes = JSON.stringify(g.leer_('PROGRESO').filter(x => x.alu_id !== 'DOCENTE'));
     g.aulaRecurso('vonneumann', 'aulaGuardar', [{ hechos: [0, 1] }]);
     igual(JSON.stringify(g.leer_('PROGRESO').filter(x => x.alu_id !== 'DOCENTE')), antes, 'solo cambia la fila DOCENTE');
+  });
+  prueba('67. Sesiones de una actividad: «+ Sesión» añade al final, volver a importar no las borra y solo se quita la última añadida que nunca se abrió', () => {
+    const { ctx: h, est: e } = entorno();
+    e.archivos = est.archivos;
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('551655425723', 'Taller');
+    const G = h.leer_('GRUPOS')[0].grupo_id;
+    h.importarSdA('sda-prog', 1);
+    const ses = () => h.panelDatos().sesiones.filter(s => s.act === 'A1').map(s => [s.n, s.recursos.join()]).sort();
+    igual(h.FUNCIONES_GLOBALES.filter(x => /^(anadir|quitar)Sesion$/.test(x)), ['anadirSesion', 'quitarSesion']);
+    falla(() => h.anadirSesion('sda-prog:1', 'A9'), 'Actividad');
+    /* La actividad trae 2 sesiones del Generador: la nueva es la 3, vacía y con su título por defecto */
+    igual(h.anadirSesion('sda-prog:1', 'A1'), { ses_id: 'sda-prog:1-A1-S3', n: 3, titulo: 'A1 · sesión 3' });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: [] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Repaso', recursos: ['linux'] });
+    /* RetosCriterios: los retos de linux heredan los criterios de la actividad por la sesión añadida */
+    let rc = h.retosCriteriosTareas('linux');
+    igual([rc.opciones.map(o => o.codigo), rc.retos[0].criterios], [['TICO.1.2.1.'], ['TICO.1.2.1.']]);
+    /* Volver a importar la SdA reescribe ACTIVIDADES (sigue con 2 sesiones) pero no toca las sesiones añadidas */
+    h.importarSdA('sda-prog', 1);
+    igual([h.panelDatos().actividades[0].sesiones, ses()], ['2', [['1', ''], ['3', 'linux']]]);
+    igual(h.sesionesVisibles_(h.leer_('ACTIVIDADES')[0], h.leer_('SESIONES')), 3, 'se ven las guardadas, que son más');
+    /* Quitar: nunca las del Generador ni una que no es la última */
+    falla(() => h.quitarSesion('sda-prog:1-A1-S1'), 'Generador');
+    igual(h.anadirSesion('sda-prog:1', 'A1').n, 4);
+    falla(() => h.quitarSesion('sda-prog:1-A1-S3'), 'detrás');
+    falla(() => h.quitarSesion('no-existe'), 'desconocida');
+    /* Quitar la última nunca abierta: desaparece su fila y se puede volver a añadir con el mismo número */
+    igual(h.quitarSesion('sda-prog:1-A1-S4'), true);
+    igual(h.quitarSesion('sda-prog:1-A1-S3'), true);
+    igual(ses(), [['1', '']], 'sin las añadidas');
+    igual(h.leer_('SESIONES').length, 1, 'la fila se borra de la hoja');
+    rc = h.retosCriteriosTareas('linux');
+    igual([rc.opciones, rc.retos[0].criterios], [[], []], 'sin sesiones con linux, sus retos se quedan sin criterios automáticos');
+    igual(h.anadirSesion('sda-prog:1', 'A1').ses_id, 'sda-prog:1-A1-S3');
+    /* Rechazo: una sesión abierta (aunque ya esté cerrada) no se quita nunca */
+    h.abrirSesion(G, 'sda-prog:1-A1-S3');
+    falla(() => h.quitarSesion('sda-prog:1-A1-S3'), 'ya se ha abierto');
+    h.cerrarSesion(G, 'sda-prog:1-A1-S3');
+    falla(() => h.quitarSesion('sda-prog:1-A1-S3'), 'ya se ha abierto');
+    igual(ses(), [['1', ''], ['3', '']]);
+    /* Guardar la sesión 3 tras borrar filas: se actualiza su fila, no se duplica */
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Repaso', recursos: ['python'] });
+    igual(ses(), [['1', ''], ['3', 'python']]);
   });
 }
 

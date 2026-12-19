@@ -2,7 +2,8 @@
 /**
  * sesiones-chromium.js — Panel docente en Chrome/Chromium sin interfaz: «SdA y sesiones» con los labs de cada sesión como
  * fichas. Añade un lab con «+ Añadir lab», quita otro con ✕, cambia el título, recarga la página y comprueba que todo
- * sigue (guardado automático, sin botón «Guardar sesión»).
+ * sigue (guardado automático, sin botón «Guardar sesión»). Después, «+ Sesión» y «Quitar sesión» en una actividad, y que
+ * una sesión ya abierta en un grupo no ofrece quitarse.
  *
  *   node herramientas/sesiones-chromium.js [ruta de chrome.exe]
  *
@@ -37,11 +38,15 @@ const BD = {
   sdas: [{ sda_id: 'sda-p:1', titulo: 'SdA de prueba', curso: 'TIC I' }],
   actividades: [{ sda_id: 'sda-p:1', act: 'A1', titulo: 'Bits', sesiones: '2', criterios: 'C.1' }, { sda_id: 'sda-p:1', act: 'A2', titulo: 'Redes', sesiones: '1', criterios: '' }],
   sesiones: [{ ses_id: 'sda-p:1-A1-S1', sda_id: 'sda-p:1', act: 'A1', n: '1', titulo: 'Primera', recursos: ['linux'] }],
+  aperturas: [],
   guardados: 0
 };
+/* Como sesionesVisibles_ de Sesiones.gs */
+const visibles = (sda, act) => { const a = BD.actividades.find(x => x.sda_id === sda && x.act === act);
+  return BD.sesiones.filter(s => s.sda_id === sda && s.act === act).reduce((m, s) => Math.max(m, Number(s.n)), Number(a.sesiones) || 1); };
 const FUNCIONES = {
   panelDatos: () => ({ avisos_nuevos: 0, entregas_pendientes: 0, ultima_sincronizacion: '', versiones: [{ id: 'aula', titulo: 'Aula', version: versionAula, historial: [] }],
-    grupos: [], aperturas: [], sdas: BD.sdas, actividades: BD.actividades, sesiones: JSON.parse(JSON.stringify(BD.sesiones)),
+    grupos: [], aperturas: BD.aperturas, sdas: BD.sdas, actividades: BD.actividades, sesiones: JSON.parse(JSON.stringify(BD.sesiones)),
     catalogo: Object.keys(CATALOGO).map(k => ({ id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, descripcion: CATALOGO[k].descripcion || '', version: '1', entrega: null })) }),
   guardarSesion: s => {
     BD.guardados++;
@@ -51,6 +56,12 @@ const FUNCIONES = {
     if (i >= 0) BD.sesiones[i] = f; else BD.sesiones.push(f);
     return id;
   },
+  anadirSesion: (sda, act) => { const n = visibles(sda, act) + 1, f = { ses_id: sda + '-' + act + '-S' + n, sda_id: sda, act, n: String(n), titulo: act + ' · sesión ' + n, recursos: [] };
+    BD.sesiones.push(f); return { ses_id: f.ses_id, n, titulo: f.titulo }; },
+  quitarSesion: id => { const s = BD.sesiones.find(x => x.ses_id === id), a = BD.actividades.find(x => x.sda_id === s.sda_id && x.act === s.act);
+    if (BD.aperturas.some(x => x.ses_id === id)) throw new Error('Esta sesión ya se ha abierto en algún grupo: no se puede quitar.');
+    if (Number(s.n) <= Number(a.sesiones) || Number(s.n) < visibles(s.sda_id, s.act)) throw new Error('No se puede quitar.');
+    BD.sesiones = BD.sesiones.filter(x => x !== s); return true; },
   retosCriteriosTareas: () => ({ lab: 'linux', labs: [], retos: [], opciones: [] }),
   ajustesTareas: () => ({ hora_cierre: '23:59', hora_informe: '15:00', por_defecto: { hora_cierre: '23:59', hora_informe: '15:00' } })
 };
@@ -138,7 +149,7 @@ async function main() {
     comprobar('el servidor tiene linux y python, en ese orden', JSON.stringify(BD.sesiones[0].recursos) === '["linux","python"]', BD.sesiones[0].recursos);
 
     /* Quitar Linux con ✕ */
-    await js('document.querySelector(".sesion .ficha[data-lab=linux] .quitar").click()');
+    await js('document.querySelector(".sesion .ficha[data-lab=linux] .quitar:not(.subir):not(.bajar)").click()');
     await esperar(50);
     comprobar('al quitar desaparece la ficha', JSON.stringify(await fichas(0)) === '["python"]', await fichas(0));
     await hasta('document.querySelectorAll(".sesion")[0].textContent.indexOf("✓ Guardado") >= 0');
@@ -174,6 +185,27 @@ async function main() {
       (await js('document.querySelectorAll(".sesion")[0].querySelector("input[type=text]").value')) === 'Primera sesión de Python', await fichas(0));
     comprobar('tras recargar, la sesión 2 sigue con von Neumann', JSON.stringify(await fichas(1)) === '["vonneumann"]', await fichas(1));
     comprobar('la sesión sin labs dice «Sin labs»', await js('document.querySelectorAll(".sesion")[2].textContent.indexOf("Sin labs") >= 0'));
+
+    /* «+ Sesión» y «Quitar sesión» (A1 trae 2 sesiones del Generador) */
+    const botonesA1 = () => js('[].slice.call(document.querySelector(".sesiones-act[data-act=A1]").querySelectorAll("button.anadir-sesion, button.quitar-sesion")).map(b => b.textContent)');
+    comprobar('A1 tiene «+ Sesión» y no «Quitar sesión» (sus 2 sesiones son del Generador)', JSON.stringify(await botonesA1()) === '["+ Sesión"]', await botonesA1());
+    await js('document.querySelector(".sesiones-act[data-act=A1] .anadir-sesion").click()');
+    comprobar('«+ Sesión» añade la fila 3 al final de A1', await hasta('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion").length === 3') &&
+      (await js('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion")[2].querySelector("input[type=text]").value')) === 'A1 · sesión 3' && BD.sesiones.some(s => s.ses_id === 'sda-p:1-A1-S3'));
+    comprobar('la sesión añadida se puede quitar', JSON.stringify(await botonesA1()) === '["+ Sesión","Quitar sesión 3"]', await botonesA1());
+    await js('document.querySelector(".sesiones-act[data-act=A1] .quitar-sesion").click()');
+    comprobar('«Quitar sesión» la borra del servidor y de la pantalla', await hasta('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion").length === 2') &&
+      !BD.sesiones.some(s => s.ses_id === 'sda-p:1-A1-S3') && JSON.stringify(await botonesA1()) === '["+ Sesión"]', await botonesA1());
+    await js('document.querySelector(".sesiones-act[data-act=A1] .anadir-sesion").click()');
+    await hasta('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion").length === 3');
+    BD.aperturas.push({ grupo_id: 'G1', ses_id: 'sda-p:1-A1-S3', estado: 'cerrada' });
+    await p.cdp('Page.reload');
+    await esperar(300);
+    await hasta('!!document.querySelector("#menu button")');
+    await js('[].slice.call(document.querySelectorAll("#menu button")).filter(b => b.textContent === "SdA y sesiones")[0].click()');
+    await hasta('document.querySelectorAll(".sesion").length === 4');
+    comprobar('tras recargar, la sesión añadida sigue y, ya abierta en un grupo, no se puede quitar', (await js('document.querySelectorAll(".sesiones-act[data-act=A1] .sesion").length')) === 3 &&
+      JSON.stringify(await botonesA1()) === '["+ Sesión"]', await botonesA1());
     comprobar('sin errores de JavaScript en la página', !p.errores.length, p.errores);
     try { p.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;

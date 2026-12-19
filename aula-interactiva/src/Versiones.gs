@@ -94,7 +94,8 @@ var VERSIONES = {
     { v: '1.46.1.81', fecha: '2026-12-18', cambios: 'Defensas: ya no hay tope de 10 alumnos a la vez; toda la clase puede defender en el mismo hueco.' },
     { v: '1.47.0.82', fecha: '2026-12-18', cambios: 'Panel del profesor: los labs de cada sesión se ven como fichas, se añaden con «+ Añadir lab» y se quitan con ✕, y todo se guarda solo.' },
     { v: '1.48.0.83', fecha: '2026-12-18', cambios: 'En la defensa, al terminar tus retos te sale un cuestionario escrito de teoría de 3 preguntas cortas, sin apuntes, que envías una sola vez.' },
-    { v: '1.49.0.84', fecha: '2026-12-18', cambios: 'Panel del profesor: los cuestionarios escritos de las defensas se exportan sin nombres para corregirlos y se importan las propuestas de corrección.' }
+    { v: '1.49.0.84', fecha: '2026-12-18', cambios: 'Panel del profesor: los cuestionarios escritos de las defensas se exportan sin nombres para corregirlos y se importan las propuestas de corrección.' },
+    { v: '1.50.0.85', fecha: '2026-12-18', cambios: 'Panel del profesor: «+ Sesión» añade una sesión al final de una actividad y «Quitar sesión» quita la última añadida si nunca se ha abierto; volver a importar la SdA ya no las pierde.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

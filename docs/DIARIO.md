@@ -1820,3 +1820,33 @@ aula-interactiva/herramientas/probar.js | 4 ++++
  2 files changed, 10 insertions(+), 1 deletion(-)
 ```
 </details>
+
+## 2026-12-18 09:44 · Añadir y quitar sesiones de una actividad desde el aula
+
+- Hecho por: Dukas (tarea tc4270caad95c) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> He terminado: en «SdA y sesiones» cada actividad tiene ahora «+ Sesión» y «Quitar sesión», y las pruebas pasan. Está en el commit `09248ad` de la rama, sin desplegar. **Qué hace** - **«+ Sesión»**, al final de cada actividad, añade la siguiente sesión vacía con el título «A1 · sesión N». Se guarda ya en SESIONES. - **Cuántas sesiones se ven:** las de `ACTIVIDADES.sesiones` o las guardadas (la `n` más alta), las que sean más. Volver a importar la SdA solo reescribe ACTIVIDADES, así que las sesiones añadidas no se pierden. - **«Quitar sesión N»** solo sale en la última sesión, si se añadió desd…
+
+**Decisiones**
+- ¿Qué sesiones de una actividad se pueden quitar con «Quitar sesión»? → A Solo la última, solo si se añadió en el aula y nunca se ha abierto (decidió Julio)
+- Al quitar una sesión que tiene labs, ¿se pide confirmación? → A Sí, solo si tiene labs (decidió Julio)
+- ¿Cómo se quita una sesión de la hoja SESIONES? → Se borra la fila con un helper nuevo borrarFila_ en Hojas.gs (dentro del bloqueo, olvida lecturas e índices de la hoja) (decidió Claude)
+- ¿Qué pasa con RETOS_CRITERIOS al quitar una sesión con labs? → Nada: lo automático se recalcula solo desde SESIONES y lo marcado a mano se conserva (decidió Claude)
+- ¿La sesión añadida con «+ Sesión» se guarda ya en SESIONES o al añadir su primer lab? → Se guarda ya, vacía y con el título por defecto «A1 · sesión N» (decidió Claude)
+- Prueba de Chrome sesiones-chromium.js fallaba en el ✕ desde las flechas ↑↓ → Ajustar el selector para pulsar ✕ y no ↑ (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |  2 +
+ aula-interactiva/herramientas/probar.js            | 46 ++++++++++++++++++++-
+ aula-interactiva/herramientas/sesiones-chromium.js | 38 +++++++++++++++--
+ aula-interactiva/src/Hojas.gs                      | 13 ++++++
+ aula-interactiva/src/Interfaz.html                 | 45 +++++++++++++++++++-
+ aula-interactiva/src/Panel.gs                      |  2 +-
+ aula-interactiva/src/Sesiones.gs                   | 48 ++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs                  |  3 +-
+ docs/MAPA.md                                       |  4 +-
+ 9 files changed, 192 insertions(+), 9 deletions(-)
+```
+</details>

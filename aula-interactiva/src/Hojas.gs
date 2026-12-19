@@ -390,3 +390,16 @@ function guardarFilas_(nombre, claves, objs) {
   olvidarHoja_(nombre, false);
   return filasDe;
 }
+
+/**
+ * Borra la fila cuyas claves coinciden con obj (true si la había). Las filas de debajo suben una: se olvidan las
+ * lecturas y los índices de la hoja. Llamar dentro de conBloqueo_. Hoy solo la usa quitarSesion (Sesiones.gs).
+ */
+function borrarFila_(nombre, claves, obj) {
+  if (!bloqueoTomado_) throw new Error('borrarFila_ fuera del bloqueo.');
+  var f = buscarFila_(nombre, claves, obj);
+  if (!f) return false;
+  asegurarHoja_(nombre).deleteRow(f._fila);
+  olvidarHoja_(nombre, true);
+  return true;
+}

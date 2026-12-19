@@ -17,6 +17,54 @@ function guardarSesion(s) {
   return sesId;
 }
 
+/**
+ * Cuántas sesiones tiene una actividad en el aula: las de ACTIVIDADES.sesiones (del Generador) o las guardadas en
+ * SESIONES (la n más alta), las que sean más. Volver a importar la SdA solo reescribe ACTIVIDADES, así que las
+ * sesiones añadidas desde el aula no se pierden. (Interfaz.html, `pintarSesionesAct`, cuenta igual.)
+ */
+function sesionesVisibles_(a, sesiones) {
+  var max = Number(a.sesiones) || 1;
+  sesiones.forEach(function (s) { if (s.sda_id === a.sda_id && s.act === a.act) max = Math.max(max, Number(s.n) || 0); });
+  return max;
+}
+
+/** «+ Sesión»: añade una sesión vacía al final de la actividad. { ses_id, n, titulo } */
+function anadirSesion(sdaId, act) {
+  exigirDocente_();
+  sdaId = idSeguro_(sdaId); act = idSeguro_(act);
+  return conBloqueo_(function () {
+    var a = leer_('ACTIVIDADES').filter(function (x) { return x.sda_id === sdaId && x.act === act; })[0];
+    if (!a) throw new Error('Actividad desconocida.');
+    var n = sesionesVisibles_(a, leer_('SESIONES')) + 1;
+    if (n > 50) throw new Error('Como mucho 50 sesiones por actividad.');
+    var fila = { ses_id: sdaId + '-' + act + '-S' + n, sda_id: sdaId, act: act, n: String(n), titulo: act + ' · sesión ' + n,
+      recursos: '', notas_docente: '', creada: ahora_() };
+    guardarFila_('SESIONES', ['ses_id'], fila);
+    return { ses_id: fila.ses_id, n: n, titulo: fila.titulo };
+  });
+}
+
+/**
+ * «Quitar sesión»: solo la última de la actividad, solo si se añadió desde el aula (más allá de las del Generador) y
+ * solo si nunca se ha abierto en ningún grupo (sin fila en APERTURAS), así no se pierde progreso, nota ni criterio de
+ * nadie. Sus labs dejan de dar criterios automáticos a sus retos (RetosCriterios.gs); lo marcado a mano se queda.
+ */
+function quitarSesion(sesId) {
+  exigirDocente_();
+  sesId = idSeguro_(sesId);
+  return conBloqueo_(function () {
+    var sesiones = leer_('SESIONES'), s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0];
+    if (!s) throw new Error('Sesión desconocida.');
+    if (leer_('APERTURAS').some(function (x) { return x.ses_id === sesId; })) throw new Error('Esta sesión ya se ha abierto en algún grupo: no se puede quitar.');
+    var a = leer_('ACTIVIDADES').filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0] || { sda_id: s.sda_id, act: s.act, sesiones: '0' };
+    var delGenerador = Number(a.sesiones) || 1, n = Number(s.n) || 0;
+    if (n <= delGenerador) throw new Error('Las ' + delGenerador + ' primeras sesiones vienen de la SdA del Generador: solo se pueden quitar las añadidas en el aula.');
+    if (n < sesionesVisibles_(a, sesiones)) throw new Error('Quita antes las sesiones que van detrás de esta.');
+    borrarFila_('SESIONES', ['ses_id'], { ses_id: sesId });
+    return true;
+  });
+}
+
 function abrirSesion(grupoId, sesId) {
   exigirDocente_();
   return cambiarApertura_(grupoId, sesId, 'abierta');
