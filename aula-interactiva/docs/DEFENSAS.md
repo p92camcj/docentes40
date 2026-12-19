@@ -186,6 +186,20 @@ que sigue disponible: si se usa, borra la propuesta).
    en `DEF_ESCRITO.salidas`; al enviar se guarda la mayor entre la del servidor y la del navegador. `propuesta` y
    `nota_validada` quedan para la corrección (aparte). Prueba 67 de `probar.js` y, en Chrome sin interfaz y contra el
    servidor simulado, `node herramientas/escrito-chromium.js`.
+8. **Corregir los escritos fuera del aula** (pestaña «Defensas», tarjeta «📝 Cuestionarios escritos: corrección»):
+   - «⬇ Exportar escritos sin corregir» (`exportarEscritosSinCorregir`): JSON con los escritos enviados que aún no
+     tienen propuesta ni nota validada, de todas las defensas. Cada uno lleva solo un **código** `ESC-XXXXXX` (se da la
+     primera vez y se guarda en `DEF_ESCRITO.codigo`) y sus preguntas con `n`, lab, reto, pregunta, `respuesta_alumno`,
+     `respuesta_referencia`, `criterios` y `apartado`. **Sin** seudónimo, nombre, correo, grupo, defensa ni salidas.
+     Trae `instrucciones`, `escala` y una `plantilla_correccion` vacía.
+   - «⬆ Importar correcciones» (archivo `.json` o JSON pegado; `importarCorreccionesEscrito(texto)`):
+     `{ "correcciones": [{ "codigo": "ESC-…", "preguntas": [{ "n": 1, "puntos": 0-10, "motivo": "…" }],
+     "nota_propuesta": 0-10 }] }` (también la lista sola o el archivo exportado con la plantilla rellena; admite «7,5»).
+     Hace falta una entrada por pregunta con puntos y motivo. Guarda en `DEF_ESCRITO.propuesta`
+     `{ preguntas: [{ puntos, motivo }], nota, importado }`. Rechaza, cada una con su motivo y sin parar las demás:
+     códigos desconocidos o repetidos en el archivo, escritos ya validados (`nota_validada`), número de preguntas
+     distinto, puntos o nota fuera de 0-10 y motivos vacíos. Una propuesta anterior sin validar se sustituye. Prueba 68
+     y el final de `escrito-chromium.js` (descarga y subida reales en Chrome).
 
 ## Panel «Defensas de hoy» (defensa en directo)
 
