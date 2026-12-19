@@ -3921,6 +3921,52 @@ function ronda() {
     h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Repaso', recursos: ['python'] });
     igual(ses(), [['1', ''], ['3', 'python']]);
   });
+  prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    h.ahoraMs_ = () => Date.parse('2026-12-19T15:00:00Z');
+    const dir = path.join(__dirname, 'ejemplo-escritos');
+    const { validar } = require('./validar-correcciones.js');
+    const banco = h.BANCO_PREGUNTAS_LINUX;
+    /* Tres escritos de Linux inventados (retos 0, 1 y 2; la pregunta escrita k de cada reto), con códigos fijos */
+    const escritos = [
+      ['ESC-PRUEB1', 0, ['alumno es el usuario, mint el ordenador, ~ la carpeta personal y $ que no eres administrador',
+        'mkdir viene de make directory y crea solo la carpeta css', 'echo Buenos días > saludo.txt']],
+      ['ESC-PRUEB2', 1, ['pwd te dice donde estas y cd sirve para cambiar de carpeta', '',
+        'el primero lo enseña en pantalla y el segundo lo guarda en a.txt']],
+      ['ESC-PRUEB3', 2, ['/home/alumno y ~ es la carpeta raiz', 'mkdir es el comando, -p es la opcion y tic/practicas es el argumento', 'cat viene de gato']]];
+    h.conBloqueo_(() => h.guardarFilas_('DEF_ESCRITO', ['def_id', 'alu_id'], escritos.map(([codigo, k, resp], i) => ({
+      def_id: 'D-EJEMPLO', alu_id: 'A-EJEM' + (i + 1), codigo, respuestas: JSON.stringify(resp), salidas: '0', enviado: '2026-12-19T09:0' + i + ':00.000Z',
+      creado: '2026-12-19T08:50:00.000Z', preguntas: JSON.stringify([0, 1, 2].map(r => ({ reto: 'linux:' + r, n: k, pregunta: banco[r].escrita[k].pregunta, apartado: banco[r].escrita[k].apartado }))) }))));
+    const ex = h.exportarEscritosSinCorregir();
+    igual(ex.n, 3);
+    /* El ejemplo del repositorio es lo que exporta el aula hoy (si cambia el banco: borrar exportado.json, pasar las pruebas y volver a corregir) */
+    if (!fs.existsSync(path.join(dir, 'exportado.json'))) fs.writeFileSync(path.join(dir, 'exportado.json'), ex.json + '\n');
+    const exportado = JSON.parse(ex.json), ejemplo = JSON.parse(fs.readFileSync(path.join(dir, 'exportado.json'), 'utf8'));
+    igual(ejemplo, exportado, 'ejemplo-escritos/exportado.json no coincide con la exportación:');
+    /* Las correcciones de ejemplo (hechas con el procedimiento) pasan el validador y se importan sin rechazos */
+    const texto = fs.readFileSync(path.join(dir, 'correcciones.json'), 'utf8'), corr = JSON.parse(texto);
+    igual(validar(exportado, corr), { errores: [], avisos: [], n: 3 });
+    igual(h.importarCorreccionesEscrito(texto), { guardadas: 3, sustituidas: 0, rechazadas: [] });
+    const prop = h.leer_('DEF_ESCRITO').map(f => JSON.parse(f.propuesta));
+    igual(prop.map(p => [p.nota, p.preguntas.length]), corr.correcciones.map(c => [c.nota_propuesta, 3]));
+    igual(h.exportarEscritosSinCorregir().n, 0);
+    /* El validador para lo que el aula rechazaría o lo que no sigue el procedimiento */
+    const mal = cambiar => { const c = JSON.parse(texto); cambiar(c.correcciones); return validar(exportado, c).errores; };
+    igual(mal(l => { l[0].nota_propuesta = 7; }), ['ESC-PRUEB1: nota_propuesta debe ser la media de los puntos, 6.67, y es 7']);
+    igual(mal(l => { l[0].preguntas[1].puntos = '5'; }), ['ESC-PRUEB1 pregunta 2: los puntos deben ser un número de 0 a 10 (sin comillas) y son "5"']);
+    igual(mal(l => { l[0].preguntas[1].puntos = 7.25; }), ['ESC-PRUEB1 pregunta 2: los puntos van de medio en medio punto (0, 0.5, 1… 10) y son 7.25']);
+    igual(mal(l => { l[0].preguntas[1].puntos = 7.5; }), ['ESC-PRUEB1: nota_propuesta debe ser la media de los puntos, 7.5, y es 6.67']);
+    igual(mal(l => { l[1].preguntas[1].puntos = 5; l[1].nota_propuesta = 6.67; }), ['ESC-PRUEB2 pregunta 2: la respuesta está en blanco: vale 0']);
+    igual(mal(l => { l[2].preguntas[0].motivo = ' '; }), ['ESC-PRUEB3 pregunta 1: falta el motivo']);
+    igual(mal(l => { l[2].preguntas.reverse(); }), ['ESC-PRUEB3 pregunta 1: n debe ser 1 (en orden) y es 3', 'ESC-PRUEB3 pregunta 3: n debe ser 3 (en orden) y es 1']);
+    igual(mal(l => { l.pop(); l.push({ codigo: 'ESC-NOEXIS', preguntas: [], nota_propuesta: 0 }); }),
+      ['ESC-NOEXIS: no está en el archivo exportado (copia el código tal cual, con mayúsculas)', 'ESC-PRUEB3: falta su corrección']);
+    igual(mal(l => { l[0].preguntas[0].motivo = 'Bien. Le falta el $.'; }), []);
+    const c2 = JSON.parse(texto); c2.correcciones[0].preguntas[0].motivo = 'Bien. Le falta el $.';
+    igual(validar(exportado, c2).avisos, ['ESC-PRUEB1 pregunta 1: el motivo parece tener más de una frase']);
+    igual(validar(exportado, corr.correcciones).errores, ['correcciones: debe ser un objeto { "formato": "aula-escritos-1", "correcciones": [...] }']);
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */

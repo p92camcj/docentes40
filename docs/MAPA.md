@@ -146,6 +146,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`
 - Disparadores: `actualizarAlumnadoDiario` (diario, 7 h, `Grupos.gs`), `sincronizarAvisos` (cada hora, `Github.gs`), `sincronizarEntregas` (cada 15 min, `EntregasClassroom.gs`), `cerrarTareasVencidas` (cada hora, `TareasCierre.gs`), `devolverInformesPendientes` (cada hora, `DevolucionClassroom.gs`); se crean solos al abrir el docente la URL
 - Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), currículo (`generar-curriculo.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
+- Corrección de los cuestionarios escritos fuera del aula por una sesión de Claude o Dukas: procedimiento y validador del JSON de importación (ejemplo con 3 escritos inventados en `ejemplo-escritos/`) — `aula-interactiva/herramientas/corregir-escritos.md`, `validar-correcciones.js`
 - Prueba aparte de la API de Classroom en el Taller (no se despliega con el aula) — `aula-interactiva/pruebas-classroom/`
 - Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`)
 
