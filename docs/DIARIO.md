@@ -1895,6 +1895,21 @@ aula-interactiva/.gitignore                        |   3 +
 ```
 </details>
 
+## 2026-12-19 12:25 · Copiar los labs de una sesión a otras de la misma SdA
+
+- Hecho por: Dukas (tarea t1e84c2e118e0) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> He añadido «Copiar labs a…» en cada fila de sesión. Las pruebas pasan: `probar.js` da 150/150 y la prueba en Chrome, 42/42. Está en el commit `7a15f27`, sin push ni despliegue. **Qué hace** - **Botón «Copiar labs a…»** en cada sesión que tiene labs (sin labs sale desactivado). Abre una ventana con: - «A la siguiente (sesión N)» - «A todas las de A1 (k)» - «Elegir sesiones de la SdA», plegado, con casillas de todas las sesiones de todas sus actividades. Cada una enseña los labs que tiene y si está abierta. - No deja copiar a otra SdA. - **Cómo copia:** el destino se queda con los mismos labs q…
+
+**Decisiones**
+- Al copiar los labs de una sesión a otra que ya tiene labs, ¿se sustituyen o se suman? → A Se sustituyen: el destino queda con los mismos labs y en el mismo orden que el origen (decidió Julio)
+- ¿Cómo se avisa si alguna sesión de destino está abierta en un grupo, mientras no exista el aviso de impacto de la tarea «Avisar del impacto y pedir confirmación al quitar un lab usado»? → A Aviso dentro del mismo selector: qué sesión, en qué grupos, qué labs se quitan y se añaden, con «Copiar igualmente» y «No copiar»; cuando se haga esa tarea, se cambia por su aviso (decidió Julio)
+- ¿Cómo se eligen los destinos en «Copiar labs a…»? → A Un selector con dos botones directos («A la siguiente (sesión N)» y «A todas las de A1 (k)») y, plegado debajo, «Elegir sesiones de la SdA» con casillas de todas las sesiones de todas sus actividad… (decidió Julio)
+- ¿Qué labs se copian: los que se ven en la fila o los guardados en el servidor? → Los guardados en SESIONES; la fila espera antes a sus guardados pendientes (misma cola) (decidió Claude)
+- ¿Cómo se hace el guardado en lote reutilizable para la vista por lab (asignación múltiple)? → guardarLabsSesiones_(cambios, confirmado) en Sesiones.gs: valida, omite las que no cambian, comprueba abiertas y escribe todo con un solo guardarFilas_ dentro del bloqueo de quien la llama; copiarLab… (decidió Claude)
+- ¿Cómo se comprueba «una escritura» en probar.js? → El simulador cuenta las llamadas a setValues por hoja (est.escrituras) y las tomas del bloqueo (est.tomas); la prueba 70 exige 1 y 1 al copiar a 3 sesiones (decidió Claude)
+- Versión del aula → 1.51.0.86 (menor: algo nuevo en el panel del profesor) (decidió Claude)
+- Textos del selector → «Copiar labs a…», «A la siguiente (sesión N)», «A todas las de A1 (k)», «Elegir sesiones de la SdA», «Copiar a las elegidas (k)», «Copiar igualmente», «No copiar»; aviso final «Labs copiados a N sesi… (decidió Claude)
 ## 2026-12-19 04:20 · Definir el formato JSON de reto personalizado y su validador en el servidor
 
 - Hecho por: Dukas (tarea t9625626e2ae5) · Hito: Creación de retos personalizados (para el 2026-12-24)
@@ -1926,6 +1941,15 @@ aula-interactiva/.gitignore                        |   3 +
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md                          |  4 +-
+ aula-interactiva/herramientas/probar.js            | 58 ++++++++++++-
+ aula-interactiva/herramientas/sesiones-chromium.js | 75 ++++++++++++++++-
+ aula-interactiva/src/Interfaz.html                 | 98 ++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs                      |  2 +-
+ aula-interactiva/src/Sesiones.gs                   | 59 +++++++++++++
+ aula-interactiva/src/Versiones.gs                  |  3 +-
+ docs/MAPA.md                                       |  4 +-
+ 8 files changed, 294 insertions(+), 9 deletions(-)
 aula-interactiva/LEEME.md               |   4 +
  aula-interactiva/docs/RETOS-PROPIOS.md  | 144 ++++++++++++++++++
  aula-interactiva/herramientas/probar.js |  94 ++++++++++++
