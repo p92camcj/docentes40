@@ -205,6 +205,17 @@ que sigue disponible: si se usa, borra la propuesta).
      mismo, puntos de medio en medio punto, un motivo de una frase y nota propuesta = media aritmética de las preguntas.
      Antes de importar, `node herramientas/validar-correcciones.js <exportado> <correcciones>`. Prueba 69 (3 escritos
      inventados en `herramientas/ejemplo-escritos/`).
+9. **Validar la nota del escrito** (pestaña «Defensas de hoy», cuadro «📝 Escritos por validar», al final; aula
+   1.52.0.87): `escritosPorValidar()` da los escritos enviados de todas las defensas, los pendientes del más antiguo al
+   más reciente y los ya validados aparte (plegados en «✅ Ya validados»). De cada uno, el nombre y el seudónimo, la
+   defensa, la hora de envío, las **salidas de la pestaña** (en rojo si hay alguna), cada pregunta con la respuesta del
+   alumno («(en blanco)» si no contestó), la **propuesta** importada (puntos y motivo) y la respuesta de referencia
+   plegada. La nota se puede editar (viene con la nota propuesta, o vacía si no hay; admite «7,5») y «✓ Validar»
+   (`validarEscrito({ def_id, alu_id, nota })`, 0-10, solo escritos enviados) la guarda en `DEF_ESCRITO.nota_validada`;
+   en los validados, «💾 Cambiar la nota». **Solo cuenta la nota validada**: `notaEscritoValidada_(fila)` devuelve
+   esa nota o `null`, nunca la propuesta. Un escrito validado ya no se exporta ni admite propuestas. Hoy la nota del
+   escrito todavía no entra en la nota de la defensa (lo hará la tarea «Calcular la nota de la defensa», con
+   `notaEscritoValidada_`). Prueba 70 y el final de `escrito-chromium.js` (validar con el teclado y cambiar la nota).
 
 ## Panel «Defensas de hoy» (defensa en directo)
 

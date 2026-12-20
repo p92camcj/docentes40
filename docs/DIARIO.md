@@ -1895,6 +1895,20 @@ aula-interactiva/.gitignore                        |   3 +
 ```
 </details>
 
+## 2026-12-19 13:13 · Validar en el panel docente la nota propuesta del escrito
+
+- Hecho por: Dukas (tarea tc605ede0f61d) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> ## Resumen En «Defensas de hoy» ya hay un cuadro nuevo, **«📝 Escritos por validar»**, donde el docente revisa el cuestionario escrito de cada alumno y valida la nota. Solo cuenta la nota validada. Está en el commit `fc6f56d` (aula 1.51.0.86), sin push ni despliegue. **Qué enseña el cuadro** - Están todos los escritos enviados, de todas las defensas. Arriba van los pendientes, del más antiguo al más reciente. Los ya validados quedan plegados en «✅ Ya validados». - De cada alumno se ve: - el nombre, el seudónimo, la defensa y la hora de envío; - cuántas veces salió de la pestaña (en rojo si sa…
+
+**Decisiones**
+- ¿Dónde va el cuadro «Escritos por validar»? → A En «Defensas de hoy», al final, debajo de la cola y de la defensa en directo (decidió Julio)
+- ¿Qué escritos salen en el cuadro y se puede cambiar una nota ya validada? → A Todos los enviados de todas las defensas: pendientes arriba (los más antiguos primero, con o sin propuesta) y los validados plegados en «✅ Ya validados» con «💾 Cambiar la nota» (decidió Julio)
+- ¿Dónde se guarda la nota validada y cómo se sabe cuál cuenta? → En la columna ya existente DEF_ESCRITO.nota_validada (sin columnas nuevas); notaEscritoValidada_(fila) devuelve esa nota o null y nunca la propuesta (decidió Claude)
+- ¿La nota validada entra ya en la nota de la defensa? → No en esta tarea: queda lista con notaEscritoValidada_ para la tarea en cola «Calcular la nota de la defensa» (decidió Claude)
+- Nota editable: formato y valor inicial → Campo de texto (admite «7,5»), de 0 a 10 con dos decimales como mucho; viene con la nota propuesta o vacío si no hay (decidió Claude)
+- Comprobación en Chromium → Ampliar herramientas/escrito-chromium.js (misma página simulada) en vez de crear otro script; y arreglar su comprobación de «sin nombre», que fallaba a veces porque «Anatomía» contiene «Ana» (decidió Claude)
+- Versión → aula 1.51.0.86 (algo nuevo en el panel) (decidió Claude)
 ## 2026-12-19 12:25 · Copiar los labs de una sesión a otras de la misma SdA
 
 - Hecho por: Dukas (tarea t1e84c2e118e0) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
@@ -1941,6 +1955,16 @@ aula-interactiva/.gitignore                        |   3 +
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md                         |  2 +-
+ aula-interactiva/docs/DEFENSAS.md                 | 11 ++++
+ aula-interactiva/herramientas/escrito-chromium.js | 41 +++++++++++++-
+ aula-interactiva/herramientas/probar.js           | 65 ++++++++++++++++++++++
+ aula-interactiva/src/DefensasEscrito.gs           | 66 +++++++++++++++++++++++
+ aula-interactiva/src/Interfaz.html                | 50 ++++++++++++++++-
+ aula-interactiva/src/Panel.gs                     |  2 +
+ aula-interactiva/src/Versiones.gs                 |  3 +-
+ docs/MAPA.md                                      |  6 +--
+ 9 files changed, 238 insertions(+), 8 deletions(-)
 aula-interactiva/LEEME.md                          |  4 +-
  aula-interactiva/herramientas/probar.js            | 58 ++++++++++++-
  aula-interactiva/herramientas/sesiones-chromium.js | 75 ++++++++++++++++-

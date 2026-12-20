@@ -2203,7 +2203,7 @@ function pintarDefensasHoy(v) {
   v.appendChild(el('p', { clase: 'suave', texto: 'Las citas de hoy de todas las defensas, por hora. «▶ Iniciar» abre la defensa al alumno en ese momento; «⏱ Iniciar todas a su hora» hace que cada una empiece sola a su hora. El alumno la ve durante la duración de la cita más el margen, contando desde que empieza. Mientras dura ves cómo le van los retos en los labs (se actualiza solo cada 5 s), pones las estrellas de cada pregunta y «Terminar» guarda la nota. «No presentado» deja su defensa en 0.' }));
   var cola = el('div', { clase: 'tarjeta' }, [el('p', { clase: 'suave', texto: 'Cargando las citas de hoy…' })]);
   var panel = el('div', {});
-  v.appendChild(cola); v.appendChild(panel);
+  v.appendChild(cola); v.appendChild(panel); v.appendChild(tarjetaValidarEscritos());
   function cargar() { srv('defensasHoy').then(pintarCola); }
   function hacer(p) { p.then(cargar, cargar); }
   function pintarCola(H) {
@@ -2263,6 +2263,54 @@ function pintarDefensasHoy(v) {
     });
   }
   cargar();
+}
+/* Escritos por validar: por alumno, preguntas, respuestas, propuesta con su motivo y salidas; solo cuenta la nota validada */
+function tarjetaValidarEscritos() {
+  var titulo = el('h3', { clase: 'crece', texto: '📝 Escritos por validar' });
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando los escritos…' })]);
+  function cargar() { srv('escritosPorValidar').then(pintar); }
+  function bloque(x, validado) {
+    var b = el('div', { clase: 'bloque escrito-validar', 'data-alu': x.alu_id }, [
+      el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('b', { texto: x.nombre }), ' ', el('span', { clase: 'version', texto: x.alu_id }),
+        el('span', { clase: 'suave', texto: ' · ' + x.defensa + ' · enviado el ' + x.enviado })])]),
+      el('p', { clase: x.salidas ? 'aviso-def' : 'suave', style: 'margin:2px 0 6px', texto: x.salidas
+        ? '⚠ Salió de la pestaña ' + x.salidas + (x.salidas === 1 ? ' vez' : ' veces') + ' mientras lo hacía.' : 'No salió de la pestaña mientras lo hacía.' })]);
+    x.preguntas.forEach(function (q) {
+      b.appendChild(el('div', { style: 'margin:6px 0' }, [
+        el('div', {}, [el('b', { texto: q.n + '. ' + q.pregunta }), el('small', { clase: 'suave', texto: ' · ' + q.lab + ' · ' + q.reto })]),
+        q.respuesta ? el('div', { style: 'white-space:pre-wrap;margin:2px 0 0 18px;padding:4px 8px;background:var(--fondo);border-radius:6px', texto: q.respuesta })
+          : el('div', { clase: 'suave', style: 'margin:2px 0 0 18px;font-style:italic', texto: '(en blanco)' }),
+        q.puntos !== null ? el('div', { style: 'margin:2px 0 0 18px', texto: '🤖 Propuesta: ' + coma(q.puntos) + ' / 10' + (q.motivo ? ' · ' + q.motivo : '') }) : null,
+        q.referencia ? el('details', { style: 'margin:2px 0 0 18px' }, [el('summary', { clase: 'suave', texto: 'Respuesta de referencia' }), el('div', { clase: 'suave', texto: q.referencia })]) : null]));
+    });
+    var nota = el('input', { type: 'text', inputmode: 'decimal', style: 'width:5em', 'aria-label': 'Nota del escrito de ' + x.nombre, placeholder: '0 a 10' });
+    nota.value = validado ? coma(x.nota_validada) : x.propuesta ? coma(x.propuesta.nota) : '';
+    var boton = el('button', { clase: validado ? '' : 'principal', texto: validado ? '💾 Cambiar la nota' : '✓ Validar', onclick: function () {
+      var t = nota.value.trim().replace(',', '.'), n = Number(t);
+      if (!t || !isFinite(n) || n < 0 || n > 10) { aviso('Pon una nota de 0 a 10.'); nota.focus(); return; }
+      boton.disabled = true;
+      srv('validarEscrito', { def_id: x.def_id, alu_id: x.alu_id, nota: n }).then(function (r) {
+        aviso('Escrito de ' + x.nombre + ' validado: ' + r.nota_texto + '.'); cargar();
+      }, function () { boton.disabled = false; });
+    } });
+    b.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [
+      el('span', { clase: 'crece suave', texto: validado ? '✅ Validada: ' + coma(x.nota_validada) + (x.propuesta ? ' (la propuesta era ' + coma(x.propuesta.nota) + ')' : '')
+        : x.propuesta ? 'Nota propuesta: ' + coma(x.propuesta.nota) + (x.propuesta.importado ? ' (importada el ' + x.propuesta.importado + ')' : '') + '. No cuenta hasta que la valides.'
+        : 'Sin propuesta: pon tú la nota.' }),
+      el('b', { texto: 'Nota:' }), nota, boton]));
+    return b;
+  }
+  function pintar(R) {
+    vaciar(cuerpo);
+    titulo.textContent = '📝 Escritos por validar (' + R.pendientes.length + ')';
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Cuestionarios escritos ya enviados. Solo cuenta la nota validada: la propuesta (importada en «Defensas» → «Cuestionarios escritos: corrección») es una ayuda. Revisa las respuestas, cambia la nota si hace falta y pulsa «✓ Validar».' }));
+    if (!R.pendientes.length) cuerpo.appendChild(el('p', { texto: 'No hay escritos por validar.' }));
+    R.pendientes.forEach(function (x) { cuerpo.appendChild(bloque(x, false)); });
+    if (R.validados.length) cuerpo.appendChild(el('details', { style: 'margin-top:8px' }, [el('summary', { texto: '✅ Ya validados (' + R.validados.length + ')' })]
+      .concat(R.validados.map(function (x) { return bloque(x, true); }))));
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta', id: 'escritos-validar' }, [el('div', { clase: 'fila' }, [titulo, el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
 }
 /* Puntuar una cita en directo. Lo que se va marcando queda en HOY_E aunque se repinte la cola */
 function tarjetaDirecto(X, alTerminar) {
