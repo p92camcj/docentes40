@@ -12,7 +12,7 @@ const DOCENTE = 'julio@g.educaand.es';
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
-    bloqueos: 0, lecturas: {}, celdasLeidas: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
+    bloqueos: 0, tomas: 0, escrituras: {}, lecturas: {}, celdasLeidas: 0, antesDelBloqueo: null, sinBloqueo: [], cache: {}, coursework: [], entregas: {}, classroomFalla: false };
   /* Fecha y hora locales de una zona (como Utilities.formatDate / parseDate de Apps Script) */
   const partes = (d, tz) => { const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => { o[p.type] = p.value; }); return o; };
   const FORMATO = 'yyyy-MM-dd HH:mm';
@@ -25,7 +25,7 @@ function entorno() {
       const h = this; nr = nr || 1; nc = nc || 1;
       const rango = {
         getValues() { est.lecturas[h.nombre] = (est.lecturas[h.nombre] || 0) + 1; est.celdasLeidas += nr * nc; const o = []; for (let i = 0; i < nr; i++) { const f = []; for (let j = 0; j < nc; j++) { const fila = h.d[r - 1 + i] || []; f.push(fila[c - 1 + j] === undefined ? '' : fila[c - 1 + j]); } o.push(f); } return o; },
-        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
+        setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('Tamaño distinto'); est.escrituras[h.nombre] = (est.escrituras[h.nombre] || 0) + 1; if (h.nombre === 'DEF_CITAS' && r > 1 && !est.bloqueos) est.sinBloqueo.push(r); v.forEach((f, i) => { while (h.d.length < r + i) h.d.push([]); f.forEach((x, j) => { h.d[r - 1 + i][c - 1 + j] = x; }); }); return rango; },
         setNumberFormat() { return rango; }, setFontWeight() { return rango; }
       };
       return rango;
@@ -70,7 +70,7 @@ function entorno() {
     CacheService: { getScriptCache: () => ({ get: k => (Object.prototype.hasOwnProperty.call(est.cache, k) ? est.cache[k] : null), put: (k, v) => { est.cache[k] = String(v); } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => est.props[k] || null, setProperty: (k, v) => { est.props[k] = v; }, deleteProperty: k => { delete est.props[k]; } }) },
     /* antesDelBloqueo: otra petición que coge el bloqueo justo antes (dos reservas a la vez) */
-    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() { const f = est.antesDelBloqueo; if (f && !est.bloqueos) { est.antesDelBloqueo = null; f(); } est.bloqueos++; est.tomas++; }, tryLock() { if (est.ocupado) return false; this.waitLock(); return true; }, releaseLock() { est.bloqueos--; } }) },
     SpreadsheetApp: { create: n => new Libro(n), openById: id => { if (!est.libros[id]) throw new Error('no'); return est.libros[id]; }, flush() {} },
     DriveApp: {
       Access: { PRIVATE: 'PRIVATE', DOMAIN: 'DOMAIN', DOMAIN_WITH_LINK: 'DOMAIN_WITH_LINK', ANYONE: 'ANYONE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' },
@@ -3986,6 +3986,58 @@ function ronda() {
     h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 3, titulo: 'Repaso', recursos: ['python'] });
     igual(ses(), [['1', ''], ['3', 'python']]);
   });
+  prueba('70. Copiar labs a otras sesiones de la SdA: a 3 sesiones con un solo bloqueo y una escritura, labs iguales y títulos intactos; sesiones abiertas piden confirmar', () => {
+    const { ctx: h, est: e } = entorno();
+    e.archivos = est.archivos;
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('551655425723', 'Taller');
+    const G = h.leer_('GRUPOS')[0].grupo_id;
+    h.importarSdA('sda-prog', 1);
+    const labsDe = () => h.panelDatos().sesiones.filter(s => s.act === 'A1').map(s => [s.n, s.titulo, s.recursos.join()]).sort();
+    const copiar = (destinos, confirmar) => h.copiarLabsSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, destinos, confirmar });
+    igual(h.FUNCIONES_GLOBALES.indexOf('copiarLabsSesion') >= 0, true);
+    falla(() => copiar([{ act: 'A1', n: 2 }]), 'origen');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['python', 'linux'] });
+    /* A la siguiente, que aún no tenía fila: se crea con el título por defecto */
+    igual(copiar([{ act: 'A1', n: 2 }]).copiadas, 1);
+    igual(labsDe(), [['1', 'Bits', 'python,linux'], ['2', 'A1 · sesión 2', 'python,linux']]);
+    h.anadirSesion('sda-prog:1', 'A1'); h.anadirSesion('sda-prog:1', 'A1');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['vonneumann'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 4, titulo: 'Final', recursos: ['binario', 'talentland'] });
+    /* A todas las de la actividad (3 sesiones): un bloqueo, una escritura en SESIONES y los mismos labs en el mismo orden */
+    const antes = { tomas: e.tomas, escrituras: Object.assign({}, e.escrituras) };
+    const r = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }, { act: 'A1', n: 4 }]);
+    igual([e.tomas - antes.tomas, (e.escrituras.SESIONES || 0) - (antes.escrituras.SESIONES || 0)], [1, 1], 'un bloqueo y una escritura');
+    igual(Object.keys(e.escrituras).filter(k => e.escrituras[k] !== antes.escrituras[k]), ['SESIONES'], 'no escribe en otras hojas');
+    igual([r.copiadas, r.sin_cambios, r.sesiones.map(s => [s.n, s.titulo, s.recursos.join()])],
+      [3, 0, [['2', 'Repaso', 'python,linux'], ['3', 'A1 · sesión 3', 'python,linux'], ['4', 'Final', 'python,linux']]]);
+    igual(labsDe(), [['1', 'Bits', 'python,linux'], ['2', 'Repaso', 'python,linux'], ['3', 'A1 · sesión 3', 'python,linux'], ['4', 'Final', 'python,linux']]);
+    igual(h.leer_('SESIONES').length, 4, 'sin filas repetidas');
+    /* Repetirlo no escribe nada */
+    const esc = e.escrituras.SESIONES;
+    igual([copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]).copiadas, e.escrituras.SESIONES], [0, esc]);
+    /* Errores: otra actividad, una sesión que no existe, solo la de origen; y solo el docente */
+    falla(() => copiar([{ act: 'A9', n: 1 }]), 'Actividad desconocida');
+    falla(() => copiar([{ act: 'A1', n: 5 }]), 'no tiene sesión 5');
+    falla(() => copiar([{ act: 'A1', n: 1 }]), 'Elige');
+    falla(() => h.copiarLabsSesion({ sda_id: 'otra:1', act: 'A1', n: 1, destinos: [{ act: 'A1', n: 2 }] }), 'origen');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => copiar([{ act: 'A1', n: 2 }]));
+    e.activo = DOCENTE;
+    /* Destino abierto en un grupo: no guarda nada y avisa de lo que cambia; con confirmar, sí. Una cerrada no avisa */
+    h.abrirSesion(G, 'sda-prog:1-A1-S2');
+    h.abrirSesion(G, 'sda-prog:1-A1-S3'); h.cerrarSesion(G, 'sda-prog:1-A1-S3');
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['binario', 'linux'] });
+    const esc2 = e.escrituras.SESIONES;
+    const p = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]);
+    igual(p, { confirmar: true, abiertas: [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }] });
+    igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc2, 'python,linux', 'python,linux'], 'sin confirmar no cambia nada');
+    igual(copiar([{ act: 'A1', n: 3 }]).copiadas, 1, 'la cerrada no pide confirmar');
+    igual(copiar([{ act: 'A1', n: 2 }], true).copiadas, 1);
+    igual(labsDe().map(x => x[2]), ['binario,linux', 'binario,linux', 'binario,linux', 'python,linux']);
+    /* El alumnado del grupo ve los labs nuevos de la sesión abierta */
+    igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === 'sda-prog:1-A1-S2')[0].recursos.map(x => x.id), ['binario', 'linux']);
+  });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });
@@ -4031,6 +4083,100 @@ function ronda() {
     const c2 = JSON.parse(texto); c2.correcciones[0].preguntas[0].motivo = 'Bien. Le falta el $.';
     igual(validar(exportado, c2).avisos, ['ESC-PRUEB1 pregunta 1: el motivo parece tener más de una frase']);
     igual(validar(exportado, corr.correcciones).errores, ['correcciones: debe ser un objeto { "formato": "aula-escritos-1", "correcciones": [...] }']);
+  });
+  prueba('70. Retos propios (docs/RETOS-PROPIOS.md): los ejemplos válidos de Python y Linux pasan saneados; JSON maliciosos o mal hechos se rechazan con su motivo', () => {
+    const { ctx: h } = entorno();
+    const v = x => h.validarRetoPropio_(x);
+    const errores = x => { const r = v(x); if (r.ok) throw new Error('debía fallar: ' + JSON.stringify(x).slice(0, 200)); return r.errores; };
+    const tiene = (x, texto) => { const e = errores(x); if (!e.some(m => m.indexOf(texto) >= 0)) throw new Error('esperaba «' + texto + '» y llegó ' + JSON.stringify(e)); };
+    /* Los ejemplos de la documentación (bloques ```json de docs/RETOS-PROPIOS.md) son válidos y no cambian al sanearlos */
+    const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'RETOS-PROPIOS.md'), 'utf8');
+    const ejemplos = [...doc.matchAll(/```json\r?\n([\s\S]*?)```/g)].map(m => m[1]);
+    igual(ejemplos.length >= 2, true, 'ejemplos en la documentación:');
+    const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = canon(x[k]); return o; }, {}) : x;
+    ejemplos.forEach(t => { const r = v(t); igual(r.errores, []); igual(canon(r.reto), canon(JSON.parse(t))); });
+    const py = JSON.parse(ejemplos.find(t => /"lab": "python"/.test(t))), lx = JSON.parse(ejemplos.find(t => /"lab": "linux"/.test(t)));
+    const con = (base, cambiar) => { const o = JSON.parse(JSON.stringify(base)); cambiar(o); return o; };
+    /* También como objeto ya leído; los números en entradas pasan a texto; el saneado quita controles y \r */
+    const r1 = v(con(py, o => { o.titulo = '  Suma\u0007 de pares‮ '; o.pruebas[0].entradas = [4, 'x\u0000']; o.enunciado = 'Pide n\r\ny suma.'; }));
+    igual([r1.ok, r1.reto.titulo, r1.reto.pruebas[0].entradas, r1.reto.enunciado], [true, 'Suma de pares', ['4', 'x'], 'Pide n\ny suma.']);
+    /* Lo que no es un reto */
+    tiene('{"formato": ', 'no es un JSON válido');
+    tiene('[1, 2]', 'debe ser un objeto');
+    tiene('x'.repeat(20001), 'más de 20000 caracteres');
+    tiene(con(py, o => { o.formato = 'otro'; }), 'formato: debe ser "aula-reto-1"');
+    tiene(con(py, o => { o.lab = 'vonneumann'; }), 'lab: debe ser "python" o "linux"');
+    tiene(con(py, o => { o.id = '../../etc'; }), 'id: de 3 a 40');
+    tiene(con(py, o => { o.id = 'Hola Mundo'; }), 'id: de 3 a 40');
+    /* JS y HTML: funciones como en RETOS_BASE, etiquetas, entidades, enlaces y javascript: */
+    tiene(con(py, o => { o.ok = 's => true'; }), 'reto: campo no permitido «ok»');
+    tiene(con(py, o => { o.pruebas[0].ok = 's => true'; }), 'pruebas[0]: campo no permitido «ok»');
+    tiene(JSON.stringify(py).replace('{', '{"__proto__": {"admin": true}, '), 'campo no permitido «__proto__»');
+    igual(Object.prototype.admin, undefined);
+    tiene(con(py, o => { o.enunciado = 'Haz esto <script>alert(1)</script>'; }), 'enunciado: sin HTML');
+    tiene(con(py, o => { o.pista = 'Mira <img src=x onerror=alert(1)>'; }), 'pista: sin HTML');
+    tiene(con(py, o => { o.titulo = '<b>Negrita</b>'; }), 'titulo: sin HTML');
+    tiene(con(py, o => { o.enunciado = 'Pulsa &lt;aquí&gt; para seguir'; }), 'enunciado: sin entidades HTML');
+    tiene(con(py, o => { o.enunciado = 'Abre [esto](javascript:alert(1)) ya'; }), 'enunciado: sin «javascript:»');
+    tiene(con(py, o => { o.enunciado = 'Abre [la teoría](https://ejemplo.org) antes'; }), 'enunciado: sin enlaces');
+    tiene(con(py, o => { o.enunciado = 'Mira ![x](x.png) antes'; }), 'enunciado: sin enlaces');
+    tiene(con(py, o => { o.errores_tipicos = ['Mira ```\nprint(1)\n``` así']; }), 'errores_tipicos[0]: sin bloques de código');
+    tiene(con(py, o => { o.titulo = 'Usa **for**'; }), 'titulo: sin formato');
+    tiene(con(py, o => { o.enunciado = 'Usa `for sin cerrar y sigue'; }), 'hay un ` sin cerrar');
+    tiene(con(py, o => { o.ejemplo = 'Nombre: <b>Ana</b>'; }), 'ejemplo: sin HTML');
+    tiene(con(py, o => { o.ejemplo = 'Nombre: {{Ana\nHola'; }), 'ejemplo: cada {{ se cierra');
+    /* Comparar con «<» y asteriscos sueltos sí vale; el código de Python puede llevar «<» */
+    igual(v(con(py, o => { o.enunciado = 'Si n < 5 escribe `poco`; el doble es n * 2 y el triple n*3.'; o.codigo_inicial = 'if n<5:\n    print("<b>")\n'; })).ok, true);
+    /* Límites de tamaño y de número */
+    tiene(con(py, o => { o.titulo = 'x'.repeat(81); }), 'titulo: más de 80 caracteres');
+    tiene(con(py, o => { o.titulo = 'Uno\nDos'; }), 'titulo: debe ir en una sola línea');
+    tiene(con(py, o => { o.enunciado = 'x'.repeat(1501); }), 'enunciado: más de 1500');
+    tiene(con(py, o => { o.pista = ''; }), 'pista: falta');
+    tiene(con(py, o => { o.pruebas = []; }), 'pruebas: de 1 a 10 elementos y tiene 0');
+    tiene(con(py, o => { o.pruebas = Array(11).fill(py.pruebas[0]); }), 'pruebas: de 1 a 10 elementos y tiene 11');
+    tiene(con(py, o => { o.errores_tipicos = Array(6).fill('Olvidar el int'); }), 'errores_tipicos: de 0 a 5');
+    tiene(con(py, o => { o.pruebas[0].entradas = Array(21).fill('1'); }), 'pruebas[0].entradas: de 0 a 20');
+    tiene(con(py, o => { o.pruebas[0].entradas = ['a\nb']; }), 'entradas[0]: debe ir en una sola línea');
+    tiene(con(py, o => { o.pruebas[0].entradas = [{ x: 1 }]; }), 'entradas[0]: debe ser texto');
+    /* Python: req es una palabra (no una expresión regular), comparar y salida según el tipo */
+    tiene(con(py, o => { o.req = ['for|.*']; }), 'req[0]: una palabra de Python');
+    tiene(con(py, o => { o.pruebas[0].comparar = 'regex'; }), 'pruebas[0].comparar: debe ser "contiene", "exacta" o "numero"');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'numero', salida: '12' }; }), 'pruebas[0].salida: con "numero", un número');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'exacta', salida: 'x', tolerancia: 1 }; }), 'tolerancia: solo con');
+    tiene(con(py, o => { o.pruebas[0] = { entradas: [], comparar: 'numero', salida: 3, tolerancia: -1 }; }), 'tolerancia: un número de 0 a 1000');
+    tiene(con(py, o => { o.preparacion = []; }), 'campo no permitido «preparacion»');
+    /* Linux: rutas solo dentro de ~, sin «..»; las comprobaciones «salida» solo con órdenes que leen */
+    tiene(con(lx, o => { o.preparacion[0].ruta = '/etc/passwd'; }), 'preparacion[0].ruta: debe empezar por "~/"');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/../../etc'; }), 'nombre no válido «..»');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/a//b'; }), 'nombre no válido');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/' + 'a/'.repeat(9) + 'b'; }), 'más de 8 carpetas');
+    tiene(con(lx, o => { o.preparacion[0].ruta = '~/$(rm -rf ~)'; }), 'nombre no válido');
+    tiene(con(lx, o => { o.preparacion[0].tipo = 'enlace'; }), 'preparacion[0].tipo: debe ser "carpeta" o "archivo"');
+    tiene(con(lx, o => { o.preparacion = Array(31).fill({ tipo: 'carpeta', ruta: '~/a' }); }), 'preparacion: de 0 a 30');
+    tiene(con(lx, o => { o.preparacion = Array(6).fill({ tipo: 'archivo', ruta: '~/a.txt', contenido: 'x'.repeat(1999) }); }), 'los archivos suman más de 10000');
+    tiene(con(lx, o => { o.preparacion[1].contenido = 'x'.repeat(2001); }), 'contenido: más de 2000');
+    tiene(con(lx, o => { o.empezar_en = '/'; }), 'empezar_en: debe empezar por "~/"');
+    const salida = orden => con(lx, o => { o.pruebas.push({ tipo: 'salida', orden, comparar: 'contiene', texto: 'x' }); });
+    tiene(salida('rm -r ~/Documentos'), '«rm» no vale aquí');
+    tiene(salida('cat a.txt | rm a.txt'), '«rm» no vale aquí');
+    tiene(salida('cat a.txt > b.txt'), 'sin «;», «&», «<», «>»');
+    tiene(salida('ls; rm -r ~'), 'sin «;»');
+    tiene(salida('echo $(rm x)'), 'sin «;»');
+    tiene(salida('ls\nrm x'), 'una sola línea');
+    igual(v(salida('cat ~/notas.txt | grep -c Linux')).ok, true);
+    tiene(con(lx, o => { o.pruebas[0].tipo = 'js'; }), 'pruebas[0].tipo: debe ser "existe"');
+    tiene(con(lx, o => { o.pruebas[0].clase = 'enlace'; }), 'pruebas[0].clase: debe ser "archivo" o "carpeta"');
+    tiene(con(lx, o => { o.pruebas.push({ tipo: 'contenido', ruta: '~/a.txt', comparar: 'contiene', texto: '' }); }), 'texto: falta');
+    igual(v(con(lx, o => { o.pruebas.push({ tipo: 'contenido', ruta: '~/vacio.txt', comparar: 'exacta', texto: '' }); })).ok, true);
+    tiene(con(lx, o => { o.req = ['grep', 'rm -rf']; }), 'req[1]: el nombre de una orden');
+    tiene(con(lx, o => { o.codigo_inicial = 'x = 1'; }), 'campo no permitido «codigo_inicial»');
+    tiene(con(lx, o => { o.pruebas[0].mensaje = '<i>No</i> está'; }), 'mensaje: sin HTML');
+    /* Muchos errores a la vez: salen todos (como mucho 30) y nunca lanza */
+    const muchos = v({ formato: 1, id: 2, lab: 'python', titulo: 3, enunciado: [], pista: {}, pruebas: Array(10).fill({ comparar: 'x', ok: 1, a: 2, b: 3 }) });
+    igual([muchos.ok, muchos.errores.length, muchos.reto], [false, 30, null]);
+    igual(v(null).ok, false); igual(v(42).ok, false); igual(v('"texto"').ok, false);
+    let hondo = '1'; for (let i = 0; i < 4000; i++) hondo = '[' + hondo + ']';
+    igual(v('{"formato": "aula-reto-1", "lab": "python", "pruebas": ' + hondo + '}').ok, false);
   });
 }
 

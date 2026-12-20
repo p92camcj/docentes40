@@ -1,0 +1,144 @@
+# Retos propios: formato JSON y validación
+
+Un **reto propio** (o personalizado) es un reto que crea el docente, normalmente pidiéndoselo a una IA, para los labs de
+**Python** o de **Linux**. Los retos de serie (`RETOS_BASE` en `recursos/python-basico/index.html` y
+`recursos/linux-terminal/index.html`) llevan funciones de JavaScript (`ok: s => …`, `preparar`, `comprobar`); los
+propios **no**: son **JSON declarativo, sin JS ni HTML** (decisión de Julio). El lab los interpreta con su propio código
+y pinta los textos con `textContent`, así que un reto propio nunca puede ejecutar nada en el navegador del alumno.
+
+- Validador: `validarRetoPropio_(entrada)` en `src/RetosPropios.gs` (solo servidor). Recibe el texto pegado o el
+  objeto ya leído y devuelve `{ ok, errores, reto }`: con `ok`, `reto` es un **objeto nuevo** con solo los campos del
+  formato, ya saneado; si no, `errores` trae **todos** los problemas a la vez (como mucho 30), cada uno
+  `campo: motivo` en español para enseñárselo al docente. Nunca lanza ni ejecuta lo que llega.
+- Prueba 70 de `herramientas/probar.js`: los dos ejemplos de abajo (los lee de este archivo) y una batería de JSON
+  maliciosos o mal hechos.
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): el prompt para la IA, guardar en la
+  hoja `RETOS_PROPIOS`, cargarlos en los labs, aprobarlos para grupos y sesiones y contarlos en la nota.
+
+## Campos comunes
+
+| Campo | Obligatorio | Qué es | Límite |
+|---|---|---|---|
+| `formato` | sí | Siempre `"aula-reto-1"` (si el formato cambia, cambia el número). | — |
+| `id` | sí | Identificador: minúsculas sin tildes, cifras y guiones; empieza por letra o cifra. | 3-40 |
+| `lab` | sí | `"python"` o `"linux"`. | — |
+| `titulo` | sí | Una línea, texto sin formato. | 3-80 |
+| `enunciado` | sí | Markdown limitado (abajo). | 10-1500 |
+| `ejemplo` | no | Ejemplo de ejecución tal cual se ve en la consola; lo que escribe el usuario va entre `{{` y `}}` (el lab lo pone en negrita). | 600 |
+| `pista` | sí | La pista que cuesta (la «🔑 Pista 2» de los labs). Markdown limitado. | 3-400 |
+| `errores_tipicos` | no | Lista de errores frecuentes y cómo evitarlos. Markdown limitado. | 0-5, de 3-200 cada uno |
+| `req` | no | Lo que el código tiene que usar. Python: palabras (`"for"`, `"append"`). Linux: órdenes (`"grep"`) o `"\|"`, `">"`, `">>"`. | 0-6 |
+| `pruebas` | sí | En Python, ejecuciones; en Linux, comprobaciones (abajo). | 1-10 |
+
+Todo el JSON, como mucho **20 000 caracteres**. **Cualquier campo que no sea del formato se rechaza** (por ejemplo
+`ok`, `comprobar`, `preparar` o `html`): así no cuela nada que el lab pudiera tomar por código.
+
+### Markdown limitado y saneado
+
+- Se admite: `` `código` `` y `**negrita**` en línea, párrafos (línea en blanco) y listas con `- `. Un `*` suelto es un
+  asterisco (`n * 2`), no cursiva. El título no admite ninguna marca.
+- Se rechaza: etiquetas HTML (`<b>`, `<script>`, `<img …>`, comentarios `<!--`), entidades (`&lt;`), enlaces e
+  imágenes (`[…](…)`, `![…]`), `javascript:`/`data:`/`vbscript:`, bloques de código con ` ``` ` o `~~~`, y `` ` `` o
+  `**` sin cerrar. Una comparación sí vale si lleva un espacio después del `<` (`n < 5`).
+- Saneado de todos los textos: `\r\n` pasa a `\n`; se quitan los caracteres de control (salvo salto de línea y
+  tabulador), los invisibles y los de cambio de dirección del texto (U+200B-U+200F, U+202A-U+202E, U+2066-U+2069,
+  BOM); se recortan los espacios de los extremos (salvo en el código inicial, las entradas y los contenidos de archivo, que
+  se dejan tal cual).
+- El código (`codigo_inicial`), las entradas, las salidas esperadas y los contenidos de archivo son texto literal:
+  pueden llevar `<` o `*` porque nunca se pintan como HTML.
+
+## Python: entradas → salida esperada
+
+Campo propio: `codigo_inicial` (opcional, hasta 1500 caracteres): lo que sale escrito en el editor al empezar.
+
+Cada prueba ejecuta el programa del alumno dando sus `entradas` a los `input()` en orden y compara lo que escribe:
+
+| Campo | Qué es |
+|---|---|
+| `entradas` | Lista de 0-20 textos de una línea (hasta 200 caracteres); un número se pasa a texto. |
+| `comparar` | `"contiene"`: la salida, sin tildes, en minúsculas y con los espacios juntos, contiene `salida` normalizada igual. `"exacta"`: las líneas de la salida, sin espacios al final ni líneas en blanco al final, son exactamente las de `salida`. `"numero"`: el último número que escribe el programa es `salida`. |
+| `salida` | Texto (hasta 1000) con `contiene`/`exacta`; con `numero`, un número sin comillas. |
+| `tolerancia` | Solo con `numero` (0-1000). Por defecto 0,011, como `cerca` en el lab. |
+| `no_contiene` | Opcional, 1-5 textos de una línea (hasta 100): la prueba falla si la salida normalizada contiene alguno (para «no escribas *iguales* si no lo son»). |
+
+```json
+{
+  "formato": "aula-reto-1",
+  "id": "py-suma-pares",
+  "lab": "python",
+  "titulo": "Suma de los pares",
+  "enunciado": "Pide un número entero `n` y muestra la suma de los números **pares** desde 1 hasta `n` (incluido).\n\n- Usa un bucle `for`.\n- Si n < 2, la suma es 0.",
+  "ejemplo": "n: {{6}}\nSuma de pares: 12",
+  "pista": "Recorre `range(2, n + 1, 2)` y ve sumando cada número a una variable que empiece en 0.",
+  "errores_tipicos": ["Usar `range(n)`: se queda en n - 1 y no suma el propio n.", "Escribir el `print` dentro del bucle: sale una suma en cada vuelta."],
+  "req": ["for"],
+  "codigo_inicial": "n = int(input(\"n: \"))\nsuma = 0\n",
+  "pruebas": [
+    { "entradas": ["6"], "comparar": "numero", "salida": 12 },
+    { "entradas": ["1"], "comparar": "numero", "salida": 0 },
+    { "entradas": ["11"], "comparar": "numero", "salida": 30, "tolerancia": 0 },
+    { "entradas": ["4"], "comparar": "contiene", "salida": "suma de pares: 6", "no_contiene": ["error"] }
+  ]
+}
+```
+
+## Linux: preparación y comprobaciones
+
+Todas las rutas van **dentro de la carpeta personal**: `"~"` o `"~/…"`, hasta 8 carpetas de profundidad y 120
+caracteres; cada nombre, de letras (con tildes y ñ), cifras, punto, guion, guion bajo y espacio, sin `..` ni `.`
+sueltos, sin empezar por espacio o guion.
+
+| Campo | Qué es |
+|---|---|
+| `preparacion` | Opcional, 0-30 pasos que el lab hace antes del reto sobre el sistema de archivos de partida: `{ "tipo": "carpeta", "ruta" }` (con las de en medio) o `{ "tipo": "archivo", "ruta", "contenido" }` (hasta 2000 caracteres; todos los archivos, hasta 10 000). |
+| `empezar_en` | Opcional: carpeta en la que empieza el alumno (por defecto `"~"`). |
+| `pruebas` | 1-10 comprobaciones sobre cómo queda todo al pulsar «Comprobar»; pasan si se cumplen todas, en orden, y la primera que falla da su `mensaje`. |
+
+Comprobaciones (cada una puede llevar `mensaje`: una línea de 3-200 caracteres para el alumno si falla):
+
+| `tipo` | Campos | Pasa si… |
+|---|---|---|
+| `existe` | `ruta`, `clase` opcional (`"archivo"` o `"carpeta"`) | existe (y es de esa clase). |
+| `no_existe` | `ruta`, `clase` opcional | no existe (o no es de esa clase). |
+| `contenido` | `ruta`, `comparar` (`"exacta"`/`"contiene"`), `texto` (hasta 1000; con `exacta` puede ser `""`, archivo vacío) | el archivo existe y su contenido es ese (líneas sin espacios al final, sin líneas en blanco al final) o lo contiene. |
+| `salida` | `orden`, `comparar`, `texto` | el lab ejecuta `orden` en el estado final, **sin guardarla en el historial**, y su salida cumple la comparación. |
+
+La `orden` de una comprobación `salida` es una línea de hasta 200 caracteres con **solo órdenes que leen**
+(`pwd`, `ls`, `ll`, `cat`, `head`, `tail`, `wc`, `grep`, `sort`, `uniq`, `find`, `tree`, `echo`) unidas con `|`;
+sin `;`, `&`, `<`, `>`, `` ` `` ni `$(`. Así la comprobación nunca cambia lo que ha hecho el alumno.
+
+En Linux, `req` son las órdenes que el alumno tiene que haber usado (en su historial), como `usado(st, /\|/)` en
+los retos de serie.
+
+```json
+{
+  "formato": "aula-reto-1",
+  "id": "lx-ordena-notas",
+  "lab": "linux",
+  "titulo": "Ordena las notas",
+  "enunciado": "En `~/clase/notas.txt` hay una nota por línea.\n\nGuarda en `~/clase/ordenadas.txt` las mismas notas ordenadas de menor a mayor **con una sola orden** que use una tubería o `sort` con `>`.",
+  "ejemplo": "$ {{sort -n ~/clase/notas.txt > ~/clase/ordenadas.txt}}\n$ {{cat ~/clase/ordenadas.txt}}\n3\n5\n8",
+  "pista": "`sort -n` ordena números; con `>` guardas el resultado en un archivo nuevo.",
+  "errores_tipicos": ["Olvidar `-n`: entonces 10 va antes que 9.", "Redirigir al mismo archivo (`> notas.txt`): lo dejas vacío."],
+  "req": ["sort"],
+  "preparacion": [
+    { "tipo": "carpeta", "ruta": "~/clase" },
+    { "tipo": "archivo", "ruta": "~/clase/notas.txt", "contenido": "8\n3\n10\n5\n" }
+  ],
+  "empezar_en": "~/clase",
+  "pruebas": [
+    { "tipo": "existe", "ruta": "~/clase/ordenadas.txt", "clase": "archivo", "mensaje": "No encuentro ~/clase/ordenadas.txt." },
+    { "tipo": "contenido", "ruta": "~/clase/ordenadas.txt", "comparar": "exacta", "texto": "3\n5\n8\n10", "mensaje": "Las notas no están ordenadas de menor a mayor (¿falta -n?)." },
+    { "tipo": "contenido", "ruta": "~/clase/notas.txt", "comparar": "contiene", "texto": "8", "mensaje": "¡Has cambiado notas.txt! Pulsa «Repetir»." },
+    { "tipo": "salida", "orden": "wc -l ~/clase/ordenadas.txt", "comparar": "contiene", "texto": "4" }
+  ]
+}
+```
+
+## Qué se comprueba (resumen para quien escriba el prompt de la IA)
+
+1. JSON válido de hasta 20 000 caracteres, un objeto con `formato: "aula-reto-1"`.
+2. Solo los campos de esta página (los de Python no valen en Linux y al revés).
+3. Cada texto con su tipo, su largo y, donde toca, una sola línea; markdown limitado y sin HTML.
+4. Listas con su número de elementos; `comparar`, `tipo` y `clase` de entre los valores de las tablas.
+5. Rutas dentro de `~` y órdenes de `salida` que solo leen.

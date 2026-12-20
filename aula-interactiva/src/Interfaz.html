@@ -739,6 +739,7 @@ function pintarSesionesAct(caja, sdaId, a) {
   pintarBotones();
 }
 /* Fila de una sesión: sus labs como fichas (✕ quita) y «+ Añadir lab»; cada cambio se guarda solo, el título al salir del campo */
+var FILAS_SESION = {};
 function filaSesion(sdaId, a, n) {
   var ses = D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === a.act && Number(x.n) === n; })[0];
   var porDefecto = a.act + ' · sesión ' + n;
@@ -765,7 +766,23 @@ function filaSesion(sdaId, a, n) {
     var libres = D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; });
     fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', disabled: libres.length ? null : 'disabled',
       title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { guardar(labs.concat([id])); }); } }));
+    fichas.appendChild(el('button', { clase: 'copiar-labs', texto: 'Copiar labs a…', disabled: labs.length ? null : 'disabled',
+      title: labs.length ? 'Poner estos labs en otras sesiones de la SdA' : 'Esta sesión no tiene labs que copiar',
+      onclick: function () { elegirCopiaLabs(sdaId, a, n, titulo.value, labs, copiar); } }));
   }
+  /* Copiar va detrás de los guardados pendientes de esta fila: el servidor copia lo ya guardado */
+  function copiar(destinos, confirmar) {
+    var p = cola.then(function () { return srv('copiarLabsSesion', { sda_id: sdaId, act: a.act, n: n, destinos: destinos, confirmar: !!confirmar }); });
+    cola = p.then(null, function () {});
+    return p;
+  }
+  /* Otra fila (una copia) cambia los labs de esta sin repintar el resto */
+  FILAS_SESION[sdaId + '|' + a.act + '|' + n] = function (s) {
+    if (!ses) { ses = s; } else { ses.titulo = s.titulo; ses.recursos = s.recursos.slice(); }
+    labs = s.recursos.slice(); guardados = labs.slice(); tituloGuardado = s.titulo;
+    estado.textContent = '✓ Copiado';
+    pintarFichas();
+  };
   function guardar(nuevos) {
     var datos = { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value.trim() || porDefecto, recursos: nuevos.slice() };
     var mio = ++ultimo;
@@ -803,6 +820,87 @@ function elegirLabSesion(libres, sesion, elegido) {
   document.body.appendChild(fondo);
   document.addEventListener('keydown', tecla);
   var primero = caja.querySelector('.opcion-lab button'); if (primero) primero.focus();
+}
+/*
+ * «Copiar labs a…»: a la siguiente, a todas las de la actividad o a las que se marquen de la SdA (no entre SdA). Los
+ * labs de cada destino se sustituyen por los de esta sesión; el título no cambia. Si el servidor dice que algún destino
+ * está abierto en un grupo, se avisa aquí mismo y hay que pulsar «Copiar igualmente».
+ */
+function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Copiar labs', onclick: function (e) { if (e.target === fondo) cerrar(); } });
+  function cerrar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
+  function tecla(e) { if (e.key === 'Escape') cerrar(); }
+  function nombre(id) { var c = D.catalogo.filter(function (x) { return x.id === id; })[0]; return c ? c.titulo : id; }
+  function sesDe(act, k) { return D.sesiones.filter(function (x) { return x.sda_id === sdaId && x.act === act && Number(x.n) === k; })[0]; }
+  function totalAct(x) { var m = Number(x.sesiones) || 1; D.sesiones.forEach(function (s) { if (s.sda_id === sdaId && s.act === x.act) m = Math.max(m, Number(s.n) || 0); }); return m; }
+  function abierta(s) { return s && D.aperturas.some(function (ap) { return ap.ses_id === s.ses_id && ap.estado === 'abierta'; }); }
+  var acts = D.actividades.filter(function (x) { return x.sda_id === sdaId; });
+  var deEsta = [];
+  for (var k = 1; k <= totalAct(a); k++) if (k !== n) deEsta.push({ act: a.act, n: k });
+  var siguiente = n < totalAct(a) ? { act: a.act, n: n + 1 } : null;
+  var avisoAbiertas = el('div'), marcas = [];
+  var rapidos = el('div', { clase: 'fila' });
+  if (siguiente) rapidos.appendChild(el('button', { clase: 'principal copiar-siguiente', texto: 'A la siguiente (sesión ' + siguiente.n + ')', onclick: function () { enviar([siguiente], false); } }));
+  if (deEsta.length) rapidos.appendChild(el('button', { clase: 'copiar-actividad', texto: 'A todas las de ' + a.act + ' (' + deEsta.length + ')', onclick: function () { enviar(deEsta, false); } }));
+  var lista = el('div');
+  acts.forEach(function (x) {
+    lista.appendChild(el('div', { clase: 'suave', style: 'margin-top:8px', texto: x.act + ' · ' + x.titulo }));
+    for (var k = 1; k <= totalAct(x); k++) {
+      if (x.act === a.act && k === n) continue;
+      var s = sesDe(x.act, k), m = el('input', { type: 'checkbox', 'data-act': x.act, 'data-n': String(k) });
+      m.addEventListener('change', contar);
+      marcas.push(m);
+      lista.appendChild(el('label', { clase: 'bloque fila destino-copia', style: 'cursor:pointer' }, [m,
+        el('span', { clase: 'crece' }, [el('b', { texto: s ? s.titulo : x.act + ' · sesión ' + k }), ' ',
+          el('span', { clase: 'suave', texto: s && s.recursos.length ? s.recursos.map(nombre).join(', ') : 'sin labs' })]),
+        abierta(s) ? el('span', { clase: 'abierta', texto: 'abierta' }) : null]));
+    }
+  });
+  var botonElegidas = el('button', { clase: 'principal copiar-elegidas', texto: 'Copiar a las elegidas', disabled: 'disabled', onclick: function () {
+    enviar(marcas.filter(function (m) { return m.checked; }).map(function (m) { return { act: m.getAttribute('data-act'), n: Number(m.getAttribute('data-n')) }; }), false);
+  } });
+  function contar() {
+    var k = marcas.filter(function (m) { return m.checked; }).length;
+    botonElegidas.textContent = k ? 'Copiar a las elegidas (' + k + ')' : 'Copiar a las elegidas';
+    botonElegidas.disabled = !k;
+  }
+  function botones(activos) { [].slice.call(caja.querySelectorAll('button')).forEach(function (b) { if (b.textContent !== 'Cerrar') b.disabled = !activos; }); if (activos) contar(); }
+  function enviar(destinos, confirmar) {
+    botones(false);
+    copiar(destinos, confirmar).then(function (r) {
+      if (r.confirmar) { pintarAbiertas(r.abiertas, destinos); botones(true); return; }
+      r.sesiones.forEach(function (x) {
+        var s = sesDe(x.act, Number(x.n));
+        if (!s) { s = { ses_id: x.ses_id, sda_id: sdaId, act: x.act, n: String(x.n), titulo: x.titulo, recursos: [] }; D.sesiones.push(s); }
+        s.titulo = x.titulo; s.recursos = x.recursos.slice();
+        var f = FILAS_SESION[sdaId + '|' + x.act + '|' + x.n]; if (f) f(s);
+      });
+      cerrar();
+      aviso(r.copiadas ? 'Labs copiados a ' + r.copiadas + (r.copiadas === 1 ? ' sesión' : ' sesiones') : 'Esas sesiones ya tenían estos labs');
+    }, function () { botones(true); });
+  }
+  function pintarAbiertas(abiertas, destinos) {
+    vaciar(avisoAbiertas).appendChild(el('div', { clase: 'aviso-def aviso-abiertas' }, [
+      el('b', { texto: abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
+      el('ul', {}, abiertas.map(function (x) {
+        var cambios = (x.quita.length ? 'se quita ' + x.quita.map(nombre).join(', ') : '') + (x.quita.length && x.anade.length ? ' y ' : '') + (x.anade.length ? 'se añade ' + x.anade.map(nombre).join(', ') : '');
+        return el('li', { texto: x.titulo + ' (abierta en ' + x.grupos.join(', ') + '): ' + (cambios || 'cambia el orden de los labs') });
+      })),
+      el('p', { texto: 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. Su progreso no se borra.' }),
+      el('div', { clase: 'fila' }, [el('button', { clase: 'principal copiar-igualmente', texto: 'Copiar igualmente', onclick: function () { enviar(destinos, true); } }),
+        el('button', { texto: 'No copiar', onclick: function () { vaciar(avisoAbiertas); } })])
+    ]));
+  }
+  var caja = el('div', { clase: 'modal' }, [el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Copiar labs a…' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
+    el('p', { clase: 'suave', texto: 'Desde: ' + sesion + ' · ' + labs.map(nombre).join(', ') }),
+    el('p', { clase: 'suave', texto: 'Los labs de las sesiones de destino se cambian por estos, en el mismo orden. El título no cambia.' }),
+    avisoAbiertas, rapidos,
+    el('details', { clase: 'elegir-destinos' }, [el('summary', { texto: 'Elegir sesiones de la SdA' }), lista, el('div', { clase: 'fila', style: 'margin-top:8px' }, [botonElegidas])])]);
+  if (!siguiente && !deEsta.length && !marcas.length) caja.appendChild(el('p', { texto: 'No hay otras sesiones en esta SdA: añade una con «+ Sesión».' }));
+  fondo.appendChild(caja);
+  document.body.appendChild(fondo);
+  document.addEventListener('keydown', tecla);
+  var primero = caja.querySelector('.fila button.principal') || caja.querySelector('summary'); if (primero) primero.focus();
 }
 
 function pintarAbrir(v) {

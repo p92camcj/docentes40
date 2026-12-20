@@ -1909,6 +1909,48 @@ aula-interactiva/.gitignore                        |   3 +
 - Nota editable: formato y valor inicial → Campo de texto (admite «7,5»), de 0 a 10 con dos decimales como mucho; viene con la nota propuesta o vacío si no hay (decidió Claude)
 - Comprobación en Chromium → Ampliar herramientas/escrito-chromium.js (misma página simulada) en vez de crear otro script; y arreglar su comprobación de «sin nombre», que fallaba a veces porque «Anatomía» contiene «Ana» (decidió Claude)
 - Versión → aula 1.51.0.86 (algo nuevo en el panel) (decidió Claude)
+## 2026-12-19 12:25 · Copiar los labs de una sesión a otras de la misma SdA
+
+- Hecho por: Dukas (tarea t1e84c2e118e0) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> He añadido «Copiar labs a…» en cada fila de sesión. Las pruebas pasan: `probar.js` da 150/150 y la prueba en Chrome, 42/42. Está en el commit `7a15f27`, sin push ni despliegue. **Qué hace** - **Botón «Copiar labs a…»** en cada sesión que tiene labs (sin labs sale desactivado). Abre una ventana con: - «A la siguiente (sesión N)» - «A todas las de A1 (k)» - «Elegir sesiones de la SdA», plegado, con casillas de todas las sesiones de todas sus actividades. Cada una enseña los labs que tiene y si está abierta. - No deja copiar a otra SdA. - **Cómo copia:** el destino se queda con los mismos labs q…
+
+**Decisiones**
+- Al copiar los labs de una sesión a otra que ya tiene labs, ¿se sustituyen o se suman? → A Se sustituyen: el destino queda con los mismos labs y en el mismo orden que el origen (decidió Julio)
+- ¿Cómo se avisa si alguna sesión de destino está abierta en un grupo, mientras no exista el aviso de impacto de la tarea «Avisar del impacto y pedir confirmación al quitar un lab usado»? → A Aviso dentro del mismo selector: qué sesión, en qué grupos, qué labs se quitan y se añaden, con «Copiar igualmente» y «No copiar»; cuando se haga esa tarea, se cambia por su aviso (decidió Julio)
+- ¿Cómo se eligen los destinos en «Copiar labs a…»? → A Un selector con dos botones directos («A la siguiente (sesión N)» y «A todas las de A1 (k)») y, plegado debajo, «Elegir sesiones de la SdA» con casillas de todas las sesiones de todas sus actividad… (decidió Julio)
+- ¿Qué labs se copian: los que se ven en la fila o los guardados en el servidor? → Los guardados en SESIONES; la fila espera antes a sus guardados pendientes (misma cola) (decidió Claude)
+- ¿Cómo se hace el guardado en lote reutilizable para la vista por lab (asignación múltiple)? → guardarLabsSesiones_(cambios, confirmado) en Sesiones.gs: valida, omite las que no cambian, comprueba abiertas y escribe todo con un solo guardarFilas_ dentro del bloqueo de quien la llama; copiarLab… (decidió Claude)
+- ¿Cómo se comprueba «una escritura» en probar.js? → El simulador cuenta las llamadas a setValues por hoja (est.escrituras) y las tomas del bloqueo (est.tomas); la prueba 70 exige 1 y 1 al copiar a 3 sesiones (decidió Claude)
+- Versión del aula → 1.51.0.86 (menor: algo nuevo en el panel del profesor) (decidió Claude)
+- Textos del selector → «Copiar labs a…», «A la siguiente (sesión N)», «A todas las de A1 (k)», «Elegir sesiones de la SdA», «Copiar a las elegidas (k)», «Copiar igualmente», «No copiar»; aviso final «Labs copiados a N sesi… (decidió Claude)
+## 2026-12-19 04:20 · Definir el formato JSON de reto personalizado y su validador en el servidor
+
+- Hecho por: Dukas (tarea t9625626e2ae5) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> ## Resumen
+>
+> Ya existen el formato JSON de los retos personalizados y su validador en el servidor. `probar.js` pasa entero: **150/150** en las dos rondas, con la prueba 70 nueva incluida. Está en los commits `2e56009` y `0fe96ee`, sin push ni despliegue.
+>
+> **Qué hay nuevo**
+> - **`aula-interactiva/src/RetosPropios.gs`**, con `validarRetoPropio_(entrada)`. Admite el texto pegado o el objeto ya leído y devuelve `{ ok, errores, reto }`. Si el reto es válido, `reto` es un objeto nuevo ya saneado y solo con los campos del formato. Si no, `errores` trae todos los problemas de una vez (como mucho 30), cada uno como «campo: motivo». Nunca lanza un error ni ejecuta nada de lo que recibe.
+>   - **Formato `aula-reto-1`**, JSON sin JS ni HTML. Lleva id, lab (`python` o `linux`), título, enunciado, ejemplo, pista, errores típicos, `req` y pruebas. En Python añade el código inicial; en Linux, la preparación y la carpeta de inicio.
+>   - **Pruebas de Python**: se dan unas entradas y se compara la salida de una de tres formas: `contiene`, `exacta` o `numero` (con tolerancia). Opcionalmente, `no_contiene` hace fallar la prueba si la salida incluye ciertos textos.
+>   - **Pruebas de Linux**: la preparación crea carpetas y archivos. Las comprobaciones son `existe`, `no_existe`, `contenido` y `salida`, cada una con su mensaje para el alumno.
+>   - **Seguridad**:
+>     - Cualquier campo que no sea del formato se rechaza (`ok`, `comprobar`, `__proto__`…).
+>     - Hay límites de tamaño y de número de elementos, y…
+
+**Decisiones**
+- ¿Qué devuelve validarRetoPropio_: lanza un error o devuelve la lista? → Devuelve { ok, errores, reto } con todos los errores a la vez (máximo 30), cada uno «campo: motivo»; nunca lanza (decidió Claude)
+- ¿Qué markdown admite el enunciado? → Solo `código` y **negrita** en línea, párrafos y listas con «- »; sin cursiva con * (decidió Claude)
+- ¿Cómo se marca en el ejemplo lo que escribe el usuario (en los labs va con <b>)? → Entre {{ y }} en el texto del ejemplo, que es literal (no markdown) (decidió Claude)
+- ¿Campos desconocidos en el JSON? → Se rechazan (lista blanca por nivel); el reto devuelto es un objeto nuevo solo con los campos del formato (decidió Claude)
+- ¿Cómo se comprueba en Linux la «salida de orden» sin riesgo? → Una línea con solo órdenes que leen (pwd, ls, ll, cat, head, tail, wc, grep, sort, uniq, find, tree, echo) unidas con |, sin ; & < > ` ni $(; el lab la ejecuta sin guardarla en el historial (ejecutar… (decidió Claude)
+- ¿Comparaciones de Python? → contiene (normalizado sin tildes, minúsculas, espacios juntos), exacta (líneas sin espacios finales) y numero (último número, tolerancia 0,011 por defecto como cerca); más no_contiene opcional (decidió Claude)
+- ¿Pistas: una o dos? → Un solo campo «pista» = la pista 2 (la que cuesta), como r.pista en los labs; errores_tipicos aparte (decidió Claude)
+- ¿Subir versión en Versiones.gs? → No: el validador es solo de servidor y no cambia nada que vea el alumnado ni el docente (decidió Claude)
+- ¿Unicidad del id frente a los retos de serie y a otros propios? → El validador solo comprueba el formato del id; la unicidad la comprobará quien guarde en RETOS_PROPIOS (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -1923,5 +1965,20 @@ aula-interactiva/LEEME.md                         |  2 +-
  aula-interactiva/src/Versiones.gs                 |  3 +-
  docs/MAPA.md                                      |  6 +--
  9 files changed, 238 insertions(+), 8 deletions(-)
+aula-interactiva/LEEME.md                          |  4 +-
+ aula-interactiva/herramientas/probar.js            | 58 ++++++++++++-
+ aula-interactiva/herramientas/sesiones-chromium.js | 75 ++++++++++++++++-
+ aula-interactiva/src/Interfaz.html                 | 98 ++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs                      |  2 +-
+ aula-interactiva/src/Sesiones.gs                   | 59 +++++++++++++
+ aula-interactiva/src/Versiones.gs                  |  3 +-
+ docs/MAPA.md                                       |  4 +-
+ 8 files changed, 294 insertions(+), 9 deletions(-)
+aula-interactiva/LEEME.md               |   4 +
+ aula-interactiva/docs/RETOS-PROPIOS.md  | 144 ++++++++++++++++++
+ aula-interactiva/herramientas/probar.js |  94 ++++++++++++
+ aula-interactiva/src/RetosPropios.gs    | 261 ++++++++++++++++++++++++++++++++
+ docs/MAPA.md                            |   1 +
+ 5 files changed, 504 insertions(+)
 ```
 </details>

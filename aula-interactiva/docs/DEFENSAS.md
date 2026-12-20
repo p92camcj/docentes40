@@ -206,7 +206,7 @@ que sigue disponible: si se usa, borra la propuesta).
      Antes de importar, `node herramientas/validar-correcciones.js <exportado> <correcciones>`. Prueba 69 (3 escritos
      inventados en `herramientas/ejemplo-escritos/`).
 9. **Validar la nota del escrito** (pestaña «Defensas de hoy», cuadro «📝 Escritos por validar», al final; aula
-   1.51.0.86): `escritosPorValidar()` da los escritos enviados de todas las defensas, los pendientes del más antiguo al
+   1.52.0.87): `escritosPorValidar()` da los escritos enviados de todas las defensas, los pendientes del más antiguo al
    más reciente y los ya validados aparte (plegados en «✅ Ya validados»). De cada uno, el nombre y el seudónimo, la
    defensa, la hora de envío, las **salidas de la pestaña** (en rojo si hay alguna), cada pregunta con la respuesta del
    alumno («(en blanco)» si no contestó), la **propuesta** importada (puntos y motivo) y la respuesta de referencia
