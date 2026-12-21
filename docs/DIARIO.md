@@ -2047,3 +2047,9 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿El resto del alumnado sigue viendo «Crear un reto con IA»? → No: pasa a ser solo beta (lo pidió Julio)
 
 **Pendiente**: las siguientes funciones de retos propios (guardarlos y jugarlos en los labs) pueden usar la misma clave `crear-retos` o una nueva en `FUNCIONES_BETA`.
+
+## 2026-12-21 13:30 · Defensas de hoy: el cuadro de puntuar ya no desaparece
+- Hecho por: hilo de Claude (proyecto «Aula interactiva»)
+> Al pulsar «Puntuar» salía «Cargando la defensa de…» y el cuadro se quedaba vacío. Causa: el detalle de la defensa (1.54.0.89) declaró otra variable global `RESULTADO_RETO` (un objeto) con el mismo nombre que la lista del desplegable de «Defensas de hoy», y `tarjetaDirecto` fallaba en `RESULTADO_RETO.forEach`. La del detalle pasa a llamarse `TEXTO_RESULTADO_RETO`. Aula 1.56.1.92. Comprobado en Chromium con `Interfaz.html` y un `google.script.run` simulado: antes daba el error y el cuadro vacío; ahora se pinta la tarjeta con retos, estrellas y nota.
+
+**Pendiente**: nada.

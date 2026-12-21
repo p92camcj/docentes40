@@ -2644,7 +2644,7 @@ function tarjetaPropuesta(def, a, DD) {
 }
 
 /* Detalle de la defensa de un alumno (solo lectura): notas, retos con lo que hizo en el lab, preguntas con estrellas y escrito */
-var RESULTADO_RETO = { 1: '✔ Superado (1)', 0.5: '◐ A medias (0,5)', 0: '✘ No superado (0)' };
+var TEXTO_RESULTADO_RETO = { 1: '✔ Superado (1)', 0.5: '◐ A medias (0,5)', 0: '✘ No superado (0)' };
 function detalleDefensa(D) {
   var caja = el('div', { clase: 'detalle-defensa', style: 'padding:6px 4px' }), c = D.cita;
   function estrellas(n) { var t = ''; for (var i = 0; i < D.estrellas_max; i++) t += i < n ? '★' : '☆'; return t; }
@@ -2665,7 +2665,7 @@ function detalleDefensa(D) {
   if (D.comentario) caja.appendChild(el('p', { style: 'margin:4px 0', texto: '💬 ' + D.comentario }));
   if (!D.retos.length && !D.preguntas.length) caja.appendChild(el('p', { clase: 'suave', texto: 'No tiene retos ni preguntas guardados en esta defensa.' }));
   D.retos.forEach(function (r, i) {
-    var res = r.resultado === null ? null : RESULTADO_RETO[r.resultado] || coma(r.resultado);
+    var res = r.resultado === null ? null : TEXTO_RESULTADO_RETO[r.resultado] || coma(r.resultado);
     var b = el('div', { clase: 'bloque' }, [el('div', { clase: 'fila' }, [el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: r.lab_titulo }),
         el('b', { texto: (i + 1) + '. ' + r.titulo + ' ' }), el('span', { clase: 'pildora ' + (r.gemelo ? 'gemelo' : 'original'), texto: r.gemelo ? '♊ Gemelo' : 'Original' }),
         el('small', { clase: 'suave', texto: r.gemelo ? ' de «' + r.original + '» (reto ' + r.numero + ')' : ' (reto ' + r.numero + ')' })]),
