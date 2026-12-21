@@ -344,6 +344,7 @@ var LIMITE_PETICION_RETO = 600;
 /** Global: el prompt para pedir a una IA un reto propio del lab `lab` ("python" o "linux") sobre `peticion`. No llama a ninguna IA. */
 function aulaPromptReto(lab, peticion) {
   exigirAlumno_();
+  exigirBeta_('crear-retos');
   return { lab: lab, prompt: promptRetoPropio_(lab, peticion) };
 }
 

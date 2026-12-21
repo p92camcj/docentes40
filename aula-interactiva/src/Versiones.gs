@@ -100,7 +100,8 @@ var VERSIONES = {
     { v: '1.52.0.87', fecha: '2026-12-19', cambios: 'Panel del profesor: en «Defensas de hoy», «Escritos por validar» enseña cada cuestionario escrito con sus respuestas, la propuesta de corrección y las salidas de la pestaña; el profesor valida la nota y solo cuenta la validada.' },
     { v: '1.53.0.88', fecha: '2026-12-19', cambios: 'Nuevo «🧩 Crear un reto con IA»: eliges Python o Linux, escribes qué reto quieres y el aula te prepara el texto exacto para pedírselo a una IA, con un botón para copiarlo.' },
     { v: '1.54.0.89', fecha: '2026-12-21', cambios: 'Panel del profesor: en «Defensas» → «Notas por criterio y publicación», «🔎 Detalle» en cada alumno enseña su defensa entera: notas, cada reto con su puntuación y lo que hizo en el lab, las preguntas con sus estrellas y el cuestionario escrito.' },
-    { v: '1.55.0.90', fecha: '2026-12-21', cambios: 'Cada defensa lleva al final, entre paréntesis, los días en que se hace (por ejemplo «Defensa Linux (10 y 11 dic 2026)»), también las ya creadas.' }
+    { v: '1.55.0.90', fecha: '2026-12-21', cambios: 'Cada defensa lleva al final, entre paréntesis, los días en que se hace (por ejemplo «Defensa Linux (10 y 11 dic 2026)»), también las ya creadas.' },
+    { v: '1.56.0.91', fecha: '2026-12-21', cambios: 'Alumnado beta tester: las funciones nuevas en pruebas, como «🧩 Crear un reto con IA», solo las ve el alumnado que el profesor habilita (pestaña «Labs» del panel).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

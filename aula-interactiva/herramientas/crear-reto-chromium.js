@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * crear-reto-chromium.js — «🧩 Crear un reto con IA» en Chrome/Chromium sin interfaz: en la pestaña «Labs» del docente
- * (Python y Linux) y en la portada del alumno (solo los labs de sus sesiones abiertas). Elige el lab, escribe la petición,
+ * (Python y Linux) y en la portada del alumno (solo si el docente le habilita la función en pruebas, Beta.gs). Elige el lab, escribe la petición,
  * «Preparar el texto para la IA» y «📋 Copiar»; comprueba que el texto es el de promptRetoPropio_ y que se copia.
  *
  *   node herramientas/crear-reto-chromium.js [ruta de chrome.exe]
@@ -22,6 +22,7 @@ const CHROMES = [process.argv[2], process.env.CHROME, 'C:/Program Files/Google/C
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const PUERTO_CDP = 9335;
+let alumnoBeta = false;
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
 const ctx = { console };
@@ -37,9 +38,11 @@ const FUNCIONES = {
     grupos: [], aperturas: [], sdas: [], actividades: [], sesiones: [],
     catalogo: Object.keys(CATALOGO).map(k => ({ id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, descripcion: CATALOGO[k].descripcion || '', version: '1', entrega: null })) }),
   /* Alumno con una sesión abierta que solo tiene Linux y von Neumann */
-  alumnoDatos: () => ({ nombre: 'Alumno', grupo: 'TIC I', version_aula: versionAula, docente: false, sesiones: [
+  alumnoDatos: () => ({ nombre: 'Alumno', grupo: 'TIC I', version_aula: versionAula, docente: false, beta: alumnoBeta ? ['crear-retos'] : [], sesiones: [
     { titulo: 'Sesión 1', grupo_id: 'G1', recursos: [{ id: 'linux', titulo: 'Terminal Linux', version: '1', retos: 0, total: 16 }, { id: 'vonneumann', titulo: 'von Neumann', version: '1', retos: 0, total: 10 }] }] }),
   ajustesTareas: () => ({ hora_cierre: '23:59', hora_informe: '15:00', por_defecto: { hora_cierre: '23:59', hora_informe: '15:00' } }),
+  betaDatos: () => ({ funciones: [{ clave: 'crear-retos', titulo: '🧩 Crear un reto con IA', descripcion: 'En pruebas.', alumnos: [{ correo: 'ana@x', nombre: 'Ana A.', grupos: 'TIC I' }] }],
+    alumnado: [{ correo: 'ana@x', nombre: 'Ana A.', grupos: 'TIC I' }, { correo: 'bea@x', nombre: 'Bea B.', grupos: 'TIC I' }] }),
   aulaPromptReto: (lab, p) => { llamadas.push([lab, p]); return { lab, prompt: prompt(lab, p) }; }
 };
 
@@ -123,18 +126,27 @@ async function main() {
     const copiado = await d.js('navigator.clipboard.readText().catch(() => null)');
     /* Windows guarda los saltos de línea del portapapeles como \r\n */
     comprobar('en el portapapeles está el prompt entero', copiado === null || copiado.replace(/\r\n/g, '\n') === esperado, copiado && [copiado.length, esperado.length]);
+    comprobar('docente: tarjeta «Alumnado beta tester» con quien la prueba y el resto para elegir', /Ana A\./.test(await d.js('document.body.textContent')) &&
+      (await d.js('Array.prototype.some.call(document.querySelectorAll("option"), function (o) { return o.value === "bea@x"; })')));
     comprobar('docente: sin errores de JavaScript', !d.errores.length, d.errores);
     try { d.ws.close(); } catch (e) { /* nada */ }
 
-    /* Alumno: solo los labs de sus sesiones abiertas (Linux sí, Python no) */
+    /* Alumno sin habilitar (Beta.gs): no ve la tarjeta */
+    const n = await abrir(base + 'alumno');
+    comprobar('alumno sin beta: portada cargada', await hasta(n, '/Sesión 1/.test(document.body.textContent)'));
+    comprobar('alumno sin beta: no ve la tarjeta', !(await n.js('!!document.querySelector(".crear-reto")')));
+    try { n.ws.close(); } catch (e) { /* nada */ }
+
+    /* Alumno beta tester: los dos labs para elegir */
+    alumnoBeta = true;
     const a = await abrir(base + 'alumno');
-    comprobar('alumno: la tarjeta sale en su portada', await hasta(a, '!!document.querySelector(".crear-reto")'));
-    comprobar('alumno: solo Linux, sin elegir', (await a.js('document.querySelectorAll(".crear-reto .chip").length')) === 0 &&
-      /Linux/.test(await a.js('document.querySelector(".crear-reto .lab").textContent')));
+    comprobar('alumno beta: la tarjeta sale en su portada', await hasta(a, '!!document.querySelector(".crear-reto")'));
+    comprobar('alumno beta: Python y Linux para elegir', (await a.js('document.querySelectorAll(".crear-reto .chip").length')) === 2);
+    await a.js('document.querySelectorAll(".crear-reto .chip")[1].click()');
     await a.js('document.querySelector(".crear-reto textarea").focus()');
     await a.cdp('Input.insertText', { text: 'buscar palabras con grep' });
     await a.js('document.querySelector(".crear-reto button.principal").click()');
-    comprobar('alumno: pide el prompt de Linux', await hasta(a, 'document.querySelectorAll(".crear-reto textarea").length === 2') &&
+    comprobar('alumno beta: pide el prompt de Linux', await hasta(a, 'document.querySelectorAll(".crear-reto textarea").length === 2') &&
       JSON.stringify(llamadas[llamadas.length - 1]) === '["linux","buscar palabras con grep"]', llamadas);
     comprobar('alumno: sin errores de JavaScript', !a.errores.length, a.errores);
     try { a.ws.close(); } catch (e) { /* nada */ }

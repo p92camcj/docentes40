@@ -2036,3 +2036,14 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿De dónde sale el día? → De las franjas de la defensa (los días programados), calculado al enseñarlo y no escrito en el nombre (decidió Claude)
 
 **Pendiente**: idea de Julio para más adelante (no ahora): buscar y filtrar las defensas con un calendario para ver solo las de la semana o el día elegidos.
+
+## 2026-12-21 09:30 · Alumnado beta tester para las funciones en pruebas
+- Hecho por: hilo de Claude (proyecto «Aula interactiva»)
+> Nuevo `src/Beta.gs`: cada función en pruebas tiene una clave en `FUNCIONES_BETA` y solo la ve y usa el alumnado que el docente habilita, por correo (en todos sus grupos), en «Labs» → «🧪 Alumnado beta tester» (elegir alumno → «Habilitar», «Quitar»). Primera función: «🧩 Crear un reto con IA» (`exigirBeta_('crear-retos')` en `aulaPromptReto`; la tarjeta de la portada solo sale con `alumnoDatos().beta`, con Python y Linux). El docente la ve siempre. Aula 1.56.0.91. Comprobado: prueba 74 y 71 actualizada (162/162) y `herramientas/crear-reto-chromium.js` (16/16: docente con la tarjeta beta, alumno sin habilitar no ve la tarjeta, alumno habilitado sí).
+
+**Decisiones**
+- ¿Dónde se guarda quién es beta? → Propiedad del script `BETA` ({ clave: [correos] }), sin hoja nueva: son pocos y se lee en cada portada sin tocar hojas (decidió Claude)
+- ¿El alumno beta ve los dos labs aunque no tenga Python o Linux abiertos? → Sí, Python y Linux siempre: está para probar (decidió Claude)
+- ¿El resto del alumnado sigue viendo «Crear un reto con IA»? → No: pasa a ser solo beta (lo pidió Julio)
+
+**Pendiente**: las siguientes funciones de retos propios (guardarlos y jugarlos en los labs) pueden usar la misma clave `crear-retos` o una nueva en `FUNCIONES_BETA`.
