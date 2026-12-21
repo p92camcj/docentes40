@@ -263,6 +263,12 @@ validación.
   grupo no recibe nada. Después, si su defensa está cerrada (hecha con nota o no presentado), ve la tarjeta «📊
   Resultado de tu defensa»: 1) su práctica en cada criterio, 2) el factor de la defensa con la cuenta, 3) la nota de
   cada criterio (práctica × factor) y el comentario del profesor.
+- **Detalle de un alumno** (aula 1.54.0.89, `src/DefensasDetalle.gs`): en la tabla, «🔎 Detalle» bajo cada nombre despliega
+  `detalleDefensaAlumno(defId, aluId)` (solo docente, solo lectura, sirve para cualquier defensa pasada): la cita, la nota de
+  la defensa con las medias que la forman (retos × peso, estrellas × peso), práctica, factor, nota y comentario; cada reto
+  (versión gemelo/original, rol, motivo, la puntuación puesta 1/0,5/0 y lo que hizo en el lab: superado, intentos, hora y
+  «Ver lo que escribió»); cada pregunta con sus estrellas y el descriptor de la rúbrica; el cuestionario escrito
+  (respuestas, propuesta y nota validada) y la nota por criterio guardada.
 
 ## Añadir un gemelo
 

@@ -2016,3 +2016,13 @@ aula-interactiva/LEEME.md                          |   8 +-
  12 files changed, 573 insertions(+), 7 deletions(-)
 ```
 </details>
+
+## 2026-12-21 07:50 · Ver el detalle de la defensa de cada alumno
+
+- Hecho por: hilo de Claude (proyecto «Aula interactiva»)
+> En «Defensas» → «Notas por criterio y publicación», cada alumno tiene «🔎 Detalle», que despliega su defensa entera (sirve para cualquier defensa pasada, no solo las de hoy): cita, nota de la defensa con las medias que la forman, práctica, factor, nota y comentario; cada reto con versión, rol, motivo, la puntuación puesta (1/0,5/0) y lo que hizo en el lab (superado, intentos, hora y lo que escribió); cada pregunta con sus estrellas y el descriptor de la rúbrica; el cuestionario escrito y la nota por criterio. Servidor nuevo `detalleDefensaAlumno` (`src/DefensasDetalle.gs`, solo docente, solo lectura, cada hoja una vez). Aula 1.54.0.89. Comprobado: prueba 72 (158/158) y la página real en Chromium sin interfaz contra el servidor simulado (captura revisada, sin errores de JavaScript).
+
+**Decisiones**
+- ¿Dónde se ve el detalle? → Desplegable bajo cada alumno en la tabla «Notas por criterio y publicación», que ya lista a todo el alumnado de la defensa (decidió Claude)
+
+**Pendiente**: desplegar (node desplegar.js en Minis-Julio).
