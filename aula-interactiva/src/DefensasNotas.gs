@@ -132,7 +132,7 @@ function resultadosDefensa(defId) {
   var d = defensa_(defId), ctx = contextoNotas_(d), crit = criteriosDefensa_(d, ctx.mapa);
   var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), notas = leer_('NOTAS'), grupos = leer_('GRUPOS'), alumnado = alumnadoDefensa_(d);
   return {
-    defensa: { def_id: d.def_id, nombre: d.nombre, suelo: ctx.suelo, formula: ctx.formula },
+    defensa: { def_id: d.def_id, nombre: d.titulo, suelo: ctx.suelo, formula: ctx.formula },
     criterios: crit.map(function (c) { return { criterio: c.criterio, texto: ctx.textos[c.criterio] || '', retos: c.retos.length }; }),
     grupos: d.grupos.map(function (gid) {
       var g = grupos.filter(function (x) { return x.grupo_id === gid; })[0] || {};
@@ -194,7 +194,7 @@ function resultadosDefensaAlumno_(yo) {
     var det = json_((notas.filter(function (n) { return n.def_id === d.def_id && n.alu_id === f.alu_id && n.nota !== ''; })[0] || {}).detalle, {});
     var form = formulas.filter(function (x) { return x.formula_id === d.formula_id; })[0];
     var suelo = det.suelo != null ? Number(det.suelo) : form ? form.suelo : 0;
-    r.push({ def_id: d.def_id, nombre: d.nombre, estado: cierre.estado, comentario: cierre.comentario,
+    r.push({ def_id: d.def_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
       pasos: pasosFactor_(cierre.nota_defensa, suelo), criterios: lista });
   });
   return r;

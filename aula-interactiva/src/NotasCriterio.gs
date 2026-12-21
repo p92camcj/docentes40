@@ -206,7 +206,7 @@ function notasCriteriosAlumno_(aluId) {
   leer_('NOTAS').forEach(function (n) {
     var nota = numeroComa_(n.nota);
     if (n.alu_id !== aluId || !n.def_id || !n.criterio || nota === null) return;
-    var d = defs[n.def_id], nombre = d ? d.nombre : n.def_id;
+    var d = defs[n.def_id], nombre = d ? d.titulo : n.def_id;
     defensas.push({ criterio: n.criterio, nombre: nombre, labs: d ? Object.keys(d.retos_lab) : [] });
     anadir(n.criterio, { origen: 'defensa', rec_id: '', def_id: n.def_id, nombre: nombre, nota: nota, fecha: n.actualizado });
   });

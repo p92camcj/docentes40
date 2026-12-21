@@ -103,6 +103,11 @@ que sigue disponible: si se usa, borra la propuesta).
 
 ## Pantalla «Defensas» del panel docente
 
+**Nombre con los días** (aula 1.55.0.90): en todas las pantallas (panel, «Defensas de hoy», escritos, notas y lo que ve el
+alumno) la defensa sale con los días de sus franjas entre paréntesis, «Defensa Linux (10 y 11 dic 2026)» o «(sin fecha)»:
+`tituloDefensa_` en `Defensas.gs`, campo `titulo` de `defensaObjeto_`. Se calcula (no se guarda): vale para las ya creadas, sigue
+si cambian las franjas y en la configuración se edita el nombre sin la fecha.
+
 1. **Defensa**: elegir una o «＋ Nueva defensa».
 2. **Configuración** (`guardarDefensa`): nombre; grupos (el Taller mete al docente como alumno ficticio); labs y,
    dentro de cada uno, los retos entre los que se elige (con la marca ♊ del gemelo); cuántos fuertes y débiles y

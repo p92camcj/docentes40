@@ -132,7 +132,7 @@ function defensaEnCurso_(yo, defId) {
 function vistaDefensaEnCurso_(x) {
   var r = retosDefensaAlumno_(x.d, x.alu_id), lab = r.fila ? json_(r.fila.resultado_lab, {}) : {};
   return {
-    def_id: x.d.def_id, nombre: x.d.nombre, seudonimo: x.alu_id,
+    def_id: x.d.def_id, nombre: x.d.titulo, seudonimo: x.alu_id,
     inicio: localDe_(x.cita.inicio).hora, fin: localDe_(x.cita.fin).hora,
     retos: r.retos.map(function (t) {
       var hecho = lab[t.reto] || {};
@@ -169,7 +169,7 @@ function defensaDelLab_(yo, defId, rec) {
   var x = defensaEnCurso_(yo, idSeguro_(defId));
   if (!x) return null;
   var retos = retosDefensaAlumno_(x.d, x.alu_id).retos.filter(function (t) { return t.lab === rec; }).map(function (t) { return t.i; });
-  return { def_id: x.d.def_id, nombre: x.d.nombre, retos: retos };
+  return { def_id: x.d.def_id, nombre: x.d.titulo, retos: retos };
 }
 
 /**

@@ -2026,3 +2026,13 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿Dónde se ve el detalle? → Desplegable bajo cada alumno en la tabla «Notas por criterio y publicación», que ya lista a todo el alumnado de la defensa (decidió Claude)
 
 **Pendiente**: desplegar (node desplegar.js en Minis-Julio).
+
+## 2026-12-21 08:50 · Defensas con su día entre paréntesis
+
+- Hecho por: hilo de Claude (proyecto «Aula interactiva»)
+> Todas las defensas, las creadas y las futuras, salen con los días de sus franjas al final: «Defensa Linux (10 y 11 dic 2026)», «(30 nov y 1 dic 2026)» o «(sin fecha)». `tituloDefensa_` (Defensas.gs) y el campo `titulo` de `defensaObjeto_`, usado en el selector y la configuración del panel, citas, proyectar, «Defensas de hoy», escritos, detalle, notas por criterio y lo que ve el alumno. No se guarda en la hoja: el nombre editable sigue sin fecha. Aula 1.55.0.90. Prueba 73 y las que comparaban nombres, actualizadas (160/160).
+
+**Decisiones**
+- ¿De dónde sale el día? → De las franjas de la defensa (los días programados), calculado al enseñarlo y no escrito en el nombre (decidió Claude)
+
+**Pendiente**: idea de Julio para más adelante (no ahora): buscar y filtrar las defensas con un calendario para ver solo las de la semana o el día elegidos.

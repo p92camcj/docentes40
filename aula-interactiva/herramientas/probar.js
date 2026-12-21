@@ -1209,7 +1209,7 @@ function ronda() {
     if (JSON.stringify(v).indexOf('motivo') >= 0 || JSON.stringify(v).indexOf('rol') >= 0) throw new Error('el alumno ve datos internos de la propuesta');
     /* El lab en modo defensa: solo sus retos, sin su localStorage ni su código, sin escribir en PROGRESO */
     const pl = h.doGet({ parameter: { r: 'linux', defensa: id } }).html, pp = h.doGet({ parameter: { r: 'python', defensa: id } }).html;
-    if (!/"defensa":true/.test(pl) || !/"cita":\{"def_id":"[^"]+","nombre":"Defensa Taller","retos":\[1\]\}/.test(pl)) throw new Error('Linux sin sus retos de la defensa');
+    if (!/"defensa":true/.test(pl) || !/"cita":\{"def_id":"[^"]+","nombre":"Defensa Taller \([^)]+\)","retos":\[1\]\}/.test(pl)) throw new Error('Linux sin sus retos de la defensa');
     if (!/"retos":\[0\]/.test(pp) || pp.indexOf('print') >= 0) throw new Error('Python sin sus retos o con su código guardado');
     if (pl.indexOf('linux-terminal-x') >= 0) throw new Error('el modo defensa restaura el localStorage');
     if (!h.doGet({ parameter: { r: 'vonneumann', defensa: id } }).texto) throw new Error('lab sin retos en su defensa');
@@ -1403,7 +1403,7 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     let V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa TIC', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 26, '1,3', '1,3']]]]);
+      [['Defensa TIC (sin fecha)', 'hecha', 'Muy bien explicado', { defensa: '10', defensa_01: '1', suelo: '0,5', resto: '0,5', factor: '1' }, [['C.1.', 'Usa la terminal', 16, '7,5', '7,5'], ['C.2.', '', 26, '1,3', '1,3']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     e.activo = 'bea@g.educaand.es';
     igual(h.aulaResultadosDefensa()[0].pasos, { defensa: '5', defensa_01: '0,5', suelo: '0,5', resto: '0,5', factor: '0,75' });
@@ -1519,7 +1519,7 @@ function ronda() {
       [['DOCENTE', true, true, '9,2', '0,96', ['4,8']]]);
     const V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa del Taller', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '5', '4,8']]]]);
+      [['Defensa del Taller (10 dic 2026)', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '5', '4,8']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     igual(progreso(), antes, 'PROGRESO sigue igual al final');
     igual(e.sinBloqueo, []);
@@ -2015,8 +2015,8 @@ function ronda() {
       ['C.9', null, 'sin nota', 0]]);
     igual(por['C.1'].texto, 'Criterio uno');
     igual(por['C.1'].aportaciones.map(a => [a.origen, a.nombre, a.nota, a.fecha, a.sustituida]), [
-      ['lab', 'Terminal Linux · sesión 1 · retos 1, 2 y 3', 5.8, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux»'],
-      ['defensa', 'Defensa Linux', 6.4, '2026-12-05T10:00:00.000Z', '']]);
+      ['lab', 'Terminal Linux · sesión 1 · retos 1, 2 y 3', 5.8, '2026-12-01T10:00:00.000Z', 'sustituida por la defensa «Defensa Linux (sin fecha)»'],
+      ['defensa', 'Defensa Linux (sin fecha)', 6.4, '2026-12-05T10:00:00.000Z', '']]);
     igual(por['C.2'].aportaciones.map(a => [a.origen, a.rec_id, a.nota, a.fecha, a.sustituida]), [
       ['lab', 'linux', 10, '2026-12-01T10:00:00.000Z', ''],
       ['entrega', 'binario', 8.5, '2026-12-02T12:00:00.000Z', 'sustituida por la validación «Validar binario»'],
@@ -2560,7 +2560,7 @@ function ronda() {
     let R = h.escritosPorValidar();
     igual([R.pendientes.map(x => x.alu_id), R.validados.length], [['A-AAAA2', 'A-AAAA1'], 0]);
     const ana = R.pendientes[1];
-    igual([ana.nombre, ana.defensa, ana.salidas, ana.propuesta, ana.nota_validada], ['Anacleta Zorrilla', 'Defensa Kappa Omega', 2, { nota: 5, importado: '2026-12-10' }, null]);
+    igual([ana.nombre, ana.defensa, ana.salidas, ana.propuesta, ana.nota_validada], ['Anacleta Zorrilla', 'Defensa Kappa Omega (10 dic 2026)', 2, { nota: 5, importado: '2026-12-10' }, null]);
     igual(ana.preguntas.map(q => [q.n, q.pregunta, q.respuesta, q.referencia, q.puntos, q.motivo]), [
       [1, banco[0].escrita[0].pregunta, 'Usuario, equipo y carpeta', banco[0].escrita[0].respuesta, 10, 'Completa.'],
       [2, banco[1].escrita[1].pregunta, '', banco[1].escrita[1].respuesta, 0, 'No respondes.']]);
@@ -2687,7 +2687,7 @@ function ronda() {
       ['Zapata, Ana', '6', ['CE1 7', 'CE2 sin nota', 'CE4 5']]]);
     const ana = T.filas[1], c11 = ana.competencias[0].criterios[0];
     igual([c11.criterio, c11.texto, c11.nota_texto, c11.aportaciones.map(a => [a.origen_texto, a.nombre, a.nota, a.def_id])],
-      ['1.1', 'Uno uno', '8', [['Defensa', 'Defensa TIC', 8, 'DT']]]);
+      ['1.1', 'Uno uno', '8', [['Defensa', 'Defensa TIC (sin fecha)', 8, 'DT']]]);
     igual(ana.competencias[1].criterios.map(c => [c.criterio, c.nota_texto, c.aportaciones.length]), [['2.1', 'sin nota', 0]]);
     /* Panel de CDyPC: solo lo suyo (SAB.CD es un saber, sin competencia: se ve aparte y no cuenta) */
     T = h.notasCompetenciasGrupo('G2');
@@ -2816,7 +2816,7 @@ function ronda() {
     N = h.alumnoDatos().notas;
     igual(N.map(g => [g.grupo_id, g.nota_texto, g.competencias.map(c => c.competencia + ' ' + c.nota_texto), g.sin_competencia.map(c => c.criterio + ' ' + c.nota_texto)]),
       [['G2', '7', ['CE2 7'], ['SAB.X 9']]]);
-    igual(N[0].competencias[0].criterios[0].aportaciones.map(a => [a.origen_texto, a.nombre, a.nota_texto]), [['Defensa', 'Defensa CD', '7']]);
+    igual(N[0].competencias[0].criterios[0].aportaciones.map(a => [a.origen_texto, a.nombre, a.nota_texto]), [['Defensa', 'Defensa CD (sin fecha)', '7']]);
     /* El docente, como alumno del Taller, solo si el Taller está publicado */
     como(DOCENTE);
     igual(h.alumnoDatos().notas, []);
@@ -4220,6 +4220,18 @@ function ronda() {
     est.activo = 'nadie@g.educaand.es';
     falla(() => h.aulaPromptReto('python', 'media de tres notas'), 'No estás en ningún grupo');
     est.activo = DOCENTE;
+  });
+  prueba('73. Nombre de la defensa con sus días entre paréntesis (de las franjas, calculado: vale para las ya creadas); el nombre guardado no cambia', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const T = (fs) => h.tituloDefensa_('Def', fs.map(f => ({ fecha: f })));
+    igual([T([]), T(['2026-12-10']), T(['2026-12-11', '2026-12-10', '2026-12-10']), T(['2026-12-10', '2026-12-11', '2026-12-15']),
+      T(['2026-11-30', '2026-12-01']), T(['2026-12-29', '2027-01-08']), T(['nada'])],
+      ['Def (sin fecha)', 'Def (10 dic 2026)', 'Def (10 y 11 dic 2026)', 'Def (10, 11 y 15 dic 2026)', 'Def (30 nov y 1 dic 2026)', 'Def (29 dic 2026 y 8 ene 2027)', 'Def (sin fecha)']);
+    h.guardarFila_('GRUPOS', ['grupo_id'], { grupo_id: 'GT73', nombre: 'G', es_taller: 'no' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Linux', grupos: ['GT73'], retos_lab: { linux: 1 }, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    const d = h.defensasDatos().defensas.filter(x => x.def_id === id)[0];
+    igual([d.nombre, d.titulo, h.leer_('DEFENSAS').filter(x => x.def_id === id)[0].nombre], ['Defensa Linux', 'Defensa Linux (10 dic 2026)', 'Defensa Linux']);
   });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
     const { ctx: h, est: e } = entorno();

@@ -44,14 +44,14 @@ function detalleDefensaAlumno(defId, aluId) {
   /* Escrito */
   var e = leer_('DEF_ESCRITO').filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
   var escrito = null;
-  if (e && e.enviado) { var defs = {}, nom = {}; defs[d.def_id] = d.nombre; nom[a.alu_id] = a.nombre; escrito = vistaEscritoDocente_(e, defs, nom); }
+  if (e && e.enviado) { var defs = {}, nom = {}; defs[d.def_id] = d.titulo; nom[a.alu_id] = a.nombre; escrito = vistaEscritoDocente_(e, defs, nom); }
   else if (e) escrito = { sin_enviar: true, n: json_(e.preguntas, []).length };
   /* Nota por criterio guardada (al cerrar la defensa) */
   var textos = {};
   leer_('CRITERIOS').forEach(function (x) { if (x.codigo && !textos[x.codigo]) textos[x.codigo] = x.texto; });
   var grupo = leer_('GRUPOS').filter(function (g) { return g.grupo_id === a.grupo_id; })[0];
   return {
-    defensa: { def_id: d.def_id, nombre: d.nombre, peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, suelo: suelo, formula: f ? f.nombre : '' },
+    defensa: { def_id: d.def_id, nombre: d.titulo, peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, suelo: suelo, formula: f ? f.nombre : '' },
     alumno: { alu_id: a.alu_id, nombre: a.nombre, grupo: grupo ? grupo.nombre : a.grupo_id || '', ficticio: a.ficticio === true },
     cita: c ? { estado: c.estado, inicio: hora(c.inicio), fin: c.fin && msDe_(c.fin) !== null ? localDe_(c.fin).hora : '',
       empezada: hora(c.empezada), retos_hechos: hora(c.retos_hechos), de_oficio: c.de_oficio === 'sí' } : null,
