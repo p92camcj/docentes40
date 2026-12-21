@@ -1885,7 +1885,7 @@ function pintarDefensas(v) {
     vaciar(caja);
     var sel = el('select', { 'aria-label': 'Defensa', onchange: function () { DEF_SEL = sel.value; pintar(); } });
     sel.appendChild(el('option', { value: '', texto: DD.defensas.length ? 'Elige una defensa…' : 'Aún no hay defensas' }));
-    DD.defensas.forEach(function (d) { var o = el('option', { value: d.def_id, texto: d.nombre }); if (d.def_id === DEF_SEL) o.selected = true; sel.appendChild(o); });
+    DD.defensas.forEach(function (d) { var o = el('option', { value: d.def_id, texto: d.titulo || d.nombre }); if (d.def_id === DEF_SEL) o.selected = true; sel.appendChild(o); });
     caja.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('b', { texto: 'Defensa:' }), sel,
       el('button', { clase: DEF_SEL === 'nueva' ? 'principal' : '', texto: '＋ Nueva defensa', onclick: function () { DEF_SEL = 'nueva'; pintar(); } })])]));
     var d = DD.defensas.filter(function (x) { return x.def_id === DEF_SEL; })[0];
@@ -1957,7 +1957,7 @@ function formDefensa(d, DD) {
     var dentro = E.labs.indexOf(l.id) >= 0;
     l.retos.forEach(function (r) { E.elegidos[r.reto] = dentro && (!d.retos_elegidos.length || d.retos_elegidos.indexOf(r.reto) >= 0); });
   });
-  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: d ? 'Configuración de «' + d.nombre + '»' : 'Nueva defensa' })]);
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: d ? 'Configuración de «' + (d.titulo || d.nombre) + '»' : 'Nueva defensa' })]);
 
   /* Nombre y grupos */
   t.appendChild(filaDef('Nombre:', [campoDef('text', E, 'nombre', 'Nombre de la defensa', null, { clase: 'crece', maxlength: '60', placeholder: 'p. ej. Defensa de Linux y Python · 1.ª evaluación' })]));

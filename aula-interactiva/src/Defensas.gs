@@ -41,10 +41,34 @@ function defensa_(defId) {
   return defensaObjeto_(d);
 }
 
+var MESES_CORTOS_ = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/**
+ * Nombre que se enseña de una defensa: su nombre con los días de sus franjas entre paréntesis, calculado (no se guarda,
+ * así vale para las ya creadas y cambia solo si se cambian las franjas). «Defensa Linux (10 dic 2026)»,
+ * «(10 y 11 dic 2026)», «(30 nov y 1 dic 2026)», «(sin fecha)» si no tiene franjas.
+ */
+function tituloDefensa_(nombre, franjas) {
+  var fechas = (Array.isArray(franjas) ? franjas : []).map(function (f) { return String(f && f.fecha || ''); })
+    .filter(function (f, i, l) { return /^\d{4}-\d{2}-\d{2}$/.test(f) && l.indexOf(f) === i; }).sort();
+  if (!fechas.length) return nombre + ' (sin fecha)';
+  var y = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0]; };
+  /* Agrupa por año y, dentro, por mes: «10, 11 y 12 dic 2026», «30 nov y 1 dic 2026», «29 dic 2026 y 8 ene 2027» */
+  var anos = [];
+  fechas.forEach(function (f) {
+    var a = f.slice(0, 4), m = MESES_CORTOS_[Number(f.slice(5, 7)) - 1], dia = String(Number(f.slice(8)));
+    var ua = anos[anos.length - 1];
+    if (!ua || ua.a !== a) anos.push(ua = { a: a, meses: [] });
+    var um = ua.meses[ua.meses.length - 1];
+    if (!um || um.m !== m) ua.meses.push(um = { m: m, dias: [] });
+    um.dias.push(dia);
+  });
+  return nombre + ' (' + y(anos.map(function (x) { return y(x.meses.map(function (m) { return y(m.dias) + ' ' + m.m; })) + ' ' + x.a; })) + ')';
+}
+
 function defensaObjeto_(d) {
   var num = function (v, def) { var n = Number(String(v).replace(',', '.')); return String(v) === '' || isNaN(n) ? def : n; };
   return {
-    def_id: d.def_id, nombre: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
+    def_id: d.def_id, nombre: d.nombre, titulo: tituloDefensa_(d.nombre, json_(d.franjas, [])), grupos: String(d.grupos || '').split(',').filter(String),
     retos_lab: json_(d.retos_lab, {}), duracion: num(d.duracion, DEFENSA_POR_DEFECTO.duracion), margen: num(d.margen, DEFENSA_POR_DEFECTO.margen),
     /* Alumnos que defienden a la vez en cada hueco (1 = uno detrás de otro) */
     plazas: Math.max(1, Math.round(num(d.plazas, DEFENSA_POR_DEFECTO.plazas))),

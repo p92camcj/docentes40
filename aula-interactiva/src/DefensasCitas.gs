@@ -99,7 +99,7 @@ function vistaAlumnoDefensa_(d, aluId, citas) {
       se_puede_cambiar: mia.estado === 'reservada' && ini > ahora };
   }
   return {
-    def_id: d.def_id, nombre: d.nombre, duracion: d.duracion, seudonimo: aluId, cita: cita,
+    def_id: d.def_id, nombre: d.titulo, duracion: d.duracion, seudonimo: aluId, cita: cita,
     libres: huecos.filter(function (h) { return !h.pasado && !h.lleno && !h.citas.some(function (c) { return c.alu_id === aluId; }); })
       .map(function (h) { return { hueco: h.hueco, fecha: h.fecha, inicio: h.inicio, fin: h.fin }; })
   };
@@ -185,7 +185,7 @@ function citasDefensa(defId) {
   });
   var conCita = {}; citas.forEach(function (c) { conCita[c.alu_id] = true; });
   return {
-    defensa: { def_id: d.def_id, nombre: d.nombre, duracion: d.duracion, margen: d.margen, plazas: d.plazas, publicada: d.publicada },
+    defensa: { def_id: d.def_id, nombre: d.titulo, duracion: d.duracion, margen: d.margen, plazas: d.plazas, publicada: d.publicada },
     huecos: lista, fuera: fuera,
     sin_cita: alumnado.filter(function (a) { return !conCita[a.alu_id]; }).map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre }; })
   };
@@ -295,7 +295,7 @@ function proyeccionDefensa(defId) {
     (dias[l.fecha] = dias[l.fecha] || []).push({ inicio: l.hora, fin: localDe_(c.fin).hora, seudonimo: c.alu_id, estado: c.estado,
       ini_ms: ini, fin_ms: fin, pasada: fin <= ahora, ahora: ini <= ahora && ahora < fin });
   });
-  return { nombre: d.nombre, ahora_ms: ahora, dias: Object.keys(dias).sort().map(function (f) {
+  return { nombre: d.titulo, ahora_ms: ahora, dias: Object.keys(dias).sort().map(function (f) {
     return { fecha: f, citas: dias[f].sort(function (x, y) { return x.ini_ms - y.ini_ms; }) };
   }) };
 }

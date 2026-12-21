@@ -25,7 +25,7 @@ function defensasHoy() {
     return defs[c.def_id] && c.estado !== 'anulada' && msDe_(c.inicio) !== null && localDe_(c.inicio).fecha === hoy;
   }).map(function (c) {
     var d = defs[c.def_id], r = res[c.def_id + '|' + c.alu_id] || {};
-    return { def_id: c.def_id, defensa: d.nombre, alu_id: c.alu_id, nombre: nombres[c.alu_id] || c.alu_id,
+    return { def_id: c.def_id, defensa: d.titulo, alu_id: c.alu_id, nombre: nombres[c.alu_id] || c.alu_id,
       inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
       estado: c.estado, auto: c.auto === 'sí', empezada_ms: citaEnCurso_(c) ? msDe_(c.empezada) : null, duracion: d.duracion,
       /* Hora (local) a la que terminó todos sus retos; vacío si no está en «retos_hechos» */
@@ -54,7 +54,7 @@ function defensaEnDirecto(defId, aluId) {
       solucion: solucionDefensa_(t.reto), preguntas: cuadra ? t.preguntas.map(function (p, j) { return desde + j; }) : [] };
   });
   return {
-    def_id: d.def_id, defensa: d.nombre, alu_id: a.alu_id, nombre: a.nombre, estado: c.estado,
+    def_id: d.def_id, defensa: d.titulo, alu_id: a.alu_id, nombre: a.nombre, estado: c.estado,
     inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
     empezada_ms: msDe_(c.empezada), duracion: d.duracion, ahora_ms: ahoraMs_(),
     peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, estrellas_max: ESTRELLAS_MAX, rubrica: RUBRICA_ESTRELLAS,
