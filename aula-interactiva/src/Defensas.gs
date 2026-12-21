@@ -41,10 +41,20 @@ function defensa_(defId) {
   return defensaObjeto_(d);
 }
 
+/** Nombre de la defensa con sus días al final, p. ej. «Defensa Linux (10/12/2026, 11/12/2026)»; sin días, el nombre tal cual. */
+function nombreDefensa_(d) {
+  var dias = [];
+  (Array.isArray(d.franjas) ? d.franjas : json_(d.franjas, [])).forEach(function (f) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f && f.fecha || ''));
+    if (m && dias.indexOf(m[3] + '/' + m[2] + '/' + m[1]) < 0) dias.push(m[3] + '/' + m[2] + '/' + m[1]);
+  });
+  return String(d.nombre || '') + (dias.length ? ' (' + dias.join(', ') + ')' : '');
+}
+
 function defensaObjeto_(d) {
   var num = function (v, def) { var n = Number(String(v).replace(',', '.')); return String(v) === '' || isNaN(n) ? def : n; };
   return {
-    def_id: d.def_id, nombre: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
+    def_id: d.def_id, nombre: nombreDefensa_(d), nombre_base: d.nombre, grupos: String(d.grupos || '').split(',').filter(String),
     retos_lab: json_(d.retos_lab, {}), duracion: num(d.duracion, DEFENSA_POR_DEFECTO.duracion), margen: num(d.margen, DEFENSA_POR_DEFECTO.margen),
     /* Alumnos que defienden a la vez en cada hueco (1 = uno detrás de otro) */
     plazas: Math.max(1, Math.round(num(d.plazas, DEFENSA_POR_DEFECTO.plazas))),

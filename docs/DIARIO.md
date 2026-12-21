@@ -2026,3 +2026,13 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿Dónde se ve el detalle? → Desplegable bajo cada alumno en la tabla «Notas por criterio y publicación», que ya lista a todo el alumnado de la defensa (decidió Claude)
 
 **Pendiente**: desplegar (node desplegar.js en Minis-Julio).
+
+## 2026-12-21 08:45 · Fecha de la defensa en su nombre
+
+- Hecho por: Claude en Minis-Julio (proyecto «Aula interactiva», por Remote Control)
+> Cada defensa se muestra con sus días al final entre paréntesis, p. ej. «Defensa Linux (10/12/2026, 11/12/2026)», tomados de sus franjas. Se calcula al leer (`nombreDefensa_` en `src/Defensas.gs`), así que vale para las ya creadas y las nuevas sin tocar la hoja; `defensaObjeto_` da `nombre` (con fecha) y `nombre_base` (sin ella), y el formulario de edición usa `nombre_base` para que la fecha no se repita al guardar. «Escritos por validar» también la lleva. Aula 1.55.0.90. Comprobado: probar.js 160/160 (prueba 73 nueva y ajustadas la 31, 34 y 70) y desplegado.
+
+**Decisiones**
+- ¿Qué fecha? → los días de las franjas de la defensa, sin repetir; sin franjas, el nombre tal cual (decidió Claude)
+
+**Pendiente**: más adelante, buscar y filtrar defensas con un calendario por día o semana (lo pidió Julio para el futuro).

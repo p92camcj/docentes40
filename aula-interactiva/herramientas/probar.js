@@ -1209,7 +1209,7 @@ function ronda() {
     if (JSON.stringify(v).indexOf('motivo') >= 0 || JSON.stringify(v).indexOf('rol') >= 0) throw new Error('el alumno ve datos internos de la propuesta');
     /* El lab en modo defensa: solo sus retos, sin su localStorage ni su código, sin escribir en PROGRESO */
     const pl = h.doGet({ parameter: { r: 'linux', defensa: id } }).html, pp = h.doGet({ parameter: { r: 'python', defensa: id } }).html;
-    if (!/"defensa":true/.test(pl) || !/"cita":\{"def_id":"[^"]+","nombre":"Defensa Taller","retos":\[1\]\}/.test(pl)) throw new Error('Linux sin sus retos de la defensa');
+    if (!/"defensa":true/.test(pl) || !/"cita":\{"def_id":"[^"]+","nombre":"Defensa Taller \([0-9\\/, ]+\)","retos":\[1\]\}/.test(pl)) throw new Error('Linux sin sus retos de la defensa');
     if (!/"retos":\[0\]/.test(pp) || pp.indexOf('print') >= 0) throw new Error('Python sin sus retos o con su código guardado');
     if (pl.indexOf('linux-terminal-x') >= 0) throw new Error('el modo defensa restaura el localStorage');
     if (!h.doGet({ parameter: { r: 'vonneumann', defensa: id } }).texto) throw new Error('lab sin retos en su defensa');
@@ -1519,7 +1519,7 @@ function ronda() {
       [['DOCENTE', true, true, '9,2', '0,96', ['4,8']]]);
     const V = h.aulaResultadosDefensa();
     igual(V.map(x => [x.nombre, x.estado, x.comentario, x.pasos, x.criterios.map(c => [c.criterio, c.texto, c.retos, c.practica, c.nota])]),
-      [['Defensa del Taller', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '5', '4,8']]]]);
+      [['Defensa del Taller (10/12/2026)', 'hecha', 'Bien defendido', { defensa: '9,2', defensa_01: '0,92', suelo: '0,5', resto: '0,5', factor: '0,96' }, [['C.1.', 'Usa la terminal', 16, '5', '4,8']]]]);
     igual(h.alumnoDatos().resultados_defensa, V);
     igual(progreso(), antes, 'PROGRESO sigue igual al final');
     igual(e.sinBloqueo, []);
@@ -2560,7 +2560,7 @@ function ronda() {
     let R = h.escritosPorValidar();
     igual([R.pendientes.map(x => x.alu_id), R.validados.length], [['A-AAAA2', 'A-AAAA1'], 0]);
     const ana = R.pendientes[1];
-    igual([ana.nombre, ana.defensa, ana.salidas, ana.propuesta, ana.nota_validada], ['Anacleta Zorrilla', 'Defensa Kappa Omega', 2, { nota: 5, importado: '2026-12-10' }, null]);
+    igual([ana.nombre, ana.defensa, ana.salidas, ana.propuesta, ana.nota_validada], ['Anacleta Zorrilla', 'Defensa Kappa Omega (10/12/2026)', 2, { nota: 5, importado: '2026-12-10' }, null]);
     igual(ana.preguntas.map(q => [q.n, q.pregunta, q.respuesta, q.referencia, q.puntos, q.motivo]), [
       [1, banco[0].escrita[0].pregunta, 'Usuario, equipo y carpeta', banco[0].escrita[0].respuesta, 10, 'Completa.'],
       [2, banco[1].escrita[1].pregunta, '', banco[1].escrita[1].respuesta, 0, 'No respondes.']]);
@@ -4261,6 +4261,18 @@ function ronda() {
     falla(() => h.detalleDefensaAlumno(id, 'A-NOEXI'), 'Alumno desconocido');
     const pag = h.doGet({ parameter: {} }).html;
     ['detalleDefensaAlumno', 'function detalleDefensa', '🔎 Detalle'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
+  prueba('73. Nombre de la defensa con sus días al final (las de antes y las nuevas); editarla no repite la fecha', () => {
+    const { ctx: h } = entorno();
+    h.guardarFila_('GRUPOS', ['grupo_id'], { grupo_id: 'GE1', nombre: 'Grupo Eta', es_taller: 'no' });
+    igual([h.nombreDefensa_({ nombre: 'Def', franjas: '' }), h.nombreDefensa_({ nombre: 'Def', franjas: JSON.stringify([{ fecha: '2026-12-10' }, { fecha: '2026-12-10' }, { fecha: '2026-12-11' }]) })],
+      ['Def', 'Def (10/12/2026, 11/12/2026)']);
+    const id = h.guardarDefensa({ nombre: 'Defensa Eta', grupos: ['GE1'], retos_lab: { linux: 1 }, franjas: [{ fecha: '2026-12-15', inicio: '09:00', fin: '10:00' }] }).def_id;
+    const d = h.defensasDatos().defensas.filter(x => x.def_id === id)[0];
+    igual([d.nombre, d.nombre_base], ['Defensa Eta (15/12/2026)', 'Defensa Eta']);
+    h.guardarDefensa({ def_id: id, nombre: d.nombre_base, grupos: ['GE1'], retos_lab: { linux: 1 }, franjas: d.franjas });
+    igual(h.defensasDatos().defensas.filter(x => x.def_id === id)[0].nombre, 'Defensa Eta (15/12/2026)');
+    if (h.doGet({ parameter: {} }).html.indexOf('d.nombre_base') < 0) throw new Error('el formulario no edita el nombre sin la fecha');
   });
 }
 

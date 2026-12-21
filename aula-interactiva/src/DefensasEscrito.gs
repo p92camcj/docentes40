@@ -350,7 +350,7 @@ function vistaEscritoDocente_(f, defs, nombres) {
 function escritosPorValidar() {
   exigirDocente_();
   var defs = {}, nombres = { DOCENTE: 'Docente (prueba)' };
-  leer_('DEFENSAS').forEach(function (x) { defs[x.def_id] = x.nombre; });
+  leer_('DEFENSAS').forEach(function (x) { defs[x.def_id] = nombreDefensa_(x); });
   leer_('ALUMNADO').forEach(function (a) { nombres[a.alu_id] = a.nombre; });
   var todos = leer_('DEF_ESCRITO').filter(function (f) { return !!f.enviado; }).map(function (f) { return vistaEscritoDocente_(f, defs, nombres); });
   return {

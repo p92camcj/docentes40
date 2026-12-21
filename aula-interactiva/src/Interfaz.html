@@ -1948,7 +1948,7 @@ function tarjetaEscritos() {
 
 function formDefensa(d, DD) {
   var E = {
-    nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
+    nombre: d ? d.nombre_base : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
     duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, plazas: d ? d.plazas : 1, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
     n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 1,
     franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
