@@ -4178,6 +4178,49 @@ function ronda() {
     let hondo = '1'; for (let i = 0; i < 4000; i++) hondo = '[' + hondo + ']';
     igual(v('{"formato": "aula-reto-1", "lab": "python", "pruebas": ' + hondo + '}').ok, false);
   });
+  prueba('71. «Crear un reto con IA»: el prompt fijo lleva la petición, el formato con sus límites y dos ejemplos válidos del lab; alumnado y docente', () => {
+    const { ctx: h, est } = entorno();
+    const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'RETOS-PROPIOS.md'), 'utf8');
+    const delDoc = [...doc.matchAll(/```json\r?\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
+    ['python', 'linux'].forEach(lab => {
+      const ej = h.EJEMPLOS_RETO_PROPIO[lab];
+      igual(ej.length, 2, 'ejemplos de ' + lab + ':');
+      /* El primero es el de la documentación; todos pasan el validador sin cambiar al sanearlos */
+      igual(JSON.parse(JSON.stringify(ej[0])), delDoc.find(d => d.lab === lab));
+      ej.forEach(e => { const r = h.validarRetoPropio_(JSON.stringify(e)); igual(r.errores, []); igual(r.reto.lab, lab); });
+      const p = h.promptRetoPropio_(lab, '  Un reto sobre\r\nbucles\u0007 ');
+      if (p.indexOf('<<<PETICIÓN\nUn reto sobre\nbucles\nPETICIÓN>>>') < 0) throw new Error('la petición no va saneada entre marcas');
+      if (p.indexOf('Responde SOLO con el JSON') < 0) throw new Error('falta la orden de devolver solo el JSON');
+      /* Los ejemplos van enteros (y se pueden volver a leer) y no hay ninguno del otro lab */
+      ej.forEach(e => { const j = h.jsonEjemploRP_(e); igual(JSON.parse(j), JSON.parse(JSON.stringify(e))); if (p.indexOf(j) < 0) throw new Error('falta el ejemplo ' + e.id); });
+      if (p.indexOf('"lab": "' + (lab === 'python' ? 'linux' : 'python') + '"') >= 0) throw new Error('ejemplo del otro lab');
+      /* Los límites salen de LIMITES_RETO_PROPIO */
+      if (p.indexOf('de 3 a ' + h.LIMITES_RETO_PROPIO.titulo + ' caracteres') < 0 || p.indexOf(String(h.LIMITES_RETO_PROPIO.json)) < 0) throw new Error('límites');
+      igual(/[<]\/?[a-z]+[^>]*>/i.test(p.replace(/<<<PETICIÓN|PETICIÓN>>>|<br>/g, '')), false, 'sin HTML en el prompt:');
+    });
+    /* Lo que devolvió una IA con este prompt (herramientas/ejemplo-retos/, sin retocar) pasa el validador */
+    ['python', 'linux'].forEach(lab => {
+      const r = h.validarRetoPropio_(fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-' + lab + '.json'), 'utf8'));
+      igual([r.errores, r.ok && r.reto.lab], [[], lab]);
+    });
+    const lx = h.promptRetoPropio_('linux', 'grep en un registro');
+    if (lx.indexOf('ls, ll, cat, head, tail, wc, grep, sort, uniq, find, echo.') < 0 || /tree,|, tree\./.test(lx.split('solo estas órdenes, unidas con |:')[1].split('\n')[0])) throw new Error('órdenes de lectura sin tree');
+    /* Petición vacía, muy larga o de otro lab */
+    falla(() => h.promptRetoPropio_('python', '   '), 'Escribe qué reto quieres');
+    falla(() => h.promptRetoPropio_('python', 'x'.repeat(601)), 'como mucho 600');
+    falla(() => h.promptRetoPropio_('vonneumann', 'un reto'), 'Elige el lab');
+    falla(() => h.promptRetoPropio_('python', { a: 1 }), 'Escribe qué reto quieres');
+    /* Global: el docente y el alumnado; quien no está en el aula, no */
+    h.doGet({ parameter: {} });
+    igual(h.aulaPromptReto('python', 'media de tres notas').lab, 'python');
+    est.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('777', 'TIC I');
+    est.activo = 'ana@g.educaand.es';
+    if (h.aulaPromptReto('linux', 'buscar con grep').prompt.indexOf('buscar con grep') < 0) throw new Error('alumno');
+    est.activo = 'nadie@g.educaand.es';
+    falla(() => h.aulaPromptReto('python', 'media de tres notas'), 'No estás en ningún grupo');
+    est.activo = DOCENTE;
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */

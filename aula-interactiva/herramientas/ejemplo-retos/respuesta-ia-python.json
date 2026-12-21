@@ -1,0 +1,19 @@
+{
+  "formato": "aula-reto-1",
+  "id": "py-media-tres-notas",
+  "lab": "python",
+  "titulo": "Media de tres notas",
+  "enunciado": "Pide tres notas, una a una, y calcula su media.\n\n- Pide cada nota con `input`, en orden, y conviértela a número decimal con `float`.\n- Escribe la media con el texto `Media:` seguido del valor.\n- En la línea siguiente escribe `Aprueba` si la media es 5 o más, o `Suspende` si es menor que 5.",
+  "ejemplo": "Nota 1: {{6}}\nNota 2: {{7}}\nNota 3: {{8}}\nMedia: 7.0\nAprueba",
+  "pista": "Suma las tres notas en una variable, divídela entre 3 y compara el resultado con `if media >= 5:`. Para el caso contrario usa `else:`.",
+  "errores_tipicos": ["Escribir `> 5` en vez de `>= 5`: una media de exactamente 5 también aprueba.", "Olvidar `float` o `int`: `input` devuelve texto, y sumar textos no da la suma de las notas."],
+  "req": ["if"],
+  "codigo_inicial": "nota1 = float(input(\"Nota 1: \"))\nnota2 = float(input(\"Nota 2: \"))\n",
+  "pruebas": [
+    { "entradas": ["6", "7", "8"], "comparar": "contiene", "salida": "media: 7" },
+    { "entradas": ["6", "7", "8"], "comparar": "contiene", "salida": "aprueba", "no_contiene": ["suspende"] },
+    { "entradas": ["4", "3", "5"], "comparar": "contiene", "salida": "suspende", "no_contiene": ["aprueba"] },
+    { "entradas": ["5", "5", "5"], "comparar": "contiene", "salida": "aprueba", "no_contiene": ["suspende"] },
+    { "entradas": ["1", "2", "3"], "comparar": "contiene", "salida": "suspende" }
+  ]
+}

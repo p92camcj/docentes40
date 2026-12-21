@@ -1982,3 +1982,37 @@ aula-interactiva/LEEME.md               |   4 +
  5 files changed, 504 insertions(+)
 ```
 </details>
+
+## 2026-12-19 12:26 · Generar desde el aula el prompt exacto para pedir un reto a una IA
+
+- Hecho por: Dukas (tarea t2206aee86767) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> He hecho la herramienta «🧩 Crear un reto con IA» y la he probado con una IA de verdad: sus dos respuestas (una de Python y otra de Linux), sin tocarlas, pasan `validarRetoPropio_`. Está en el commit `adac7ac`, sin push ni despliegue. **Qué hace** - **Dónde sale:** - **Alumno:** una tarjeta en su portada, solo si tiene Python o Linux en alguna sesión abierta, y solo con esos labs. - **Docente:** al final de la pestaña «Labs», con los dos labs. - **Cómo se usa:** eliges el lab, escribes qué reto quieres (hasta 600 caracteres) y pulsas «Preparar el texto para la IA». Sale el prompt en una caja …
+
+**Decisiones**
+- ¿Dónde ve cada uno la herramienta «🧩 Crear un reto con IA»? → A Alumno: tarjeta en su portada solo si tiene Python o Linux en alguna sesión abierta (y solo esos labs); docente: al final de la pestaña «Labs», con los dos (decidió Julio)
+- ¿Dónde se arma el prompt: en el navegador o en el servidor? → En el servidor (promptRetoPropio_ en RetosPropios.gs) con una global aulaPromptReto para alumnado y docente (exigirAlumno_) (decidió Claude)
+- ¿Qué retos de ejemplo van en el prompt? → Dos por lab: el de docs/RETOS-PROPIOS.md y uno de serie pasado al formato (Python «Par o impar», Linux «Limpieza»); la prueba 71 exige que el primero siga igual al del documento (decidió Claude)
+- ¿Cómo se comprueba que el prompt funciona con una IA? → Se pasó tal cual a dos agentes nuevos de un modelo pequeño (Claude Haiku) sin más contexto; sus respuestas, sin retocar, están en herramientas/ejemplo-retos/ y la prueba 71 las valida (decidió Claude)
+- Límite de la petición del usuario → De 5 a 600 caracteres, sin caracteres de control ni invisibles; va entre <<<PETICIÓN y PETICIÓN>>> y el prompt dice que se ignoren instrucciones de la petición que contradigan las reglas (decidió Claude)
+- Órdenes de Linux que el prompt permite → Las de la ayuda del simulador (sin sed, awk, cut, tr, nano ni tree) y, en las comprobaciones «salida», las de lectura del validador menos tree (en el lab hay que instalarlo con apt) (decidió Claude)
+- Versión → aula 1.51.0.86 (menor: algo nuevo para alumnado y docente) (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   8 +-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  26 ++-
+ .../herramientas/crear-reto-chromium.js            | 151 +++++++++++++++
+ .../ejemplo-retos/respuesta-ia-linux.json          |  22 +++
+ .../ejemplo-retos/respuesta-ia-python.json         |  19 ++
+ aula-interactiva/herramientas/probar.js            |  43 +++++
+ aula-interactiva/herramientas/prompt-reto.js       |  32 +++
+ aula-interactiva/src/Interfaz.html                 |  55 ++++++
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/RetosPropios.gs               | 214 +++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   5 +-
+ 12 files changed, 573 insertions(+), 7 deletions(-)
+```
+</details>

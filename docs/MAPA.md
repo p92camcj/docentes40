@@ -35,7 +35,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», puntuar en directo con estrellas y guía, y «📝 Escritos por validar» (respuestas, propuesta, salidas, nota y «✓ Validar») — `DefensasHoy.gs`, `DefensasGuia.gs`, `DefensasEscrito.gs`
 - Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar), «Notas por criterio y publicación» y «📝 Cuestionarios escritos: corrección» (exportar anónimos e importar propuestas) — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `DefensasEscrito.gs`, `Validacion.gs`
 - Pistas — coste de la pista 2 por lab — `Pistas.gs`
-- Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) — `Interfaz.html` (`pintarLabs`), `Recursos.gs`
+- Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) y «🧩 Crear un reto con IA» (Python y Linux) — `Interfaz.html` (`pintarLabs`, `tarjetaCrearReto`), `Recursos.gs`, `RetosPropios.gs`
 - Ver como alumno — la portada del alumnado vista por el docente (Taller) — `Interfaz.html`
 - Proyección de citas en la pizarra (solo seudónimo y hora) — `DefensasCitas.gs` (`proyeccionDefensa`)
 
@@ -48,6 +48,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - «📝 Mis informes de tareas» (informe formativo y PDF) — `InformeAlumno.gs`, `InformePdf.gs`
 - «📊 Mis notas por criterio» (una por materia publicada) — `NotasCriterio.gs`
 - Subir capturas / reflexión de un lab — `Entregas.gs`, `Reflexion.gs`
+- «🧩 Crear un reto con IA» (si tiene Python o Linux en sus sesiones abiertas): prepara el prompt para pedir un reto propio a una IA y lo copia; no llama a ninguna IA — `Interfaz.html` (`tarjetaCrearReto`), `RetosPropios.gs` (`aulaPromptReto`)
 
 ### Labs (`recursos/`; el aula los copia a `src/R_*.html` al desplegar y los sirve con `?r=<lab>`)
 - Terminal Linux (`linux`, 16 retos en 2 sesiones, gemelos para defensa) — `recursos/linux-terminal/index.html`
@@ -128,7 +129,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Capturas y reflexiones (`aulaEnviarEntrega`, `entregasLista`, `entregaCaptura`, `completarEntrega`, `reabrirEntrega`) — `Entregas.gs`, `Reflexion.gs`
 - Criterios de cada reto: automático + excepciones (`retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`) — `RetosCriterios.gs`; a mano y fuente única `criteriosFinalesLab_` (`retosCriteriosTareas`, `guardarRetosCriteriosTareas`) — `Tareas.gs`
 - Puntos fuertes y débiles por reto (`puntosFuertesDebiles`, `puntosFuertesDebilesGrupo`) — `RetosCoste.gs`
-- Retos propios de Python y Linux: formato JSON declarativo `aula-reto-1` y su validador con saneado (`validarRetoPropio_`, solo servidor, aún sin hoja ni interfaz) — `RetosPropios.gs` (formato en `aula-interactiva/docs/RETOS-PROPIOS.md`)
+- Retos propios de Python y Linux: formato JSON declarativo `aula-reto-1` y su validador con saneado (`validarRetoPropio_`, aún sin hoja), y el prompt fijo para pedir un reto a una IA (`aulaPromptReto`, `promptRetoPropio_`, ejemplos en `EJEMPLOS_RETO_PROPIO`) — `RetosPropios.gs` (formato en `aula-interactiva/docs/RETOS-PROPIOS.md`)
 - Defensas: configuración y puntuación (`defensasDatos`, `guardarDefensa`, `defensaDetalle`, `guardarCitaDefensa`, `sortearRetosDefensa`, `guardarDefensaAlumno`) — `Defensas.gs`
 - Propuesta de retos y preguntas (`proponerRetosDefensa`, `proponerRetosDefensaTodos`, `guardarPropuestaDefensa`) — `DefensasPropuesta.gs`
 - Citas (`citasDefensa`, `moverCitaDefensa`, `estadoCitaDefensa`, `asignarCitasDeOficio`, `proyeccionDefensa`, `aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`) — `DefensasCitas.gs`

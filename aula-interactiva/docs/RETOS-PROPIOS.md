@@ -12,8 +12,30 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
   `campo: motivo` en español para enseñárselo al docente. Nunca lanza ni ejecuta lo que llega.
 - Prueba 70 de `herramientas/probar.js`: los dos ejemplos de abajo (los lee de este archivo) y una batería de JSON
   maliciosos o mal hechos.
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): el prompt para la IA, guardar en la
-  hoja `RETOS_PROPIOS`, cargarlos en los labs, aprobarlos para grupos y sesiones y contarlos en la nota.
+- Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): guardar en la hoja `RETOS_PROPIOS`,
+  cargarlos en los labs, aprobarlos para grupos y sesiones y contarlos en la nota.
+
+## «🧩 Crear un reto con IA»: el prompt
+
+Tarjeta del aula para el alumnado (en su portada, con los labs de Python o Linux que tenga en sesiones abiertas) y para el
+docente (pestaña «Labs», los dos). Se elige el lab, se escribe qué reto se quiere (hasta 600 caracteres) y «Preparar el
+texto para la IA» pide a `aulaPromptReto(lab, petición)` el prompt, que se ve en una caja con «📋 Copiar». **El aula no
+llama a ninguna IA**: el usuario lo pega en la que quiera y guarda el JSON que le devuelva.
+
+El prompt es fijo (`promptRetoPropio_` en `src/RetosPropios.gs`): la petición entre `<<<PETICIÓN` y `PETICIÓN>>>`, la
+orden de responder **solo con el JSON** (sin texto ni bloques ```), cómo funciona el lab (en Python, solo cuenta lo que
+escribe `print`; en Linux, las órdenes que existen en el simulador y que todo se crea con `preparacion`), el formato de
+esta página con los límites sacados de `LIMITES_RETO_PROPIO`, el markdown limitado, dos ejemplos del lab
+(`EJEMPLOS_RETO_PROPIO`: el de esta página y uno de serie pasado al formato) y una lista de comprobación final.
+
+- Para verlo o probarlo fuera del aula: `node herramientas/prompt-reto.js python "petición"` escribe el prompt y
+  `node herramientas/prompt-reto.js --validar respuesta.json` dice si lo que devolvió la IA pasa el validador.
+- Probado con una IA (un modelo pequeño, sin más contexto que el prompt): sus respuestas, sin retocar, están en
+  `herramientas/ejemplo-retos/` y pasan el validador (prueba 71).
+- La tarjeta, en Chrome sin interfaz: `node herramientas/crear-reto-chromium.js`.
+- Si se cambia el formato o un ejemplo de esta página, la prueba 71 avisa: el primer ejemplo de cada lab del prompt
+  tiene que ser el de aquí.
 
 ## Campos comunes
 
