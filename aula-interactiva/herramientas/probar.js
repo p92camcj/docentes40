@@ -2528,6 +2528,71 @@ function ronda() {
     const pag = h.doGet({ parameter: {} }).html;
     ['exportarEscritosSinCorregir', 'importarCorreccionesEscrito', '⬇ Exportar escritos sin corregir', '⬆ Importar correcciones'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
+  prueba('70. Escritos por validar: el docente ve preguntas, respuestas, propuesta con motivo y salidas; valida o cambia la nota (0-10); solo cuenta la validada', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const fila = a => h.leer_('DEF_ESCRITO').filter(x => x.alu_id === a)[0];
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:30:00Z');
+    ['escritosPorValidar', 'validarEscrito'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta en la lista blanca: ' + n); });
+    const banco = h.BANCO_PREGUNTAS_LINUX;
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GZ4B', nombre: 'Grupo Zeta 4B', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'GZ4B', correo: 'anaz@g.educaand.es', nombre: 'Anacleta Zorrilla', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'GZ4B', correo: 'beaz@g.educaand.es', nombre: 'Bernarda Zapata', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA3', grupo_id: 'GZ4B', correo: 'ceciz@g.educaand.es', nombre: 'Cecilia Zamora', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Kappa Omega', grupos: ['GZ4B'], retos_lab: { linux: 2 }, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    const preg = JSON.stringify([
+      { reto: 'linux:0', n: 0, pregunta: banco[0].escrita[0].pregunta, apartado: banco[0].escrita[0].apartado },
+      { reto: 'linux:1', n: 1, pregunta: banco[1].escrita[1].pregunta, apartado: banco[1].escrita[1].apartado }]);
+    const base = { def_id: id, preguntas: preg, creado: '2026-12-10T08:00:00.000Z' };
+    /* Ana: con propuesta y 2 salidas. Bea: sin propuesta. Cecilia: sin enviar */
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA1', respuestas: JSON.stringify(['Usuario, equipo y carpeta', '']), salidas: '2', enviado: '2026-12-10T08:09:00.000Z',
+      codigo: 'ESC-ANA001', propuesta: JSON.stringify({ preguntas: [{ puntos: 10, motivo: 'Completa.' }, { puntos: 0, motivo: 'No respondes.' }], nota: 5, importado: '2026-12-10T09:00:00.000Z' }) }, base));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA2', respuestas: JSON.stringify(['x', 'y']), salidas: '0', enviado: '2026-12-10T08:05:00.000Z' }, base));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], Object.assign({ alu_id: 'A-AAAA3', respuestas: '', salidas: '1' }, base));
+    /* Solo el docente */
+    e.activo = 'anaz@g.educaand.es';
+    falla(() => h.escritosPorValidar(), 'Solo para el docente');
+    falla(() => h.validarEscrito({ def_id: id, alu_id: 'A-AAAA1', nota: 10 }), 'Solo para el docente');
+    e.activo = DOCENTE;
+
+    /* La lista: solo los enviados, del más antiguo al más reciente, con todo lo necesario para validar */
+    let R = h.escritosPorValidar();
+    igual([R.pendientes.map(x => x.alu_id), R.validados.length], [['A-AAAA2', 'A-AAAA1'], 0]);
+    const ana = R.pendientes[1];
+    igual([ana.nombre, ana.defensa, ana.salidas, ana.propuesta, ana.nota_validada], ['Anacleta Zorrilla', 'Defensa Kappa Omega', 2, { nota: 5, importado: '2026-12-10' }, null]);
+    igual(ana.preguntas.map(q => [q.n, q.pregunta, q.respuesta, q.referencia, q.puntos, q.motivo]), [
+      [1, banco[0].escrita[0].pregunta, 'Usuario, equipo y carpeta', banco[0].escrita[0].respuesta, 10, 'Completa.'],
+      [2, banco[1].escrita[1].pregunta, '', banco[1].escrita[1].respuesta, 0, 'No respondes.']]);
+    igual([R.pendientes[0].propuesta, R.pendientes[0].preguntas.map(q => q.puntos)], [null, [null, null]]);
+    /* La propuesta no cuenta: sin validar, la nota que cuenta es null */
+    igual(h.notaEscritoValidada_(fila('A-AAAA1')), null);
+
+    /* Validar: con nota editada (admite coma), fuera de rango o sin enviar da error */
+    falla(() => h.validarEscrito({ def_id: id, alu_id: 'A-AAAA1', nota: 11 }), 'va de 0 a 10');
+    falla(() => h.validarEscrito({ def_id: id, alu_id: 'A-AAAA1', nota: '' }), 'va de 0 a 10');
+    falla(() => h.validarEscrito({ def_id: id, alu_id: 'A-AAAA3', nota: 5 }), 'aún no ha enviado');
+    falla(() => h.validarEscrito({ def_id: id, alu_id: 'A-NOEXI', nota: 5 }), 'No encuentro');
+    igual(h.validarEscrito({ def_id: id, alu_id: 'A-AAAA1', nota: '6,5' }), { nota: 6.5, nota_texto: '6,5' });
+    igual([fila('A-AAAA1').nota_validada, JSON.parse(fila('A-AAAA1').propuesta).nota], ['6.5', 5]);
+    igual(h.notaEscritoValidada_(fila('A-AAAA1')), 6.5);
+    igual(h.validarEscrito({ def_id: id, alu_id: 'A-AAAA2', nota: 0 }).nota, 0);
+    igual(h.notaEscritoValidada_(fila('A-AAAA2')), 0);
+    igual(h.notaEscritoValidada_(fila('A-AAAA3')), null);
+    R = h.escritosPorValidar();
+    igual([R.pendientes.length, R.validados.map(x => [x.alu_id, x.nota_validada])], [0, [['A-AAAA1', 6.5], ['A-AAAA2', 0]]]);
+    /* Cambiar una ya validada */
+    h.validarEscrito({ def_id: id, alu_id: 'A-AAAA1', nota: 7 });
+    igual(h.notaEscritoValidada_(fila('A-AAAA1')), 7);
+    /* Una vez validado, ni se exporta ni se le importa propuesta */
+    igual(h.exportarEscritosSinCorregir().n, 0);
+    igual(h.importarCorreccionesEscrito(JSON.stringify([{ codigo: 'ESC-ANA001', nota_propuesta: 9, preguntas: [{ n: 1, puntos: 9, motivo: 'a' }, { n: 2, puntos: 9, motivo: 'b' }] }])).rechazadas,
+      [{ codigo: 'ESC-ANA001', motivo: 'el escrito ya tiene la nota validada: no se cambia' }]);
+    igual(e.sinBloqueo, []);
+    /* La interfaz: el cuadro en «Defensas de hoy» */
+    const pag = h.doGet({ parameter: {} }).html;
+    ['escritosPorValidar', 'validarEscrito', 'tarjetaValidarEscritos', '📝 Escritos por validar', '✓ Validar'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('61. Nota por competencia y nota final: media de los criterios con nota; sin nota no cuenta; competencia vacía fuera de la final', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });

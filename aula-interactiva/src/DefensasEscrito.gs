@@ -14,6 +14,9 @@
  * validada, cada uno con un código anónimo (DEF_ESCRITO.codigo), sin seudónimo, nombre, grupo ni defensa; con las
  * preguntas, las respuestas, la respuesta de referencia y los criterios del banco. importarCorreccionesEscrito guarda en
  * DEF_ESCRITO.propuesta los puntos y el motivo de cada pregunta y la nota propuesta. La nota validada va aparte.
+ * Validar (docente, «Defensas de hoy» → «Escritos por validar»): escritosPorValidar da cada escrito enviado con sus
+ * preguntas, respuestas, la propuesta con su motivo y las salidas; validarEscrito guarda la nota que pone el docente en
+ * DEF_ESCRITO.nota_validada. Solo cuenta la nota validada (notaEscritoValidada_); la propuesta nunca cuenta.
  */
 var ESCRITO_N = 3;
 var ESCRITO_RESPUESTA_MAX = 1500;
@@ -310,4 +313,67 @@ function importarCorreccionesEscrito(texto) {
     });
   }
   return { guardadas: guardadas, sustituidas: sustituidas, rechazadas: rechazadas };
+}
+
+/* ---------- Validar la nota en el panel docente («Defensas de hoy» → «Escritos por validar») ---------- */
+
+/** Nota del escrito que cuenta (fila de DEF_ESCRITO): solo la validada por el docente, de 0 a 10; si no, null. La propuesta nunca cuenta. */
+function notaEscritoValidada_(f) {
+  return f && escritoValidado_(f) ? puntosEscrito_(f.nota_validada) : null;
+}
+
+/** Lo que ve el docente de un escrito enviado para validarlo. */
+function vistaEscritoDocente_(f, defs, nombres) {
+  var resp = json_(f.respuestas, []), prop = json_(f.propuesta, null);
+  prop = prop && typeof prop === 'object' ? prop : null;
+  var pp = prop && Array.isArray(prop.preguntas) ? prop.preguntas : [];
+  var nv = notaEscritoValidada_(f), np = prop ? puntosEscrito_(prop.nota) : null, env = localDe_(f.enviado);
+  return {
+    def_id: f.def_id, defensa: defs[f.def_id] || f.def_id, alu_id: f.alu_id, nombre: nombres[f.alu_id] || f.alu_id,
+    enviado: env.fecha + ' ' + env.hora, enviado_ms: msDe_(f.enviado) || 0, salidas: Number(f.salidas) || 0,
+    preguntas: json_(f.preguntas, []).map(function (q, i) {
+      var b = bancoEscrita_(q), lab = CATALOGO[String(q.reto).split(':')[0]], c = pp[i] && typeof pp[i] === 'object' ? pp[i] : {};
+      return { n: i + 1, lab: lab ? lab.titulo : String(q.reto).split(':')[0], reto: versionDefensa_(q.reto).titulo_defensa,
+        pregunta: q.pregunta, respuesta: resp[i] == null ? '' : String(resp[i]), referencia: b ? b.respuesta : '',
+        puntos: puntosEscrito_(c.puntos), motivo: c.motivo ? String(c.motivo) : '' };
+    }),
+    propuesta: np === null ? null : { nota: np, importado: prop.importado && msDe_(prop.importado) !== null ? localDe_(prop.importado).fecha : '' },
+    nota_validada: nv
+  };
+}
+
+/**
+ * Escritos enviados de todas las defensas para validar su nota (docente): { pendientes (sin nota validada, del más
+ * antiguo al más reciente), validados (del más reciente al más antiguo) }, cada uno con sus preguntas, respuestas,
+ * respuesta de referencia, la propuesta importada (puntos y motivo por pregunta y nota) y las salidas de la pestaña.
+ */
+function escritosPorValidar() {
+  exigirDocente_();
+  var defs = {}, nombres = { DOCENTE: 'Docente (prueba)' };
+  leer_('DEFENSAS').forEach(function (x) { defs[x.def_id] = x.nombre; });
+  leer_('ALUMNADO').forEach(function (a) { nombres[a.alu_id] = a.nombre; });
+  var todos = leer_('DEF_ESCRITO').filter(function (f) { return !!f.enviado; }).map(function (f) { return vistaEscritoDocente_(f, defs, nombres); });
+  return {
+    pendientes: todos.filter(function (x) { return x.nota_validada === null; }).sort(function (a, b) { return a.enviado_ms - b.enviado_ms; }),
+    validados: todos.filter(function (x) { return x.nota_validada !== null; }).sort(function (a, b) { return b.enviado_ms - a.enviado_ms; })
+  };
+}
+
+/**
+ * Valida la nota de un escrito: r = { def_id, alu_id, nota (0-10, admite «7,5») }. Guarda DEF_ESCRITO.nota_validada
+ * (también para cambiar una ya validada). Solo un escrito enviado. Devuelve { nota, nota_texto }.
+ */
+function validarEscrito(r) {
+  exigirDocente_();
+  r = r && typeof r === 'object' ? r : {};
+  var clave = { def_id: idSeguro_(r.def_id), alu_id: idSeguro_(r.alu_id) };
+  var nota = puntosEscrito_(r.nota);
+  if (nota === null) throw new Error('La nota del escrito va de 0 a ' + ESCRITO_PUNTOS_MAX + '.');
+  return conBloqueo_(function () {
+    var f = buscarFila_('DEF_ESCRITO', ['def_id', 'alu_id'], clave);
+    if (!f) throw new Error('No encuentro ese cuestionario escrito.');
+    if (!f.enviado) throw new Error('El alumno aún no ha enviado el cuestionario: no se puede validar.');
+    guardarFila_('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: clave.def_id, alu_id: clave.alu_id, nota_validada: String(nota), actualizado: ahora_() });
+    return { nota: nota, nota_texto: coma_(nota) };
+  });
 }

@@ -9,7 +9,9 @@
  * del servidor, libro en memoria). Recorre: retos sin terminar (sin cuestionario) → termina → aparece con «sin apuntes»
  * → escribe → sale de la pestaña (cuenta una vez) → el aula se repinta y el borrador sigue → envía (confirmación) →
  * queda bloqueado y las salidas ya no cuentan. Después, como docente, la tarjeta «Cuestionarios escritos»: exportar
- * (descarga real del JSON, sin datos personales) e importar un archivo de correcciones (subida real con el selector).
+ * (descarga real del JSON, sin datos personales) e importar un archivo de correcciones (subida real con el selector);
+ * y la pestaña «Defensas de hoy» → «Escritos por validar»: ve preguntas, respuestas, propuesta con motivo y salidas,
+ * escribe la nota (7,5), «✓ Validar» y «Cambiar la nota»; solo cuenta la validada.
  * No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
@@ -182,7 +184,8 @@ async function main() {
     const J = archivo ? JSON.parse(fs.readFileSync(path.join(descargas, archivo), 'utf8')) : { escritos: [] };
     const texto = JSON.stringify(J);
     comprobar('un escrito con su código, sin seudónimo, nombre ni defensa', J.escritos.length === 1 && J.escritos[0].codigo === fila().codigo &&
-      ['A-AAAA1', 'Ana', 'ana@', 'Defensa de prueba', id].every(t => texto.indexOf(t) < 0), J.escritos.map(x => x.codigo));
+      ['A-AAAA1', 'ana@', 'Defensa de prueba', id].every(t => texto.indexOf(t) < 0) && !/\bAna\b/.test(texto) /* «Anatomía de una orden» es un apartado del banco */,
+      J.escritos.map(x => x.codigo));
     const cor = J.plantilla_correccion;
     cor.correcciones[0].preguntas.forEach((q, i) => { q.puntos = [10, 8, 0][i]; q.motivo = 'Motivo ' + (i + 1); });
     cor.correcciones[0].nota_propuesta = 6;
@@ -196,6 +199,40 @@ async function main() {
     comprobar('«Importar» sube el archivo: guarda 1 y rechaza el código desconocido', await js('(function (t) { return t.indexOf("Guardadas 1") >= 0 && t.indexOf("rechazadas 1") >= 0 && t.indexOf("ESC-NOEXIS: código desconocido") >= 0; })(document.querySelector("#t-escritos").textContent)'));
     const prop = JSON.parse(fila().propuesta || '{}');
     comprobar('la propuesta queda en DEF_ESCRITO', prop.nota === 6 && (prop.preguntas || []).map(q => q.puntos).join() === '10,8,0', prop);
+
+    /* 9. El docente: «Defensas de hoy» → «Escritos por validar»: ve todo, edita la nota y valida; solo cuenta la validada */
+    await js('PESTANA = "hoy"; vigilarPlegables(); recargar()');
+    await hasta('!!document.querySelector("#menu .activa") && document.querySelector("#menu .activa").textContent === "Defensas de hoy"');
+    await hasta('!!document.querySelector("#escritos-validar .escrito-validar")');
+    const cuadro = () => js('document.querySelector("#escritos-validar").textContent');
+    let tv = await cuadro();
+    comprobar('el cuadro sale en «Defensas de hoy» con 1 por validar', tv.indexOf('Escritos por validar (1)') >= 0, tv.slice(0, 80));
+    comprobar('por alumno: nombre, preguntas, sus respuestas, la propuesta con su motivo y las salidas',
+      ['Ana', 'A-AAAA1', 'Defensa de prueba', preguntas[0], 'Muestra la carpeta en la que estoy.', '(en blanco)', 'Propuesta: 10 / 10 · Motivo 1', 'Propuesta: 8 / 10 · Motivo 2', 'Salió de la pestaña 2 veces', 'No cuenta hasta que la valides']
+        .every(t => tv.indexOf(t) >= 0), tv.slice(0, 400));
+    comprobar('la nota editable viene con la propuesta (6)', await js('document.querySelector("#escritos-validar .escrito-validar input").value') === '6');
+    comprobar('sin validar, no cuenta ninguna nota', h.notaEscritoValidada_(fila()) === null && fila().nota_validada === '');
+    const botonV = txt => 'Array.prototype.filter.call(document.querySelectorAll("#escritos-validar button"), function (b) { return b.textContent === ' + JSON.stringify(txt) + '; })[0]';
+    /* Una nota fuera de rango no se manda */
+    await js('(function (i) { i.value = "12"; })(document.querySelector("#escritos-validar .escrito-validar input"))');
+    await js(botonV('✓ Validar') + '.click()');
+    await esperar(300);
+    comprobar('una nota de 12 no se manda', fila().nota_validada === '' && (await js('window.__llamadas.indexOf("validarEscrito")')) < 0);
+    /* Escribe 7,5 con el teclado y valida */
+    await js('(function (i) { i.value = ""; i.focus(); })(document.querySelector("#escritos-validar .escrito-validar input"))');
+    await cdp('Input.insertText', { text: '7,5' });
+    await js(botonV('✓ Validar') + '.click()');
+    await hasta('document.querySelector("#escritos-validar").textContent.indexOf("Escritos por validar (0)") >= 0');
+    comprobar('«✓ Validar» guarda la nota editada en DEF_ESCRITO y la propuesta sigue aparte', fila().nota_validada === '7.5' && JSON.parse(fila().propuesta).nota === 6, [fila().nota_validada]);
+    comprobar('solo cuenta la validada: 7,5', h.notaEscritoValidada_(fila()) === 7.5);
+    tv = await cuadro();
+    comprobar('pasa a «Ya validados» con su nota', tv.indexOf('No hay escritos por validar.') >= 0 && tv.indexOf('Ya validados (1)') >= 0 && tv.indexOf('Validada: 7,5 (la propuesta era 6)') >= 0, tv.slice(0, 300));
+    /* Cambiar la nota ya validada */
+    await js('document.querySelector("#escritos-validar details").open = true');
+    await js('(function (i) { i.value = "8"; })(document.querySelector("#escritos-validar details .escrito-validar input"))');
+    await js(botonV('💾 Cambiar la nota') + '.click()');
+    await hasta('document.querySelector("#escritos-validar").textContent.indexOf("Validada: 8 ") >= 0');
+    comprobar('«Cambiar la nota» la cambia', fila().nota_validada === '8' && h.notaEscritoValidada_(fila()) === 8, fila().nota_validada);
     comprobar('sin errores de JavaScript en la página', !errores.length, errores);
     try { ws.close(); } catch (er) { /* nada */ }
     const bien = todos.filter(Boolean).length;
