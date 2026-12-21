@@ -4221,6 +4221,47 @@ function ronda() {
     falla(() => h.aulaPromptReto('python', 'media de tres notas'), 'No estás en ningún grupo');
     est.activo = DOCENTE;
   });
+  prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    if (h.FUNCIONES_GLOBALES.indexOf('detalleDefensaAlumno') < 0) throw new Error('falta en la lista blanca');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GD1', nombre: 'Grupo Delta', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-DET01', grupo_id: 'GD1', correo: 'dora@g.educaand.es', nombre: 'Dorotea Duarte', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-DET02', grupo_id: 'GD1', correo: 'eva@g.educaand.es', nombre: 'Eva Esteve', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa Delta', grupos: ['GD1'], retos_lab: { linux: 2 }, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    f('DEF_CITAS', ['def_id', 'alu_id'], { def_id: id, alu_id: 'A-DET01', inicio: '2026-12-10T08:00:00.000Z', fin: '2026-12-10T08:10:00.000Z', estado: 'hecha', empezada: '2026-12-10T08:01:00.000Z' });
+    const prop = { retos: [
+      { reto: 'linux:3', lab: 'linux', n: 4, version: 'gemelo', titulo_defensa: 'Copia del horario', rol: 'fuerte', motivo: 'Lo superó a la primera', preguntas: ['P1', 'P2'] },
+      { reto: 'linux:5', lab: 'linux', n: 6, version: 'gemelo', titulo_defensa: 'Limpieza del escritorio', rol: 'debil', motivo: 'Le costó', preguntas: ['P3'] }] };
+    f('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: id, alu_id: 'A-DET01', propuesta: JSON.stringify(prop), retos: JSON.stringify(['linux:3', 'linux:5']),
+      preguntas: JSON.stringify(['P1', 'P2', 'P3']), estrellas: JSON.stringify([5, 3, 1]), resultado_retos: JSON.stringify([1, 0.5]),
+      resultado_lab: JSON.stringify({ 'linux:3': { superado: true, intentos: 2, superado_en: '2026-12-10T08:04:00.000Z', respuesta: 'cp horario.txt ~/copias' } }),
+      practica: '8', nota_defensa: '7,5', nota: '7,2', comentario: 'Bien explicado.' });
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: 'A-DET01', preguntas: JSON.stringify([{ reto: 'linux:3', n: 0, pregunta: '¿Qué hace cp?', apartado: '' }]),
+      respuestas: JSON.stringify(['Copia archivos']), salidas: '1', enviado: '2026-12-10T08:09:00.000Z', nota_validada: '9' });
+    e.activo = 'dora@g.educaand.es';
+    falla(() => h.detalleDefensaAlumno(id, 'A-DET01'), 'Solo para el docente');
+    e.activo = DOCENTE;
+    const escrituras = JSON.stringify(e.escrituras);
+    const D = h.detalleDefensaAlumno(id, 'A-DET01');
+    igual(JSON.stringify(e.escrituras), escrituras, 'no escribe:');
+    igual([D.alumno.nombre, D.alumno.grupo, D.cita.estado, D.cita.inicio, D.cita.empezada], ['Dorotea Duarte', 'Grupo Delta', 'hecha', '2026-12-10 09:00', '2026-12-10 09:01']);
+    igual([D.practica, D.nota_defensa, D.nota, D.comentario, D.media_retos, D.media_estrellas], ['8', '7,5', '7,2', 'Bien explicado.', 0.75, 3]);
+    igual(D.retos.map(r => [r.reto, r.numero, r.titulo, r.gemelo, r.rol, r.motivo, r.resultado]),
+      [['linux:3', 4, 'Copia del horario', true, 'fuerte', 'Lo superó a la primera', 1], ['linux:5', 6, 'Limpieza del escritorio', true, 'debil', 'Le costó', 0.5]]);
+    igual([D.retos[0].en_lab.intentos, D.retos[0].en_lab.respuesta, D.retos[0].en_lab.superado_en, D.retos[1].en_lab], [2, 'cp horario.txt ~/copias', '2026-12-10 09:04', null]);
+    igual(D.retos.map(r => r.preguntas.map(q => [q.texto, q.estrellas, q.descriptor])),
+      [[['P1', 5, h.RUBRICA_ESTRELLAS[5]], ['P2', 3, h.RUBRICA_ESTRELLAS[3]]], [['P3', 1, h.RUBRICA_ESTRELLAS[1]]]]);
+    igual(D.preguntas, []);
+    igual([D.escrito.nota_validada, D.escrito.salidas, D.escrito.preguntas[0].respuesta], [9, 1, 'Copia archivos']);
+    /* Sin cita ni nada: responde vacío, sin error */
+    const V = h.detalleDefensaAlumno(id, 'A-DET02');
+    igual([V.cita, V.retos, V.preguntas, V.escrito, V.nota_defensa, V.criterios], [null, [], [], null, '', []]);
+    falla(() => h.detalleDefensaAlumno(id, 'A-NOEXI'), 'Alumno desconocido');
+    const pag = h.doGet({ parameter: {} }).html;
+    ['detalleDefensaAlumno', 'function detalleDefensa', '🔎 Detalle'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */
