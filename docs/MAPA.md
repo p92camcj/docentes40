@@ -35,7 +35,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», puntuar en directo con estrellas y guía, y «📝 Escritos por validar» (respuestas, propuesta, salidas, nota y «✓ Validar») — `DefensasHoy.gs`, `DefensasGuia.gs`, `DefensasEscrito.gs`
 - Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar), «Notas por criterio y publicación» (con «🔎 Detalle» de cada alumno: retos, lo que hizo en el lab, preguntas con estrellas y escrito) y «📝 Cuestionarios escritos: corrección» (exportar anónimos e importar propuestas) — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `DefensasDetalle.gs`, `DefensasEscrito.gs`, `Validacion.gs`
 - Pistas — coste de la pista 2 por lab — `Pistas.gs`
-- Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) y «🧩 Crear un reto con IA» (Python y Linux) — `Interfaz.html` (`pintarLabs`, `tarjetaCrearReto`), `Recursos.gs`, `RetosPropios.gs`
+- Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) y «🧩 Crear un reto con IA» (Python y Linux); «🧪 Alumnado beta tester»: quién prueba cada función en pruebas — `Interfaz.html` (`pintarLabs`, `tarjetaCrearReto`, `tarjetaBeta`), `Recursos.gs`, `RetosPropios.gs`, `Beta.gs` (`betaDatos`, `guardarBeta`)
 - Ver como alumno — la portada del alumnado vista por el docente (Taller) — `Interfaz.html`
 - Proyección de citas en la pizarra (solo seudónimo y hora) — `DefensasCitas.gs` (`proyeccionDefensa`)
 
@@ -48,7 +48,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - «📝 Mis informes de tareas» (informe formativo y PDF) — `InformeAlumno.gs`, `InformePdf.gs`
 - «📊 Mis notas por criterio» (una por materia publicada) — `NotasCriterio.gs`
 - Subir capturas / reflexión de un lab — `Entregas.gs`, `Reflexion.gs`
-- «🧩 Crear un reto con IA» (si tiene Python o Linux en sus sesiones abiertas): prepara el prompt para pedir un reto propio a una IA y lo copia; no llama a ninguna IA — `Interfaz.html` (`tarjetaCrearReto`), `RetosPropios.gs` (`aulaPromptReto`)
+- «🧩 Crear un reto con IA» (función en pruebas: solo el alumnado beta tester que habilita el docente, `Beta.gs`): prepara el prompt para pedir un reto propio a una IA y lo copia; no llama a ninguna IA — `Interfaz.html` (`tarjetaCrearReto`), `RetosPropios.gs` (`aulaPromptReto`)
 
 ### Labs (`recursos/`; el aula los copia a `src/R_*.html` al desplegar y los sirve con `?r=<lab>`)
 - Terminal Linux (`linux`, 16 retos en 2 sesiones, gemelos para defensa) — `recursos/linux-terminal/index.html`

@@ -173,9 +173,8 @@ function pintarAlumno(datos) {
       texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
     v.appendChild(t);
   });
-  var labsReto = datos.docente ? LABS_RETO.map(function (l) { return l[0]; }) : LABS_RETO.map(function (l) { return l[0]; }).filter(function (id) {
-    return datos.sesiones.some(function (s) { return s.recursos.some(function (r) { return r.id === id; }); });
-  });
+  /* Función en pruebas (Beta.gs): solo el alumnado que el docente habilita, con los dos labs */
+  var labsReto = (datos.beta || []).indexOf('crear-retos') >= 0 ? LABS_RETO.map(function (l) { return l[0]; }) : [];
   if (labsReto.length) v.appendChild(tarjetaCrearReto(labsReto));
   var caja = el('div', {});
   var n = datos.avisos_novedades || 0;
@@ -1585,6 +1584,36 @@ function pintarLabs(v) {
   });
   v.appendChild(tar);
   v.appendChild(tarjetaCrearReto(LABS_RETO.map(function (l) { return l[0]; })));
+  v.appendChild(tarjetaBeta());
+}
+/* ---------- Alumnado beta tester (Beta.gs): quién prueba cada función nueva antes que el resto ---------- */
+function tarjetaBeta() {
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '🧪 Alumnado beta tester' }),
+    el('p', { clase: 'suave', texto: 'Las funciones en pruebas solo las ve el alumnado que habilites aquí (en todos sus grupos). Tú las ves siempre.' })]);
+  var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  t.appendChild(caja);
+  function cambiar(clave, correo, activar) { srv('guardarBeta', clave, correo, activar).then(function () { aviso(activar ? 'Habilitado.' : 'Quitado.'); cargar(); }); }
+  function cargar() { srv('betaDatos').then(function (B) {
+    vaciar(caja);
+    B.funciones.forEach(function (f) {
+      var bloque = el('div', { style: 'margin:8px 0' }, [el('strong', { texto: f.titulo }), el('p', { clase: 'suave', style: 'margin:2px 0 6px', texto: f.descripcion })]);
+      if (!f.alumnos.length) bloque.appendChild(el('p', { clase: 'suave', texto: 'Nadie la prueba todavía.' }));
+      f.alumnos.forEach(function (a) {
+        bloque.appendChild(el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: a.nombre + (a.grupos ? ' · ' + a.grupos : '') }),
+          el('button', { texto: 'Quitar', onclick: function () { cambiar(f.clave, a.correo, false); } })]));
+      });
+      var dentro = f.alumnos.map(function (a) { return a.correo; });
+      var sel = el('select', { 'aria-label': 'Alumno para habilitar' }, [el('option', { value: '', texto: 'Elige un alumno…' })]);
+      B.alumnado.filter(function (a) { return dentro.indexOf(a.correo) < 0; }).forEach(function (a) {
+        sel.appendChild(el('option', { value: a.correo, texto: (a.grupos ? a.grupos + ' · ' : '') + a.nombre }));
+      });
+      bloque.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [sel,
+        el('button', { clase: 'principal', texto: 'Habilitar', onclick: function () { if (sel.value) cambiar(f.clave, sel.value, true); else aviso('Elige un alumno.'); } })]));
+      caja.appendChild(bloque);
+    });
+  }); }
+  cargar();
+  return t;
 }
 function pintarPistasCoste(v) {
   v.appendChild(el('p', { clase: 'suave', texto: 'En los retos, la pista 1 nunca resta: lleva a la teoría. La pista 2 casi da la solución: si el alumno la abre antes de superar el reto, ese reto pierde el coste que pongas aquí (0 = no resta, 1 = el reto no cuenta). Manda lo más concreto: reto, después laboratorio, después el general. Al cambiarlo se recalculan las notas.' }));
