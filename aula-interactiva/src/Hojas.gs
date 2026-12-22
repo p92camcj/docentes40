@@ -32,11 +32,13 @@ var ESQUEMA = {
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
     'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas', 'oral_por_franja'],
   /*
-   * empezada: cuándo se pulsó «Iniciar» (para avisar si se pasa del tiempo); auto: «sí» = empieza sola a su hora.
+   * empezada: cuándo se pulsó «Iniciar» (para avisar si se pasa del tiempo); auto: «sí» = empieza sola a su hora;
+   * salidas_pantalla: veces que el alumno salió de la pantalla completa en el lab de su defensa (DefensasPantalla.gs).
    * Cola del oral (DefensasHoy.gs): oral = «sorteo» | «no», decidido una vez al terminar sus retos; dudo = marca
    * «🔎 Dudo» del docente («sí», «no» o vacío = lo que propongan los indicios).
    */
-  DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado', 'empezada', 'auto', 'retos_hechos', 'oral', 'dudo'],
+  DEF_CITAS: ['def_id', 'alu_id', 'inicio', 'fin', 'estado', 'de_oficio', 'actualizado', 'empezada', 'auto', 'retos_hechos', 'salidas_pantalla',
+    'oral', 'dudo'],
   /* nota_defensa: 10 × validación (0 si no se presentó) */
   DEF_ALUMNO: ['def_id', 'alu_id', 'retos', 'preguntas', 'estrellas', 'resultado_retos', 'practica', 'nota', 'comentario', 'actualizado',
     'propuesta', 'resultado_lab', 'nota_defensa'],

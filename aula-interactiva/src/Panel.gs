@@ -25,6 +25,8 @@ var FUNCIONES_GLOBALES = [
   'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
+  /* lab de la defensa en pantalla completa: cuenta cada salida (alumnado, DefensasPantalla.gs) */
+  'aulaDefensaPantalla',
   /* cuestionario escrito de teoría al terminar los retos de la defensa (alumnado, DefensasEscrito.gs) */
   'aulaEscritoSalida', 'aulaEscritoEnviar',
   /* corrección del cuestionario escrito fuera del aula: exportar anónimos e importar propuestas (docente, DefensasEscrito.gs) */
@@ -79,7 +81,7 @@ function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());
-  return t.evaluate().setTitle(NOMBRE_APP)
+  return t.evaluate().setTitle(NOMBRE_APP).setFaviconUrl(FAVICON_PANEL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

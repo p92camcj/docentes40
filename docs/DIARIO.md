@@ -2074,6 +2074,28 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿Qué se reutiliza? → mezclaFija_ (DefensasPropuesta.gs), mediana_ y duracionTexto_ (Analisis.gs), defensaEnDirecto y terminarDefensa (DefensasHoy.gs) y la guía de DefensasGuia.gs; la cola va en la pestaña «Defensas de ho… (decidió Claude)
 - ¿Dónde se guarda cuántos alumnos al azar por franja pasan por el oral? → Columna nueva al final de DEFENSAS (oral_por_franja, de 0 a 30; vacía = 2), con la global cambiarOralPorFranja (decidió Claude)
 - Al cambiar el número con alumnos ya sorteados, ¿a quién se mete o se saca? → Al subir, a los que esperan el oral y no salieron, por su número al azar fijo (el menor primero); al bajar, a los sorteados que aún esperan (el mayor primero). Quien ya hizo el oral sigue contando (decidió Claude)
+## 2026-12-22 04:30 · Me gustaría que el favicon de todos los laboratorios no fuese el típico de GAS sino algo diferente, quizás un emoji de u
+
+- Hecho por: Dukas (tarea t8f3e278d8f68)
+
+> Ahora todos los laboratorios del Aula interactiva usan 🦄 como favicon, y el panel y la portada del alumnado usan 🌈. Las 162 pruebas locales (`node aula-interactiva/herramientas/probar.js`) pasan. No he visto el icono en un navegador real: el simulador solo guarda la URL, no la descarga. Falta desplegar.
+>
+> - **Qué cambié:**
+>   - `Config.gs` tiene dos constantes nuevas, `FAVICON_LABS` y `FAVICON_PANEL`. Son los PNG de 72 px de Twemoji 15.1.0 servidos por jsDelivr, con la versión fijada para que el icono no cambie solo.
+>   - `Recursos.gs` pone el 🦄 en todos los labs. Todos pasan por `paginaRecurso_`, así que los labs que se creen después lo llevarán sin tocar nada.
+>   - `Panel.gs` pone el 🌈 en el panel del docente y en la portada del alumnado.
+>   - `probar.js` tiene un método `setFaviconUrl` nuevo en el simulador de Apps Script.
+> - **Versión:** subí el aula a 1.57.0.93 en `Versiones.gs`, con un aviso corto de «nuevo icono en la pestaña».
+> - **Alcance:** solo el Aula interactiva, como pediste. Las webapps sueltas de `linux-tic/`, `von-neumann-tic/` y `python-basico/apps-script/` no se tocan.
+> - **Mapa y decisiones:** no hizo falta actualizar `docs/MAPA.md`. Las decisiones fueron las cuatro respuestas que me diste, y no tomé ninguna otra provisional o grave.
+>
+> Para publicarlo, ejecuta `cd aula-interactiva && node desplegar.js`. La rama `orq/t8f3e278d8f68` tiene un commit (`22ea035`) y no hice push.
+
+**Decisiones**
+- ¿Qué emoji quieres como favicon? → A 🦄 Unicornio (decidió Julio)
+- ¿El panel del Aula (profesor y alumnado) lleva el mismo favicon que los laboratorios? → Labs con unicornios, panel con arcoiris (decidió Julio)
+- ¿De dónde se carga la imagen? Apps Script solo admite la URL pública de un PNG o ICO, no un emoji escrito directamente. → B El PNG del emoji desde un CDN público de Twemoji (jsDelivr) (decidió Julio)
+- ¿Lo cambio también en las webapps sueltas de los laboratorios, que están fuera de aula-interactiva/? → A No, solo en el Aula interactiva (decidió Julio)
 
 <details><summary>Archivos</summary>
 
@@ -2090,5 +2112,49 @@ aula-interactiva/LEEME.md                      |   3 +-
  aula-interactiva/src/Versiones.gs              |   3 +-
  docs/MAPA.md                                   |   6 +-
  11 files changed, 757 insertions(+), 19 deletions(-)
+aula-interactiva/herramientas/probar.js | 2 +-
+ aula-interactiva/src/Config.gs          | 4 ++++
+ aula-interactiva/src/Panel.gs           | 2 +-
+ aula-interactiva/src/Recursos.gs        | 2 +-
+ aula-interactiva/src/Versiones.gs       | 3 ++-
+ 5 files changed, 9 insertions(+), 4 deletions(-)
+```
+</details>
+
+## 2026-12-22 06:55 · Las defensas se deben abrir en modo quiosco siempre y con márgenes verdes en la pantalla y rojo parpadeante cuando quede
+
+- Hecho por: Dukas (tarea t19418f363cef)
+
+> Ya está: el lab de una defensa en curso se abre en pantalla completa, con marco de color y temporizador. El docente ve en «Defensas de hoy» cuántas veces ha salido el alumno de la pantalla completa. Está en un commit de la rama (aula 1.58.0.94), sin desplegar. Las pruebas pasan en local y en Chrome, pero falta comprobar que la pantalla completa funciona en el aula de verdad. ## Qué hace Todo esto solo sale en el lab de una defensa con la cita en curso (`&defensa=<def_id>`). El modo defensa libre y el lab normal siguen igual. - **Pantalla completa:** al abrir el lab, una capa oscura le pide pu…
+
+**Decisiones**
+- ¿Qué entiendes por «modo quiosco»? Una página web no puede abrir un quiosco de verdad. → B Lo mismo que A, pero además se avisa en el panel «Defensas de hoy» de cuántas veces ha salido de la pantalla completa (decidió Julio)
+- ¿Desde cuándo cuenta el temporizador? → A Desde que el docente pulsa «▶ Empezar», sumando la duración de la defensa (igual que el reloj del panel docente) (decidió Julio)
+- ¿Qué pasa cuando el temporizador llega a 0? → A Nada más: el marco se queda rojo fijo, pone «Tiempo terminado» y el alumno puede seguir hasta que el docente pulse «■ Terminar» (decidió Julio)
+- ¿Dónde se aplican la pantalla completa, el marco y el temporizador? → A Solo en el lab de una defensa con cita en curso (&defensa=<def_id>) (decidió Julio)
+- Si el navegador no deja poner la pantalla completa (o no la tiene, como el iPhone), ¿se bloquea la defensa? → A No: sale «Seguir sin pantalla completa» y el alumno continúa con el marco y el temporizador (decidió Julio)
+- Al salir de la pantalla completa, ¿el velo tapa el lab hasta que vuelva? → A Sí: velo oscuro con «Has salido… Llevas N salidas. Tu profesor lo ve» y «⛶ Volver a pantalla completa» (decidió Julio)
+- ¿Dónde se guardan las salidas de la pantalla completa? → Columna nueva al final de DEF_CITAS (salidas_pantalla) y copia en CacheService para el sondeo de 5 s del panel (decidió Claude)
+- ¿Cuenta como salida volver al aula con «← Aula» o recargar? → No: al pulsar un enlace al aula o al descargar la página no se cuenta (decidió Claude)
+- ¿Dónde y cómo se ve el temporizador y el marco? → Marco de 10 px (verde #1e8e3e, rojo #d93025) y reloj «⏱ Quedan m:ss» arriba en el centro, sin recibir clics (decidió Claude)
+- Código en un archivo nuevo o en DefensasEnCurso.gs → Archivo nuevo DefensasPantalla.gs, que reutiliza defensaEnCurso_, la caché de DefensasEnCurso.gs y el puente de Recursos.gs (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   3 +-
+ aula-interactiva/docs/DEFENSAS.md                  |  19 ++-
+ .../herramientas/pantalla-defensa-chromium.js      | 189 +++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js            |  67 +++++++-
+ aula-interactiva/src/DefensasEnCurso.gs            |   7 +-
+ aula-interactiva/src/DefensasHoy.gs                |   9 +-
+ aula-interactiva/src/DefensasPantalla.gs           | 141 +++++++++++++++
+ aula-interactiva/src/Hojas.gs                      |   5 +-
+ aula-interactiva/src/Interfaz.html                 |  15 +-
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/Recursos.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   6 +-
+ 13 files changed, 452 insertions(+), 18 deletions(-)
 ```
 </details>

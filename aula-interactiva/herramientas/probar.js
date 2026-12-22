@@ -63,7 +63,7 @@ function entorno() {
       est.capturas.push(b); return { getId: () => 'F' + est.capturas.length };
     } });
   const blob = (b, tipo, nombre) => ({ b, tipo, nombre, getAs(t) { return blob(b, t, nombre); }, setName(n) { this.nombre = n; return this; }, getName() { return this.nombre; }, getBytes() { return this.b; } });
-  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
+  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, setFaviconUrl(u) { o.favicon = u; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
     Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },
@@ -2256,7 +2256,7 @@ function ronda() {
     const cita = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
     reloj('2026-12-10T07:55:00Z');
     /* Columna nueva al final de DEF_CITAS */
-    igual(h.ESQUEMA.DEF_CITAS.slice(-4, -2), ['auto', 'retos_hechos']);
+    igual(h.ESQUEMA.DEF_CITAS.slice(-5, -3), ['auto', 'retos_hechos']);
     f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
     f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
@@ -2327,6 +2327,71 @@ function ronda() {
     /* La interfaz conoce el estado nuevo (sin «//» en el script) */
     const pag = h.doGet({ parameter: {} }).html;
     if (pag.indexOf('retos_hechos') < 0 || pag.indexOf('Retos terminados') < 0) throw new Error('la interfaz no muestra «retos terminados»');
+  });
+  prueba('75. Lab de la defensa en curso: pantalla completa, marco y temporizador con el fin de la cita; cada salida se cuenta y el docente la ve en «Defensas de hoy»; nada de eso en el modo defensa libre ni en el lab normal', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    const cita = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
+    reloj('2026-12-10T07:55:00Z');
+    igual(h.ESQUEMA.DEF_CITAS.slice(-3, -2), ['salidas_pantalla']);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 1 }, publicada: true, duracion: 10,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA2', inicio: '2026-12-10T08:12:00Z' });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA1', retos: [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }] });
+    /* Sin empezar: no hay lab ni se cuenta nada */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    /* El docente pulsa «▶ Iniciar» a las 08:03: el fin es 08:13 (empezada + duración), no la hora de la cita */
+    e.activo = DOCENTE; reloj('2026-12-10T08:03:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'en_curso');
+    e.activo = 'ana@g.educaand.es'; reloj('2026-12-10T08:04:00Z');
+    const pag = h.doGet({ parameter: { r: 'linux', defensa: id } }).html;
+    const m = /var P = (\{[^\n]*\});/.exec(pag);
+    if (!m) throw new Error('el lab de la defensa no lleva la pantalla completa');
+    const P = JSON.parse(m[1].replace(/\\\//g, '/'));
+    igual([P.def_id, P.fin_ms, P.ahora_ms, P.salidas, P.aviso_seg], [id, Date.parse('2026-12-10T08:13:00Z'), Date.parse('2026-12-10T08:04:00Z'), 0, 30]);
+    ['requestFullscreen', 'fullscreenchange', 'aula-marco', 'aula-reloj', 'Tiempo terminado', 'Quedan', 'aulaDefensaPantalla', '#1e8e3e', '#d93025']
+      .forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en el lab: ' + t); });
+    /* El código inyectado no lleva «//» ni «</» (rompería el <script> en Apps Script) */
+    const js = h.defensaPantallaJs_(id, P);
+    if (js.indexOf('//') >= 0 || js.indexOf('</') >= 0) throw new Error('«//» o «</» en el código de la pantalla');
+    new Function(js);
+    /* Dos salidas de la pantalla completa: se cuentan en la cita */
+    igual(h.aulaDefensaPantalla(id), { salidas: 1 });
+    igual(h.aulaDefensaPantalla(id), { salidas: 2 });
+    igual(cita('A-AAAA1').salidas_pantalla, '2');
+    /* Al volver a abrir el lab ya trae las que lleva */
+    igual(JSON.parse(/var P = (\{[^\n]*\});/.exec(h.doGet({ parameter: { r: 'linux', defensa: id } }).html)[1].replace(/\\\//g, '/')).salidas, 2);
+    /* Otra alumna no puede contarle salidas */
+    e.activo = 'bea@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    /* El docente lo ve en la cola, en la tarjeta de puntuar y en el sondeo de cada 5 s */
+    e.activo = DOCENTE;
+    igual(h.defensasHoy().citas.map(c => [c.alu_id, c.salidas_pantalla]), [['A-AAAA1', 2], ['A-AAAA2', 0]]);
+    igual(h.defensaEnDirecto(id, 'A-AAAA1').salidas_pantalla, 2);
+    igual(h.resultadosDefensaEnDirecto(id, 'A-AAAA1').salidas_pantalla, 2);
+    igual(h.resultadosDefensaEnDirecto(id, 'A-AAAA2').salidas_pantalla, 0);
+    /* Solo el alumnado (y el docente en el Taller) llama a la global */
+    e.activo = 'nadie@g.educaand.es'; falla(() => h.aulaDefensaPantalla(id), ''); e.activo = DOCENTE;
+    /* Con la cita terminada ya no se cuenta */
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'hecha');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    e.activo = DOCENTE;
+    igual(cita('A-AAAA1').salidas_pantalla, '2');
+    /* Ni en el modo defensa libre del docente ni en el lab normal */
+    if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('aula-marco') >= 0) throw new Error('pantalla completa en el modo defensa libre');
+    if (h.doGet({ parameter: { r: 'linux' } }).html.indexOf('aula-marco') >= 0) throw new Error('pantalla completa en el lab normal');
+    /* El panel docente pinta las salidas */
+    const panel = h.doGet({ parameter: {} }).html;
+    if (panel.indexOf('salidas-pantalla') < 0 || panel.indexOf('de la pantalla completa en el lab') < 0) throw new Error('el panel no enseña las salidas');
+    igual(e.sinBloqueo, []);
   });
   prueba('67. Cuestionario escrito: al terminar los retos, 3 preguntas escritas del banco de sus retos, distintas de las de sus compañeros y de sus orales; se guarda, se envía una vez y queda bloqueado; cuenta las salidas', () => {
     const { ctx: h, est: e } = entorno();

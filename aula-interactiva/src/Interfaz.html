@@ -2325,7 +2325,8 @@ function pintarDefensasHoy(v) {
           c.indicios && c.indicios.length ? el('small', { clase: 'suave indicios-duda', style: 'display:block', texto: c.indicios.join(' · ') }) : null]),
         botonDudo(c, function (p) { hacer(p); }),
         el('span', { clase: 'pildora ' + (citaAbierta(c.estado) ? 'rol-docente' : c.estado === 'hecha' ? 'rol-fuerte' : c.estado === 'ausente' ? 'rol-debil' : 'original'),
-          texto: (ESTADO_HOY[c.estado] || c.estado) + (c.retos_hechos ? ' (' + c.retos_hechos + ')' : '') + (c.estado === 'reservada' && c.auto ? ' · ⏱ a su hora' : '') + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') })]);
+          texto: (ESTADO_HOY[c.estado] || c.estado) + (c.retos_hechos ? ' (' + c.retos_hechos + ')' : '') + (c.estado === 'reservada' && c.auto ? ' · ⏱ a su hora' : '') + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') }),
+        c.salidas_pantalla ? el('span', { clase: 'pildora rol-debil salidas-pantalla', title: 'Veces que salió de la pantalla completa en el lab de su defensa', texto: '⛶ salió ' + c.salidas_pantalla + (c.salidas_pantalla === 1 ? ' vez' : ' veces') }) : null]);
       if (c.estado === 'reservada' || c.estado === 'ausente') fila.appendChild(el('button', { clase: c.estado === 'reservada' ? 'principal' : '', texto: '▶ Iniciar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
         ev.target.disabled = true; HOY_SEL = clave;
         hacer(srv('estadoCitaDefensa', c.def_id, c.alu_id, 'en_curso').then(function (r) { aviso(r.aviso ? '⚠ ' + r.aviso : 'Defensa de ' + c.nombre + ' en curso.'); }));
@@ -2537,10 +2538,18 @@ function tarjetaDirecto(X, alTerminar) {
   function efectivo(i) { return E.ret[i] !== '' ? Number(E.ret[i]) : (LAB[X.retos[i].reto] && LAB[X.retos[i].reto].superado ? 1 : 0); }
   var reloj = el('b', { style: 'font-variant-numeric:tabular-nums' }), pasado = el('p', { clase: 'aviso-def', style: 'display:none;font-weight:700' });
   var nota = el('p', { style: 'margin:6px 0' }), estados = [];
+  /* Salidas de la pantalla completa en el lab de su defensa (se actualiza con el sondeo de cada 5 s) */
+  var pantalla = el('p', { clase: 'salidas-pantalla', style: 'margin:2px 0' });
+  function pintarPantalla(n) {
+    n = Number(n) || 0;
+    pantalla.className = 'salidas-pantalla ' + (n ? 'aviso-def' : 'suave');
+    pantalla.textContent = n ? '⚠ Ha salido ' + n + (n === 1 ? ' vez' : ' veces') + ' de la pantalla completa en el lab de su defensa.' : '⛶ No ha salido de la pantalla completa en el lab.';
+  }
+  pintarPantalla(X.salidas_pantalla);
   var t = el('div', { clase: 'tarjeta', style: 'border:2px solid var(--acento)' }, [
     el('div', { clase: 'fila' }, [el('h3', { clase: 'crece' }, ['🎓 ' + X.nombre + ' ', el('span', { clase: 'version', texto: X.alu_id }), el('span', { clase: 'suave', texto: ' · ' + X.defensa })]), reloj]),
     el('p', { clase: 'suave', style: 'margin:0', texto: 'Cita de ' + X.inicio + ' a ' + X.fin + ' (' + X.duracion + ' min) · ' + (ESTADO_HOY[X.estado] || X.estado) }),
-    pasado]);
+    pantalla, pasado]);
   if (!puntuable) t.appendChild(el('p', { clase: 'aviso-def', texto: X.estado === 'ausente' ? 'No se presentó: su defensa vale 0. Si llega tarde, pulsa «▶ Iniciar» en la cola para hacerla.' : 'Pulsa «▶ Iniciar» en la cola para empezar: hasta entonces no se puede puntuar.' }));
   t.appendChild(el('details', {}, [el('summary', { clase: 'suave', texto: 'Rúbrica de las estrellas' }),
     el('ul', { style: 'margin:4px 0;padding-left:20px;font-size:14px' }, X.rubrica.map(function (r, n) { return el('li', {}, [el('b', { texto: n + ' ★ ' }), r]); }))]));
@@ -2637,7 +2646,7 @@ function tarjetaDirecto(X, alTerminar) {
       if (!document.body.contains(t)) { pararHoy(); return; }
       google.script.run.withSuccessHandler(function (R) {
         if (!document.body.contains(t)) return;
-        desfase = R.ahora_ms - Date.now(); LAB = R.resultado_lab || {}; refrescar();
+        desfase = R.ahora_ms - Date.now(); LAB = R.resultado_lab || {}; pintarPantalla(R.salidas_pantalla); refrescar();
       }).resultadosDefensaEnDirecto(X.def_id, X.alu_id);
     }, 5000);
   }

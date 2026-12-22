@@ -32,7 +32,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Progreso — avance por lab y sesión, «Notas por criterio (para Séneca)» y «🎓 Notas por competencias» con Publicar/Retirar — `Sesiones.gs` (`progresoGrupo`), `NotasCriterio.gs`
 - Avisos — avisos del alumnado («Avisar al profesor») con estados y respuestas — `Avisos.gs`
 - Capturas y reflexiones — entregas por grupo y tipo (capturas de von Neumann y binario, reflexión Talent Land), miniaturas y visor, poner nota — `Entregas.gs`, `Reflexion.gs`
-- Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», marca «🔎 Dudo», «🎤 Cola del oral» (dudosos + los que elija el docente al azar por franja, 2 por defecto, por orden de llegada, ficha compacta), puntuar en directo con estrellas y guía, y «📝 Escritos por validar» (respuestas, propuesta, salidas, nota y «✓ Validar») — `DefensasHoy.gs`, `DefensasGuia.gs`, `DefensasEscrito.gs`
+- Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», marca «🔎 Dudo», «🎤 Cola del oral» (dudosos + los que elija el docente al azar por franja, 2 por defecto, por orden de llegada, ficha compacta), puntuar en directo con estrellas y guía, salidas de la pantalla completa en el lab de la defensa («⛶ salió N veces»), y «📝 Escritos por validar» (respuestas, propuesta, salidas, nota y «✓ Validar») — `DefensasHoy.gs`, `DefensasGuia.gs`, `DefensasEscrito.gs`
 - Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar), «Notas por criterio y publicación» (con «🔎 Detalle» de cada alumno: retos, lo que hizo en el lab, preguntas con estrellas y escrito) y «📝 Cuestionarios escritos: corrección» (exportar anónimos e importar propuestas) — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `DefensasDetalle.gs`, `DefensasEscrito.gs`, `Validacion.gs`
 - Pistas — coste de la pista 2 por lab — `Pistas.gs`
 - Labs — abrir cualquier lab como «Docente (prueba)» o «Sin guardar» (modo defensa libre) y «🧩 Crear un reto con IA» (Python y Linux); «🧪 Alumnado beta tester»: quién prueba cada función en pruebas — `Interfaz.html` (`pintarLabs`, `tarjetaCrearReto`, `tarjetaBeta`), `Recursos.gs`, `RetosPropios.gs`, `Beta.gs` (`betaDatos`, `guardarBeta`)
@@ -57,6 +57,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos) — `recursos/python-basico/index.html` (+ `GUION.md`)
 - Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
+- Lab de una defensa en curso (`&defensa=<def_id>`): pantalla completa con velo, marco verde (rojo parpadeante con menos de 30 s) y temporizador «Quedan m:ss» — `DefensasPantalla.gs` (`defensaPantallaJs_`)
 
 ### Versiones sueltas antiguas de los Labs (Apps Script propio, hoja del profesor)
 - Terminal Linux con cuenta educaand — `linux-tic/src/Codigo.gs` (sirve `Terminal.html` copiado por `linux-tic/desplegar.js`)
@@ -87,7 +88,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - FORMULAS, EVALUACIONES, VALIDACIONES — fórmulas de nota con suelo y validaciones orales antiguas («Validar») — escribe `Validacion.gs` (las fórmulas, desde Defensas); leen `NotasCriterio.gs` y defensas
 - NOTAS — nota por alumno y criterio (de defensas `def_id`, de tareas `tarea_id` y acumulado por SdA) — escriben `DefensasNotas.gs`, `NotasCriterio.gs`, `DevolucionClassroom.gs` (`enviada_classroom`); leen informes y paneles
 - TAREAS_CLASSROOM — prevista para tareas de Classroom — **sin uso**: solo se crea en `Hojas.gs`
-- DEFENSAS, DEF_CITAS, DEF_ALUMNO — defensas (con `oral_por_franja`, cuántos al azar al oral), citas por alumno (con el sorteo del oral `oral` y la marca `dudo`) y propuesta/resultados/estrellas — escriben `Defensas*.gs`; leen los mismos y el aula del alumno
+- DEFENSAS, DEF_CITAS, DEF_ALUMNO — defensas (con `oral_por_franja`, cuántos al azar al oral), citas por alumno (con `salidas_pantalla`: salidas de la pantalla completa en el lab de la defensa; el sorteo del oral `oral` y la marca `dudo`) y propuesta/resultados/estrellas — escriben `Defensas*.gs`; leen los mismos y el aula del alumno
 - DEF_ESCRITO — cuestionario escrito de cada alumno y defensa (preguntas, respuestas, salidas, propuesta de corrección importada, nota validada, código anónimo de exportación) — escribe `DefensasEscrito.gs` (la nota validada, desde «Escritos por validar»); leen el aula del alumno, la exportación y la validación
 - RETO_CRITERIOS — excepciones reto → criterio (ligado sí/no) del mapa automático — escribe `RetosCriterios.gs`; lee `criteriosFinalesLab_`
 - RETOS_CRITERIOS — criterios marcados a mano por reto (manda sobre lo automático) — escribe `Tareas.gs`; lee `criteriosFinalesLab_`
@@ -134,6 +135,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Propuesta de retos y preguntas (`proponerRetosDefensa`, `proponerRetosDefensaTodos`, `guardarPropuestaDefensa`) — `DefensasPropuesta.gs`
 - Citas (`citasDefensa`, `moverCitaDefensa`, `estadoCitaDefensa`, `asignarCitasDeOficio`, `proyeccionDefensa`, `aulaDefensas`, `aulaReservarCita`, `aulaAnularCita`) — `DefensasCitas.gs`
 - Defensa en curso (`aulaDefensaEnCurso`, `aulaDefensaResultado`, `iniciarCitasASuHora`, `cerrarDefensasEnCurso`) — `DefensasEnCurso.gs`
+- Pantalla completa y temporizador del lab de la defensa (`aulaDefensaPantalla` cuenta cada salida, `defensaPantallaJs_`) — `DefensasPantalla.gs`
 - Cuestionario escrito (`aulaEscritoSalida`, `aulaEscritoEnviar`) y su corrección fuera del aula (`exportarEscritosSinCorregir`, `importarCorreccionesEscrito`) y validación de la nota (`escritosPorValidar`, `validarEscrito`; solo cuenta `notaEscritoValidada_`) — `DefensasEscrito.gs`
 - Defensas de hoy (`defensasHoy`, `defensaEnDirecto`, `resultadosDefensaEnDirecto`, `terminarDefensa`) y cola del oral (`decidirSorteoOral_`, `indiciosDuda_`, `marcarDudaDefensa`, `cambiarOralPorFranja`) — `DefensasHoy.gs`; guía de respuestas — `DefensasGuia.gs`
 - Nota por criterio de la defensa y publicación (`resultadosDefensa`, `publicarResultadosDefensa`, `aulaResultadosDefensa`) — `DefensasNotas.gs`; detalle de un alumno (`detalleDefensaAlumno`, solo lectura) — `DefensasDetalle.gs`

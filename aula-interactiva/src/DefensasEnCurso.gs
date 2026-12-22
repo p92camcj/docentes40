@@ -162,14 +162,15 @@ function aulaDefensaEnCursoDe_(yo) {
 }
 
 /**
- * Para la página del lab (Recursos.gs): los retos de este lab en la defensa en curso { def_id, nombre, retos: [índices] },
- * o null si la cita no está en curso (o la defensa no es suya).
+ * Para la página del lab (Recursos.gs): los retos de este lab en la defensa en curso { def_id, nombre, retos: [índices],
+ * pantalla: { fin_ms, ahora_ms, salidas } (temporizador y pantalla completa, DefensasPantalla.gs) }, o null si la cita no
+ * está en curso (o la defensa no es suya).
  */
 function defensaDelLab_(yo, defId, rec) {
   var x = defensaEnCurso_(yo, idSeguro_(defId));
   if (!x) return null;
   var retos = retosDefensaAlumno_(x.d, x.alu_id).retos.filter(function (t) { return t.lab === rec; }).map(function (t) { return t.i; });
-  return { def_id: x.d.def_id, nombre: x.d.titulo, retos: retos };
+  return { def_id: x.d.def_id, nombre: x.d.titulo, retos: retos, pantalla: datosPantallaDefensa_(x) };
 }
 
 /**

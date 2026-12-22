@@ -176,7 +176,22 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
    igual; en «Defensas de hoy» sale «● Retos terminados · falta el oral (HH:MM)». Al cerrar la cita («Terminar y
    guardar», «■ Terminar», «Cerrar las … en curso» o el desplegable de estado) pasa a `hecha`. Volver a empezar una cita
    borra la hora.
-6. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada.
+   **Pantalla completa, marco y temporizador** (`src/DefensasPantalla.gs`, aula 1.58.0.94; decisiones de Julio,
+   22-12-2026): solo en este lab de la defensa con cita en curso, el puente añade `defensaPantallaJs_`:
+   - Un velo pide «⛶ Pantalla completa» al abrir (el navegador solo la deja poner con un clic). Cada salida (Escape,
+     cambiar de pestaña…) vuelve a poner el velo con «Llevas N salidas. Tu profesor lo ve en su panel» y llama a
+     `aulaDefensaPantalla(def_id)`, que suma 1 en `DEF_CITAS.salidas_pantalla` (columna nueva al final; solo con la
+     cita en curso y solo la suya) y en la caché del panel. Volver al aula con «← Aula» no cuenta. Si el navegador no
+     deja (o no tiene) pantalla completa, sale «Seguir sin pantalla completa»: la defensa nunca se bloquea.
+   - Marco verde de 10 px alrededor de la pantalla; con menos de 30 s (`AVISO_FINAL_SEG`), marco y reloj rojos
+     parpadeando; a 0, rojo fijo y «⏰ Tiempo terminado». No pasa nada más: el alumno sigue hasta que el docente termina.
+   - Temporizador «⏱ Quedan m:ss» arriba en el centro: fin = `DEF_CITAS.empezada` (o el inicio de la cita) + duración
+     de la defensa, como el reloj de «Defensas de hoy», con la hora del servidor (`defensaDelLab_().pantalla`).
+   - El marco y el reloj no reciben clics (`pointer-events: none`). Prueba 75 y, en Chrome sin interfaz con la página
+     real del lab de Linux, `node herramientas/pantalla-defensa-chromium.js` (clic real, salida, vuelta, «← Aula»,
+     menos de 30 s y tiempo acabado; deja capturas en la carpeta temporal).
+6. El modo `&defensa=1` (sin cita) sigue igual: todos los retos con su gemelo y sin guardar nada (sin pantalla
+   completa, marco ni temporizador).
 7. **Cuestionario escrito de teoría** (`src/DefensasEscrito.gs`, hoja `DEF_ESCRITO`): con la cita en `retos_hechos`,
    la tarjeta de la defensa del alumno muestra «📝 Cuestionario escrito de teoría» con el aviso «🚫 Sin apuntes» y
    3 preguntas (`ESCRITO_N`) de la lista `escrita` del banco de sus retos (`BancoPreguntas*.gs`): repartidas entre sus
@@ -238,11 +253,13 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
 4. **En directo**: con la cita en curso, el panel pide `resultadosDefensaEnDirecto` cada 5 s. Sale de `CacheService`
    (`aulaDefensaResultado` guarda ahí cada «Comprobar»; si la caché caduca, se lee la hoja una vez): consultar no lee
    DEF_ALUMNO. Un reloj cuenta desde «Iniciar» y avisa si se pasa de la duración o de la hora de fin de la cita.
+   Las **salidas de la pantalla completa** en el lab de la defensa salen en la cola («⛶ salió N veces») y en la tarjeta
+   de puntuar, que se pone al día con el mismo sondeo (`salidas_pantalla`, de la caché; aula 1.58.0.94).
 5. **Terminar** (`terminarDefensa`): exige un resultado por reto y estrellas en todas las preguntas, guarda y deja la
    cita `hecha` (el alumno deja de ver su defensa). Con la cita `hecha` se puede corregir.
 6. **Solo con la cita iniciada**: `terminarDefensa` y `guardarDefensaAlumno` rechazan una cita reservada, anulada o
    ausente (o un alumno sin cita).
-7. **Cola del oral** (aula 1.57.0.93; cuadro «🎤 Cola del oral», debajo de la lista de citas). No todos pasan por el
+7. **Cola del oral** (aula 1.59.0.95; cuadro «🎤 Cola del oral», debajo de la lista de citas). No todos pasan por el
    oral: solo los marcados con «🔎 Dudo» y los que elija el docente al azar por franja (2 por defecto) entre los que
    terminan sus retos.
    - **Cuántos al azar** (decisión de Julio, 22-12-2026): el docente lo elige por defensa con «🎲 Al azar por franja:
