@@ -27,10 +27,12 @@ var ESQUEMA = {
   NOTAS: ['alu_id', 'sda_id', 'criterio', 'nota', 'calculada', 'enviada_classroom', 'enviada_seneca', 'def_id', 'detalle', 'actualizado', 'tarea_id'],
   /*
    * Defensas orales (Defensas.gs); resultados_publicados: { grupo_id: fecha } (DefensasNotas.gs); plazas: alumnos a la vez
-   * en cada hueco; oral_por_franja: alumnos al azar por franja que pasan por el oral (vacío = 2; DefensasHoy.gs)
+   * en cada hueco; oral_por_franja: alumnos al azar por franja que pasan por el oral (vacío = 2; DefensasHoy.gs);
+   * calculo: «confirma» (la nota es la práctica de los retos; el oral y el escrito solo confirman y, si falla alguno, se
+   * rebaja a la mitad; las defensas nuevas) o «antigua» / vacío (práctica × factor con suelo; las ya creadas). DefensasNotas.gs
    */
   DEFENSAS: ['def_id', 'nombre', 'grupos', 'retos_lab', 'duracion', 'margen', 'peso_retos', 'peso_preguntas', 'formula_id', 'publicada', 'creada',
-    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas', 'oral_por_franja'],
+    'retos_elegidos', 'n_fuertes', 'n_debiles', 'preguntas_reto', 'franjas', 'resultados_publicados', 'plazas', 'oral_por_franja', 'calculo'],
   /*
    * empezada: cuándo se pulsó «Iniciar» (para avisar si se pasa del tiempo); auto: «sí» = empieza sola a su hora;
    * salidas_pantalla: veces que el alumno salió de la pantalla completa en el lab de su defensa (DefensasPantalla.gs).

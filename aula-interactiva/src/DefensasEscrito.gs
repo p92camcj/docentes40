@@ -369,11 +369,15 @@ function validarEscrito(r) {
   var clave = { def_id: idSeguro_(r.def_id), alu_id: idSeguro_(r.alu_id) };
   var nota = puntosEscrito_(r.nota);
   if (nota === null) throw new Error('La nota del escrito va de 0 a ' + ESCRITO_PUNTOS_MAX + '.');
-  return conBloqueo_(function () {
+  var res = conBloqueo_(function () {
     var f = buscarFila_('DEF_ESCRITO', ['def_id', 'alu_id'], clave);
     if (!f) throw new Error('No encuentro ese cuestionario escrito.');
     if (!f.enviado) throw new Error('El alumno aún no ha enviado el cuestionario: no se puede validar.');
     guardarFila_('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: clave.def_id, alu_id: clave.alu_id, nota_validada: String(nota), actualizado: ahora_() });
     return { nota: nota, nota_texto: coma_(nota) };
   });
+  /* En las defensas «confirma», el escrito confirma (o rebaja) la nota: se rehace la de cada criterio (DefensasNotas.gs) */
+  var d = leer_('DEFENSAS').filter(function (x) { return x.def_id === clave.def_id; })[0];
+  if (d && defensaObjeto_(d).calculo === CALCULO_CONFIRMA) recalcularNotasDefensa_(defensaObjeto_(d), [clave.alu_id]);
+  return res;
 }

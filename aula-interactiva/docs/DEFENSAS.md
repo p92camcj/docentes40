@@ -233,9 +233,8 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
    plegada. La nota se puede editar (viene con la nota propuesta, o vacía si no hay; admite «7,5») y «✓ Validar»
    (`validarEscrito({ def_id, alu_id, nota })`, 0-10, solo escritos enviados) la guarda en `DEF_ESCRITO.nota_validada`;
    en los validados, «💾 Cambiar la nota». **Solo cuenta la nota validada**: `notaEscritoValidada_(fila)` devuelve
-   esa nota o `null`, nunca la propuesta. Un escrito validado ya no se exporta ni admite propuestas. Hoy la nota del
-   escrito todavía no entra en la nota de la defensa (lo hará la tarea «Calcular la nota de la defensa», con
-   `notaEscritoValidada_`). Prueba 70 y el final de `escrito-chromium.js` (validar con el teclado y cambiar la nota).
+   esa nota o `null`, nunca la propuesta. Un escrito validado ya no se exporta ni admite propuestas. En las defensas
+   «confirma», el escrito confirma la nota o la deja en la mitad (ver «Nota por criterio», abajo). Prueba 70 y el final de `escrito-chromium.js` (validar con el teclado y cambiar la nota).
 
 ## Panel «Defensas de hoy» (defensa en directo)
 
@@ -301,6 +300,26 @@ validación.
 ## Nota por criterio y publicación de los resultados
 
 `src/DefensasNotas.gs`, tarjeta «Notas por criterio y publicación» de la pestaña «Defensas».
+
+**Dos cálculos** (aula 1.62.0.98), según `DEFENSAS.calculo` (columna nueva al final; en la configuración de la
+defensa, «Nota:»):
+
+- **«confirma»** (lo que sale al crear una defensa nueva): la nota de cada criterio es la **práctica** de sus retos
+  (abajo). El oral (si lo hubo) y el escrito **no suman: solo confirman**.
+  - El oral falla si la media de sus estrellas es menor que la mitad (< 2,5 de 5). Sin estrellas, no hubo oral.
+  - El escrito falla si su nota validada (`notaEscritoValidada_`) es menor de 5, o si la cita se cerró sin enviarlo.
+  - Si falla alguno, la nota es práctica × 0,5, **una sola vez** aunque fallen los dos. «No presentado»: × 0,5.
+  - **Provisional** mientras el escrito está enviado y sin validar (y nada ha fallado): `provisional: true` en el
+    `detalle` de NOTAS; en «Mis notas» cuenta en la previsible, no en la validada (`notaDefensaProvisional_`).
+  - La defensa se cierra con la cita «hecha» aunque no tenga `nota_defensa` (quien no pasa por el oral). Se recalcula al
+    cerrar la cita (a mano, «■ Terminar» o «Cerrar las … en curso»), al validar el escrito, al reabrirla (se vacía) y al
+    publicar. Los pesos y la fórmula no se usan (se ocultan en la configuración).
+- **«antigua»** (vacío: todas las ya creadas): como siempre, lo de abajo. Cambiar el cálculo en la configuración
+  rehace las notas guardadas de la defensa (las de quien no tiene la defensa cerrada con ese cálculo quedan vacías).
+
+Prueba 76 (todos los casos) y prueba 33 (defensa antigua, con la columna vacía).
+
+Cálculo antiguo:
 
 - **Cálculo**, para cada criterio de la defensa (los que tiene algún reto de sus labs):
   - práctica = 10 × media aritmética de sus retos ligados de esos labs (1 superado, 1 − coste con la pista 2, 0 sin
