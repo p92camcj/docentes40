@@ -77,7 +77,7 @@ function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());
-  return t.evaluate().setTitle(NOMBRE_APP)
+  return t.evaluate().setTitle(NOMBRE_APP).setFaviconUrl(FAVICON_PANEL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

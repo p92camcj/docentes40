@@ -54,7 +54,7 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
       (labsTelemetria_().indexOf(rec) >= 0 ? '\n' + telemetriaJs_() : '')) + '</script>';
   var m = html.match(/<head[^>]*>/i);
   html = m ? html.replace(m[0], m[0] + puente) : puente + html;
-  return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP)
+  return HtmlService.createHtmlOutput(html).setTitle(cfg.titulo + ' · ' + NOMBRE_APP).setFaviconUrl(FAVICON_LABS)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

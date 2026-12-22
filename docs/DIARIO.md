@@ -2066,6 +2066,28 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿El resumen por lab se calcula en el servidor o en el navegador? → En el servidor (labsSesiones / resumenLabs_), y el cuadro lo vuelve a pedir tras cada cambio en una fila (con 400 ms de espera) (decidió Claude)
 - ¿Cómo se guarda la asignación múltiple? → asignarLabSesiones calcula qué sesiones cambian y usa guardarLabsSesiones_ (la de «Copiar labs a…»): un bloqueo y una escritura; guardarLabsSesiones_ devuelve ahora también sda_id de cada sesión (decidió Claude)
 - Título del cuadro y versión → «Labs»; aula 1.57.0.93 (menor: algo nuevo en el panel) (decidió Claude)
+## 2026-12-22 04:30 · Me gustaría que el favicon de todos los laboratorios no fuese el típico de GAS sino algo diferente, quizás un emoji de u
+
+- Hecho por: Dukas (tarea t8f3e278d8f68)
+
+> Ahora todos los laboratorios del Aula interactiva usan 🦄 como favicon, y el panel y la portada del alumnado usan 🌈. Las 162 pruebas locales (`node aula-interactiva/herramientas/probar.js`) pasan. No he visto el icono en un navegador real: el simulador solo guarda la URL, no la descarga. Falta desplegar.
+>
+> - **Qué cambié:**
+>   - `Config.gs` tiene dos constantes nuevas, `FAVICON_LABS` y `FAVICON_PANEL`. Son los PNG de 72 px de Twemoji 15.1.0 servidos por jsDelivr, con la versión fijada para que el icono no cambie solo.
+>   - `Recursos.gs` pone el 🦄 en todos los labs. Todos pasan por `paginaRecurso_`, así que los labs que se creen después lo llevarán sin tocar nada.
+>   - `Panel.gs` pone el 🌈 en el panel del docente y en la portada del alumnado.
+>   - `probar.js` tiene un método `setFaviconUrl` nuevo en el simulador de Apps Script.
+> - **Versión:** subí el aula a 1.57.0.93 en `Versiones.gs`, con un aviso corto de «nuevo icono en la pestaña».
+> - **Alcance:** solo el Aula interactiva, como pediste. Las webapps sueltas de `linux-tic/`, `von-neumann-tic/` y `python-basico/apps-script/` no se tocan.
+> - **Mapa y decisiones:** no hizo falta actualizar `docs/MAPA.md`. Las decisiones fueron las cuatro respuestas que me diste, y no tomé ninguna otra provisional o grave.
+>
+> Para publicarlo, ejecuta `cd aula-interactiva && node desplegar.js`. La rama `orq/t8f3e278d8f68` tiene un commit (`22ea035`) y no hice push.
+
+**Decisiones**
+- ¿Qué emoji quieres como favicon? → A 🦄 Unicornio (decidió Julio)
+- ¿El panel del Aula (profesor y alumnado) lleva el mismo favicon que los laboratorios? → Labs con unicornios, panel con arcoiris (decidió Julio)
+- ¿De dónde se carga la imagen? Apps Script solo admite la URL pública de un PNG o ICO, no un emoji escrito directamente. → B El PNG del emoji desde un CDN público de Twemoji (jsDelivr) (decidió Julio)
+- ¿Lo cambio también en las webapps sueltas de los laboratorios, que están fuera de aula-interactiva/? → A No, solo en el Aula interactiva (decidió Julio)
 
 <details><summary>Archivos</summary>
 
@@ -2079,5 +2101,11 @@ aula-interactiva/LEEME.md                          |   4 +-
  aula-interactiva/src/Versiones.gs                  |   3 +-
  docs/MAPA.md                                       |   4 +-
  8 files changed, 374 insertions(+), 10 deletions(-)
+aula-interactiva/herramientas/probar.js | 2 +-
+ aula-interactiva/src/Config.gs          | 4 ++++
+ aula-interactiva/src/Panel.gs           | 2 +-
+ aula-interactiva/src/Recursos.gs        | 2 +-
+ aula-interactiva/src/Versiones.gs       | 3 ++-
+ 5 files changed, 9 insertions(+), 4 deletions(-)
 ```
 </details>

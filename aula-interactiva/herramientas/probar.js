@@ -63,7 +63,7 @@ function entorno() {
       est.capturas.push(b); return { getId: () => 'F' + est.capturas.length };
     } });
   const blob = (b, tipo, nombre) => ({ b, tipo, nombre, getAs(t) { return blob(b, t, nombre); }, setName(n) { this.nombre = n; return this; }, getName() { return this.nombre; }, getBytes() { return this.b; } });
-  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
+  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, setFaviconUrl(u) { o.favicon = u; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
     Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },

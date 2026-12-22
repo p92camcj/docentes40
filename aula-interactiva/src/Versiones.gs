@@ -103,7 +103,8 @@ var VERSIONES = {
     { v: '1.55.0.90', fecha: '2026-12-21', cambios: 'Cada defensa lleva al final, entre paréntesis, los días en que se hace (por ejemplo «Defensa Linux (10 y 11 dic 2026)»), también las ya creadas.' },
     { v: '1.56.0.91', fecha: '2026-12-21', cambios: 'Alumnado beta tester: las funciones nuevas en pruebas, como «🧩 Crear un reto con IA», solo las ve el alumnado que el profesor habilita (pestaña «Labs» del panel).' },
     { v: '1.56.1.92', fecha: '2026-12-21', cambios: 'Defensas de hoy: el cuadro para puntuar una cita ya no desaparece después de «Cargando la defensa de…».' },
-    { v: '1.57.0.93', fecha: '2026-12-22', cambios: 'SdA y sesiones: nuevo cuadro «Labs» con las sesiones en que se usa cada lab y si están abiertas, y «Asignar a sesiones…» para ponerlo o quitarlo de varias a la vez.' }
+    { v: '1.57.0.93', fecha: '2026-12-22', cambios: 'Nuevo icono en la pestaña del navegador: 🦄 en todos los laboratorios y 🌈 en el aula.' },
+    { v: '1.58.0.94', fecha: '2026-12-22', cambios: 'SdA y sesiones: nuevo cuadro «Labs» con las sesiones en que se usa cada lab y si están abiertas, y «Asignar a sesiones…» para ponerlo o quitarlo de varias a la vez.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
