@@ -4103,6 +4103,70 @@ function ronda() {
     /* El alumnado del grupo ve los labs nuevos de la sesión abierta */
     igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === 'sda-prog:1-A1-S2')[0].recursos.map(x => x.id), ['binario', 'linux']);
   });
+  prueba('75. Vista por lab: en qué SdA, actividad y sesión se usa cada lab y si está abierta; «Asignar a sesiones…» de varias SdA en un bloqueo y una escritura, abiertas piden confirmar', () => {
+    const { ctx: h, est: e } = entorno();
+    /* La primera SdA de la programación de prueba no trae actividades: aquí lleva la misma que la segunda */
+    const prog = JSON.parse(est.archivos.f1);
+    prog.sdas[0].actividades = JSON.parse(JSON.stringify(prog.sdas[1].actividades));
+    e.archivos = Object.assign({}, est.archivos, { f1: JSON.stringify(prog) });
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('551655425723', 'Taller');
+    const G = h.leer_('GRUPOS')[0].grupo_id;
+    h.importarSdA('sda-prog', 1);
+    h.importarSdA('sda-prog', 0);
+    igual(h.FUNCIONES_GLOBALES.filter(x => /^(labsSesiones|asignarLabSesiones)$/.test(x)), ['labsSesiones', 'asignarLabSesiones']);
+    const S1 = 'sda-prog:1-A1-S1', S2 = 'sda-prog:1-A1-S2', T1 = 'sda-prog:0-A1-S1';
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['python', 'linux'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['linux'] });
+    h.guardarSesion({ sda_id: 'sda-prog:0', act: 'A1', n: 1, titulo: 'Otra SdA', recursos: ['vonneumann'] });
+    h.abrirSesion(G, S1);
+    /* Resumen por lab: todos los del catálogo, en su orden; cada uso con SdA, actividad, sesión, título y grupos donde está abierta */
+    const lab = (R, id) => R.labs.filter(l => l.id === id)[0];
+    let R = h.labsSesiones();
+    igual(R.labs.map(l => l.id), Object.keys(h.CATALOGO));
+    const sdaTit = h.leer_('SDA').filter(s => s.sda_id === 'sda-prog:1')[0].titulo, actTit = h.leer_('ACTIVIDADES').filter(a => a.sda_id === 'sda-prog:1')[0].titulo;
+    igual(lab(R, 'linux'), { id: 'linux', titulo: h.CATALOGO.linux.titulo, retos: h.CATALOGO.linux.retos, usos: [
+      { ses_id: S1, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '1', titulo: 'Bits', abierta_en: ['Taller'] },
+      { ses_id: S2, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '2', titulo: 'Repaso', abierta_en: [] }], abierto: true });
+    igual([lab(R, 'python').usos.map(u => u.ses_id), lab(R, 'vonneumann').usos.map(u => u.ses_id), lab(R, 'vonneumann').abierto, lab(R, 'binario').usos], [[S1], [T1], false, []]);
+    h.cerrarSesion(G, S1);
+    igual([lab(h.labsSesiones(), 'linux').abierto, lab(h.labsSesiones(), 'linux').usos[0].abierta_en], [false, []], 'cerrada ya no cuenta como abierta');
+    h.abrirSesion(G, S1);
+    /* Asignar Python a 3 sesiones de dos SdA: se añade al final de las que no lo tenían, en un bloqueo y una escritura */
+    const antes = { tomas: e.tomas, escrituras: Object.assign({}, e.escrituras) };
+    let r = h.asignarLabSesiones({ lab: 'python', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 1 }, { sda_id: 'sda-prog:1', act: 'A1', n: 2 }, { sda_id: 'sda-prog:0', act: 'A1', n: 1 }] });
+    igual([e.tomas - antes.tomas, (e.escrituras.SESIONES || 0) - (antes.escrituras.SESIONES || 0)], [1, 1], 'un bloqueo y una escritura');
+    igual(Object.keys(e.escrituras).filter(k => e.escrituras[k] !== antes.escrituras[k]), ['SESIONES'], 'no escribe en otras hojas');
+    igual([r.cambiadas, r.sesiones.map(s => [s.ses_id, s.titulo, s.recursos.join()])], [2, [[S2, 'Repaso', 'linux,python'], [T1, 'Otra SdA', 'vonneumann,python']]]);
+    igual(lab(r, 'python').usos.map(u => u.ses_id), [S1, S2, T1], 'devuelve el resumen al día');
+    /* Lo mismo que ve la fila de cada sesión (panelDatos) */
+    const labsDe = () => h.panelDatos().sesiones.map(s => [s.ses_id, s.titulo, s.recursos.join()]).sort();
+    igual(labsDe(), [[T1, 'Otra SdA', 'vonneumann,python'], [S1, 'Bits', 'python,linux'], [S2, 'Repaso', 'linux,python']]);
+    /* Repetirlo no escribe nada */
+    const esc = e.escrituras.SESIONES;
+    igual([h.asignarLabSesiones({ lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }, { sda_id: 'sda-prog:1', act: 'A1', n: 2 }, { sda_id: 'sda-prog:1', act: 'A1', n: 1 }] }).cambiadas, e.escrituras.SESIONES], [0, esc]);
+    /* Desmarcar: se quita de las no marcadas; una abierta en un grupo pide confirmar y sin confirmar no guarda nada */
+    const soloT1 = { lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }] };
+    r = h.asignarLabSesiones(soloT1);
+    igual(r, { confirmar: true, abiertas: [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }] });
+    igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc, 'python,linux', 'linux,python'], 'sin confirmar no cambia nada');
+    r = h.asignarLabSesiones(Object.assign({ confirmar: true }, soloT1));
+    igual([r.cambiadas, labsDe().map(x => x[2]), lab(r, 'python').usos.map(u => u.ses_id)], [2, ['vonneumann,python', 'linux', 'linux'], [T1]]);
+    /* Sin ninguna marcada se quita de todas */
+    igual(h.asignarLabSesiones({ lab: 'binario', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] }).cambiadas, 1);
+    r = h.asignarLabSesiones({ lab: 'vonneumann', sesiones: [] });
+    igual([r.cambiadas, lab(r, 'vonneumann').usos], [1, []]);
+    /* El alumnado del grupo ve el cambio en la sesión abierta */
+    igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === S1)[0].recursos.map(x => x.id), ['linux']);
+    /* Errores: lab desconocido, sesión que no existe, actividad de otra SdA; y solo el docente */
+    falla(() => h.asignarLabSesiones({ lab: 'malo', sesiones: [] }), 'Lab desconocido');
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 9 }] }), 'no tiene sesión 9');
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A9', n: 1 }] }), 'Actividad desconocida');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.labsSesiones());
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [] }));
+    e.activo = DOCENTE;
+  });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });

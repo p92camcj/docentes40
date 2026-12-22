@@ -2054,6 +2054,18 @@ aula-interactiva/LEEME.md                          |   8 +-
 
 **Pendiente**: nada.
 
+## 2026-12-22 06:55 · Crear la vista por lab con sus sesiones y asignación múltiple
+
+- Hecho por: Dukas (tarea t8d276314e800) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> ## Resumen: cuadro «Labs» con sus sesiones y asignación a varias a la vez (aula 1.57.0.93) He añadido el cuadro, y un lab ya se puede asignar desde los dos sitios: desde la fila de cada sesión y desde este cuadro. Las pruebas pasan: 164/164 en `probar.js` y 60/60 en `sesiones-chromium.js`. **Qué hay nuevo** - **Cuadro plegable «Labs»** en la pestaña «SdA y sesiones», debajo de las SdA. Tiene un bloque por cada lab del catálogo. Cada bloque dice en qué SdA, actividad y sesión se usa el lab y en qué grupos está abierta cada sesión, o «cerrada». Si ninguna sesión lo usa, también lo dice. Los dat…
+
+**Decisiones**
+- ¿Dónde va el cuadro «Labs» con las sesiones de cada lab y «Asignar a sesiones…»? → A En la pestaña «SdA y sesiones», debajo de las SdA y antes de «Criterios o saberes de cada reto» (decidió Julio)
+- En «Asignar a sesiones…», ¿cómo se guarda? → A Solo: cada clic espera 0,6 s y manda todas las casillas marcadas en una llamada; el lab va al final de los labs de cada sesión marcada y se quita de las desmarcadas; si cambia una sesión abierta av… (decidió Julio)
+- ¿El resumen por lab se calcula en el servidor o en el navegador? → En el servidor (labsSesiones / resumenLabs_), y el cuadro lo vuelve a pedir tras cada cambio en una fila (con 400 ms de espera) (decidió Claude)
+- ¿Cómo se guarda la asignación múltiple? → asignarLabSesiones calcula qué sesiones cambian y usa guardarLabsSesiones_ (la de «Copiar labs a…»): un bloqueo y una escritura; guardarLabsSesiones_ devuelve ahora también sda_id de cada sesión (decidió Claude)
+- Título del cuadro y versión → «Labs»; aula 1.57.0.93 (menor: algo nuevo en el panel) (decidió Claude)
 ## 2026-12-22 06:56 · Formar la cola del oral: 2 al azar por franja más los marcados por el docente
 
 - Hecho por: Dukas (tarea t09b9dd2bb4bc) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
@@ -2100,6 +2112,15 @@ aula-interactiva/LEEME.md                          |   8 +-
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md                          |   4 +-
+ aula-interactiva/herramientas/probar.js            |  64 +++++++++
+ aula-interactiva/herramientas/sesiones-chromium.js |  85 +++++++++++-
+ aula-interactiva/src/Interfaz.html                 | 151 ++++++++++++++++++++-
+ aula-interactiva/src/Panel.gs                      |   2 +-
+ aula-interactiva/src/Sesiones.gs                   |  71 +++++++++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   4 +-
+ 8 files changed, 374 insertions(+), 10 deletions(-)
 aula-interactiva/LEEME.md                      |   3 +-
  aula-interactiva/docs/DEFENSAS.md              |  34 ++++
  aula-interactiva/herramientas/oral-chromium.js | 211 +++++++++++++++++++++++++
