@@ -662,6 +662,7 @@ function criterioParaAlumno_(c) {
   return { criterio: c.criterio, texto: t, nota: c.nota, nota_texto: c.nota_texto, cuentan: c.cuentan, calculo: c.calculo,
     validadas: c.validadas, nota_validada_texto: c.nota_validada_texto, calculo_validada: c.calculo_validada,
     aportaciones: c.aportaciones.map(function (a) {
-      return { origen: a.origen, origen_texto: a.origen_texto, nombre: a.nombre, nota_texto: coma_(a.nota), sustituida: a.sustituida };
+      /* De un test, sin decir qué preguntas: sería una forma de saber cuáles tiene bien sin que el docente lo autorice */
+      return { origen: a.origen, origen_texto: a.origen_texto, nombre: a.origen === 'lab' && esIdLabPropio_(a.rec_id) ? tituloRecurso_(a.rec_id) : a.nombre, nota_texto: coma_(a.nota), sustituida: a.sustituida };
     }) };
 }

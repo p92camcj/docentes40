@@ -19,8 +19,8 @@ var FUNCIONES_GLOBALES = [
   'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
   /* labs propios: crear, cambiar y borrar (docente, LabsPropios.gs) */
   'guardarLabPropio', 'borrarLabPropio',
-  /* resultados de un test por pregunta y alumno (docente, LabsPropios.gs) */
-  'resultadosTest',
+  /* resultados de un test por pregunta y alumno, y dejar que un grupo vea cuáles tiene bien (docente, LabsPropios.gs) */
+  'resultadosTest', 'autorizarAciertosTest',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */

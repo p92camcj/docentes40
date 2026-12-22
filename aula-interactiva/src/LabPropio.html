@@ -93,7 +93,7 @@
     pintar();
   }
 
-  /* Test: lo corrige el servidor; aquí nunca llegan las soluciones, solo cuántas acierta y, al terminar, cuáles */
+  /* Test: lo corrige el servidor; aquí nunca llegan las soluciones, solo cuántas acierta y, al terminar y si el docente lo autoriza, cuáles */
   function pintarTest() {
     var T = L.test, cajas = [];
     if (C.instrucciones) { var t = el('div', 'tarjeta'); t.appendChild(el('p', 'texto', C.instrucciones)); raiz.appendChild(t); }
@@ -125,13 +125,14 @@
     function bloquear(si) { cajas.forEach(function (k) { k.ops.forEach(function (o) { o.disabled = si; }); }); }
     function pintar() {
       var quedan = T.max - T.usados;
-      if (T.fin) ponerEstado('✓ Test terminado: ' + aciertos(T.mejor), 'Es tu mejor intento. Debajo ves qué preguntas tienes bien y cuáles no.', true);
+      if (T.fin) ponerEstado('✓ Test terminado: ' + aciertos(T.mejor), 'Es tu mejor intento. ' + (T.detalle.bien ? 'Debajo ves qué preguntas tienes bien y cuáles no.' : 'Cuando tu profesor lo autorice, aquí verás qué preguntas tienes bien y cuáles no.'), true);
       else if (T.usados) ponerEstado('Has tenido ' + aciertos(T.ultimo), (T.usados > 1 ? 'Tu mejor intento: ' + aciertos(T.mejor) + '. ' : '') + (T.max ? 'Te ' + (quedan === 1 ? 'queda 1 intento' : 'quedan ' + quedan + ' intentos') + ': repasa, cambia lo que creas y vuelve a enviarlo. Cuenta el mejor.' : 'Como docente puedes repetirlo sin límite.'), false);
       cual.textContent = T.max ? 'Intento ' + (T.usados + 1) + ' de ' + T.max + (T.max > 1 ? '. Cuenta el mejor.' : '.') : 'Prueba del docente: intentos sin límite.';
       cual.hidden = T.fin; b.hidden = T.fin; b.disabled = sinGuardar; b.textContent = T.usados ? 'Enviar otro intento' : 'Enviar y corregir';
       bloquear(T.fin);
       if (!T.fin) return;
       marcar(T.detalle.respuestas);
+      if (!T.detalle.bien) return;
       cajas.forEach(function (k, i) { var bien = T.detalle.bien[i]; k.res.hidden = false; k.res.textContent = bien ? '✓ Bien' : '✗ Mal'; k.res.className = 'resultado' + (bien ? ' ok' : ''); });
     }
     f.addEventListener('submit', function (ev) {

@@ -37,7 +37,8 @@ function esIdLabPropio_(id) { return String(id == null ? '' : id).indexOf(PREFIJ
 /* La fila de LABS_PROPIOS con la forma de CATALOGO (sin config: leer_ no la trae) */
 function cfgLabPropio_(f) {
   var test = f.tipo === 'test';
-  return { titulo: f.titulo, descripcion: f.descripcion || TIPOS_LAB_PROPIO[f.tipo] || '', archivo: 'LabPropio', prefijo: 'lab-propio-' + f.id + '-', retos: test ? Number(f.retos) || 0 : 0, servidor: test ? 'test' : '', propio: true, tipo: f.tipo };
+  return { titulo: f.titulo, descripcion: f.descripcion || TIPOS_LAB_PROPIO[f.tipo] || '', archivo: 'LabPropio', prefijo: 'lab-propio-' + f.id + '-', retos: test ? Number(f.retos) || 0 : 0, servidor: test ? 'test' : '', propio: true, tipo: f.tipo,
+    ver_aciertos: listaCodigos_(f.ver_aciertos) };
 }
 
 /**
@@ -216,19 +217,19 @@ function configLabPropio_(id) {
 }
 
 /**
- * Lo que recibe la página en window.__aulaLab (con ella, sin otra llamada). p: su fila de PROGRESO o null. La nota no va:
+ * Lo que recibe la página en window.__aulaLab (con ella, sin otra llamada). quien: { alu_id, grupo_id }; p: su fila de PROGRESO o null. La nota no va:
  * el alumnado la ve en el aula («Mis notas por criterio»). De un test van solo las preguntas (testPublico_): las
  * soluciones y las explicaciones nunca salen al navegador del alumnado.
  */
-function fichaLabPropio_(aluId, id, cfg, p) {
+function fichaLabPropio_(quien, id, cfg, p) {
   var d = json_(p && p.datos_json, {}) || {}, c = configLabPropio_(id), r = { id: id, tipo: cfg.tipo, titulo: cfg.titulo, descripcion: cfg.descripcion };
   if (cfg.tipo === 'test') {
-    r.config = testPublico_(c); r.huella = huellaTest_(c); r.test = estadoTest_(c, d.test, aluId === 'DOCENTE');
+    r.config = testPublico_(c); r.huella = huellaTest_(c); r.test = estadoTest_(c, d.test, quien.alu_id === 'DOCENTE', veAciertosTest_(cfg, quien.grupo_id));
     return r;
   }
   r.config = c;
   if (cfg.tipo === 'enlace') { r.hecho = d.hecho || ''; return r; }
-  var e = d.escrita ? buscarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: id }) : null;
+  var e = d.escrita ? buscarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: quien.alu_id, rec_id: id }) : null;
   r.respuestas = d.escrita ? d.escrita.respuestas : [];
   r.enviada = d.escrita ? d.escrita.enviada : '';
   r.estado = e ? e.estado || 'pendiente' : '';
@@ -332,15 +333,17 @@ function mejorIntentoTest_(c, t) {
 
 /**
  * Cómo va en el test, para su página: { usados, max (0 = sin límite, el docente), total, mejor, ultimo (aciertos), ultimas
- * (sus últimas respuestas), fin, detalle }. Cuáles tiene bien solo se dice al terminar (sin intentos o todo bien), con
- * las respuestas de su mejor intento; la correcta no se dice nunca.
+ * (sus últimas respuestas), fin (sin intentos o todo bien), detalle }. Al terminar, detalle = { respuestas (las suyas, en su
+ * mejor intento), bien }: bien, cuáles acierta, es null hasta que el docente lo autoriza a su grupo (ver; así no se lo
+ * cuenta a quien aún no lo ha hecho). La correcta no se dice nunca.
  */
-function estadoTest_(c, t, docente) {
+function veAciertosTest_(cfg, grupoId) { return !!grupoId && cfg.ver_aciertos.indexOf(grupoId) >= 0; }
+function estadoTest_(c, t, docente, ver) {
   var l = (t && t.intentos) || [], usados = (t && t.usados) || 0, mejor = mejorIntentoTest_(c, t), ult = l[l.length - 1], total = c.preguntas.length;
   var fin = !docente && !!mejor && (usados >= c.intentos || mejor.aciertos.length === total);
   return { usados: usados, max: docente ? 0 : c.intentos, total: total, mejor: mejor ? mejor.aciertos.length : 0,
     ultimo: ult ? aciertosTest_(c, ult.respuestas).length : 0, ultimas: ult ? ult.respuestas : [], fin: fin,
-    detalle: fin ? { respuestas: mejor.respuestas, bien: c.preguntas.map(function (q, i) { return mejor.aciertos.indexOf(i) >= 0; }) } : null };
+    detalle: fin ? { respuestas: mejor.respuestas, bien: ver ? c.preguntas.map(function (q, i) { return mejor.aciertos.indexOf(i) >= 0; }) : null } : null };
 }
 
 /** Lo que va a PROGRESO con los intentos de t (d = datos_json, se cambia). */
@@ -358,7 +361,7 @@ function filaTest_(aluId, id, c, d, t) {
 function guardarTest_(yo, id, x) {
   x = x || {};
   return conBloqueo_(function () {
-    var c = configLabPropio_(id), resp = Array.isArray(x.respuestas) ? x.respuestas : [], docente = yo.alu_id === 'DOCENTE';
+    var c = configLabPropio_(id), resp = Array.isArray(x.respuestas) ? x.respuestas : [], docente = yo.alu_id === 'DOCENTE', ver = veAciertosTest_(labDe_(id), yo.grupo_id);
     if (x.huella !== huellaTest_(c) || resp.length !== c.preguntas.length) throw new Error('Tu profesor ha cambiado las preguntas de este test. Recarga la página para ver las nuevas.');
     resp = c.preguntas.map(function (q, i) {
       var r = indicesTest_(resp[i], opcionesTest_(q).length);
@@ -368,13 +371,13 @@ function guardarTest_(yo, id, x) {
     });
     var d = json_((progresoDe_(yo.alu_id, id) || {}).datos_json, {}) || {}, t = d.test || { usados: 0, intentos: [] }, n = Number(x.intento);
     var ult = t.intentos[t.intentos.length - 1];
-    if (ult && n === t.usados && JSON.stringify(ult.respuestas) === JSON.stringify(resp)) return estadoTest_(c, t, docente);
+    if (ult && n === t.usados && JSON.stringify(ult.respuestas) === JSON.stringify(resp)) return estadoTest_(c, t, docente, ver);
     if (estadoTest_(c, t, docente).fin) throw new Error('Ya has terminado este test: no te quedan intentos.');
     if (n !== t.usados + 1) throw new Error('Ya habías enviado ese intento desde otra ventana. Recarga la página.');
     var ahora = ahora_();
     t = { usados: n, intentos: t.intentos.concat([{ fecha: ahora, respuestas: resp }]).slice(-LIMITES_LAB_PROPIO.intentos) };
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], Object.assign(filaTest_(yo.alu_id, id, c, d, t), { actualizado: ahora }));
-    return estadoTest_(c, t, docente);
+    return estadoTest_(c, t, docente, ver);
   });
 }
 
@@ -411,7 +414,7 @@ function enunciadosTest_(id) {
 
 /**
  * Resultados de un test en un grupo (docente), con el mejor intento de cada alumno (en el Taller, también las pruebas del docente):
- * { id, titulo, intentos, hechos (cuántos lo han hecho), preguntas: [{ n, tipo, enunciado, explicacion, aciertos,
+ * { id, titulo, intentos, ver (el grupo puede ver cuáles tiene bien), hechos (cuántos lo han hecho), preguntas: [{ n, tipo, enunciado, explicacion, aciertos,
  *   opciones: [{ texto, correcta, veces }] }], filas: [{ nombre, usados, aciertos, nota, bien: [true|false] | null }] }.
  */
 function resultadosTest(grupoId, id) {
@@ -432,7 +435,24 @@ function resultadosTest(grupoId, id) {
     m.respuestas.forEach(function (r, i) { r.forEach(function (j) { preguntas[i].opciones[j].veces++; }); });
     return { nombre: a.nombre, usados: t.usados, aciertos: m.aciertos.length, nota: p.nota, bien: preguntas.map(function (q, i) { return m.aciertos.indexOf(i) >= 0; }) };
   });
-  return { id: id, titulo: tituloRecurso_(id), intentos: c.intentos, hechos: filas.filter(function (f) { return f.bien; }).length, preguntas: preguntas, filas: filas };
+  return { id: id, titulo: tituloRecurso_(id), intentos: c.intentos, ver: veAciertosTest_(labDe_(id), grupoId), hechos: filas.filter(function (f) { return f.bien; }).length, preguntas: preguntas, filas: filas };
+}
+
+/**
+ * Deja (ver: true) o deja de dejar (false) que el alumnado de un grupo que ya ha terminado un test vea qué preguntas tiene
+ * bien y cuáles mal. De entrada, ningún grupo lo ve. Las soluciones no se ven nunca. { ver }
+ */
+function autorizarAciertosTest(grupoId, id, ver) {
+  exigirDocente_();
+  grupoId = idSeguro_(grupoId); id = idSeguro_(id);
+  return conBloqueo_(function () {
+    if (labsTest_().indexOf(id) < 0) throw new Error('Ese test no existe.');
+    grupoNotas_(grupoId);
+    var l = labDe_(id).ver_aciertos.filter(function (g) { return g !== grupoId; });
+    if (ver === true) l.push(grupoId);
+    guardarFila_('LABS_PROPIOS', ['id'], { id: id, ver_aciertos: l.join(',') });
+    return { ver: ver === true };
+  });
 }
 
 /** Lo que ya ha hecho en un lab propio (d = PROGRESO.datos_json): 'hecho', 'entregada', 'test' (algún intento) o ''. */

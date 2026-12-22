@@ -113,7 +113,7 @@ var VERSIONES = {
     { v: '1.63.1.100', fecha: '2026-12-22', cambios: 'Defensas: queda explicado el recorrido completo (retos, escrito, corrección, oral y nota). No cambia nada en tu pantalla.' },
     { v: '1.63.2.101', fecha: '2026-12-22', cambios: 'Preparado por dentro para que tu profesor pueda añadir labs sencillos (un enlace, una tarea escrita o un test). No cambia nada en tu pantalla.' },
     { v: '1.64.0.102', fecha: '2026-12-22', cambios: 'Labs de tu profesor: en los de enlace abres la página en otra pestaña y marcas «Hecho»; en las tareas escritas contestas a sus preguntas, con borrador guardado, y puedes mejorarlas hasta que las corrija.' },
-    { v: '1.65.0.103', fecha: '2026-12-22', cambios: 'Test de tu profesor: contestas a las preguntas y al enviar ves cuántas aciertas. Puedes repetirlo las veces que él ponga y cuenta tu mejor intento; al terminar, ves cuáles tienes bien y cuáles mal.' }
+    { v: '1.65.0.103', fecha: '2026-12-22', cambios: 'Test de tu profesor: contestas a las preguntas y al enviar ves cuántas aciertas. Puedes repetirlo las veces que él ponga y cuenta tu mejor intento. Cuando tu profesor lo autorice, ves cuáles tienes bien y cuáles mal.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

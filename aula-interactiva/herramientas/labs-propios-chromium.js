@@ -10,7 +10,7 @@
  * «Hecho» queda en PROGRESO al recargar. Tarea escrita: preguntas, mínimo de palabras, borrador que sigue en otro
  * dispositivo, envío a PROGRESO y ENTREGAS; el docente la lee en «Capturas y reflexiones» y pone la nota; la alumna la ve
  * corregida y ya no puede cambiarla. Test: los tres tipos de pregunta, sin soluciones en la página, borrador, dos intentos,
- * cuáles tiene bien solo al terminar y los resultados por pregunta del docente. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
+ * cuáles tiene bien solo al terminar y cuando el docente lo autoriza, y los resultados por pregunta del docente. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -213,11 +213,11 @@ async function main() {
     await tocar('label:has(#p2o1)');
     await tocar('#enviar');
     await hasta('document.getElementById("estado").textContent.indexOf("✓ Test terminado") === 0');
-    comprobar('test: al terminar, su mejor intento con cuáles tiene bien y mal', (await texto('#estado')).indexOf('✓ Test terminado: 2 de 3 aciertos') === 0 && (await marcadas()) === 'p0o0,p1o0,p2o0' &&
-      await js('Array.prototype.map.call(document.querySelectorAll(".resultado"), function (x) { return x.textContent; }).join()') === '✓ Bien,✗ Mal,✓ Bien' && progreso(test).nota === '6,7');
+    comprobar('test: al terminar, su mejor intento, sin decir cuáles hasta que el docente lo autorice', (await texto('#estado')).indexOf('✓ Test terminado: 2 de 3 aciertos') === 0 && (await marcadas()) === 'p0o0,p1o0,p2o0' &&
+      (await texto('#estado')).indexOf('Cuando tu profesor lo autorice') > 0 && await js('Array.prototype.every.call(document.querySelectorAll(".resultado"), function (x) { return x.hidden && !x.textContent; }) && window.__aulaLab.test.detalle === null') && progreso(test).nota === '6,7');
     await abrir(test, '#p2o1');
     await foto('9-test-terminado');
-    comprobar('test: al volver sigue terminado, sin botón y sin filtrar nada', await js('document.getElementById("enviar").getBoundingClientRect().height === 0 && document.getElementById("p0o0").disabled') && (await nadaFiltrado()) && (await texto('#estado')).indexOf('✓ Test terminado') === 0);
+    comprobar('test: al volver sigue terminado, sin botón y sin filtrar nada', await js('document.getElementById("enviar").getBoundingClientRect().height === 0 && document.getElementById("p0o0").disabled') && (await nadaFiltrado()) && (await texto('#estado')).indexOf('✓ Test terminado') === 0 && await js('window.__aulaLab.test.detalle.bien === null'));
 
     /* ---- El docente: la lee en «Capturas y reflexiones» y pone la nota ---- */
     quien = DOCENTE;
@@ -242,6 +242,10 @@ async function main() {
     await hasta('!!document.querySelector(".resultados-test table")');
     const res = await texto('.resultados-test');
     comprobar('docente: resultados del test por pregunta y por alumno', ['Lo han hecho 1 de 1', '2 intentos, cuenta el mejor', '2. ¿Cuáles son navegadores?0 de 1 bien (0 %)', '✓ Firefox — 1 vez', '✓ Chrome — 0 veces', 'Explicación: SECRETO', 'Ana6,72✓✗✓'].every(x => res.indexOf(x) >= 0), res);
+    comprobar('docente: de entrada, el grupo solo ve cuántas acierta', res.indexOf('🔒 Este grupo solo ve cuántas acierta') >= 0);
+    await js('document.querySelector(".ver-aciertos button").click()');
+    await hasta('document.querySelector(".ver-aciertos").textContent.indexOf("👁") === 0');
+    comprobar('docente: lo autoriza y puede dejar de mostrarlo', (await texto('.ver-aciertos button')) === 'Dejar de mostrarlo');
     await js('document.querySelector(".resultados-test").scrollIntoView()');
     await foto('10-docente-test');
 
@@ -251,6 +255,9 @@ async function main() {
     await abrir(escrita, '#r1');
     comprobar('corregida: se ve, no se puede cambiar y no enseña la nota en el lab', (await texto('#estado')).indexOf('✓ Corregida') === 0 && await js('document.getElementById("r0").readOnly && document.getElementById("enviar").getBoundingClientRect().height === 0 && document.documentElement.textContent.indexOf("8,5") < 0'));
     await foto('6-escrita-corregida');
+    await abrir(test, '#p2o1');
+    comprobar('test: autorizado, ve cuáles tiene bien y mal, sin la correcta', await js('Array.prototype.map.call(document.querySelectorAll(".resultado"), function (x) { return x.textContent; }).join()') === '✓ Bien,✗ Mal,✓ Bien' && (await nadaFiltrado()));
+    await foto('11-test-autorizado');
     await abrir('', '#vista .tarjeta');
     comprobar('portada: «✓ Hecho», «✓ Entregada» y los aciertos del test en sus labs', await js('(function (t) { return t.indexOf("✓ Hecho") >= 0 && t.indexOf("✓ Entregada") >= 0 && t.indexOf("Test de redes  · 2 de 3 aciertos✓ Enviado") >= 0; })(document.getElementById("vista").textContent)'));
     comprobar('sin errores de JavaScript', !errores.length, errores);

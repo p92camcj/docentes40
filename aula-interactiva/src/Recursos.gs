@@ -50,7 +50,7 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + (cfg.propio ? '' : ' · v' + versionDe_(rec)),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
     cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas,
-    lab: cfg.propio ? fichaLabPropio_(docente ? 'DOCENTE' : alumno.alu_id, rec, cfg, p) : undefined }) + '\n' +
+    lab: cfg.propio ? fichaLabPropio_(docente ? { alu_id: 'DOCENTE', grupo_id: '' } : alumno, rec, cfg, p) : undefined }) + '\n' +
     /* Defensa en curso: pantalla completa, marco verde (rojo parpadeante al final) y temporizador (DefensasPantalla.gs) */
     (cita ? defensaPantallaJs_(cita.def_id, cita.pantalla) + '\n' : '') + avisosJs_() +
     (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_()) +

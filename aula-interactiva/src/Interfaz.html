@@ -1759,13 +1759,26 @@ function tarjetaTest(c) {
   t.addEventListener('toggle', function () {
     if (!t.open || cargada) return;
     cargada = true;
-    srv('resultadosTest', grupo, c.id).then(function (R) { pintarResultadosTest(vaciar(cuerpo), R); }, function () { cargada = false; vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar: cierra y vuelve a abrir.' })); });
+    srv('resultadosTest', grupo, c.id).then(function (R) { pintarResultadosTest(vaciar(cuerpo), R, grupo); }, function () { cargada = false; vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar: cierra y vuelve a abrir.' })); });
   });
   return t;
 }
-function pintarResultadosTest(cuerpo, R) {
+function pintarResultadosTest(cuerpo, R, grupo) {
   var pct = function (n) { return R.hechos ? Math.round(n / R.hechos * 100) + ' %' : '—'; };
   cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Lo han hecho ' + R.hechos + ' de ' + R.filas.length + ' · ' + (R.intentos === 1 ? '1 intento' : R.intentos + ' intentos, cuenta el mejor') + '. El alumnado nunca ve las soluciones ni las explicaciones.' }));
+  /* Autorizar al grupo a ver cuáles tiene bien y mal (de entrada, no: se lo podrían contar a quien aún no lo ha hecho) */
+  var estado = el('span', { clase: 'crece' }), boton = el('button', { onclick: function () {
+    boton.disabled = true;
+    srv('autorizarAciertosTest', grupo, R.id, !R.ver).then(function (x) { R.ver = x.ver; boton.disabled = false; pintarVer(); aviso(R.ver ? 'Autorizado: quien ha terminado ya ve cuáles tiene bien y mal.' : 'Retirado: el grupo solo ve cuántas acierta.'); }, function () { boton.disabled = false; });
+  } });
+  function pintarVer() {
+    estado.className = 'crece ' + (R.ver ? 'abierta' : 'suave');
+    estado.textContent = R.ver ? '👁 Quien termina el test ve qué preguntas tiene bien y cuáles mal.' : '🔒 Este grupo solo ve cuántas acierta. Autorízalo cuando todos hayan hecho el test, también los demás grupos.';
+    boton.className = R.ver ? '' : 'principal';
+    boton.textContent = R.ver ? 'Dejar de mostrarlo' : 'Dejar ver cuáles tienen bien';
+  }
+  pintarVer();
+  cuerpo.appendChild(el('div', { clase: 'fila ver-aciertos' }, [estado, boton]));
   R.preguntas.forEach(function (q) {
     cuerpo.appendChild(el('div', { clase: 'bloque' }, [
       el('div', { clase: 'fila' }, [el('b', { clase: 'crece', style: 'white-space:pre-wrap', texto: q.n + '. ' + q.enunciado }), el('span', { texto: q.aciertos + ' de ' + R.hechos + ' bien (' + pct(q.aciertos) + ')' })]),

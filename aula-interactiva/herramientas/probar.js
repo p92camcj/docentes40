@@ -4981,12 +4981,23 @@ function ronda() {
     /* Repetir el mismo envío (red lenta) no gasta otro */
     igual(enviar(1, [[1], [0], [1], [0]]), r1);
     falla(() => enviar(1, [[1], [0], [0], [0]]), 'desde otra ventana');
-    /* Segundo intento peor: cuenta el mejor, y ahora sí ve cuáles tiene bien en ese */
+    /* Segundo intento peor: cuenta el mejor. Terminado, pero cuáles tiene bien no se dice hasta que el docente lo autoriza */
     const r2 = enviar(2, [[0], [2, 0], [1], [1]]); vistos.push(JSON.stringify(r2));
-    igual(r2, { usados: 2, max: 2, total: 4, mejor: 2, ultimo: 1, ultimas: [[0], [0, 2], [1], [1]], fin: true, detalle: { respuestas: [[1], [0], [1], [0]], bien: [true, false, false, true] } });
+    igual(r2, { usados: 2, max: 2, total: 4, mejor: 2, ultimo: 1, ultimas: [[0], [0, 2], [1], [1]], fin: true, detalle: { respuestas: [[1], [0], [1], [0]], bien: null } });
+    igual(enviar(2, [[0], [2, 0], [1], [1]]).detalle.bien, null, 'al repetir el envío:');
     igual(fila(), ['2', '5', [0, 3]]);
     falla(() => enviar(3, [[1], [0, 2], [0], [0]]), 'no te quedan intentos');
-    L = abrir(); igual([L.test.fin, L.test.detalle.bien], [true, [true, false, false, true]]);
+    L = abrir(); igual([L.test.fin, L.test.mejor, L.test.detalle.bien], [true, 2, null]);
+    falla(() => h.autorizarAciertosTest('G777', T.id, true), 'Solo para el docente');
+    const autorizar = (g, ver) => { como(DOCENTE); const r = [h.autorizarAciertosTest(g, T.id, ver).ver, h.resultadosTest('G777', T.id).ver]; como(ANA); return r; };
+    igual([autorizar('G551655425723', true), abrir().test.detalle.bien], [[true, false], null], 'autorizar a otro grupo no vale:');
+    igual([autorizar('G777', true), autorizar('G777', true), abrir().test.detalle.bien], [[true, true], [true, true], [true, false, false, true]]);
+    igual(h.labDe_(T.id).ver_aciertos, ['G551655425723', 'G777'], 'sin repetir:');
+    igual([autorizar('G777', false), abrir().test.detalle.bien], [[false, false], null], 'retirado:');
+    como(DOCENTE);
+    falla(() => h.autorizarAciertosTest('GNO', T.id, true), 'Grupo desconocido');
+    falla(() => h.autorizarAciertosTest('G777', 'linux', true), 'no existe');
+    como(ANA);
     vistos.push(JSON.stringify(h.alumnoDatos()));
     vistos.forEach(t => { if (/SECRETO|"correctas?"|"explicacion"/.test(t)) throw new Error('se filtra una solución: ' + t.match(/.{40}(SECRETO|"correctas?"|"explicacion").{40}/)); });
     igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.propio, r.retos, r.total, r.hecho]), [['test', 2, 4, 'test']]);
@@ -5001,6 +5012,10 @@ function ronda() {
     h.guardarRetosCriteriosTareas({ rec_id: T.id, reto: 3, criterios: [] });
     falla(() => h.guardarRetosCriteriosTareas({ rec_id: T.id, reto: 4, criterios: [] }), 'Reto no válido');
     igual(crit(ana), [['C.1.', 10, ['lab Test de HTML · pregunta 1']], ['C.2.', 0, ['lab Test de HTML · preguntas 2 y 3']]]);
+    /* Con las notas publicadas, el alumno no ve de qué pregunta sale cada una */
+    como(DOCENTE); h.cambiarGrupo('G777', { alumnos_ven_notas: true }); como(ANA);
+    const mias = JSON.stringify(h.alumnoDatos().notas);
+    if (mias.indexOf('Test de HTML') < 0 || /pregunta/.test(mias)) throw new Error('mis notas: ' + mias);
     como(DOCENTE);
     igual([h.practicaCriterio(ana, 'C.1.').practica, h.practicaCriterio(ana, 'C.2.').practica], ['10', '0']);
     falla(() => h.tareasPanel('G777', T.id), 'Lab no válido');
@@ -5037,6 +5052,7 @@ function ronda() {
     igual(guardar({ intentos: 2, preguntas: cambiada(1, { opciones: ['Firefox', 'Microsoft Word', 'Chrome'], correctas: [0] }) }, T.id).ok, true);
     igual([h.progresoDe_(ana, T.id).nota, h.progresoDe_(luis, T.id).nota], ['7,5', '7,5']);
     if (!h.progresoDe_(ana, T.id).local_json) throw new Error('se ha perdido la copia del navegador al recorregir');
+    igual(h.labDe_(T.id).ver_aciertos, ['G551655425723'], 'cambiar el test no toca lo autorizado:');
     /* Sin intentos del alumnado, las pruebas del docente no impiden cambiarlo: se vacían */
     const U = guardar({ preguntas: P.slice(0, 1) }).lab;
     h.aulaRecurso(U.id, 'guardarTest', [{ intento: 1, huella: h.huellaTest_(h.configLabPropio_(U.id)), respuestas: [[1]] }]);
