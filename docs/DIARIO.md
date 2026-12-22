@@ -2226,3 +2226,37 @@ aula-interactiva/LEEME.md                          |   3 +-
  13 files changed, 452 insertions(+), 18 deletions(-)
 ```
 </details>
+
+## 2026-12-22 16:20 · Cargar y resolver retos propios en el lab de Python
+
+- Hecho por: Dukas (tarea tac6e99e75ac4) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> ## Resumen El lab de Python ya carga y deja resolver los retos propios (commit `c9223d5`, Python 1.17.0.30 y aula 1.62.0.98, sin desplegar). **Qué hace** - **Aprobados:** salen al final de su sesión, con «Propuesto por …». - **De práctica:** cada alumno ve los suyos en una pestaña nueva, «🧩 Mis retos», que solo aparece si hay alguno. - **Aspecto:** se ven como los normales, con enunciado, ejemplo y dos pistas. La pista 1 son los errores típicos y la 2, la pista del reto; ninguna resta. - **Nota:** ninguno cambia la nota, las medallas ni el recuento de retos. - **Seguridad:** el servidor vuel…
+
+**Decisiones**
+- ¿Qué pone en «Propuesto por …» cuando el reto aprobado es de otro alumno? → A «un compañero o una compañera», sin identificarlo (decidió Julio)
+- ¿Quién ve en el lab los retos aprobados mientras «Crear un reto con IA» sigue en pruebas? → A Todo el alumnado de los grupos para los que se aprueba (decidió Julio)
+- ¿Dónde salen los retos de práctica en el lab de Python? → A En una pestaña propia, «🧩 Mis retos», que solo aparece si hay alguno (decidió Julio)
+- ¿Qué significa la columna RETOS_PROPIOS.sesion? → El número de sesión del lab (2 o S2); vacía o no válida, la última (decidió Claude)
+- ¿Dónde se guarda lo hecho en un reto propio? → En una clave nueva del navegador (python-basico-propios) que el puente copia en PROGRESO.local_json (decidió Claude)
+- ¿Cómo va la telemetría de los retos propios? → Con aulaTelemetria y el reto_id en lugar del índice, solo de retos que le salen al alumno (decidió Claude)
+- ¿Dónde se ven los errores típicos? → En la pista 1; la pista del reto es la pista 2 y ninguna resta (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   2 +
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  29 ++-
+ aula-interactiva/herramientas/probar.js            |  56 ++++++
+ .../herramientas/retos-propios-chromium.js         | 206 +++++++++++++++++++++
+ aula-interactiva/src/Config.gs                     |   1 +
+ aula-interactiva/src/Recursos.gs                   |   2 +
+ aula-interactiva/src/RetosPropios.gs               |  68 ++++++-
+ aula-interactiva/src/Telemetria.gs                 |  28 ++-
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ docs/MAPA.md                                       |   4 +-
+ recursos/python-basico/apps-script/Index.html      | 200 +++++++++++++++++---
+ recursos/python-basico/index.html                  | 200 +++++++++++++++++---
+ 12 files changed, 739 insertions(+), 63 deletions(-)
+```
+</details>
