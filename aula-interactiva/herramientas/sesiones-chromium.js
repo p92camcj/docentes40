@@ -113,6 +113,26 @@ const FUNCIONES = {
       return { ses_id: c.id, sda_id: c.d.sda_id, act: c.d.act, n: String(c.d.n), titulo, recursos: c.recursos.slice() }; });
     return { cambiadas: salida.length, sesiones: salida, labs: FUNCIONES.labsSesiones().labs };
   },
+  /* Como impactoLabsSesiones de Sesiones.gs, simplificado: el criterio de la actividad se pierde o se gana al quitar o añadir */
+  impactoLabsSesiones: o => {
+    BD.impactos = (BD.impactos || 0) + 1;
+    const sesiones = [], labs = [];
+    o.sesiones.forEach(d => {
+      const id = d.sda_id + '-' + d.act + '-S' + d.n, s = BD.sesiones.find(x => x.ses_id === id), antes = s ? s.recursos : [];
+      const despues = d.recursos.filter(r => CATALOGO[r]);
+      if (s && antes.join() === despues.join()) return;
+      const abierta = BD.aperturas.some(a => a.ses_id === id && a.estado === 'abierta'), titulo = s ? s.titulo : d.act + ' · sesión ' + d.n;
+      const quita = antes.filter(r => despues.indexOf(r) < 0), anade = despues.filter(r => antes.indexOf(r) < 0);
+      sesiones.push({ ses_id: id, titulo, abierta_en: abierta ? ['TIC I A'] : [], quita, anade });
+      const act = BD.actividades.find(a => a.sda_id === d.sda_id && a.act === d.act);
+      const crit = r => act.criterios ? [{ codigo: act.criterios, texto: 'Criterio de prueba', retos: CATALOGO[r].retos }] : [];
+      quita.forEach(r => labs.push({ lab: r, titulo: CATALOGO[r].titulo, quita_de: [titulo], anade_a: [], deja_de_verlo: abierta ? ['TIC I A'] : [], empieza_a_verlo: [],
+        alumnos_con_progreso: (BD.progreso || {})[r] || 0, pierde: crit(r), gana: [] }));
+      anade.forEach(r => labs.push({ lab: r, titulo: CATALOGO[r].titulo, quita_de: [], anade_a: [titulo], deja_de_verlo: [], empieza_a_verlo: abierta ? ['TIC I A'] : [],
+        alumnos_con_progreso: null, pierde: [], gana: crit(r) }));
+    });
+    return { sesiones, labs, confirmar: sesiones.some(s => s.abierta_en.length) || labs.some(l => l.quita_de.length && l.alumnos_con_progreso > 0) };
+  },
   retosCriteriosTareas: () => ({ lab: 'linux', labs: [], retos: [], opciones: [] }),
   ajustesTareas: () => ({ hora_cierre: '23:59', hora_informe: '15:00', por_defecto: { hora_cierre: '23:59', hora_informe: '15:00' } })
 };
@@ -198,11 +218,12 @@ async function main() {
     comprobar('al añadir se cierra el selector', !(await js('!!document.querySelector(".modal-fondo")')));
     comprobar('al añadir se guarda solo y avisa «Guardado»', await esperaGuardado(0) && (await js('document.getElementById("aviso").textContent')) === 'Guardado');
     comprobar('el servidor tiene linux y python, en ese orden', JSON.stringify(BD.sesiones[0].recursos) === '["linux","python"]', BD.sesiones[0].recursos);
+    comprobar('al añadir dice qué criterios heredan sus retos', (await js('document.querySelectorAll(".sesion")[0].textContent')).indexOf(CATALOGO.python.titulo + ' hereda C.1') >= 0 && BD.impactos === 1);
 
-    /* Quitar Linux con ✕ */
+    /* Quitar Linux con ✕ (sesión cerrada y sin progreso: no pide confirmar) */
     await js('document.querySelector(".sesion .ficha[data-lab=linux] .quitar:not(.subir):not(.bajar)").click()');
-    await esperar(50);
-    comprobar('al quitar desaparece la ficha', JSON.stringify(await fichas(0)) === '["python"]', await fichas(0));
+    comprobar('al quitar desaparece la ficha', await hasta('document.querySelectorAll(".sesion")[0].querySelectorAll(".ficha").length === 1') && JSON.stringify(await fichas(0)) === '["python"]', await fichas(0));
+    comprobar('sin nada que confirmar no sale el aviso', !(await js('!!document.querySelector(".aviso-quitar")')));
     await hasta('document.querySelectorAll(".sesion")[0].textContent.indexOf("✓ Guardado") >= 0');
     await hasta('false', 400);
     comprobar('al quitar se guarda solo', JSON.stringify(BD.sesiones[0].recursos) === '["python"]', BD.sesiones[0].recursos);
@@ -362,6 +383,25 @@ async function main() {
     await hasta('document.querySelectorAll(".sesion").length === 4');
     comprobar('tras recargar, las filas siguen con lo asignado', JSON.stringify([await fichas(0), await fichas(1), await fichas(2), await fichas(3)]) === '[["python","linux"],["python","linux","vonneumann"],["python"],["python","linux"]]',
       [await fichas(0), await fichas(1), await fichas(2), await fichas(3)]);
+    /* ✕ en una sesión abierta con alumnado con progreso: explica el impacto y solo quita con «Quitar igualmente» */
+    BD.progreso = { python: 2 };
+    const quitarPy = 'document.querySelectorAll(".sesion")[1].querySelector(".ficha[data-lab=python] .quitar:not(.subir):not(.bajar)").click()';
+    const guardadosAntes = BD.guardados;
+    await js(quitarPy);
+    comprobar('quitar un lab usado pide confirmar en la fila', await hasta('!!document.querySelectorAll(".sesion")[1].querySelector(".aviso-quitar")'));
+    const textoQuitar = await js('document.querySelector(".aviso-quitar").textContent');
+    comprobar('el aviso dice grupos que dejan de verlo, alumnado con progreso (no se borra) y criterios que se pierden',
+      textoQuitar.indexOf('Deja de verlo el alumnado de TIC I A') >= 0 && textoQuitar.indexOf('2 alumnos tienen progreso en este lab: no se borra') >= 0 &&
+      textoQuitar.indexOf('dejan de heredar C.1 (' + CATALOGO.python.retos + ' retos)') >= 0, textoQuitar);
+    comprobar('sin confirmar no se guarda ni desaparece la ficha', BD.guardados === guardadosAntes && JSON.stringify(await fichas(1)) === '["python","linux","vonneumann"]');
+    await js('document.querySelector(".aviso-quitar .no-quitar").click()');
+    comprobar('«No quitar» cierra el aviso sin cambios', !(await js('!!document.querySelector(".aviso-quitar")')) && BD.guardados === guardadosAntes &&
+      JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S2').recursos) === '["python","linux","vonneumann"]');
+    await js(quitarPy);
+    await hasta('!!document.querySelector(".aviso-quitar .quitar-igualmente")');
+    await js('document.querySelector(".aviso-quitar .quitar-igualmente").click()');
+    comprobar('«Quitar igualmente» lo quita y guarda', await esperaGuardado(1) && JSON.stringify(BD.sesiones.find(s => s.ses_id === 'sda-p:1-A1-S2').recursos) === '["linux","vonneumann"]' &&
+      JSON.stringify(await fichas(1)) === '["linux","vonneumann"]' && !(await js('!!document.querySelector(".aviso-quitar")')), await fichas(1));
     comprobar('sin errores de JavaScript en la página', !p.errores.length, p.errores);
     try { p.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;

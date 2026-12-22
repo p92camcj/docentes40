@@ -885,6 +885,41 @@ function tarjetaLabsSesiones() {
   ]);
 }
 /*
+ * Qué pasa al quitar o añadir labs (impactoLabs_ de Sesiones.gs): por lab, de qué sesiones sale o a cuáles va, qué grupos
+ * dejan de verlo o lo empiezan a ver, cuánto alumnado tiene progreso (no se borra) y qué criterios dejan de heredar o
+ * heredan sus retos. null si no hay nada que contar.
+ */
+function listaImpacto(imp) {
+  function crits(l) { return l.map(function (c) { return c.codigo + (c.retos ? ' (' + c.retos + (c.retos === 1 ? ' reto' : ' retos') + ')' : ''); }).join(', '); }
+  var items = ((imp && imp.labs) || []).map(function (l) {
+    var partes = [];
+    if (l.quita_de.length) {
+      partes.push('Se quita de ' + l.quita_de.join(', ') + '.');
+      if (l.deja_de_verlo.length) partes.push('Deja de verlo el alumnado de ' + l.deja_de_verlo.join(', ') + '.');
+      if (l.alumnos_con_progreso) partes.push(l.alumnos_con_progreso + (l.alumnos_con_progreso === 1 ? ' alumno tiene' : ' alumnos tienen') + ' progreso en este lab: no se borra.');
+      partes.push(l.pierde.length ? 'Sus retos dejan de heredar ' + crits(l.pierde) + ': ya no contarán en ' + (l.pierde.length === 1 ? 'ese criterio' : 'esos criterios') + ' (lo marcado a mano se queda).' : 'Sus retos no dejan de heredar ningún criterio.');
+    }
+    if (l.anade_a.length) {
+      partes.push('Se añade a ' + l.anade_a.join(', ') + '.');
+      if (l.empieza_a_verlo.length) partes.push('Lo empieza a ver el alumnado de ' + l.empieza_a_verlo.join(', ') + '.');
+      if (l.gana.length) partes.push('Sus retos heredarán ' + crits(l.gana) + '.');
+    }
+    var textos = l.pierde.concat(l.gana).filter(function (c) { return c.texto; }).map(function (c) { return c.codigo + ': ' + c.texto; });
+    return el('li', { title: textos.join('\n') }, [el('b', { texto: l.titulo + ': ' }), partes.join(' ')]);
+  });
+  return items.length ? el('ul', { clase: 'impacto-labs' }, items) : null;
+}
+/* Resumen corto tras guardar: los criterios que heredan (o dejan de heredar) los retos de los labs que cambian */
+function resumenHerencia(imp) {
+  var t = [];
+  ((imp && imp.labs) || []).forEach(function (l) {
+    var cods = function (x) { return x.map(function (c) { return c.codigo; }).join(', '); };
+    if (l.anade_a.length && l.gana.length) t.push(l.titulo + ' hereda ' + cods(l.gana));
+    if (l.quita_de.length && l.pierde.length) t.push(l.titulo + ' deja de heredar ' + cods(l.pierde));
+  });
+  return t.join(' · ');
+}
+/*
  * «Asignar a sesiones…»: casillas de todas las sesiones, agrupadas por SdA y actividad. Cada cambio se guarda solo y en
  * lote (asignarLabSesiones con todas las marcadas, poco después del último clic). En las que se marcan el lab va al final;
  * en las que se desmarcan se quita. Si alguna que cambia está abierta en un grupo, se avisa y hay que confirmar o deshacer.
@@ -941,7 +976,7 @@ function elegirSesionesLab(lab, alGuardar) {
     var enviado = marcas.map(function (m) { return m.checked; });
     srv('asignarLabSesiones', { lab: lab.id, sesiones: marcadas(), confirmar: !!confirmar }).then(function (r) {
       enCurso = false;
-      if (r.confirmar) { cerrando = false; otraVez = false; pintarAbiertas(r.abiertas); return; }
+      if (r.confirmar) { cerrando = false; otraVez = false; pintarAbiertas(r.abiertas, r.impacto); return; }
       r.sesiones.forEach(function (x) {
         var sdaId = x.sda_id, s = sesDe(sdaId, x.act, Number(x.n));
         if (!s) { s = { ses_id: x.ses_id, sda_id: sdaId, act: x.act, n: String(x.n), titulo: x.titulo, recursos: [] }; D.sesiones.push(s); }
@@ -952,7 +987,7 @@ function elegirSesionesLab(lab, alGuardar) {
       alGuardar(r.labs);
       if (otraVez) { enviar(false); return; }
       estado.textContent = r.cambiadas ? '✓ Guardado' : 'Sin cambios';
-      if (r.cambiadas) aviso('Guardado');
+      if (r.cambiadas) { var her = resumenHerencia(r.impacto); aviso('Guardado' + (her ? ' · ' + her : '')); }
       if (cerrando) quitar();
     }, function () {
       enCurso = false;
@@ -962,16 +997,17 @@ function elegirSesionesLab(lab, alGuardar) {
       estado.textContent = 'No se ha guardado';
     });
   }
-  function pintarAbiertas(abiertas) {
+  function pintarAbiertas(abiertas, impacto) {
     activas(false);
     estado.textContent = 'Sin guardar';
     vaciar(avisoAbiertas).appendChild(el('div', { clase: 'aviso-def aviso-abiertas' }, [
-      el('b', { texto: abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
-      el('ul', {}, abiertas.map(function (x) {
+      el('b', { texto: !abiertas.length ? 'Antes de guardar, mira qué cambia:' : abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
+      abiertas.length ? el('ul', {}, abiertas.map(function (x) {
         var cambio = x.quita.length ? 'se quita ' + x.quita.map(nombre).join(', ') : 'se añade ' + x.anade.map(nombre).join(', ');
         return el('li', { texto: x.titulo + ' (abierta en ' + x.grupos.join(', ') + '): ' + cambio });
-      })),
-      el('p', { texto: 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. Su progreso no se borra.' }),
+      })) : null,
+      listaImpacto(impacto),
+      el('p', { texto: (abiertas.length ? 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. ' : '') + 'No se borra nada: el progreso del alumnado se queda guardado.' }),
       el('div', { clase: 'fila' }, [
         el('button', { clase: 'principal cambiar-igualmente', texto: 'Cambiar igualmente', onclick: function () { vaciar(avisoAbiertas); activas(true); estado.textContent = 'Guardando…'; enviar(true); } }),
         el('button', { clase: 'deshacer-asignar', texto: 'Deshacer', onclick: function () { vaciar(avisoAbiertas); activas(true); deshacer(); estado.textContent = 'Sin cambios'; } })])
@@ -1120,12 +1156,12 @@ function filaSesion(sdaId, a, n) {
         el('button', { clase: 'quitar bajar', texto: '↓', title: 'Bajar «' + nombre(id) + '» (se hace después)', 'aria-label': 'Bajar ' + nombre(id),
           disabled: i < labs.length - 1 ? null : 'disabled', onclick: function () { mover(1); } }),
         el('button', { clase: 'quitar', texto: '✕', title: 'Quitar «' + nombre(id) + '» de esta sesión', 'aria-label': 'Quitar ' + nombre(id),
-          onclick: function () { guardar(labs.filter(function (x) { return x !== id; })); } })]));
+          onclick: function () { cambiarLabs(labs.filter(function (x) { return x !== id; })); } })]));
     });
     if (!labs.length) fichas.appendChild(el('span', { clase: 'suave', texto: 'Sin labs' }));
     var libres = D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; });
     fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', disabled: libres.length ? null : 'disabled',
-      title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { guardar(labs.concat([id])); }); } }));
+      title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { cambiarLabs(labs.concat([id])); }); } }));
     fichas.appendChild(el('button', { clase: 'copiar-labs', texto: 'Copiar labs a…', disabled: labs.length ? null : 'disabled',
       title: labs.length ? 'Poner estos labs en otras sesiones de la SdA' : 'Esta sesión no tiene labs que copiar',
       onclick: function () { elegirCopiaLabs(sdaId, a, n, titulo.value, labs, copiar); } }));
@@ -1143,7 +1179,7 @@ function filaSesion(sdaId, a, n) {
     estado.textContent = texto || '✓ Copiado';
     pintarFichas();
   };
-  function guardar(nuevos) {
+  function guardar(nuevos, nota) {
     var datos = { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value.trim() || porDefecto, recursos: nuevos.slice() };
     var mio = ++ultimo;
     labs = nuevos.slice(); pintarFichas();
@@ -1153,16 +1189,49 @@ function filaSesion(sdaId, a, n) {
       if (!ses) { ses = { ses_id: sesId, sda_id: sdaId, act: a.act, n: String(n) }; D.sesiones.push(ses); }
       ses.titulo = datos.titulo; ses.recursos = datos.recursos.slice();
       refrescarLabsSesiones();
-      if (mio === ultimo) { estado.textContent = '✓ Guardado'; aviso('Guardado'); if (!titulo.value.trim()) titulo.value = datos.titulo; }
+      if (mio === ultimo) { estado.textContent = '✓ Guardado' + (nota ? ' · ' + nota : ''); aviso('Guardado'); if (!titulo.value.trim()) titulo.value = datos.titulo; }
     }, function () {
       if (mio !== ultimo) return;
       labs = guardados.slice(); pintarFichas();
       estado.textContent = 'No se ha guardado';
     });
   }
+  /*
+   * Añadir o quitar un lab: antes se pide al servidor qué pasaría (impactoLabsSesiones, tras los guardados pendientes).
+   * Si se quita un lab de una sesión abierta en algún grupo o con alumnado con progreso, se explica aquí y hay que
+   * pulsar «Quitar igualmente»; si no, se guarda y se dice qué criterios heredan (o dejan de heredar) sus retos.
+   */
+  var avisoFila = el('div', { clase: 'aviso-fila', style: 'flex-basis:100%' }), comprobando = false;
+  function cambiarLabs(nuevos) {
+    if (comprobando) return;
+    comprobando = true;
+    vaciar(avisoFila);
+    estado.textContent = 'Comprobando…';
+    var p = cola.then(function () { return srv('impactoLabsSesiones', { sesiones: [{ sda_id: sdaId, act: a.act, n: n, recursos: nuevos.slice() }] }); });
+    cola = p.then(null, function () {});
+    p.then(function (imp) {
+      comprobando = false;
+      var quita = imp.labs.some(function (l) { return l.quita_de.length; });
+      if (imp.confirmar && quita) { pedirConfirmacion(nuevos, imp); return; }
+      guardar(nuevos, resumenHerencia(imp));
+    }, function () { comprobando = false; estado.textContent = 'No se ha guardado'; });
+  }
+  function pedirConfirmacion(nuevos, imp) {
+    var abiertas = imp.sesiones.filter(function (s) { return s.abierta_en.length; });
+    estado.textContent = 'Sin guardar';
+    avisoFila.appendChild(el('div', { clase: 'aviso-def aviso-quitar' }, [
+      el('b', { texto: abiertas.length ? 'Esta sesión está abierta en ' + abiertas[0].abierta_en.join(', ') + ':' : 'Este lab ya lo ha usado el alumnado:' }),
+      listaImpacto(imp),
+      el('p', { texto: 'No se borra nada: el progreso del alumnado se queda guardado.' }),
+      el('div', { clase: 'fila' }, [
+        el('button', { clase: 'principal quitar-igualmente', texto: 'Quitar igualmente', onclick: function () { vaciar(avisoFila); guardar(nuevos, resumenHerencia(imp)); } }),
+        el('button', { clase: 'no-quitar', texto: 'No quitar', onclick: function () { vaciar(avisoFila); estado.textContent = 'Sin cambios'; } })])
+    ]));
+    var b = avisoFila.querySelector('.quitar-igualmente'); if (b) b.focus();
+  }
   titulo.addEventListener('change', function () { if ((titulo.value.trim() || porDefecto) !== tituloGuardado || !ses) guardar(labs); });
   pintarFichas();
-  return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado]);
+  return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado, avisoFila]);
 }
 /* Selector de labs para una sesión: título, número de retos y descripción breve de cada uno */
 function elegirLabSesion(libres, sesion, elegido) {
@@ -1229,7 +1298,7 @@ function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
   function enviar(destinos, confirmar) {
     botones(false);
     copiar(destinos, confirmar).then(function (r) {
-      if (r.confirmar) { pintarAbiertas(r.abiertas, destinos); botones(true); return; }
+      if (r.confirmar) { pintarAbiertas(r.abiertas, destinos, r.impacto); botones(true); return; }
       r.sesiones.forEach(function (x) {
         var s = sesDe(x.act, Number(x.n));
         if (!s) { s = { ses_id: x.ses_id, sda_id: sdaId, act: x.act, n: String(x.n), titulo: x.titulo, recursos: [] }; D.sesiones.push(s); }
@@ -1238,17 +1307,19 @@ function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
       });
       cerrar();
       refrescarLabsSesiones();
-      aviso(r.copiadas ? 'Labs copiados a ' + r.copiadas + (r.copiadas === 1 ? ' sesión' : ' sesiones') : 'Esas sesiones ya tenían estos labs');
+      var her = resumenHerencia(r.impacto);
+      aviso((r.copiadas ? 'Labs copiados a ' + r.copiadas + (r.copiadas === 1 ? ' sesión' : ' sesiones') : 'Esas sesiones ya tenían estos labs') + (her ? ' · ' + her : ''));
     }, function () { botones(true); });
   }
-  function pintarAbiertas(abiertas, destinos) {
+  function pintarAbiertas(abiertas, destinos, impacto) {
     vaciar(avisoAbiertas).appendChild(el('div', { clase: 'aviso-def aviso-abiertas' }, [
-      el('b', { texto: abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
-      el('ul', {}, abiertas.map(function (x) {
+      el('b', { texto: !abiertas.length ? 'Antes de copiar, mira qué cambia:' : abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
+      abiertas.length ? el('ul', {}, abiertas.map(function (x) {
         var cambios = (x.quita.length ? 'se quita ' + x.quita.map(nombre).join(', ') : '') + (x.quita.length && x.anade.length ? ' y ' : '') + (x.anade.length ? 'se añade ' + x.anade.map(nombre).join(', ') : '');
         return el('li', { texto: x.titulo + ' (abierta en ' + x.grupos.join(', ') + '): ' + (cambios || 'cambia el orden de los labs') });
-      })),
-      el('p', { texto: 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. Su progreso no se borra.' }),
+      })) : null,
+      listaImpacto(impacto),
+      el('p', { texto: (abiertas.length ? 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. ' : '') + 'No se borra nada: el progreso del alumnado se queda guardado.' }),
       el('div', { clase: 'fila' }, [el('button', { clase: 'principal copiar-igualmente', texto: 'Copiar igualmente', onclick: function () { enviar(destinos, true); } }),
         el('button', { texto: 'No copiar', onclick: function () { vaciar(avisoAbiertas); } })])
     ]));

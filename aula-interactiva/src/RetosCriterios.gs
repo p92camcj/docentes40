@@ -39,10 +39,14 @@ function retoSeguro_(v) {
 }
 function listaCodigos_(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
 
-/** Criterios automáticos de cada lab: { linux: ['TICO.1.2.1.'], … } (sin repetir, en orden de aparición). */
-function criteriosAutoLabs_() {
-  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = labsConPistas_(), r = {};
-  leer_('SESIONES').forEach(function (s) {
+/**
+ * Criterios automáticos de cada lab: { linux: ['TICO.1.2.1.'], … } (sin repetir, en orden de aparición).
+ * `sesiones` (opcional): otras filas de SESIONES en vez de las guardadas (para ver cómo quedaría un cambio antes de
+ * guardarlo, impactoLabs_ de Sesiones.gs). `todos`: también los labs sin retos (sus criterios son los de sus sesiones).
+ */
+function criteriosAutoLabs_(sesiones, todos) {
+  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = todos ? Object.keys(CATALOGO) : labsConPistas_(), r = {};
+  (sesiones || leer_('SESIONES')).forEach(function (s) {
     var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
     var cods = listaCodigos_(a && a.criterios);
     if (!cods.length) { var sda = sdas.filter(function (x) { return x.sda_id === s.sda_id; })[0]; cods = listaCodigos_(sda && sda.criterios); }
@@ -57,10 +61,10 @@ function criteriosAutoLabs_() {
 
 /**
  * Mapa final reto → criterios: { 'linux:0': { auto: [...], manual: { 'TICO.1.2.2.': false }, criterios: [...] }, … }.
- * Solo los retos de los labs con retos.
+ * Solo los retos de los labs con retos. `sesiones` (opcional), como en criteriosAutoLabs_.
  */
-function mapaRetosCriterios_() {
-  var auto = criteriosAutoLabs_(), excep = leer_('RETO_CRITERIOS'), mapa = {};
+function mapaRetosCriterios_(sesiones) {
+  var auto = criteriosAutoLabs_(sesiones), excep = leer_('RETO_CRITERIOS'), mapa = {};
   labsConPistas_().forEach(function (rec) {
     retosDeLab_(rec).forEach(function (k) { mapa[k] = { auto: (auto[rec] || []).slice(), manual: {}, criterios: [] }; });
   });

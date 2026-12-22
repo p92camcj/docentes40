@@ -4095,7 +4095,7 @@ function ronda() {
     h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['binario', 'linux'] });
     const esc2 = e.escrituras.SESIONES;
     const p = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]);
-    igual(p, { confirmar: true, abiertas: [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }] });
+    igual([p.confirmar, p.abiertas], [true, [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }]]);
     igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc2, 'python,linux', 'python,linux'], 'sin confirmar no cambia nada');
     igual(copiar([{ act: 'A1', n: 3 }]).copiadas, 1, 'la cerrada no pide confirmar');
     igual(copiar([{ act: 'A1', n: 2 }], true).copiadas, 1);
@@ -4148,7 +4148,7 @@ function ronda() {
     /* Desmarcar: se quita de las no marcadas; una abierta en un grupo pide confirmar y sin confirmar no guarda nada */
     const soloT1 = { lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }] };
     r = h.asignarLabSesiones(soloT1);
-    igual(r, { confirmar: true, abiertas: [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }] });
+    igual([r.confirmar, r.abiertas], [true, [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }]]);
     igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc, 'python,linux', 'linux,python'], 'sin confirmar no cambia nada');
     r = h.asignarLabSesiones(Object.assign({ confirmar: true }, soloT1));
     igual([r.cambiadas, labsDe().map(x => x[2]), lab(r, 'python').usos.map(u => u.ses_id)], [2, ['vonneumann,python', 'linux', 'linux'], [T1]]);
@@ -4165,6 +4165,74 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     falla(() => h.labsSesiones());
     falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [] }));
+    e.activo = DOCENTE;
+  });
+  prueba('76. Impacto de quitar o añadir un lab: grupos que dejan de verlo, alumnado con progreso (no se borra) y criterios que sus retos dejan de heredar o heredan; pide confirmar al quitar uno usado, sin escribir nada', () => {
+    const { ctx: h, est: e } = entorno();
+    e.archivos = est.archivos;
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('777', 'TIC I');
+    const G = h.leer_('GRUPOS')[0].grupo_id, nombreG = h.leer_('GRUPOS')[0].nombre;
+    h.importarSdA('sda-prog', 1);
+    igual(h.FUNCIONES_GLOBALES.indexOf('impactoLabsSesiones') >= 0, true);
+    const S1 = 'sda-prog:1-A1-S1', S2 = 'sda-prog:1-A1-S2', C = 'TICO.1.2.1.';
+    const textoC = h.leer_('CRITERIOS').filter(c => c.codigo === C)[0].texto;
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['linux'] });
+    h.abrirSesion(G, S1);
+    /* Ana hace un reto de Linux (progreso); Luis no ha abierto nada */
+    e.activo = 'ana@g.educaand.es';
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]);
+    e.activo = DOCENTE;
+    const imp = (sesiones) => h.impactoLabsSesiones({ sesiones: sesiones.map(s => Object.assign({ sda_id: 'sda-prog:1', act: 'A1' }, s)) });
+    /* Quitar Linux de la sesión abierta: el grupo deja de verlo, 1 alumna con progreso; sigue en la sesión 2, así que no pierde criterios */
+    let r = imp([{ n: 1, recursos: ['python'] }]);
+    igual(r, { sesiones: [{ ses_id: S1, titulo: 'Bits', abierta_en: [nombreG], quita: ['linux'], anade: [] }],
+      labs: [{ lab: 'linux', titulo: h.CATALOGO.linux.titulo, quita_de: ['Bits'], anade_a: [], deja_de_verlo: [nombreG], empieza_a_verlo: [],
+        alumnos_con_progreso: 1, pierde: [], gana: [] }], confirmar: true });
+    /* Si Linux también está en otra sesión abierta del grupo, el grupo no deja de verlo */
+    h.abrirSesion(G, S2);
+    igual(imp([{ n: 1, recursos: ['python'] }]).labs[0].deja_de_verlo, [], 'lo sigue viendo por la sesión 2');
+    h.cerrarSesion(G, S2);
+    /* Quitarlo de las dos: sus retos dejan de heredar el criterio; el reto marcado a mano no cambia */
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: [C] });
+    r = imp([{ n: 1, recursos: ['python'] }, { n: 2, recursos: [] }]);
+    igual([r.labs[0].quita_de, r.labs[0].pierde, r.labs[0].alumnos_con_progreso], [['Bits', 'Repaso'], [{ codigo: C, texto: textoC, retos: h.CATALOGO.linux.retos - 1 }], 1]);
+    /* Sesión cerrada (ya abierta antes en el grupo) con progreso: también pide confirmar (la sesión 2 también se abrió) */
+    h.cerrarSesion(G, S1);
+    r = imp([{ n: 1, recursos: ['python'] }]);
+    igual([r.sesiones[0].abierta_en, r.labs[0].deja_de_verlo, r.labs[0].alumnos_con_progreso, r.confirmar], [[], [], 1, true]);
+    r = imp([{ n: 2, recursos: [] }]);
+    igual([r.labs[0].alumnos_con_progreso, r.confirmar], [1, true]);
+    /* Añadir: los criterios que heredan sus retos (lab sin retos: 0 retos) y que no pide confirmar en una sesión cerrada */
+    r = imp([{ n: 2, recursos: ['linux', 'vonneumann', 'talentland'] }]);
+    igual([r.confirmar, r.labs.map(l => [l.lab, l.anade_a, l.gana, l.alumnos_con_progreso])], [false, [
+      ['vonneumann', ['Repaso'], [{ codigo: C, texto: textoC, retos: h.CATALOGO.vonneumann.retos }], null],
+      ['talentland', ['Repaso'], [{ codigo: C, texto: textoC, retos: 0 }], null]]]);
+    /* Sin cambios (mismo orden), nada; cambiar solo el orden en una sesión abierta pide confirmar como antes */
+    igual(imp([{ n: 1, recursos: ['linux', 'python'] }]), { sesiones: [], labs: [], confirmar: false });
+    h.abrirSesion(G, S1);
+    igual(imp([{ n: 1, recursos: ['python', 'linux'] }]), { sesiones: [{ ses_id: S1, titulo: 'Bits', abierta_en: [nombreG], quita: [], anade: [] }], labs: [], confirmar: true });
+    h.cerrarSesion(G, S1);
+    /* Solo lee: no escribe en ninguna hoja */
+    const antes = JSON.stringify(e.escrituras);
+    imp([{ n: 1, recursos: ['python'] }, { n: 2, recursos: ['vonneumann'] }]);
+    igual([JSON.stringify(e.escrituras), h.panelDatos().sesiones.map(s => s.recursos.join())], [antes, ['linux,python', 'linux']]);
+    /* Asignar (vista por lab) usa lo mismo: quitar Linux de la sesión cerrada con progreso pide confirmar y no guarda */
+    let esc = e.escrituras.SESIONES;
+    r = h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] });
+    igual([r.confirmar, r.abiertas, r.impacto.labs[0].alumnos_con_progreso, e.escrituras.SESIONES], [true, [], 1, esc]);
+    /* Copiar: quitar Python (sin progreso de nadie) de la sesión cerrada no pide confirmar y se guarda con su impacto */
+    r = h.copiarLabsSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, destinos: [{ act: 'A1', n: 1 }] });
+    igual([r.confirmar, r.copiadas, r.impacto.labs.map(l => [l.lab, l.quita_de, l.alumnos_con_progreso, l.pierde.length])], [undefined, 1, [['python', ['Bits'], 0, 1]]]);
+    /* Al añadir, el resultado guardado dice qué criterios heredan sus retos */
+    r = h.asignarLabSesiones({ lab: 'vonneumann', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] });
+    igual([r.cambiadas, r.impacto.labs[0].gana.map(c => [c.codigo, c.retos])], [1, [[C, h.CATALOGO.vonneumann.retos]]]);
+    /* Errores y permisos */
+    falla(() => imp([{ act: 'A9', n: 1, recursos: [] }]), 'Actividad desconocida');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => imp([{ n: 1, recursos: [] }]), 'Solo para el docente');
     e.activo = DOCENTE;
   });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {

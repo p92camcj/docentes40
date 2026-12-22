@@ -69,8 +69,9 @@ function quitarSesion(sesId) {
  * «Copiar labs a…» (fila de sesión): los labs de una sesión pasan, en el mismo orden, a otras sesiones de la misma SdA
  * (la siguiente, todas las de la actividad o las elegidas). Sustituye los labs de cada destino y no toca su título.
  * o = { sda_id, act, n, destinos: [{ act, n }], confirmar }. Los labs del origen son los guardados en SESIONES.
- * Si algún destino que cambia está abierto en un grupo y no llega `confirmar`, no guarda nada y devuelve
- * { confirmar: true, abiertas: [...] } para avisar antes. Si no, { copiadas, sin_cambios, sesiones: [{ ses_id, act, n, titulo, recursos }] }.
+ * Si hay que confirmar (un destino que cambia está abierto en un grupo, o se quita un lab con alumnado con progreso) y
+ * no llega `confirmar`, no guarda nada y devuelve { confirmar: true, abiertas: [...], impacto } para avisar antes.
+ * Si no, { copiadas, sin_cambios, sesiones: [{ ses_id, act, n, titulo, recursos }], impacto }.
  */
 function copiarLabsSesion(o) {
   exigirDocente_();
@@ -93,12 +94,30 @@ function copiarLabsSesion(o) {
  * Pone los labs de varias sesiones de una vez, con una sola escritura (guardarFilas_). Llamar dentro de conBloqueo_.
  * cambios = [{ sda_id, act, n, recursos: [...] }]: cada sesión tiene que existir en la actividad (n hasta
  * sesionesVisibles_); las que aún no tienen fila se crean con el título por defecto. Las que no cambian no se escriben.
- * Si una que cambia está abierta en algún grupo y no se confirma, no guarda nada: { confirmar: true, abiertas: [...] }
- * (cada una con sus grupos y los labs que se quitan y se añaden). Sirve para copiar labs y para la asignación múltiple.
+ * Si hay que confirmar (impactoLabs_: una que cambia está abierta en algún grupo, o se quita un lab con progreso del
+ * alumnado) y no se confirma, no guarda nada: { confirmar: true, abiertas: [...], impacto } (cada abierta con sus grupos
+ * y los labs que se quitan y se añaden). Guardado: { copiadas, sin_cambios, sesiones, impacto } (el impacto dice, entre
+ * otras cosas, los criterios que heredan los retos de los labs añadidos). Sirve para copiar labs y la asignación múltiple.
  */
 function guardarLabsSesiones_(cambios, confirmado) {
-  var acts = leer_('ACTIVIDADES'), sesiones = leer_('SESIONES'), aperturas = leer_('APERTURAS'), grupos = leer_('GRUPOS');
-  var filas = [], salida = [], abiertas = [], vistas = {}, sinCambios = 0;
+  var p = prepararLabsSesiones_(cambios), imp = impactoLabs_(p.difs, p.sesiones, !confirmado);
+  if (imp.confirmar && !confirmado) {
+    var abiertas = imp.sesiones.filter(function (s) { return s.abierta_en.length; }).map(function (s) {
+      return { ses_id: s.ses_id, titulo: s.titulo, grupos: s.abierta_en, quita: s.quita, anade: s.anade };
+    });
+    return { confirmar: true, abiertas: abiertas, impacto: imp };
+  }
+  guardarFilas_('SESIONES', ['ses_id'], p.filas);
+  return { copiadas: p.filas.length, sin_cambios: p.sinCambios, sesiones: p.salida, impacto: imp };
+}
+
+/**
+ * Valida los cambios de labs de unas sesiones sin guardar nada (lo usan guardarLabsSesiones_ e impactoLabsSesiones).
+ * { sesiones (SESIONES leída), filas (para guardarFilas_), salida, sinCambios, difs: [{ ses_id, sda_id, act, n, titulo, antes, despues }] }
+ */
+function prepararLabsSesiones_(cambios) {
+  var acts = leer_('ACTIVIDADES'), sesiones = leer_('SESIONES');
+  var filas = [], salida = [], difs = [], vistas = {}, sinCambios = 0;
   cambios.forEach(function (c) {
     var a = acts.filter(function (x) { return x.sda_id === c.sda_id && x.act === c.act; })[0];
     if (!a) throw new Error('Actividad desconocida: ' + c.act + '.');
@@ -107,21 +126,126 @@ function guardarLabsSesiones_(cambios, confirmado) {
     if (vistas[sesId]) return;
     vistas[sesId] = true;
     var s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0];
-    var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return CATALOGO[r] && c.recursos.indexOf(r) === i; });
+    var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return CATALOGO.hasOwnProperty(r) && c.recursos.indexOf(r) === i; });
     var titulo = s ? s.titulo : c.act + ' · sesión ' + c.n;
     salida.push({ ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo, recursos: nuevos });
     if (s && antes.join(',') === nuevos.join(',')) { sinCambios++; return; }
     filas.push(s ? { ses_id: sesId, recursos: nuevos.join(',') } : { ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo,
       recursos: nuevos.join(','), notas_docente: '', creada: ahora_() });
-    var enGrupos = aperturas.filter(function (ap) { return ap.ses_id === sesId && ap.estado === 'abierta'; }).map(function (ap) {
-      var g = grupos.filter(function (x) { return x.grupo_id === ap.grupo_id; })[0]; return g ? g.nombre : ap.grupo_id;
-    });
-    if (enGrupos.length) abiertas.push({ ses_id: sesId, titulo: titulo, grupos: enGrupos,
-      quita: antes.filter(function (r) { return nuevos.indexOf(r) < 0; }), anade: nuevos.filter(function (r) { return antes.indexOf(r) < 0; }) });
+    difs.push({ ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo, antes: antes, despues: nuevos });
   });
-  if (abiertas.length && !confirmado) return { confirmar: true, abiertas: abiertas };
-  guardarFilas_('SESIONES', ['ses_id'], filas);
-  return { copiadas: filas.length, sin_cambios: sinCambios, sesiones: salida };
+  return { sesiones: sesiones, filas: filas, salida: salida, sinCambios: sinCambios, difs: difs };
+}
+
+/**
+ * Qué pasaría al cambiar los labs de unas sesiones, antes de guardar (solo lee). difs = [{ ses_id, sda_id, act, n,
+ * titulo, antes, despues }] (solo las que cambian); sesiones = SESIONES ya leída. Con `contarProgreso`, cuenta también
+ * el alumnado con progreso (lee PROGRESO solo si se quita algún lab). Devuelve:
+ *   sesiones: [{ ses_id, titulo, abierta_en: [grupos], quita: [labs], anade: [labs] }]
+ *   labs: por cada lab que se quita o se añade, { lab, titulo, quita_de / anade_a: [títulos de sesión],
+ *     deja_de_verlo / empieza_a_verlo: [grupos] (los que lo tenían o lo tendrán en alguna sesión abierta; si sigue en
+ *     otra abierta del grupo, no lo pierde), alumnos_con_progreso (alumnado activo de los grupos donde se ha abierto
+ *     alguna sesión de la que se quita, con progreso en el lab; no se borra; null sin contar), pierde / gana:
+ *     [{ codigo, texto, retos }] (criterios que sus retos dejan de heredar o heredan: los finales de
+ *     criteriosFinalesLab_, así que lo marcado a mano no cambia; retos = cuántos; en un lab sin retos, 0) }
+ *   confirmar: true si una sesión que cambia está abierta en algún grupo o se quita un lab con alumnado con progreso.
+ * No cambia ningún cálculo de notas: solo compara los criterios de antes y de después.
+ */
+function impactoLabs_(difs, sesiones, contarProgreso) {
+  var vacio = { sesiones: [], labs: [], confirmar: false };
+  if (!difs.length) return vacio;
+  var aperturas = leer_('APERTURAS'), nombreGrupo = {}, textoCrit = {};
+  leer_('GRUPOS').forEach(function (g) { nombreGrupo[g.grupo_id] = g.nombre; });
+  var porId = {};
+  difs.forEach(function (d) { porId[d.ses_id] = d; });
+  var despues = sesiones.map(function (s) {
+    return porId[s.ses_id] ? Object.assign({}, s, { recursos: porId[s.ses_id].despues.join(',') }) : s;
+  });
+  difs.forEach(function (d) {
+    if (!sesiones.some(function (s) { return s.ses_id === d.ses_id; })) despues.push({ ses_id: d.ses_id, sda_id: d.sda_id, act: d.act, n: d.n, titulo: d.titulo, recursos: d.despues.join(',') });
+  });
+  var abiertaEn = function (sesId) {
+    return aperturas.filter(function (ap) { return ap.ses_id === sesId && ap.estado === 'abierta'; }).map(function (ap) { return ap.grupo_id; });
+  };
+  var gruposQueVen = function (lab, lista) {
+    var ids = [];
+    lista.forEach(function (s) {
+      if (listaCodigos_(s.recursos).indexOf(lab) < 0) return;
+      abiertaEn(s.ses_id).forEach(function (g) { if (ids.indexOf(g) < 0) ids.push(g); });
+    });
+    return ids;
+  };
+  var nombres = function (ids) { return ids.map(function (g) { return nombreGrupo[g] || g; }); };
+  var salidaSes = difs.map(function (d) {
+    return { ses_id: d.ses_id, titulo: d.titulo, abierta_en: nombres(abiertaEn(d.ses_id)),
+      quita: d.antes.filter(function (r) { return d.despues.indexOf(r) < 0; }), anade: d.despues.filter(function (r) { return d.antes.indexOf(r) < 0; }) };
+  });
+  var labs = [];
+  salidaSes.forEach(function (s) { s.quita.concat(s.anade).forEach(function (r) { if (labs.indexOf(r) < 0) labs.push(r); }); });
+  if (!labs.length) return { sesiones: salidaSes, labs: [], confirmar: salidaSes.some(function (s) { return s.abierta_en.length; }) };
+  /* Criterios de antes y de después: reto a reto con los finales (lo marcado a mano manda); labs sin retos, los de sus sesiones */
+  leer_('CRITERIOS').forEach(function (c) { if (!textoCrit.hasOwnProperty(c.codigo)) textoCrit[c.codigo] = c.texto; });
+  var conRetos = labsConPistas_(), mapaAntes = mapaRetosCriterios_(sesiones), mapaDespues = mapaRetosCriterios_(despues);
+  var autoAntes = criteriosAutoLabs_(sesiones, true), autoDespues = criteriosAutoLabs_(despues, true);
+  var diferencia = function (lab) {
+    var cuenta = { pierde: {}, gana: {} }, orden = { pierde: [], gana: [] };
+    var anotar = function (tipo, c, n) { if (!cuenta[tipo].hasOwnProperty(c)) { cuenta[tipo][c] = 0; orden[tipo].push(c); } cuenta[tipo][c] += n; };
+    var comparar = function (a, b, n) {
+      a.forEach(function (c) { if (b.indexOf(c) < 0) anotar('pierde', c, n); });
+      b.forEach(function (c) { if (a.indexOf(c) < 0) anotar('gana', c, n); });
+    };
+    if (conRetos.indexOf(lab) >= 0) {
+      var fa = criteriosFinalesLab_(lab, mapaAntes), fd = criteriosFinalesLab_(lab, mapaDespues);
+      Object.keys(fa).forEach(function (i) { comparar(fa[i].criterios, fd[i].criterios, 1); });
+    } else comparar(autoAntes[lab] || [], autoDespues[lab] || [], 0);
+    var lista = function (tipo) { return orden[tipo].map(function (c) { return { codigo: c, texto: textoCrit[c] || '', retos: cuenta[tipo][c] }; }); };
+    return { pierde: lista('pierde'), gana: lista('gana') };
+  };
+  /* Alumnado con progreso: solo si se quita algún lab */
+  var progreso = null, alumnado = null;
+  if (contarProgreso && salidaSes.some(function (s) { return s.quita.length; })) {
+    progreso = leer_('PROGRESO');
+    alumnado = leer_('ALUMNADO').filter(function (a) { return a.activo !== 'no'; });
+  }
+  var salidaLabs = labs.map(function (lab) {
+    var quitaDe = difs.filter(function (d) { return d.antes.indexOf(lab) >= 0 && d.despues.indexOf(lab) < 0; });
+    var anadeA = difs.filter(function (d) { return d.despues.indexOf(lab) >= 0 && d.antes.indexOf(lab) < 0; });
+    var verAntes = gruposQueVen(lab, sesiones), verDespues = gruposQueVen(lab, despues), alumnos = null;
+    if (progreso && quitaDe.length) {
+      var gruposUsados = [];
+      quitaDe.forEach(function (d) { aperturas.forEach(function (ap) { if (ap.ses_id === d.ses_id && gruposUsados.indexOf(ap.grupo_id) < 0) gruposUsados.push(ap.grupo_id); }); });
+      var ids = {};
+      alumnado.forEach(function (a) { if (gruposUsados.indexOf(a.grupo_id) >= 0) ids[a.alu_id] = true; });
+      var conProgreso = {};
+      progreso.forEach(function (p) { if (p.rec_id === lab && ids[p.alu_id]) conProgreso[p.alu_id] = true; });
+      alumnos = Object.keys(conProgreso).length;
+    }
+    var dif = diferencia(lab);
+    return { lab: lab, titulo: tituloRecurso_(lab),
+      quita_de: quitaDe.map(function (d) { return d.titulo; }), anade_a: anadeA.map(function (d) { return d.titulo; }),
+      deja_de_verlo: nombres(verAntes.filter(function (g) { return verDespues.indexOf(g) < 0; })),
+      empieza_a_verlo: nombres(verDespues.filter(function (g) { return verAntes.indexOf(g) < 0; })),
+      alumnos_con_progreso: alumnos, pierde: dif.pierde, gana: dif.gana };
+  });
+  var confirmar = salidaSes.some(function (s) { return s.abierta_en.length; }) ||
+    salidaLabs.some(function (l) { return l.quita_de.length && l.alumnos_con_progreso > 0; });
+  return { sesiones: salidaSes, labs: salidaLabs, confirmar: confirmar };
+}
+
+/**
+ * Para el panel (solo lee): qué pasaría al dejar unas sesiones con estos labs, antes de guardar. La fila de una sesión
+ * lo pide antes de quitar o añadir un lab («✕», «+ Añadir lab») para avisar y pedir confirmación.
+ * o = { sesiones: [{ sda_id, act, n, recursos: [...] }] } → lo de impactoLabs_ (con el alumnado con progreso).
+ */
+function impactoLabsSesiones(o) {
+  exigirDocente_();
+  o = o || {};
+  var cambios = (Array.isArray(o.sesiones) ? o.sesiones : []).slice(0, 500).map(function (d) {
+    d = d || {};
+    return { sda_id: idSeguro_(d.sda_id), act: idSeguro_(d.act), n: enteroEn_(d.n, 1, 50), recursos: (Array.isArray(d.recursos) ? d.recursos : []).map(String) };
+  });
+  var p = prepararLabsSesiones_(cambios);
+  return impactoLabs_(p.difs, p.sesiones, true);
 }
 
 /**
@@ -160,8 +284,9 @@ function resumenLabs_() {
  * «Asignar a sesiones…» del cuadro «Labs»: el lab queda exactamente en las sesiones marcadas, de cualquier SdA.
  * o = { lab, sesiones: [{ sda_id, act, n }], confirmar }. En las marcadas que no lo tenían se añade al final de sus
  * labs; de las demás que lo tenían se quita; el resto de labs y el título no cambian. Todo en un bloqueo y una sola
- * escritura (guardarLabsSesiones_). Si alguna que cambia está abierta en un grupo y no llega `confirmar`, no guarda
- * nada: { confirmar: true, abiertas: [...] }. Si no, { cambiadas, sesiones: [las que cambian], labs: resumen al día }.
+ * escritura (guardarLabsSesiones_). Si hay que confirmar (una que cambia está abierta en un grupo, o se quita de una
+ * sesión con alumnado con progreso en el lab) y no llega `confirmar`, no guarda nada: { confirmar: true, abiertas, impacto }.
+ * Si no, { cambiadas, sesiones: [las que cambian], labs: resumen al día, impacto }.
  */
 function asignarLabSesiones(o) {
   exigirDocente_();
@@ -189,7 +314,7 @@ function asignarLabSesiones(o) {
     if (!cambios.length) return { cambiadas: 0, sesiones: [], labs: resumenLabs_() };
     var r = guardarLabsSesiones_(cambios, !!o.confirmar);
     if (r.confirmar) return r;
-    return { cambiadas: r.copiadas, sesiones: r.sesiones, labs: resumenLabs_() };
+    return { cambiadas: r.copiadas, sesiones: r.sesiones, labs: resumenLabs_(), impacto: r.impacto };
   });
 }
 
