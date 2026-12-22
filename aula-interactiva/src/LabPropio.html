@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Página genérica de los labs propios del docente (enlace y tarea escrita), servida con ?r=LP-…. Los datos llegan del
+     puente en window.__aulaLab (fichaLabPropio_, LabsPropios.gs). Todo el texto del docente y del alumno se pinta con
+     textContent. En el script, ni innerHTML ni dobles barras (Apps Script las toma por comentario). -->
+<meta charset="utf-8">
+<style>
+  :root { --fondo:#f6f7f9; --tarjeta:#fff; --texto:#1f2328; --suave:#5f6670; --linea:#c7ccd1; --acento:#1a73e8; --sobre:#fff; --ok:#188038; --mal:#c5221f; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#15171a; --tarjeta:#1f2226; --texto:#e8eaed; --suave:#a0a6ad; --linea:#444a51; --acento:#8ab4f8; --sobre:#15171a; --ok:#81c995; --mal:#f28b82; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:14px 14px 96px; }
+  h1 { margin:4px 0 2px; font-size:22px; line-height:1.25; overflow-wrap:anywhere; }
+  .suave { color:var(--suave); font-size:14px; margin:0; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--linea); border-radius:12px; padding:14px; margin:12px 0; }
+  .texto { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+  .estado { border-left:5px solid var(--acento); }
+  .estado.hecho { border-left-color:var(--ok); }
+  .estado b { display:block; }
+  .boton { display:block; width:100%; min-height:48px; font:inherit; font-weight:600; text-align:center; text-decoration:none; padding:11px 16px; border-radius:24px; border:1px solid var(--acento); background:transparent; color:var(--acento); cursor:pointer; margin-top:12px; }
+  .boton.principal { background:var(--acento); color:var(--sobre); }
+  .boton:disabled { opacity:.55; cursor:default; }
+  .web { font-size:13px; color:var(--suave); margin:8px 0 0; overflow-wrap:anywhere; }
+  label { display:block; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:8px; }
+  textarea { font:inherit; width:100%; min-height:160px; padding:10px; border:1px solid var(--linea); border-radius:8px; background:var(--fondo); color:var(--texto); resize:vertical; }
+  textarea.falta { border-color:var(--mal); }
+  .cuenta { font-size:14px; color:var(--suave); margin:4px 0 0; }
+  .cuenta.ok { color:var(--ok); font-weight:600; }
+  #mensaje { min-height:24px; margin:10px 0 0; }
+  #mensaje.error { color:var(--mal); font-weight:600; }
+  :focus-visible { outline:3px solid var(--acento); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main id="lab"></main>
+<script>
+(function () {
+  'use strict';
+  var L = window.__aulaLab || {}, C = L.config || {}, sinGuardar = window.__aulaDefensa === true;
+  var raiz = document.getElementById('lab'), BORRADOR = 'lab-propio-' + L.id + '-borrador';
+  function el(tag, clase, texto) { var e = document.createElement(tag); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; }
+  function fecha(f) { var d = new Date(f); return isNaN(d.getTime()) ? '' : d.toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }); }
+  function palabras(t) { var c = String(t || '').trim(); return c ? c.split(/\s+/).length : 0; }
+  if (window.__aulaPaso) window.__aulaPaso('lab propio «' + L.titulo + '»');
+
+  raiz.appendChild(el('h1', '', L.titulo));
+  if (L.descripcion) raiz.appendChild(el('p', 'suave', L.descripcion));
+  if (sinGuardar) raiz.appendChild(el('p', 'tarjeta estado', 'Modo «Sin guardar»: puedes mirar el lab, pero nada de lo que hagas se guarda.'));
+  var estado = el('div', 'tarjeta estado'); estado.id = 'estado'; estado.setAttribute('role', 'status'); estado.hidden = true;
+  raiz.appendChild(estado);
+  var mensaje = el('p', ''); mensaje.id = 'mensaje'; mensaje.setAttribute('role', 'status');
+  function decir(t, error) { mensaje.textContent = t || ''; mensaje.className = error ? 'error' : ''; }
+  function ponerEstado(titulo, texto, hecho) {
+    estado.textContent = ''; estado.className = 'tarjeta estado' + (hecho ? ' hecho' : ''); estado.hidden = false;
+    estado.appendChild(el('b', '', titulo)); if (texto) estado.appendChild(el('span', 'suave', texto));
+  }
+  function llamar(metodo, datos, ok, ko) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { ko(e && e.message ? e.message : 'No se ha podido guardar. Inténtalo otra vez.'); })[metodo](datos);
+  }
+
+  if (L.tipo === 'enlace') pintarEnlace(); else pintarEscrita();
+
+  function pintarEnlace() {
+    var t = el('div', 'tarjeta');
+    t.appendChild(el('p', 'texto', C.instrucciones || 'Abre la página, haz la actividad y vuelve aquí para marcarla como hecha.'));
+    var a = el('a', 'boton principal', 'Abrir la página ↗'); a.id = 'abrir';
+    if (/^https:/i.test(C.url || '')) a.href = C.url;
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    t.appendChild(a);
+    t.appendChild(el('p', 'web', 'Se abre en otra pestaña: ' + (C.url || '')));
+    var b = el('button', 'boton', 'Hecho'); b.type = 'button'; b.id = 'hecho'; b.disabled = sinGuardar;
+    function pintar() {
+      if (!L.hecho) return;
+      ponerEstado('✓ Hecho', 'Lo marcaste el ' + fecha(L.hecho) + '. Puedes volver a abrir la página cuando quieras.', true);
+      b.hidden = true;
+    }
+    b.addEventListener('click', function () {
+      b.disabled = true; b.textContent = 'Guardando…'; decir('');
+      llamar('hechoLab', {}, function (r) { L.hecho = r.hecho; pintar(); }, function (e) { b.disabled = false; b.textContent = 'Hecho'; decir(e, true); });
+    });
+    t.appendChild(b); t.appendChild(mensaje); raiz.appendChild(t);
+    pintar();
+  }
+
+  function pintarEscrita() {
+    var minimo = Number(C.min_palabras) || 0, preguntas = C.preguntas && C.preguntas.length ? C.preguntas : [''], campos = [];
+    var t = el('div', 'tarjeta'); t.appendChild(el('p', 'texto', C.enunciado));
+    raiz.appendChild(t);
+    function leerBorrador() { try { var b = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); return Array.isArray(b) ? b : null; } catch (e) { return null; } }
+    function guardarBorrador() { try { localStorage.setItem(BORRADOR, JSON.stringify(campos.map(function (c) { return c.area.value; }))); } catch (e) {} }
+    function borrarBorrador() { try { localStorage.removeItem(BORRADOR); } catch (e) {} }
+    var borrador = sinGuardar || L.estado === 'completado' ? null : leerBorrador(), iniciales = borrador || L.respuestas || [];
+    var f = el('form', ''); f.noValidate = true;
+    preguntas.forEach(function (p, i) {
+      var caja = el('div', 'tarjeta'), rotulo = el('label', '', p ? (preguntas.length > 1 ? (i + 1) + '. ' : '') + p : 'Tu respuesta'), area = el('textarea', ''), cuenta = el('p', 'cuenta');
+      area.id = 'r' + i; rotulo.htmlFor = area.id; cuenta.id = 'c' + i; area.setAttribute('aria-describedby', cuenta.id);
+      area.maxLength = L.max_respuesta || 10000; area.value = iniciales[i] || '';
+      var campo = { area: area, valido: function () { var n = palabras(area.value); return n > 0 && n >= minimo; } };
+      campo.contar = function () {
+        var n = palabras(area.value), ok = campo.valido();
+        cuenta.textContent = n + (n === 1 ? ' palabra' : ' palabras') + (minimo ? ' de ' + minimo + ' como mínimo' : '') + (ok && minimo ? ' ✓' : '');
+        cuenta.className = 'cuenta' + (ok ? ' ok' : ''); if (ok) area.classList.remove('falta');
+      };
+      area.addEventListener('input', function () { campo.contar(); guardarBorrador(); });
+      campos.push(campo); campo.contar();
+      caja.appendChild(rotulo); caja.appendChild(area); caja.appendChild(cuenta); f.appendChild(caja);
+    });
+    var b = el('button', 'boton principal', ''); b.type = 'submit'; b.id = 'enviar';
+    f.appendChild(b); f.appendChild(mensaje); raiz.appendChild(f);
+    function pintar() {
+      var corregida = L.estado === 'completado';
+      if (corregida) ponerEstado('✓ Corregida', 'Tu profesor ya la ha revisado, así que no se puede cambiar. La nota la verás en el aula, en «Mis notas por criterio», cuando la publique.', true);
+      else if (L.enviada) ponerEstado('Entregada, pendiente de corregir', 'La enviaste el ' + fecha(L.enviada) + '. Hasta que tu profesor la corrija, puedes mejorarla y volver a enviarla.', false);
+      campos.forEach(function (c) { c.area.readOnly = corregida; });
+      b.hidden = corregida; b.disabled = sinGuardar; b.textContent = L.enviada ? 'Volver a enviar' : 'Enviar a mi profesor';
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (b.disabled || b.hidden) return;
+      var mal = campos.filter(function (c) { var v = c.valido(); c.area.classList.toggle('falta', !v); return !v; });
+      if (mal.length) {
+        decir(minimo ? 'Escribe al menos ' + minimo + (minimo === 1 ? ' palabra' : ' palabras') + (campos.length > 1 ? ' en cada respuesta.' : '.') : campos.length > 1 ? 'Contesta todas las preguntas.' : 'Escribe tu respuesta.', true);
+        mal[0].area.focus(); return;
+      }
+      b.disabled = true; b.textContent = 'Enviando…'; decir('');
+      campos.forEach(function (c) { c.area.readOnly = true; });
+      llamar('guardarEscrita', { respuestas: campos.map(function (c) { return c.area.value; }) }, function (r) {
+        L.estado = r.estado; L.enviada = r.enviada; borrarBorrador(); pintar(); decir('Enviada.');
+        window.scrollTo(0, 0);
+      }, function (e) { pintar(); decir(e, true); });
+    });
+    pintar();
+    if (borrador && L.enviada) decir('Tienes cambios sin enviar.');
+  }
+})();
+</script>
+</body>
+</html>

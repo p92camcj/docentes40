@@ -63,5 +63,7 @@ var CATALOGO = {
 var METODOS_RECURSO = {
   aulaEstado: 'estado', aulaGuardar: 'guardar',
   estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista',
-  estadoReflexion: 'estadoReflexion', guardarReflexion: 'guardarReflexion'
+  estadoReflexion: 'estadoReflexion', guardarReflexion: 'guardarReflexion',
+  /* Labs propios del docente: enlace y tarea escrita (accionLabPropio_, LabsPropios.gs) */
+  hechoLab: 'hechoLab', guardarEscrita: 'guardarEscrita'
 };

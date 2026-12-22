@@ -363,7 +363,8 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0], cfg = labDe_(r);
           return { id: r, titulo: cfg ? cfg.titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0 };
+            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0,
+            hecho: cfg && cfg.propio && p ? hechoEnLabPropio_(json_(p.datos_json, {})) : '' };
         }) });
     });
   });
@@ -424,6 +425,7 @@ function progresoGrupo(grupoId) {
       var d = json_(p.datos_json, {}) || {};
       fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes) : (p.nota || ''),
         actualizado: p.actualizado, pistas: pistasPenalizadas_(d, p.rec_id) };
+      if (esIdLabPropio_(p.rec_id)) fila.recursos[p.rec_id].hecho = hechoEnLabPropio_(d);
     });
     /* Labs con medallas (binario): la nota de la entrega con capturas va aparte (en los criterios cuenta la mejor) */
     entregas.forEach(function (e) {

@@ -22,14 +22,18 @@ var TIPOS_LAB_PROPIO = {
 /* config: caracteres del JSON entero (en una celda caben 50000) */
 var LIMITES_LAB_PROPIO = {
   config: 45000, titulo: 80, descripcion: 100, url: 1000, instrucciones: 2000, enunciado: 5000, min_palabras: 1000,
-  preguntas: 50, pregunta: 1000, opciones: 6, opcion: 300, explicacion: 500
+  preguntas: 50, pregunta: 1000, opciones: 6, opcion: 300, explicacion: 500,
+  /* Tarea escrita: preguntas, caracteres de cada una y palabras mínimas entre todas (para que quepan las respuestas) */
+  preguntas_escrita: 10, pregunta_escrita: 500, palabras_escrita: 3000
 };
+/* Respuestas de una tarea escrita: caracteres de cada una y del JSON entero (PROGRESO.datos_json, una celda) */
+var MAX_RESPUESTA_ESCRITA = 10000, MAX_ESCRITA_JSON = 45000;
 
 function esIdLabPropio_(id) { return String(id == null ? '' : id).indexOf(PREFIJO_LAB_PROPIO) === 0; }
 
 /* La fila de LABS_PROPIOS con la forma de CATALOGO (sin config: leer_ no la trae) */
 function cfgLabPropio_(f) {
-  return { titulo: f.titulo, descripcion: f.descripcion || TIPOS_LAB_PROPIO[f.tipo] || '', prefijo: 'lab-propio-' + f.id + '-', retos: 0, propio: true, tipo: f.tipo };
+  return { titulo: f.titulo, descripcion: f.descripcion || TIPOS_LAB_PROPIO[f.tipo] || '', archivo: 'LabPropio', prefijo: 'lab-propio-' + f.id + '-', retos: 0, propio: true, tipo: f.tipo };
 }
 
 /** Un lab por su id, del código o propio; null si no existe. LABS_PROPIOS solo se lee si el id es de un lab propio. */
@@ -58,7 +62,8 @@ function fichaCatalogo_(id, cfg) {
 /**
  * Valida y sanea la configuración según el tipo:
  *   enlace:  { url (https), instrucciones? }
- *   escrita: { enunciado, min_palabras? (0 = sin mínimo) }
+ *   escrita: { enunciado, preguntas?: [textos] (una respuesta por pregunta; sin preguntas, una sola respuesta al enunciado),
+ *              min_palabras? (en cada respuesta; 0 = sin mínimo) }
  *   test:    { instrucciones?, preguntas: [{ enunciado, opciones: [textos], correcta: índice desde 0, explicacion? }] }
  * Devuelve { ok, errores (todos a la vez, en claro), config } con un objeto nuevo. Nunca lanza. Los textos se guardan
  * tal cual (pueden llevar «<p>»): quien los pinte, siempre con textContent.
@@ -79,10 +84,12 @@ function validarConfigLab_(tipo, c) {
     if (r.url && !/^https:\/\/([a-z0-9-]+\.)+[a-z0-9-]{2,}(:\d+)?([\/?#][^\s<>"`\\]*)?$/i.test(r.url)) mal('url', 'debe ser una dirección completa que empiece por https://');
     r.instrucciones = texto(c.instrucciones, 'instrucciones', L.instrucciones, true);
   } else if (tipo === 'escrita') {
-    camposPermitidosRP_(c, ['enunciado', 'min_palabras'], 'config', mal);
+    camposPermitidosRP_(c, ['enunciado', 'preguntas', 'min_palabras'], 'config', mal);
     r.enunciado = texto(c.enunciado, 'enunciado', L.enunciado);
+    r.preguntas = listaRP_(c.preguntas, 'preguntas', 0, L.preguntas_escrita, mal).map(function (p, i) { return texto(p, 'preguntas[' + i + ']', L.pregunta_escrita); });
     r.min_palabras = c.min_palabras == null || c.min_palabras === '' ? 0 : Number(c.min_palabras);
     if (r.min_palabras !== Math.floor(r.min_palabras) || r.min_palabras < 0 || r.min_palabras > L.min_palabras) mal('min_palabras', 'un número entero de 0 a ' + L.min_palabras);
+    else if (r.min_palabras * r.preguntas.length > L.palabras_escrita) mal('min_palabras', 'entre todas las preguntas, como mucho ' + L.palabras_escrita + ' palabras');
   } else {
     camposPermitidosRP_(c, ['instrucciones', 'preguntas'], 'config', mal);
     r.instrucciones = texto(c.instrucciones, 'instrucciones', L.instrucciones, true);
@@ -153,4 +160,91 @@ function borrarLabPropio(id) {
     if (!borrarFila_('LABS_PROPIOS', ['id'], { id: id })) throw new Error('Ese lab propio no existe.');
     return { id: id, borrado: true };
   });
+}
+
+/* ---------- La página del alumnado (LabPropio.html): enlace y tarea escrita ---------- */
+
+function configLabPropio_(id) {
+  var f = buscarFila_('LABS_PROPIOS', ['id'], { id: id });
+  return json_(f && f.config_json, {}) || {};
+}
+
+/**
+ * Lo que recibe la página en window.__aulaLab (con ella, sin otra llamada). p: su fila de PROGRESO o null. Solo para enlace
+ * y escrita: la configuración de un test lleva las respuestas correctas y no puede ir al navegador. La nota no va: el
+ * alumnado la ve en el aula («Mis notas por criterio»).
+ */
+function fichaLabPropio_(aluId, id, cfg, p) {
+  if (cfg.tipo !== 'enlace' && cfg.tipo !== 'escrita') throw new Error('Este lab todavía no tiene página.');
+  var d = json_(p && p.datos_json, {}) || {}, r = { id: id, tipo: cfg.tipo, titulo: cfg.titulo, descripcion: cfg.descripcion, config: configLabPropio_(id) };
+  if (cfg.tipo === 'enlace') { r.hecho = d.hecho || ''; return r; }
+  var e = d.escrita ? buscarFila_('ENTREGAS', ['alu_id', 'rec_id'], { alu_id: aluId, rec_id: id }) : null;
+  r.respuestas = d.escrita ? d.escrita.respuestas : [];
+  r.enviada = d.escrita ? d.escrita.enviada : '';
+  r.estado = e ? e.estado || 'pendiente' : '';
+  r.max_respuesta = MAX_RESPUESTA_ESCRITA;
+  return r;
+}
+
+/** Llamadas de la página (por aulaRecurso, que ya ha comprobado el acceso): hechoLab (enlace) y guardarEscrita. */
+var TIPO_DE_ACCION_PROPIA = { hechoLab: 'enlace', guardarEscrita: 'escrita' };
+function accionLabPropio_(accion, yo, id, cfg, args) {
+  if (cfg.tipo !== TIPO_DE_ACCION_PROPIA[accion]) throw new Error('Llamada no válida.');
+  return accion === 'hechoLab' ? marcarHecho_(yo, id) : guardarEscrita_(yo, id, args[0]);
+}
+
+/** Enlace: PROGRESO.datos_json.hecho = la primera vez que pulsó «Hecho» (repetirlo no cambia nada). */
+function marcarHecho_(yo, id) {
+  return conBloqueo_(function () {
+    var d = json_((progresoDe_(yo.alu_id, id) || {}).datos_json, {}) || {};
+    if (!d.hecho) {
+      d.hecho = ahora_();
+      guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: id, datos_json: JSON.stringify(d), actualizado: d.hecho });
+    }
+    return { hecho: d.hecho };
+  });
+}
+
+/**
+ * Tarea escrita: { respuestas: [textos] }, una por pregunta. Se guarda en PROGRESO (datos_json.escrita, con las preguntas
+ * tal como estaban) y deja la entrega pendiente en ENTREGAS, como Reflexion.gs. Hasta que el docente la corrige se puede
+ * volver a enviar (la última sustituye a la anterior). Sin IA ni indicios.
+ */
+function guardarEscrita_(yo, id, x) {
+  var c = configLabPropio_(id), preguntas = c.preguntas || [], minimo = Number(c.min_palabras) || 0, resp = x && x.respuestas;
+  if (!Array.isArray(resp) || resp.length !== (preguntas.length || 1)) {
+    throw new Error('Tu profesor ha cambiado las preguntas de esta tarea. Copia lo que has escrito y recarga la página.');
+  }
+  var palabras = 0;
+  resp = resp.map(function (t, i) {
+    var cual = preguntas.length > 1 ? ' en la respuesta ' + (i + 1) : '';
+    t = String(t == null ? '' : t).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+    var n = palabrasReflexion_(t);
+    if (!n) throw new Error('Falta tu texto' + cual + '.');
+    if (n < minimo) throw new Error('Escribe al menos ' + minimo + (minimo === 1 ? ' palabra' : ' palabras') + cual + ' (llevas ' + n + ').');
+    if (t.length > MAX_RESPUESTA_ESCRITA) throw new Error('Te has pasado de largo' + cual + ': como mucho ' + MAX_RESPUESTA_ESCRITA + ' caracteres.');
+    palabras += n;
+    return t;
+  });
+  var r = { preguntas: preguntas, respuestas: resp, enviada: ahora_() };
+  if (JSON.stringify(r).length > MAX_ESCRITA_JSON) throw new Error('Tus respuestas ocupan demasiado entre todas: acórtalas un poco.');
+  var resumen = palabras + (palabras === 1 ? ' palabra' : ' palabras') + ' · ' + String(c.enunciado || '').replace(/\s+/g, ' ');
+  return conBloqueo_(function () {
+    var clave = { alu_id: yo.alu_id, rec_id: id }, e = buscarFila_('ENTREGAS', ['alu_id', 'rec_id'], clave);
+    if (e && e.estado === 'completado') throw new Error('Tu profesor ya ha corregido esta tarea.');
+    var d = json_((progresoDe_(yo.alu_id, id) || {}).datos_json, {}) || {};
+    d.escrita = r;
+    guardarFila_('PROGRESO', ['alu_id', 'rec_id'], Object.assign({ datos_json: JSON.stringify(d), actualizado: r.enviada }, clave));
+    guardarFila_('ENTREGAS', ['alu_id', 'rec_id'], Object.assign({ grupo_id: yo.grupo_id, fecha: r.enviada, texto: textoSeguro_(resumen, 300), capturas: '', estado: 'pendiente' }, clave));
+    return { estado: 'pendiente', enviada: r.enviada };
+  });
+}
+
+/** Lo que ya ha hecho en un lab propio (d = PROGRESO.datos_json): 'hecho', 'entregada' o ''. */
+function hechoEnLabPropio_(d) { return d && d.escrita ? 'entregada' : d && d.hecho ? 'hecho' : ''; }
+
+/** La tarea escrita de un alumno para el docente en «Capturas y reflexiones»: [{ pregunta, respuesta }]; null si no hay. */
+function escritaParaDocente_(p) {
+  var r = (json_(p && p.datos_json, {}) || {}).escrita;
+  return r ? r.respuestas.map(function (t, i) { return { pregunta: (r.preguntas || [])[i] || '', respuesta: t }; }) : null;
 }

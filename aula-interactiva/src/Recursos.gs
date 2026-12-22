@@ -35,8 +35,8 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
       return ContentService.createTextOutput('Este laboratorio no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
     }
   }
-  /* Labs propios (LabsPropios.gs): se reconocen y se comprueba el acceso; su página para el alumnado aún no existe */
-  if (cfg.propio) return ContentService.createTextOutput('«' + cfg.titulo + '» todavía no se puede abrir desde aquí. Vuelve al aula: ' + urlApp_());
+  /* Labs propios (LabsPropios.gs): enlace y escrita tienen página (LabPropio.html); la de los test aún no existe */
+  if (cfg.propio && cfg.tipo !== 'enlace' && cfg.tipo !== 'escrita') return ContentService.createTextOutput('«' + cfg.titulo + '» todavía no se puede abrir desde aquí. Vuelve al aula: ' + urlApp_());
   defensa = defensa === true;
   /* Estado de las entregas de las tareas de este grupo y lab (como mucho una vez cada pocos minutos; nunca falla) */
   if (!defensa) sincronizarEntregasLab_(docente ? grupoTaller_() : alumno.grupo_id, rec);
@@ -49,9 +49,10 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   }
   if (tareas && !tareas.tareas.length) tareas = null;
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
-  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
+  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + (cfg.propio ? '' : ' · v' + versionDe_(rec)),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
-    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas }) + '\n' +
+    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas,
+    lab: cfg.propio ? fichaLabPropio_(docente ? 'DOCENTE' : alumno.alu_id, rec, cfg, p) : undefined }) + '\n' +
     /* Defensa en curso: pantalla completa, marco verde (rojo parpadeante al final) y temporizador (DefensasPantalla.gs) */
     (cita ? defensaPantallaJs_(cita.def_id, cita.pantalla) + '\n' : '') + avisosJs_() +
     (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_()) +
@@ -82,7 +83,7 @@ function puenteJs_(datos) {
     '    Object.keys(AULA.local || {}).forEach(function (c) { if (c.indexOf(AULA.prefijo) === 0) set0.call(ls, c, String(AULA.local[c])); });',
     '  } catch (e) {} }',
     '  var real = google.script.run, espera = null, sucio = false;',
-    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || ""; window.__aulaDefensa = DEF;',
+    '  window.__aulaRun = real; window.__aulaRec = AULA.rec; window.__aulaPosAviso = "left:86px;bottom:8px"; window.__aulaEntrega = AULA.entrega; window.__aulaGrupo = AULA.grupo || ""; window.__aulaVersion = AULA.version || ""; window.__aulaDefensa = DEF; if (AULA.lab) window.__aulaLab = AULA.lab;',
     '  window.__aulaCostePista = function (id) { var c = AULA.costes || {}; id = String(id); return c.retos && c.retos.hasOwnProperty(id) ? c.retos[id] : (typeof c.lab === "number" ? c.lab : 0.25); };',
     '  window.__aulaRecargar = function () { var a = document.createElement("a"); a.href = AULA.url + "?r=" + encodeURIComponent(AULA.rec) + (AULA.grupo ? "&g=" + encodeURIComponent(AULA.grupo) : "") + (AULA.cita ? "&defensa=" + encodeURIComponent(AULA.cita.def_id) : DEF ? "&defensa=1" : ""); a.target = "_top"; document.body.appendChild(a); a.click(); };',
     /* Defensa en curso: solo sus retos de este lab; cada «Comprobar» se apunta en DEF_ALUMNO (nunca en PROGRESO) */
@@ -130,10 +131,12 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   exigirAlumno_();
   rec = idSeguro_(rec);
   var cfg = labDe_(rec), accion = METODOS_RECURSO[String(metodo)];
-  /* Los métodos de METODOS_RECURSO son de los labs del código: en uno propio dejarían progreso sin sentido */
-  if (!cfg || !accion || cfg.propio) throw new Error('Llamada no válida.');
+  /* En un lab propio solo valen sus acciones: las de los labs del código dejarían progreso sin sentido */
+  var propia = TIPO_DE_ACCION_PROPIA.hasOwnProperty(accion);
+  if (!cfg || !accion || !!cfg.propio !== propia) throw new Error('Llamada no válida.');
   var yo = alumnoEn_(rec, grupoId);
   args = Array.isArray(args) ? args.slice(0, 3) : [];
+  if (propia) return accionLabPropio_(accion, yo, rec, cfg, args);
   var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === yo.grupo_id; })[0];
   var grupo = g ? g.nombre : '', correo = yo.docente ? correoDocente_() : correoActivo_();
   var p = progresoDe_(yo.alu_id, rec), datos = json_(p && p.datos_json, {});

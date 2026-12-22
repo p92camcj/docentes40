@@ -31,7 +31,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Tareas — crear tarea de Classroom sobre retos de un lab, prórrogas, informe técnico, pedir validación oral, devolver y publicar informes, rehacer PDF — `TareasClassroom.gs`, `TareasCierre.gs`, `Analisis.gs`, `Validacion.gs`, `DevolucionClassroom.gs`, `InformePdf.gs`
 - Progreso — avance por lab y sesión, «Notas por criterio (para Séneca)» y «🎓 Notas por competencias» con Publicar/Retirar — `Sesiones.gs` (`progresoGrupo`), `NotasCriterio.gs`
 - Avisos — avisos del alumnado («Avisar al profesor») con estados y respuestas — `Avisos.gs`
-- Capturas y reflexiones — entregas por grupo y tipo (capturas de von Neumann y binario, reflexión Talent Land), miniaturas y visor, poner nota — `Entregas.gs`, `Reflexion.gs`
+- Capturas y reflexiones — entregas por grupo y tipo (capturas de von Neumann y binario, reflexión Talent Land, tareas escritas de los labs propios), miniaturas y visor, poner nota — `Entregas.gs`, `Reflexion.gs`, `LabsPropios.gs`
 - Defensas de hoy — cola de citas de hoy, iniciar, «No presentado», marca «🔎 Dudo», «🎤 Cola del oral» (dudosos + los que elija el docente al azar por franja, 2 por defecto, por orden de llegada, ficha compacta), puntuar en directo con estrellas y guía, salidas de la pantalla completa en el lab de la defensa («⛶ salió N veces»), y «📝 Escritos por validar» (respuestas, propuesta, salidas, nota y «✓ Validar») — `DefensasHoy.gs`, `DefensasGuia.gs`, `DefensasEscrito.gs`
 - Defensas — crear y editar defensas, fórmulas, propuestas, citas (calendario, de oficio, proyectar), «Notas por criterio y publicación» (con «🔎 Detalle» de cada alumno: retos, lo que hizo en el lab, preguntas con estrellas y escrito) y «📝 Cuestionarios escritos: corrección» (exportar anónimos e importar propuestas) — `Defensas.gs`, `DefensasPropuesta.gs`, `DefensasCitas.gs`, `DefensasNotas.gs`, `DefensasDetalle.gs`, `DefensasEscrito.gs`, `Validacion.gs`
 - Pistas — coste de la pista 2 por lab — `Pistas.gs`
@@ -56,6 +56,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Binario y ASCII (`binario`, 6 niveles de la escalera, capturas por medalla, sin telemetría) — `recursos/binario-ascii/index.html`
 - Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos) — `recursos/python-basico/index.html` (+ `GUION.md`)
 - Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
+- Labs propios del docente (`?r=LP-…`): página única para enlace (instrucciones, abrir la web y «Hecho») y tarea escrita (preguntas, mínimo de palabras, borrador y envío); los test aún no tienen página — `src/LabPropio.html`, `LabsPropios.gs` (`fichaLabPropio_`, `accionLabPropio_`)
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
 - Lab de una defensa en curso (`&defensa=<def_id>`): pantalla completa con velo, marco verde (rojo parpadeante con menos de 30 s) y temporizador «Quedan m:ss» — `DefensasPantalla.gs` (`defensaPantallaJs_`)
 
@@ -125,7 +126,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - SdA del Generador (`listarSdA`, `importarSdA`) — `Generador.gs`
 - Sesiones y aperturas (`guardarSesion`, `anadirSesion`, `quitarSesion`, `copiarLabsSesion` y el guardado en lote `guardarLabsSesiones_`, impacto de cambiar labs `impactoLabsSesiones`/`impactoLabs_` (solo lee), vista por lab `labsSesiones`/`resumenLabs_` y `asignarLabSesiones`, `abrirSesion`, `cerrarSesion`, `progresoGrupo`, `labsDelGrupo`) — `Sesiones.gs`
 - Puente de los labs (`aulaRecurso`, `aulaGuardarLocal`, `aulaTareasLab`, `alumnoDatos`) — `Recursos.gs`
-- Catálogo completo (labs del código + propios: `catalogo_`, `labDe_`) y labs propios del docente (`guardarLabPropio`, `borrarLabPropio`, validador por tipo `validarConfigLab_`; sin pantalla todavía) — `LabsPropios.gs`
+- Catálogo completo (labs del código + propios: `catalogo_`, `labDe_`) y labs propios del docente (`guardarLabPropio`, `borrarLabPropio`, validador por tipo `validarConfigLab_`; sin pantalla para crearlos todavía) y lo que hace el alumnado en ellos (`hechoLab`, `guardarEscrita`, por `aulaRecurso`) — `LabsPropios.gs`
 - Pistas y valor de cada reto (`pistasDatos`, `guardarCostesPistas`, `valorRetoDatos_`) — `Pistas.gs`
 - Avisos (`aulaEnviarAviso`, `aulaMisAvisos`, `avisosLista`, `cambiarAviso`, `responderAviso`) — `Avisos.gs`
 - Avisos ↔ issues de GitHub para Dukas (`sincronizarAvisos`) — `Github.gs` (convenciones en `aula-interactiva/DUKAS.md`)
@@ -152,7 +153,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Informe formativo del alumno (`aulaInformesTareas`, `publicarInformesTarea`) — `InformeAlumno.gs`; PDF (`pdfsInformesTarea`) — `InformePdf.gs`
 - Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`
 - Disparadores: `actualizarAlumnadoDiario` (diario, 7 h, `Grupos.gs`), `sincronizarAvisos` (cada hora, `Github.gs`), `sincronizarEntregas` (cada 15 min, `EntregasClassroom.gs`), `cerrarTareasVencidas` (cada hora, `TareasCierre.gs`), `devolverInformesPendientes` (cada hora, `DevolucionClassroom.gs`); se crean solos al abrir el docente la URL
-- Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), currículo (`generar-curriculo.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
+- Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), página de los labs propios en Chromium (`labs-propios-chromium.js`), currículo (`generar-curriculo.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
 - Corrección de los cuestionarios escritos fuera del aula por una sesión de Claude o Dukas: procedimiento y validador del JSON de importación (ejemplo con 3 escritos inventados en `ejemplo-escritos/`) — `aula-interactiva/herramientas/corregir-escritos.md`, `validar-correcciones.js`
 - Prueba aparte de la API de Classroom en el Taller (no se despliega con el aula) — `aula-interactiva/pruebas-classroom/`
 - Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`)
