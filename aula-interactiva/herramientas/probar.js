@@ -63,7 +63,7 @@ function entorno() {
       est.capturas.push(b); return { getId: () => 'F' + est.capturas.length };
     } });
   const blob = (b, tipo, nombre) => ({ b, tipo, nombre, getAs(t) { return blob(b, t, nombre); }, setName(n) { this.nombre = n; return this; }, getName() { return this.nombre; }, getBytes() { return this.b; } });
-  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
+  const salida = (html) => { const o = { html, titulo: '', setTitle(t) { o.titulo = t; return o; }, setFaviconUrl(u) { o.favicon = u; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; }, getContent() { return o.html; } }; return o; };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Error, RegExp,
     Session: { getActiveUser: () => ({ getEmail: () => est.activo }), getEffectiveUser: () => ({ getEmail: () => DOCENTE }), getScriptTimeZone: () => 'Europe/Madrid' },
@@ -2256,7 +2256,7 @@ function ronda() {
     const cita = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
     reloj('2026-12-10T07:55:00Z');
     /* Columna nueva al final de DEF_CITAS */
-    igual(h.ESQUEMA.DEF_CITAS.slice(-2), ['auto', 'retos_hechos']);
+    igual(h.ESQUEMA.DEF_CITAS.slice(-5, -3), ['auto', 'retos_hechos']);
     f('GRUPOS', ['grupo_id'], { grupo_id: 'GT', nombre: 'Taller', es_taller: 'sí' });
     f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
     f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
@@ -2327,6 +2327,71 @@ function ronda() {
     /* La interfaz conoce el estado nuevo (sin «//» en el script) */
     const pag = h.doGet({ parameter: {} }).html;
     if (pag.indexOf('retos_hechos') < 0 || pag.indexOf('Retos terminados') < 0) throw new Error('la interfaz no muestra «retos terminados»');
+  });
+  prueba('75. Lab de la defensa en curso: pantalla completa, marco y temporizador con el fin de la cita; cada salida se cuenta y el docente la ve en «Defensas de hoy»; nada de eso en el modo defensa libre ni en el lab normal', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    const cita = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
+    reloj('2026-12-10T07:55:00Z');
+    igual(h.ESQUEMA.DEF_CITAS.slice(-3, -2), ['salidas_pantalla']);
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: 'ana@g.educaand.es', nombre: 'Ana', activo: 'sí' });
+    f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA2', grupo_id: 'G1', correo: 'bea@g.educaand.es', nombre: 'Bea', activo: 'sí' });
+    const id = h.guardarDefensa({ nombre: 'Defensa', grupos: ['G1'], retos_lab: { linux: 1 }, publicada: true, duracion: 10,
+      franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }] }).def_id;
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA1', inicio: '2026-12-10T08:00:00Z' });
+    h.guardarCitaDefensa({ def_id: id, alu_id: 'A-AAAA2', inicio: '2026-12-10T08:12:00Z' });
+    h.guardarPropuestaDefensa({ def_id: id, alu_id: 'A-AAAA1', retos: [{ reto: 'linux:0', preguntas: ['¿Qué hace ls?'] }] });
+    /* Sin empezar: no hay lab ni se cuenta nada */
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    /* El docente pulsa «▶ Iniciar» a las 08:03: el fin es 08:13 (empezada + duración), no la hora de la cita */
+    e.activo = DOCENTE; reloj('2026-12-10T08:03:00Z');
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'en_curso');
+    e.activo = 'ana@g.educaand.es'; reloj('2026-12-10T08:04:00Z');
+    const pag = h.doGet({ parameter: { r: 'linux', defensa: id } }).html;
+    const m = /var P = (\{[^\n]*\});/.exec(pag);
+    if (!m) throw new Error('el lab de la defensa no lleva la pantalla completa');
+    const P = JSON.parse(m[1].replace(/\\\//g, '/'));
+    igual([P.def_id, P.fin_ms, P.ahora_ms, P.salidas, P.aviso_seg], [id, Date.parse('2026-12-10T08:13:00Z'), Date.parse('2026-12-10T08:04:00Z'), 0, 30]);
+    ['requestFullscreen', 'fullscreenchange', 'aula-marco', 'aula-reloj', 'Tiempo terminado', 'Quedan', 'aulaDefensaPantalla', '#1e8e3e', '#d93025']
+      .forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en el lab: ' + t); });
+    /* El código inyectado no lleva «//» ni «</» (rompería el <script> en Apps Script) */
+    const js = h.defensaPantallaJs_(id, P);
+    if (js.indexOf('//') >= 0 || js.indexOf('</') >= 0) throw new Error('«//» o «</» en el código de la pantalla');
+    new Function(js);
+    /* Dos salidas de la pantalla completa: se cuentan en la cita */
+    igual(h.aulaDefensaPantalla(id), { salidas: 1 });
+    igual(h.aulaDefensaPantalla(id), { salidas: 2 });
+    igual(cita('A-AAAA1').salidas_pantalla, '2');
+    /* Al volver a abrir el lab ya trae las que lleva */
+    igual(JSON.parse(/var P = (\{[^\n]*\});/.exec(h.doGet({ parameter: { r: 'linux', defensa: id } }).html)[1].replace(/\\\//g, '/')).salidas, 2);
+    /* Otra alumna no puede contarle salidas */
+    e.activo = 'bea@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    /* El docente lo ve en la cola, en la tarjeta de puntuar y en el sondeo de cada 5 s */
+    e.activo = DOCENTE;
+    igual(h.defensasHoy().citas.map(c => [c.alu_id, c.salidas_pantalla]), [['A-AAAA1', 2], ['A-AAAA2', 0]]);
+    igual(h.defensaEnDirecto(id, 'A-AAAA1').salidas_pantalla, 2);
+    igual(h.resultadosDefensaEnDirecto(id, 'A-AAAA1').salidas_pantalla, 2);
+    igual(h.resultadosDefensaEnDirecto(id, 'A-AAAA2').salidas_pantalla, 0);
+    /* Solo el alumnado (y el docente en el Taller) llama a la global */
+    e.activo = 'nadie@g.educaand.es'; falla(() => h.aulaDefensaPantalla(id), ''); e.activo = DOCENTE;
+    /* Con la cita terminada ya no se cuenta */
+    h.estadoCitaDefensa(id, 'A-AAAA1', 'hecha');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.aulaDefensaPantalla(id), 'no está en curso');
+    e.activo = DOCENTE;
+    igual(cita('A-AAAA1').salidas_pantalla, '2');
+    /* Ni en el modo defensa libre del docente ni en el lab normal */
+    if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('aula-marco') >= 0) throw new Error('pantalla completa en el modo defensa libre');
+    if (h.doGet({ parameter: { r: 'linux' } }).html.indexOf('aula-marco') >= 0) throw new Error('pantalla completa en el lab normal');
+    /* El panel docente pinta las salidas */
+    const panel = h.doGet({ parameter: {} }).html;
+    if (panel.indexOf('salidas-pantalla') < 0 || panel.indexOf('de la pantalla completa en el lab') < 0) throw new Error('el panel no enseña las salidas');
+    igual(e.sinBloqueo, []);
   });
   prueba('67. Cuestionario escrito: al terminar los retos, 3 preguntas escritas del banco de sus retos, distintas de las de sus compañeros y de sus orales; se guarda, se envía una vez y queda bloqueado; cuenta las salidas', () => {
     const { ctx: h, est: e } = entorno();
@@ -4038,6 +4103,70 @@ function ronda() {
     /* El alumnado del grupo ve los labs nuevos de la sesión abierta */
     igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === 'sda-prog:1-A1-S2')[0].recursos.map(x => x.id), ['binario', 'linux']);
   });
+  prueba('75. Vista por lab: en qué SdA, actividad y sesión se usa cada lab y si está abierta; «Asignar a sesiones…» de varias SdA en un bloqueo y una escritura, abiertas piden confirmar', () => {
+    const { ctx: h, est: e } = entorno();
+    /* La primera SdA de la programación de prueba no trae actividades: aquí lleva la misma que la segunda */
+    const prog = JSON.parse(est.archivos.f1);
+    prog.sdas[0].actividades = JSON.parse(JSON.stringify(prog.sdas[1].actividades));
+    e.archivos = Object.assign({}, est.archivos, { f1: JSON.stringify(prog) });
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('551655425723', 'Taller');
+    const G = h.leer_('GRUPOS')[0].grupo_id;
+    h.importarSdA('sda-prog', 1);
+    h.importarSdA('sda-prog', 0);
+    igual(h.FUNCIONES_GLOBALES.filter(x => /^(labsSesiones|asignarLabSesiones)$/.test(x)), ['labsSesiones', 'asignarLabSesiones']);
+    const S1 = 'sda-prog:1-A1-S1', S2 = 'sda-prog:1-A1-S2', T1 = 'sda-prog:0-A1-S1';
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['python', 'linux'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['linux'] });
+    h.guardarSesion({ sda_id: 'sda-prog:0', act: 'A1', n: 1, titulo: 'Otra SdA', recursos: ['vonneumann'] });
+    h.abrirSesion(G, S1);
+    /* Resumen por lab: todos los del catálogo, en su orden; cada uso con SdA, actividad, sesión, título y grupos donde está abierta */
+    const lab = (R, id) => R.labs.filter(l => l.id === id)[0];
+    let R = h.labsSesiones();
+    igual(R.labs.map(l => l.id), Object.keys(h.CATALOGO));
+    const sdaTit = h.leer_('SDA').filter(s => s.sda_id === 'sda-prog:1')[0].titulo, actTit = h.leer_('ACTIVIDADES').filter(a => a.sda_id === 'sda-prog:1')[0].titulo;
+    igual(lab(R, 'linux'), { id: 'linux', titulo: h.CATALOGO.linux.titulo, retos: h.CATALOGO.linux.retos, usos: [
+      { ses_id: S1, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '1', titulo: 'Bits', abierta_en: ['Taller'] },
+      { ses_id: S2, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '2', titulo: 'Repaso', abierta_en: [] }], abierto: true });
+    igual([lab(R, 'python').usos.map(u => u.ses_id), lab(R, 'vonneumann').usos.map(u => u.ses_id), lab(R, 'vonneumann').abierto, lab(R, 'binario').usos], [[S1], [T1], false, []]);
+    h.cerrarSesion(G, S1);
+    igual([lab(h.labsSesiones(), 'linux').abierto, lab(h.labsSesiones(), 'linux').usos[0].abierta_en], [false, []], 'cerrada ya no cuenta como abierta');
+    h.abrirSesion(G, S1);
+    /* Asignar Python a 3 sesiones de dos SdA: se añade al final de las que no lo tenían, en un bloqueo y una escritura */
+    const antes = { tomas: e.tomas, escrituras: Object.assign({}, e.escrituras) };
+    let r = h.asignarLabSesiones({ lab: 'python', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 1 }, { sda_id: 'sda-prog:1', act: 'A1', n: 2 }, { sda_id: 'sda-prog:0', act: 'A1', n: 1 }] });
+    igual([e.tomas - antes.tomas, (e.escrituras.SESIONES || 0) - (antes.escrituras.SESIONES || 0)], [1, 1], 'un bloqueo y una escritura');
+    igual(Object.keys(e.escrituras).filter(k => e.escrituras[k] !== antes.escrituras[k]), ['SESIONES'], 'no escribe en otras hojas');
+    igual([r.cambiadas, r.sesiones.map(s => [s.ses_id, s.titulo, s.recursos.join()])], [2, [[S2, 'Repaso', 'linux,python'], [T1, 'Otra SdA', 'vonneumann,python']]]);
+    igual(lab(r, 'python').usos.map(u => u.ses_id), [S1, S2, T1], 'devuelve el resumen al día');
+    /* Lo mismo que ve la fila de cada sesión (panelDatos) */
+    const labsDe = () => h.panelDatos().sesiones.map(s => [s.ses_id, s.titulo, s.recursos.join()]).sort();
+    igual(labsDe(), [[T1, 'Otra SdA', 'vonneumann,python'], [S1, 'Bits', 'python,linux'], [S2, 'Repaso', 'linux,python']]);
+    /* Repetirlo no escribe nada */
+    const esc = e.escrituras.SESIONES;
+    igual([h.asignarLabSesiones({ lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }, { sda_id: 'sda-prog:1', act: 'A1', n: 2 }, { sda_id: 'sda-prog:1', act: 'A1', n: 1 }] }).cambiadas, e.escrituras.SESIONES], [0, esc]);
+    /* Desmarcar: se quita de las no marcadas; una abierta en un grupo pide confirmar y sin confirmar no guarda nada */
+    const soloT1 = { lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }] };
+    r = h.asignarLabSesiones(soloT1);
+    igual(r, { confirmar: true, abiertas: [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }] });
+    igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc, 'python,linux', 'linux,python'], 'sin confirmar no cambia nada');
+    r = h.asignarLabSesiones(Object.assign({ confirmar: true }, soloT1));
+    igual([r.cambiadas, labsDe().map(x => x[2]), lab(r, 'python').usos.map(u => u.ses_id)], [2, ['vonneumann,python', 'linux', 'linux'], [T1]]);
+    /* Sin ninguna marcada se quita de todas */
+    igual(h.asignarLabSesiones({ lab: 'binario', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] }).cambiadas, 1);
+    r = h.asignarLabSesiones({ lab: 'vonneumann', sesiones: [] });
+    igual([r.cambiadas, lab(r, 'vonneumann').usos], [1, []]);
+    /* El alumnado del grupo ve el cambio en la sesión abierta */
+    igual(h.alumnoDatos().sesiones.filter(s => s.ses_id === S1)[0].recursos.map(x => x.id), ['linux']);
+    /* Errores: lab desconocido, sesión que no existe, actividad de otra SdA; y solo el docente */
+    falla(() => h.asignarLabSesiones({ lab: 'malo', sesiones: [] }), 'Lab desconocido');
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 9 }] }), 'no tiene sesión 9');
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A9', n: 1 }] }), 'Actividad desconocida');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.labsSesiones());
+    falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [] }));
+    e.activo = DOCENTE;
+  });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
     const { ctx: h } = entorno();
     h.doGet({ parameter: {} });
@@ -4417,6 +4546,172 @@ function ronda() {
     falla(() => h.detalleDefensaAlumno(id, 'A-NOEXI'), 'Alumno desconocido');
     const pag = h.doGet({ parameter: {} }).html;
     ['detalleDefensaAlumno', 'function detalleDefensa', '🔎 Detalle'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
+  prueba('75. Cola del oral: sorteo estable de 2 por franja entre los que terminan los retos (justo y sin cambiar al llegar otros); «Dudo» propuesto por indicios y puesto o quitado por el docente; orden de llegada', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    if (h.FUNCIONES_GLOBALES.indexOf('marcarDudaDefensa') < 0) throw new Error('falta en la lista blanca');
+    igual(h.ESQUEMA.DEF_CITAS.slice(-2), ['oral', 'dudo']);
+    /* --- El sorteo, puro: decidirSorteoOral_ con citas inventadas --- */
+    const D = { def_id: 'D', franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }, { fecha: '2026-12-10', inicio: '11:00', fin: '12:00' }] };
+    const defs = { D };
+    const iso = m => new Date(Date.parse('2026-12-10T08:00:00Z') + m * 60000).toISOString();
+    /* Franja 1 (09:00-10:00 en Madrid): 6 citas; franja 2: 3 citas */
+    const cita = (alu, ini, llega, estado) => ({ def_id: 'D', alu_id: alu, inicio: iso(ini), estado: estado || (llega === null ? 'en_curso' : 'retos_hechos'), retos_hechos: llega === null ? '' : iso(llega), oral: '' });
+    const aplicar = (citas, cambios) => cambios.forEach(x => { citas.filter(c => c.alu_id === x.alu_id)[0].oral = x.oral; });
+    const sorteados = l => l.filter(c => c.oral === 'sorteo').map(c => c.alu_id).sort();
+    const base = () => [cita('A1', 0, 20), cita('A2', 0, 12), cita('A3', 10, 25), cita('A4', 10, 30), cita('A5', 20, 40), cita('A6', 20, 45),
+      cita('B1', 120, 130), cita('B2', 120, 135), cita('B3', 130, 150)];
+    /* Todos de una vez: exactamente 2 por franja, uno por llegada */
+    const todas = base();
+    const c1 = h.decidirSorteoOral_(todas, defs);
+    igual([c1.length, c1.map(x => x.alu_id).join()], [9, 'A2,A1,A3,A4,A5,A6,B1,B2,B3']);
+    aplicar(todas, c1);
+    const fin = sorteados(todas);
+    igual([fin.filter(a => a[0] === 'A').length, fin.filter(a => a[0] === 'B').length], [2, 2]);
+    /* Estable: repetir no cambia nada */
+    igual(h.decidirSorteoOral_(todas, defs), []);
+    /* Llegando uno a uno (con lo decidido guardado): lo ya decidido no cambia y el resultado final es el mismo */
+    const poco = base().map(c => Object.assign({}, c, { retos_hechos: '', estado: 'en_curso' }));
+    const orden = base().slice().sort((x, y) => Date.parse(x.retos_hechos) - Date.parse(y.retos_hechos));
+    const vistos = {};
+    orden.forEach(o => {
+      const c = poco.filter(x => x.alu_id === o.alu_id)[0];
+      c.retos_hechos = o.retos_hechos; c.estado = 'retos_hechos';
+      const cambios = h.decidirSorteoOral_(poco, defs);
+      igual(cambios.map(x => x.alu_id), [o.alu_id], 'solo se decide el que llega:');
+      aplicar(poco, cambios);
+      Object.keys(vistos).forEach(a => igual(poco.filter(x => x.alu_id === a)[0].oral, vistos[a], 'no cambia ' + a));
+      vistos[o.alu_id] = c.oral;
+    });
+    igual(sorteados(poco), fin);
+    /* Quien falta (ausente) o anula no cuenta: con 3 citas y una ausente, salen los 2 que llegan */
+    const pocas = [cita('C1', 0, 10), cita('C2', 0, 15), cita('C3', 0, null, 'ausente'), cita('C4', 0, null, 'anulada')];
+    aplicar(pocas, h.decidirSorteoOral_(pocas, defs));
+    igual(sorteados(pocas), ['C1', 'C2']);
+    /* Con menos de 2 en la franja, salen todos; una cita cerrada sin terminar los retos no espera plaza */
+    const una = [cita('E1', 0, 10), cita('E2', 0, null, 'hecha')];
+    aplicar(una, h.decidirSorteoOral_(una, defs));
+    igual(sorteados(una), ['E1']);
+    /* Con otro número elegido por el docente: 3 o ninguno al azar; vacío = 2 */
+    [[3, 3], [0, 0], ['', 2]].forEach(([n, salen]) => {
+      const l = base();
+      aplicar(l, h.decidirSorteoOral_(l, { D: Object.assign({}, D, { oral_por_franja: n === '' ? undefined : n }) }));
+      igual(l.filter(c => c.oral === 'sorteo' && c.alu_id[0] === 'A').length, salen, 'con ' + n + ':');
+    });
+    /* Justo: en 3000 defensas de 6 alumnos que llegan todos, cada puesto de llegada sale ~1/3 de las veces y siempre 2 */
+    const veces = [0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < 3000; k++) {
+      const dd = {}; dd['D' + k] = { def_id: 'D' + k, franjas: D.franjas };
+      const l = [0, 1, 2, 3, 4, 5].map(i => Object.assign(cita('X' + i, 0, 10 + i), { def_id: 'D' + k }));
+      aplicar(l, h.decidirSorteoOral_(l, dd));
+      igual(l.filter(c => c.oral === 'sorteo').length, 2);
+      l.forEach((c, i) => { if (c.oral === 'sorteo') veces[i]++; });
+    }
+    veces.forEach((v, i) => { if (v < 850 || v > 1150) throw new Error('puesto ' + (i + 1) + ' sale ' + v + ' de 3000 (esperaba ~1000): ' + veces.join(', ')); });
+    /* Indicios: menos de 60 s por reto, o ≤ 0,4 × la mediana de al menos 3 compañeros; salidas en el escrito */
+    const rc = (alu, seg) => ({ def_id: 'D', alu_id: alu, inicio: iso(0), empezada: iso(0), retos_hechos: new Date(Date.parse(iso(0)) + seg * 1000).toISOString() });
+    const res = {}; ['R1', 'R2', 'R3', 'R4', 'R5'].forEach(a => { res['D|' + a] = { propuesta: JSON.stringify({ retos: [{ reto: 'linux:0' }, { reto: 'linux:1' }] }) }; });
+    const cs = [rc('R1', 600), rc('R2', 600), rc('R3', 660), rc('R4', 200), rc('R5', 100)];
+    igual(h.indiciosDuda_(cs[0], cs, res, null), []);
+    igual(h.indiciosDuda_(cs[3], cs, res, null), ['⚡ Retos muy rápidos: 1 min 40 s por reto frente a 5 min de mediana en la defensa']);
+    igual(h.indiciosDuda_(cs[4], cs, res, { salidas: '2' }), ['⚡ Retos muy rápidos: 50 s por reto (menos de 1 min)', '🚪 Salió 2 veces de la pestaña en el escrito']);
+    igual(h.indiciosDuda_(cs[3], cs.slice(2), res, { salidas: '0' }), [], 'con menos de 3 compañeros no se compara:');
+
+    /* --- En «Defensas de hoy», con la hoja --- */
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-10T09:10:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'GO', nombre: 'Grupo Omega', es_taller: 'no' });
+    const AL = ['A-ORA01', 'A-ORA02', 'A-ORA03', 'A-ORA04', 'A-ORA05'];
+    AL.forEach((a, i) => f('ALUMNADO', ['alu_id'], { alu_id: a, grupo_id: 'GO', correo: 'o' + i + '@g.educaand.es', nombre: 'Omega ' + (i + 1), activo: 'sí' }));
+    const id = h.guardarDefensa({ nombre: 'Defensa Omega', grupos: ['GO'], retos_lab: { linux: 2 }, plazas: 10, franjas: D.franjas }).def_id;
+    const prop = JSON.stringify({ retos: [{ reto: 'linux:0', preguntas: ['P1'] }, { reto: 'linux:1', preguntas: ['P2'] }] });
+    /* Todos en la franja 1. Llegadas: 2 (08:20), 1 (08:25), 3 (08:12, en 1 min: muy rápido), 4 (08:30, salió del escrito); 5 sigue con los retos */
+    const filaC = (i, llega) => f('DEF_CITAS', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[i], inicio: iso(0), fin: iso(10), estado: llega === null ? 'en_curso' : 'retos_hechos', empezada: iso(llega === 12 ? 11 : 0), retos_hechos: llega === null ? '' : iso(llega) });
+    filaC(0, 25); filaC(1, 20); filaC(2, 12); filaC(3, 30); filaC(4, null);
+    AL.forEach(a => f('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: id, alu_id: a, propuesta: prop, preguntas: JSON.stringify(['P1', 'P2']) }));
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[3], salidas: '1', enviado: iso(31) });
+    e.activo = 'o0@g.educaand.es';
+    falla(() => h.defensasHoy(), 'Solo para el docente');
+    falla(() => h.marcarDudaDefensa(id, AL[0], true), 'Solo para el docente');
+    e.activo = DOCENTE;
+    e.sinBloqueo.length = 0; /* lo escrito al preparar no cuenta */
+    let H = h.defensasHoy();
+    const de = a => H.citas.filter(c => c.alu_id === a)[0];
+    const guardado = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0];
+    /* El sorteo queda guardado en DEF_CITAS.oral para los 4 que han llegado; el 5.º, sin decidir */
+    igual(AL.map(a => guardado(a).oral !== ''), [true, true, true, true, false]);
+    const sorteo1 = AL.filter(a => de(a).sorteo);
+    igual(sorteo1.length <= 2 && sorteo1.every(a => guardado(a).oral === 'sorteo'), true);
+    igual([de(AL[0]).franja, de(AL[0]).llegada, de(AL[4]).llegada], ['09:00–10:00', '09:25', '']);
+    /* Indicios y propuestos: el 3 (muy rápido) y el 4 (salió del escrito) */
+    igual([de(AL[2]).indicios.length, de(AL[3]).indicios, de(AL[2]).propuesto, de(AL[3]).dudoso, de(AL[0]).propuesto],
+      [1, ['🚪 Salió 1 vez de la pestaña en el escrito'], true, true, false]);
+    /* La cola: sorteados y dudosos, por orden de llegada */
+    const enCola = AL.filter(a => de(a).sorteo || de(a).dudoso);
+    const llegada = { [AL[2]]: 12, [AL[1]]: 20, [AL[0]]: 25, [AL[3]]: 30, [AL[4]]: 99 };
+    igual(H.cola.map(x => x.alu_id), enCola.slice().sort((x, y) => llegada[x] - llegada[y]));
+    igual(H.cola.every(x => x.def_id === id), true);
+    /* Volver a pedirlo no escribe nada y da lo mismo */
+    const escr = JSON.stringify(e.escrituras);
+    igual(h.defensasHoy().cola, H.cola);
+    igual(JSON.stringify(e.escrituras), escr, 'sin escrituras al repetir:');
+    /* Llega el 5.º: lo de los demás no cambia */
+    f('DEF_CITAS', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[4], estado: 'retos_hechos', retos_hechos: iso(40) });
+    e.sinBloqueo.length = 0;
+    H = h.defensasHoy();
+    igual(AL.slice(0, 4).filter(a => de(a).sorteo), sorteo1);
+    igual(h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.oral === 'sorteo').length, 2, 'al llegar todos, 2 en la franja:');
+    /* «🔎 Dudo»: quitar a un propuesto, poner a quien no tiene indicios y volver a lo propuesto */
+    const noSorteado = AL.filter(a => !de(a).sorteo && !de(a).indicios.length)[0];
+    igual(h.marcarDudaDefensa(id, AL[3], false), { dudo: 'no' });
+    igual(h.marcarDudaDefensa(id, noSorteado, true), { dudo: 'sí' });
+    H = h.defensasHoy();
+    igual([de(AL[3]).dudoso, de(AL[3]).propuesto, de(AL[3]).en_cola === de(AL[3]).sorteo, de(noSorteado).dudoso, de(noSorteado).en_cola], [false, false, true, true, true]);
+    igual(H.cola.some(x => x.alu_id === noSorteado), true);
+    igual(h.marcarDudaDefensa(id, AL[3], null), { dudo: '' });
+    igual(h.defensasHoy().citas.filter(c => c.alu_id === AL[3])[0].propuesto, true);
+    falla(() => h.marcarDudaDefensa(id, 'A-NOEXI', true), 'Alumno desconocido');
+    /* La ficha compacta guarda solo las 2 preguntas que se hicieron (con 3 en la propuesta) y deja la cita hecha */
+    f('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[0], preguntas: JSON.stringify(['P1', 'P2', 'P3']) });
+    igual(h.terminarDefensa({ def_id: id, alu_id: AL[0], retos: ['linux:0', 'linux:1'], resultado_retos: [1, 0], preguntas: ['P1', 'P2'], estrellas: [4, 5], comentario: '' }).estado, 'hecha');
+    igual(h.defensasHoy().citas.filter(c => c.alu_id === AL[0])[0].estado, 'hecha');
+    /* El docente elige cuántos al azar por franja (por defecto 2): subir mete a los que esperan; bajar saca solo a quien aún espera */
+    igual(h.ESQUEMA.DEFENSAS.slice(-1), ['oral_por_franja']);
+    if (h.FUNCIONES_GLOBALES.indexOf('cambiarOralPorFranja') < 0) throw new Error('falta cambiarOralPorFranja en la lista blanca');
+    igual(h.defensasHoy().defensas, [{ def_id: id, titulo: 'Defensa Omega (10 dic 2026)', oral_por_franja: 2 }]);
+    const enSorteo = () => h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.oral === 'sorteo').map(c => c.alu_id).sort();
+    const estadoDe = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0].estado;
+    const dos = enSorteo();
+    let R = h.cambiarOralPorFranja(id, 4);
+    igual([R.oral_por_franja, R.salen, R.entran.length, enSorteo().length], [4, [], 2, 4]);
+    igual(dos.every(a => enSorteo().indexOf(a) >= 0), true, 'los de antes siguen:');
+    igual(R.entran.every(a => estadoDe(a) === 'retos_hechos'), true, 'solo entran los que esperan el oral:');
+    igual([h.leer_('DEFENSAS').filter(x => x.def_id === id)[0].oral_por_franja, h.defensasHoy().defensas[0].oral_por_franja], ['4', 4]);
+    igual(h.defensasHoy().cola.length >= 4, true);
+    /* A 0: salen los que aún esperan; quien ya hizo el oral (hecha) sigue contando */
+    const cuatro = enSorteo();
+    R = h.cambiarOralPorFranja(id, 0);
+    igual(enSorteo(), cuatro.filter(a => estadoDe(a) === 'hecha'));
+    igual(R.salen.slice().sort(), cuatro.filter(a => estadoDe(a) !== 'hecha'));
+    /* Otra vez a 2: vuelve a haber 2 y repetirlo no cambia nada */
+    h.cambiarOralPorFranja(id, 2);
+    const otra = enSorteo();
+    igual(otra.length, 2);
+    igual([h.cambiarOralPorFranja(id, '2').entran, enSorteo()], [[], otra]);
+    ['-1', 31, 'x', 2.5, ''].forEach(n => falla(() => h.cambiarOralPorFranja(id, n), 'van de 0 a 30'));
+    falla(() => h.cambiarOralPorFranja('DNOEXISTE', 2), 'Defensa desconocida');
+    e.activo = 'o0@g.educaand.es';
+    falla(() => h.cambiarOralPorFranja(id, 3), 'Solo para el docente');
+    e.activo = DOCENTE;
+    /* Guardar la defensa desde el editor no borra el número elegido */
+    h.cambiarOralPorFranja(id, 3);
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa Omega', grupos: ['GO'], retos_lab: { linux: 2 }, plazas: 10 });
+    igual(h.defensasHoy().defensas[0].oral_por_franja, 3);
+    igual(e.sinBloqueo, []);
+    /* La interfaz */
+    const pag = h.doGet({ parameter: {} }).html;
+    ['cambiarOralPorFranja', 'function elegirOralPorFranja', '🎲 Al azar por franja', 'marcarDudaDefensa', 'function pintarColaOral', 'function fichaOral', '🎤 Cola del oral', '🔎 Dudo', '🎲 Sorteo', 'Guía para puntuar'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
 }
 

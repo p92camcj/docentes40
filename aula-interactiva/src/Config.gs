@@ -7,6 +7,10 @@
  * misma webapp con ?r=<recurso>.
  */
 var NOMBRE_APP = 'Aula interactiva';
+/** Favicon de las pestañas (Apps Script solo admite la URL de un PNG/ICO): emojis de Twemoji en jsDelivr.
+ *  Los labs (todos los de `paginaRecurso_`, también los futuros) llevan 🦄 y el panel/portada 🌈. */
+var FAVICON_LABS = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/1f984.png';
+var FAVICON_PANEL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/1f308.png';
 var DOMINIO = 'g.educaand.es';
 var ZONA = 'Europe/Madrid';
 var CARPETA_DRIVE = '1iXZYHahZd7banR57wTarpnU_kbVPWMMD';

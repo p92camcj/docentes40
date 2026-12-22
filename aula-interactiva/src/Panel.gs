@@ -6,7 +6,7 @@ var FUNCIONES_GLOBALES = [
   'doGet', 'instalar',
   /* docente */
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
-  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'copiarLabsSesion','abrirSesion', 'cerrarSesion', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
+  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'copiarLabsSesion', 'labsSesiones', 'asignarLabSesiones', 'abrirSesion', 'cerrarSesion', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'entregaCaptura', 'completarEntrega', 'reabrirEntrega',
   'guardarFormula',
@@ -27,6 +27,8 @@ var FUNCIONES_GLOBALES = [
   'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
+  /* lab de la defensa en pantalla completa: cuenta cada salida (alumnado, DefensasPantalla.gs) */
+  'aulaDefensaPantalla',
   /* cuestionario escrito de teoría al terminar los retos de la defensa (alumnado, DefensasEscrito.gs) */
   'aulaEscritoSalida', 'aulaEscritoEnviar',
   /* corrección del cuestionario escrito fuera del aula: exportar anónimos e importar propuestas (docente, DefensasEscrito.gs) */
@@ -35,6 +37,8 @@ var FUNCIONES_GLOBALES = [
   'escritosPorValidar', 'validarEscrito',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
   'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso', 'iniciarCitasASuHora',
+  /* cola del oral en «Defensas de hoy»: marca «🔎 Dudo» y cuántos al azar por franja (docente, DefensasHoy.gs) */
+  'marcarDudaDefensa', 'cambiarOralPorFranja',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */
   'resultadosDefensa', 'publicarResultadosDefensa', 'aulaResultadosDefensa', 'detalleDefensaAlumno',
   /* retos y criterios (docente) */
@@ -79,7 +83,7 @@ function doGet(e) {
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());
-  return t.evaluate().setTitle(NOMBRE_APP)
+  return t.evaluate().setTitle(NOMBRE_APP).setFaviconUrl(FAVICON_PANEL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
