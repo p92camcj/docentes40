@@ -2426,3 +2426,59 @@ aula-interactiva/LEEME.md                          |  14 +-
  13 files changed, 874 insertions(+), 36 deletions(-)
 ```
 </details>
+
+## 2026-12-22 18:28 · Hacer el lab propio tipo test con corrección automática
+
+- Hecho por: Dukas (tarea tb95767d6c559, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Cambio aplicado: en un test, el alumno solo ve cuántas acierta. Cuáles tiene bien y mal no lo ve hasta que el profesor lo autoriza. Está en el commit `e8c8982`, dentro de la misma versión del aula (**1.65.0.103**), sin desplegar y sin probar en el aula real.
+>
+> **Cómo queda**
+> - **Alumno:** al terminar ve «2 de 3 aciertos» y un aviso de que verá cuáles cuando su profesor lo autorice. Mientras tanto, esa información ni siquiera se envía a su navegador. La respuesta correcta y la explicación no las ve nunca.
+> - **Docente:** en «Progreso», dentro de los resultados de cada test, hay un botón «Dejar ver cuáles tienen bien». Se autoriza por test y por grupo, de entrada está desactivado y se puede retirar. El cuadro recuerda esperar a que lo hayan hecho también los demás grupos.
+> - **Otra vía cerrada:** con las notas publicadas, «Mis notas por criterio» podía decir «pregunta 1: 10» y revelar los aciertos. Ahora de un test solo salen el título y la nota.
+>
+> **Cómo lo comprobé**
+> - **`probar.js`:** 180/180. La prueba 79 cubre ahora que sin autorización no se envía, que autorizar a otro grupo no sirve, que se puede retirar y que solo puede hacerlo el docente.
+> - **`labs-propios-chromium.js`:** 36/36 en Chrome a 360 px, con el servidor simulado.
+> - **`sesiones-chromium.js`:** 67/67.
+>
+> **Decidido por mi cuenta:** que la autorización sea por test y grupo, y que «Mis notas por criterio» no diga de qué preguntas sale la nota de un test.
+>
+> **Pendiente**
+> - Crear los test desde el selector, que es la sig…
+
+**Decisiones**
+- ¿Qué tipos de pregunta admite el test y cómo puntúan? → A Opción única, varias correctas y verdadero/falso; cada pregunta vale lo mismo, bien o mal entera, y fallar no resta (decidió Julio)
+- ¿Cuántos intentos tiene el alumno y cuál cuenta? → A Los que ponga el docente en cada test (de 1 a 10, 2 por defecto) y cuenta el mejor (decidió Julio)
+- ¿Qué ve el alumno al enviar el test? → A, pero solo ve cuáles tiene bien y mal cuando el profesor lo autorice, sino otros compañeros pueden tener información extra antes de hacer el examen (decidió Julio)
+- ¿Dónde ve el docente los resultados por pregunta del test? → A En «Progreso», un cuadro plegable por cada test del grupo, debajo de la tabla (decidió Julio)
+- ¿Cómo entra un test en los criterios y las notas? → Cada pregunta es un reto «LP-…:índice» y criterios y notas recorren labsConRetos_ (labs con retos del código más los test). Pistas, tareas de Classroom, defensas y telemetría siguen solo con los labs… (decidió Claude)
+- ¿Cuándo empieza a contar un test en la nota? → Desde el primer intento enviado, aunque no acierte ninguna (0). Un borrador sin enviar no cuenta (decidió Claude)
+- ¿Qué pasa si el docente cambia un test que ya se ha hecho? → Puede corregir textos, soluciones e intentos y se vuelve a corregir a todos; no puede añadir, quitar ni mover preguntas u opciones. Sus propias pruebas no lo impiden: se vacían (decidió Claude)
+- ¿Se puede enviar un test con preguntas en blanco? → No: avisa de cuáles faltan y no gasta intento. Repetir el mismo envío tampoco gasta otro (decidió Claude)
+- ¿Tiene límite de intentos el docente cuando prueba un test? → No; se guardan sus últimos 10 (decidió Claude)
+- ¿Qué dice la página del test sobre la nota? → Solo los aciertos («2 de 3 aciertos»); la nota se ve en el aula (decidió Claude)
+- ¿Cómo autoriza el docente a ver cuáles tienen bien y mal en un test? → Por test y grupo, con un botón en los resultados del test («Progreso»). De entrada nadie lo ve, y se puede retirar (decidió Claude)
+- ¿Qué dice «Mis notas por criterio» de un test? → El título del test y la nota, sin decir de qué preguntas sale (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/src/Hojas.gs                      |   6 +-
+ aula-interactiva/src/Interfaz.html                 |  66 ++++-
+ aula-interactiva/src/LabPropio.html                |  70 +++++-
+ aula-interactiva/src/LabsPropios.gs                | 273 ++++++++++++++++++---
+ aula-interactiva/src/NotasCriterio.gs              |  22 +-
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/Pistas.gs                     |   6 +-
+ aula-interactiva/src/Recursos.gs                   |   4 +-
+ aula-interactiva/src/RetosCriterios.gs             |  22 +-
+ aula-interactiva/src/RetosPropios.gs               |   2 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Tareas.gs                     |  28 ++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   8 +-
+ 18 files changed, 667 insertions(+), 102 deletions(-)
+```
+</details>
