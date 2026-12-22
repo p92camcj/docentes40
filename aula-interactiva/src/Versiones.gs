@@ -110,7 +110,8 @@ var VERSIONES = {
     { v: '1.61.0.97', fecha: '2026-12-22', cambios: '«🧩 Crear un reto con IA»: pega lo que te devuelve la IA, el aula te dice qué falla o te enseña cómo queda el reto, y lo guardas en «Mis retos propios» para practicar (solo lo ves tú).' },
     { v: '1.62.0.98', fecha: '2026-12-22', cambios: 'Defensas: tu nota es la de tus retos. El oral y el escrito solo la confirman; si falla alguno, se queda en la mitad. Mientras el escrito no esté validado, la nota es provisional.' },
     { v: '1.63.0.99', fecha: '2026-12-22', cambios: 'SdA y sesiones: antes de quitar un lab que ya se usa, el aula avisa de qué grupos dejan de verlo, cuánto alumnado tiene progreso (no se borra) y qué criterios dejan de heredar sus retos, y pide confirmar; al añadirlo dice los que heredará.' },
-    { v: '1.63.1.100', fecha: '2026-12-22', cambios: 'Defensas: queda explicado el recorrido completo (retos, escrito, corrección, oral y nota). No cambia nada en tu pantalla.' }
+    { v: '1.63.1.100', fecha: '2026-12-22', cambios: 'Defensas: queda explicado el recorrido completo (retos, escrito, corrección, oral y nota). No cambia nada en tu pantalla.' },
+    { v: '1.63.2.101', fecha: '2026-12-22', cambios: 'Preparado por dentro para que tu profesor pueda añadir labs sencillos (un enlace, una tarea escrita o un test). No cambia nada en tu pantalla.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -188,10 +189,12 @@ var VERSIONES = {
 
 function tituloRecurso_(rec) {
   if (VERSIONES[rec] && VERSIONES[rec].titulo) return VERSIONES[rec].titulo;
-  return CATALOGO[rec] ? CATALOGO[rec].titulo : 'Aula interactiva';
+  var cfg = labDe_(rec);
+  return cfg ? cfg.titulo : esIdLabPropio_(rec) ? 'Lab borrado' : 'Aula interactiva';
 }
-/** Versión actual de un recurso ('' o desconocido = el aula). */
+/** Versión actual de un recurso ('' o desconocido = el aula). Los labs propios no tienen versiones: ''. */
 function versionDe_(rec) {
+  if (esIdLabPropio_(rec)) return '';
   var h = (VERSIONES[rec] || VERSIONES.aula).historial;
   return h[h.length - 1].v;
 }

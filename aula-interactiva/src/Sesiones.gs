@@ -6,9 +6,10 @@ function guardarSesion(s) {
   exigirDocente_();
   s = s || {};
   var sdaId = idSeguro_(s.sda_id), act = idSeguro_(s.act), n = enteroEn_(s.n, 1, 50);
-  var recursos = (Array.isArray(s.recursos) ? s.recursos : []).map(String).filter(function (r) { return CATALOGO[r]; });
   var sesId = sdaId + '-' + act + '-S' + n;
   conBloqueo_(function () {
+    /* Dentro del bloqueo: un lab propio recién borrado ya no entra */
+    var recursos = (Array.isArray(s.recursos) ? s.recursos : []).map(String).filter(labDe_);
     if (!leer_('ACTIVIDADES').some(function (a) { return a.sda_id === sdaId && a.act === act; })) throw new Error('Actividad desconocida.');
     guardarFila_('SESIONES', ['ses_id'], { ses_id: sesId, sda_id: sdaId, act: act, n: String(n),
       titulo: textoSeguro_(s.titulo, 120) || act + ' · sesión ' + n, recursos: recursos.join(','),
@@ -83,7 +84,7 @@ function copiarLabsSesion(o) {
   return conBloqueo_(function () {
     var origen = leer_('SESIONES').filter(function (s) { return s.sda_id === sdaId && s.act === act && Number(s.n) === n; })[0];
     if (!origen) throw new Error('La sesión de origen aún no tiene labs guardados.');
-    var recursos = listaCodigos_(origen.recursos).filter(function (r) { return CATALOGO[r]; });
+    var recursos = listaCodigos_(origen.recursos).filter(labDe_);
     destinos = destinos.filter(function (d) { return !(d.act === act && d.n === n); });
     if (!destinos.length) throw new Error('Elige al menos otra sesión de la SdA.');
     return guardarLabsSesiones_(destinos.map(function (d) { return { sda_id: d.sda_id, act: d.act, n: d.n, recursos: recursos }; }), !!o.confirmar);
@@ -126,7 +127,7 @@ function prepararLabsSesiones_(cambios) {
     if (vistas[sesId]) return;
     vistas[sesId] = true;
     var s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0];
-    var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return CATALOGO.hasOwnProperty(r) && c.recursos.indexOf(r) === i; });
+    var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return labDe_(r) && c.recursos.indexOf(r) === i; });
     var titulo = s ? s.titulo : c.act + ' · sesión ' + c.n;
     salida.push({ ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo, recursos: nuevos });
     if (s && antes.join(',') === nuevos.join(',')) { sinCambios++; return; }
@@ -268,14 +269,15 @@ function resumenLabs_() {
   var sesiones = leer_('SESIONES').filter(function (s) { return ordenAct.hasOwnProperty(s.sda_id + '|' + s.act); }).sort(function (x, y) {
     return orden(x) - orden(y) || ordenAct[x.sda_id + '|' + x.act] - ordenAct[y.sda_id + '|' + y.act] || (Number(x.n) || 0) - (Number(y.n) || 0);
   });
-  return Object.keys(CATALOGO).map(function (id) {
+  var cat = catalogo_();
+  return Object.keys(cat).map(function (id) {
     var usos = sesiones.filter(function (s) { return listaCodigos_(s.recursos).indexOf(id) >= 0; }).map(function (s) {
       var abiertaEn = aperturas.filter(function (ap) { return ap.ses_id === s.ses_id && ap.estado === 'abierta'; })
         .map(function (ap) { return nombreGrupo[ap.grupo_id] || ap.grupo_id; });
       return { ses_id: s.ses_id, sda_id: s.sda_id, sda: tituloSda[s.sda_id] || s.sda_id, act: s.act, act_titulo: tituloAct[s.sda_id + '|' + s.act] || '',
         n: String(s.n), titulo: s.titulo, abierta_en: abiertaEn };
     });
-    return { id: id, titulo: CATALOGO[id].titulo, retos: CATALOGO[id].retos || 0, usos: usos,
+    return { id: id, titulo: cat[id].titulo, retos: cat[id].retos || 0, usos: usos,
       abierto: usos.some(function (u) { return u.abierta_en.length > 0; }) };
   });
 }
@@ -292,7 +294,7 @@ function asignarLabSesiones(o) {
   exigirDocente_();
   o = o || {};
   var lab = String(o.lab || '');
-  if (!CATALOGO.hasOwnProperty(lab)) throw new Error('Lab desconocido.');
+  if (!labDe_(lab)) throw new Error('Lab desconocido.');
   var marcadas = (Array.isArray(o.sesiones) ? o.sesiones : []).slice(0, 500).map(function (d) {
     d = d || {}; return { sda_id: idSeguro_(d.sda_id), act: idSeguro_(d.act), n: enteroEn_(d.n, 1, 50) };
   });
@@ -359,9 +361,9 @@ function alumnoDatos() {
     sesionesAbiertas_(f.grupo_id).forEach(function (s) {
       sesiones.push({ ses_id: s.ses_id, titulo: s.titulo, grupo_id: f.grupo_id, grupo: g ? g.nombre : '',
         recursos: s.recursos.split(',').filter(String).map(function (r) {
-          var p = prog.filter(function (x) { return x.rec_id === r; })[0];
-          return { id: r, titulo: CATALOGO[r] ? CATALOGO[r].titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: CATALOGO[r] ? CATALOGO[r].retos : 0, version: CATALOGO[r] ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0 };
+          var p = prog.filter(function (x) { return x.rec_id === r; })[0], cfg = labDe_(r);
+          return { id: r, titulo: cfg ? cfg.titulo : r, retos: p ? Number(p.retos) || 0 : 0,
+            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0 };
         }) });
     });
   });
@@ -384,8 +386,8 @@ function labsDelGrupo(grupoId) {
   grupoId = idSeguro_(grupoId);
   var sesiones = leer_('SESIONES'), acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), mapa = mapaRetosCriterios_();
   var abiertas = leer_('APERTURAS').filter(function (x) { return x.grupo_id === grupoId; }).map(function (x) { return x.ses_id; });
-  var crit = {}, labs = [];
-  var anota = function (rec) { if (CATALOGO[rec] && labs.indexOf(rec) < 0) { labs.push(rec); crit[rec] = []; } return crit[rec]; };
+  var crit = {}, labs = [], cat = catalogo_();
+  var anota = function (rec) { if (cat.hasOwnProperty(rec) && labs.indexOf(rec) < 0) { labs.push(rec); crit[rec] = []; } return crit[rec]; };
   sesiones.filter(function (s) { return abiertas.indexOf(s.ses_id) >= 0; }).forEach(function (s) {
     var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
     var cods = listaCodigos_(a && a.criterios);
@@ -397,7 +399,7 @@ function labsDelGrupo(grupoId) {
   });
   leer_('TAREAS').forEach(function (t) { if (t.grupo_id === grupoId) anota(t.rec_id); });
   labs.forEach(function (rec) {
-    if (!(CATALOGO[rec].retos > 0 && CATALOGO[rec].servidor)) return;
+    if (!(cat[rec].retos > 0 && cat[rec].servidor)) return;
     retosDeLab_(rec).forEach(function (k) {
       var m = mapa[k]; if (!m) return;
       Object.keys(m.manual).forEach(function (c) {
@@ -406,8 +408,8 @@ function labsDelGrupo(grupoId) {
       });
     });
   });
-  if (!labs.length) labs = Object.keys(CATALOGO);
-  return { labs: Object.keys(CATALOGO).filter(function (k) { return labs.indexOf(k) >= 0; }), criterios: crit };
+  if (!labs.length) labs = Object.keys(cat);
+  return { labs: Object.keys(cat).filter(function (k) { return labs.indexOf(k) >= 0; }), criterios: crit };
 }
 
 /** Avance de cada alumno del grupo en cada recurso (para el dashboard del docente). */

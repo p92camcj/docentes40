@@ -2318,3 +2318,58 @@ aula-interactiva/LEEME.md         | 10 ++++---
  3 files changed, 67 insertions(+), 8 deletions(-)
 ```
 </details>
+
+## 2026-12-22 13:39 · Guardar labs propios en una hoja y unirlos al catálogo
+
+- Hecho por: Dukas (tarea tdc1852e2d351) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Los labs propios ya se guardan en la hoja `LABS_PROPIOS` y funcionan como los demás en las sesiones y los listados. Está en el commit `fdd8448`, aula **1.63.2.101**, sin desplegar.
+>
+> **Qué hice**
+> - **Módulo nuevo `LabsPropios.gs`:** `catalogo_()` une los labs del código con los propios y `labDe_(id)` busca uno.
+> - **`guardarLabPropio`** crea o cambia un lab de tipo enlace, tarea escrita o test. Si algo no vale, no guarda y devuelve todos los errores a la vez.
+> - **`borrarLabPropio`** no deja borrar un lab asignado a alguna sesión, esté abierta o no.
+> - **Permisos:** las dos funciones son solo para el docente.
+> - **Conexión con lo que ya había:** ahora admiten labs propios:
+>   - guardar, copiar y asignar labs en las sesiones, y el aviso de impacto;
+>   - los criterios de las sesiones y los labs de cada grupo;
+>   - el catálogo del panel, la portada del alumno, la lista de entregas y el puente de los labs.
+> - **Documentación:** `LEEME.md` y `docs/MAPA.md` al día.
+>
+> **Cómo lo comprobé**
+> - `probar.js`: **176/176**, con una prueba nueva (la 77) que cubre validación, ids, sesiones, permisos, borrado y lecturas de hoja.
+> - `sesiones-chromium.js`: 67/67.
+> - No lo he probado en el aula real.
+>
+> **Decisiones** (ninguna espera tu respuesta)
+> - Los ids son `LP-` y 8 caracteres al azar, así que no chocan con los del código.
+> - `config_json` va al final de la hoja y fuera de las lecturas generales, porque lleva las respuestas de los test.
+> - Pistas, tareas de Classroom, defensas y telemetría siguen solo con…
+
+**Decisiones**
+- ¿Dónde va config_json en LABS_PROPIOS? → Al final de la hoja y fuera de las lecturas generales; añadida la columna «actualizado» (decidió Claude)
+- ¿Qué id llevan los labs propios? → LP- y 8 caracteres al azar (decidió Claude)
+- ¿Se cambia CATALOGO en todas partes? → Solo donde se recorren o se miran labs en general; lo de labs con retos (pistas, tareas, defensas, telemetría) sigue con CATALOGO (decidió Claude)
+- ¿Qué configuración lleva cada tipo? → enlace: dirección https e instrucciones; escrita: enunciado y mínimo de palabras; test: 1-50 preguntas con 2-6 opciones, una correcta y explicación opcional (decidió Claude)
+- ¿Qué ve quien abre un lab propio antes de que exista su página? → Un texto: todavía no se puede abrir, vuelve al aula (decidió Claude)
+- ¿Se puede cambiar el tipo de un lab propio ya creado? → No: se crea otro (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   8 ++
+ aula-interactiva/herramientas/probar.js | 113 +++++++++++++++++++++++
+ aula-interactiva/src/Config.gs          |   2 +
+ aula-interactiva/src/Entregas.gs        |   2 +-
+ aula-interactiva/src/Hojas.gs           |  15 ++-
+ aula-interactiva/src/LabsPropios.gs     | 156 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs           |   6 +-
+ aula-interactiva/src/Recursos.gs        |  11 ++-
+ aula-interactiva/src/RetosCriterios.gs  |   4 +-
+ aula-interactiva/src/RetosPropios.gs    |   6 +-
+ aula-interactiva/src/Sesiones.gs        |  30 +++---
+ aula-interactiva/src/Versiones.gs       |   9 +-
+ docs/MAPA.md                            |   3 +
+ 13 files changed, 333 insertions(+), 32 deletions(-)
+```
+</details>

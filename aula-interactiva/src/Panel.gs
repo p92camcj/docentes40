@@ -17,6 +17,8 @@ var FUNCIONES_GLOBALES = [
   'aulaPromptReto',
   /* importar el JSON de la IA, comprobarlo y guardarlo en RETOS_PROPIOS; listar, ver y borrar los suyos (RetosPropios.gs) */
   'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
+  /* labs propios: crear, cambiar y borrar (docente, LabsPropios.gs) */
+  'guardarLabPropio', 'borrarLabPropio',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */
@@ -127,7 +129,7 @@ function instalar() {
 function panelDatos() {
   exigirDocente_();
   aplicarVersiones_();
-  var alumnado = leer_('ALUMNADO');
+  var alumnado = leer_('ALUMNADO'), cat = catalogo_();
   return {
     avisos_nuevos: leer_('AVISOS').filter(pendienteDocente_).length,
     versiones: versionesLista_(),
@@ -146,6 +148,6 @@ function panelDatos() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String) };
     }),
     aperturas: leer_('APERTURAS').map(function (a) { return { grupo_id: a.grupo_id, ses_id: a.ses_id, estado: a.estado }; }),
-    catalogo: Object.keys(CATALOGO).map(function (k) { return { id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, descripcion: CATALOGO[k].descripcion || '', version: versionDe_(k), entrega: tipoEntrega_(k) }; })
+    catalogo: Object.keys(cat).map(function (k) { return fichaCatalogo_(k, cat[k]); })
   };
 }

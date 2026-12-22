@@ -33,6 +33,8 @@ var COSTE_PISTA_INICIAL = 0.25;
  * sesiones: cuántos retos tiene cada sesión del lab, en orden (la nota provisional va por sesión; RetosCriterios.gs).
  * Desde diciembre de 2026, cada sesión nueva tiene 10 retos. Los retos nuevos van siempre al final (las claves «lab:índice»
  * de criterios, costes, tareas y defensas no se mueven).
+ * Aquí solo están los labs del código; los que crea el docente (LABS_PROPIOS) se unen en catalogo_ y labDe_ (LabsPropios.gs).
+ * Las claves, en minúsculas y sin guiones.
  */
 var CATALOGO = {
   linux: { titulo: 'Terminal Linux', descripcion: 'Terminal simulada: carpetas, archivos, grep, tuberías y permisos.',archivo: 'R_linux', prefijo: 'linux-terminal-', servidor: 'hechos', retos: 16, sesiones: [8, 8],

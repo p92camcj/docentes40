@@ -21,7 +21,7 @@ function progresoDe_(aluId, rec) {
  * «Comprobar» va a DEF_ALUMNO. Si su cita no está en curso, no se sirve nada del lab.
  */
 function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
-  var cfg = CATALOGO[rec];
+  var cfg = labDe_(rec);
   if (!cfg) return ContentService.createTextOutput('Ese laboratorio no existe.');
   var cita = null;
   if (typeof defensa === 'string' && defensa) {
@@ -35,6 +35,8 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
       return ContentService.createTextOutput('Este laboratorio no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
     }
   }
+  /* Labs propios (LabsPropios.gs): se reconocen y se comprueba el acceso; su página para el alumnado aún no existe */
+  if (cfg.propio) return ContentService.createTextOutput('«' + cfg.titulo + '» todavía no se puede abrir desde aquí. Vuelve al aula: ' + urlApp_());
   defensa = defensa === true;
   /* Estado de las entregas de las tareas de este grupo y lab (como mucho una vez cada pocos minutos; nunca falla) */
   if (!defensa) sincronizarEntregasLab_(docente ? grupoTaller_() : alumno.grupo_id, rec);
@@ -127,8 +129,9 @@ function puenteJs_(datos) {
 function aulaRecurso(rec, metodo, args, grupoId) {
   exigirAlumno_();
   rec = idSeguro_(rec);
-  var cfg = CATALOGO[rec], accion = METODOS_RECURSO[String(metodo)];
-  if (!cfg || !accion) throw new Error('Llamada no válida.');
+  var cfg = labDe_(rec), accion = METODOS_RECURSO[String(metodo)];
+  /* Los métodos de METODOS_RECURSO son de los labs del código: en uno propio dejarían progreso sin sentido */
+  if (!cfg || !accion || cfg.propio) throw new Error('Llamada no válida.');
   var yo = alumnoEn_(rec, grupoId);
   args = Array.isArray(args) ? args.slice(0, 3) : [];
   var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === yo.grupo_id; })[0];
@@ -198,7 +201,7 @@ function hechosLista_(lista, cfg) {
 function aulaGuardarLocal(rec, foto, grupoId) {
   exigirAlumno_();
   rec = idSeguro_(rec);
-  var cfg = CATALOGO[rec];
+  var cfg = labDe_(rec);
   if (!cfg) throw new Error('Laboratorio desconocido.');
   var yo = alumnoEn_(rec, grupoId);
   var limpio = {};
