@@ -14,8 +14,33 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
   maliciosos o mal hechos.
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
 - Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en los labs, aprobarlos para
-  grupos y sesiones y contarlos en la nota.
+- En el lab de Python: «Resolverlos en el lab de Python» (abajo).
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en el lab de Linux, aprobarlos
+  para grupos y sesiones y contarlos en la nota.
+
+## Resolverlos en el lab de Python
+
+Al abrirse, el lab pide sus retos por el puente: `retosPropiosPython` → `aulaRecurso` → `retosPropiosLab_(yo, rec)`
+(`src/RetosPropios.gs`), que devuelve como mucho 40 `{ reto_id, tipo, sesion, propuesto, reto }`:
+
+- **`sesion`**: los aprobados cuyo `grupos` incluye el grupo con el que se abrió el lab (el docente, todos los aprobados),
+  sean o no beta tester. Salen detrás de los retos de su sesión con «Propuesto por …»: «ti», «tu profesor» o «un
+  compañero o una compañera» (nunca el nombre ni el seudónimo; solo el docente ve el seudónimo). La columna
+  **`RETOS_PROPIOS.sesion` es el número de sesión del lab** (`2` o `S2`); vacía o no válida, la última.
+- **`practica`**: los suyos que no salgan en una sesión, en la pestaña «🧩 Mis retos» (solo con `crear-retos`).
+
+El JSON vuelve a pasar por `validarRetoPropio_` antes de salir. En la página, `retoPropio` y `pruebaPropia` lo convierten
+en un reto como los de `RETOS_BASE` (`pr: [{ e, esp, ok }]`), pero va en `PROPIOS`, aparte de `RETOS`: ninguno cambia la
+nota, las medallas ni los índices. Pista 1 = errores típicos; pista 2 = `pista`; ninguna resta. Lo superado, el código
+(hasta 1500 caracteres) y las pistas abiertas van en `python-basico-propios` del navegador, que el puente copia en
+`PROGRESO.local_json`; no hay registro aparte en el servidor (lo necesitará la tarea de la nota). En defensa no salen.
+
+Telemetría: la misma `aulaTelemetria`, con el `reto_id` como clave (TELEMETRIA.reto `RP-…`, INTENTOS.rec_id
+`python:RP-…`); solo se admite la de retos que le salen a ese alumno. Qué pistas abre no se anota.
+
+`recursos/python-basico/index.html` y `apps-script/Index.html` tienen que ser iguales (prueba 27). Prueba 76 de `probar.js`
+(quién recibe qué, telemetría y conversión) y `node herramientas/retos-propios-chromium.js` (Chrome con Python de verdad:
+cada reto se supera con su solución y falla sin ella).
 
 ## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
 

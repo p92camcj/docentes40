@@ -61,5 +61,6 @@ var CATALOGO = {
 var METODOS_RECURSO = {
   aulaEstado: 'estado', aulaGuardar: 'guardar',
   estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista',
+  retosPropiosPython: 'retosPropios',
   estadoReflexion: 'estadoReflexion', guardarReflexion: 'guardarReflexion'
 };

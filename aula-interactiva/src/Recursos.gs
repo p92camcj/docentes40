@@ -144,6 +144,8 @@ function aulaRecurso(rec, metodo, args, grupoId) {
     return { correo: correo, alumno: { nombre: yo.nombre, grupo: grupo }, hechos: datos.hechos || {}, codigos: datos.codigos || {}, pistas: datos.pistas || {} };
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
+  /* Retos propios que le tocan en este lab: los aprobados para su grupo y los suyos de práctica (RetosPropios.gs) */
+  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec) };
 
   /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
   var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];

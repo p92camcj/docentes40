@@ -3,8 +3,8 @@
  *
  * Un reto propio es JSON declarativo, sin JS ni HTML (decisión de Julio): los labs lo interpretan con su propio código
  * y lo pintan con textContent. Formato completo, límites y ejemplos en docs/RETOS-PROPIOS.md.
- * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS (al final del archivo); usarlo en los labs, aprobarlo
- * para grupos y sesiones y contarlo en la nota son otras tareas.
+ * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS, y se le da al lab de Python lo que le toca a cada uno
+ * (al final del archivo); aprobarlo para grupos y sesiones y contarlo en la nota son otras tareas.
  */
 
 var FORMATO_RETO_PROPIO = 'aula-reto-1';
@@ -634,4 +634,68 @@ function aulaBorrarRetoPropio(retoId) {
     borrarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
     return { reto_id: id, borrado: true };
   });
+}
+
+/* ---------- Retos propios dentro del lab (por el puente: aulaRecurso «retosPropiosPython») ---------- */
+
+/*
+ * Qué retos propios salen en el lab de quien entra (yo, de alumnoEn_), del lab `rec` del CATALOGO (hoy solo Python):
+ *   - «sesion»: los aprobados para su grupo (el del lab abierto; el docente, todos los aprobados), en su sesión del lab.
+ *   - «practica»: los suyos que no salen en una sesión, en una sección aparte y sin nota. Solo con la función en pruebas
+ *     «crear-retos» (exigirBeta_): quien no la tiene no podría crearlos ni borrarlos.
+ * Ninguno cuenta aún en la nota (otra tarea del hito). El JSON se vuelve a pasar por validarRetoPropio_ antes de darlo:
+ * si la fila se tocó a mano y ya no vale, no sale. Al alumnado nunca le llega el seudónimo de otro autor.
+ */
+var LAB_RETOS_PROPIOS = { python: 'python' };
+var MAX_RETOS_PROPIOS_LAB = 40;
+var RE_RETO_PROPIO_ID = /^RP-[A-Z0-9]{4,12}$/;
+
+/** Filas de RETOS_PROPIOS (sin el JSON) que salen en el lab, con su tipo y su sesión. Lectura ligera y en caché. */
+function filasRetosPropiosLab_(yo, rec) {
+  var lab = LAB_RETOS_PROPIOS[rec];
+  if (!lab) return [];
+  var quien = quienRetoPropio_(yo), beta = esBeta_('crear-retos'), nSes = (CATALOGO[rec].sesiones || [CATALOGO[rec].retos]).length;
+  var salen = [];
+  leer_('RETOS_PROPIOS').forEach(function (f) {
+    if (f.lab !== lab || !RE_RETO_PROPIO_ID.test(String(f.reto_id))) return;
+    var mio = quien.seudonimos.indexOf(f.autor) >= 0, grupos = json_(f.grupos, []);
+    var paraMiGrupo = f.estado === ESTADO_RP_APROBADO && (yo.docente || (Array.isArray(grupos) && grupos.map(String).indexOf(String(yo.grupo_id)) >= 0));
+    if (paraMiGrupo) salen.push({ fila: f, tipo: 'sesion', sesion: sesionRetoPropio_(f.sesion, nSes), mio: mio });
+    else if (mio && beta) salen.push({ fila: f, tipo: 'practica', sesion: null, mio: true });
+  });
+  return salen.sort(function (a, b) { return String(a.fila.creado).localeCompare(String(b.fila.creado)); }).slice(0, MAX_RETOS_PROPIOS_LAB);
+}
+
+/** Sesión del lab de un reto aprobado: «2» o «S2» (de 1 al número de sesiones del lab); si falta o no vale, la última. */
+function sesionRetoPropio_(v, nSes) {
+  var m = /^\s*S?\s*(\d{1,2})\s*$/i.exec(String(v == null ? '' : v)), n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= nSes ? n : nSes;
+}
+
+/** Quién lo propuso, tal como lo ve quien entra (sin nombres; el docente ve el seudónimo). */
+function propuestoPorRP_(f, mio, yo) {
+  if (f.autor === 'DOCENTE') return mio ? 'ti' : 'tu profesor';
+  if (mio) return 'ti';
+  return yo.docente ? f.autor : 'un compañero o una compañera';
+}
+
+/** Los retos propios del lab con su JSON saneado: [{ reto_id, tipo, sesion, propuesto, reto }]. */
+function retosPropiosLab_(yo, rec) {
+  var salen = filasRetosPropiosLab_(yo, rec);
+  if (!salen.length) return [];
+  var filas = buscarFilas_('RETOS_PROPIOS', ['reto_id'], salen.map(function (s) { return { reto_id: s.fila.reto_id }; }));
+  var lista = [];
+  salen.forEach(function (s, i) {
+    var f = filas[i], v = f ? validarRetoPropio_(json_(f.json, null)) : null;
+    if (!v || !v.ok || v.reto.lab !== LAB_RETOS_PROPIOS[rec]) return;
+    lista.push({ reto_id: s.fila.reto_id, tipo: s.tipo, sesion: s.sesion, propuesto: propuestoPorRP_(s.fila, s.mio, yo), reto: v.reto });
+  });
+  return lista;
+}
+
+/** Ids de los retos propios que puede mandar en la telemetría de este lab (los que le salen). */
+function idsRetosPropiosLab_(yo, rec) {
+  var o = {};
+  filasRetosPropiosLab_(yo, rec).forEach(function (s) { o[s.fila.reto_id] = true; });
+  return o;
 }

@@ -107,7 +107,8 @@ var VERSIONES = {
     { v: '1.58.0.94', fecha: '2026-12-22', cambios: 'Defensas: el laboratorio de tu defensa se usa en pantalla completa, con un marco verde y arriba el tiempo que te queda; con menos de 30 segundos el marco parpadea en rojo. Si sales de la pantalla completa, tu profesor lo ve.' },
     { v: '1.59.0.95', fecha: '2026-12-22', cambios: 'Defensas de hoy: cola del oral con los alumnos marcados por el profesor y los que elija al azar por franja (dos si no cambia el número), por orden de llegada.' },
     { v: '1.60.0.96', fecha: '2026-12-22', cambios: 'SdA y sesiones: nuevo cuadro «Labs» con las sesiones en que se usa cada lab y si están abiertas, y «Asignar a sesiones…» para ponerlo o quitarlo de varias a la vez.' },
-    { v: '1.61.0.97', fecha: '2026-12-22', cambios: '«🧩 Crear un reto con IA»: pega lo que te devuelve la IA, el aula te dice qué falla o te enseña cómo queda el reto, y lo guardas en «Mis retos propios» para practicar (solo lo ves tú).' }
+    { v: '1.61.0.97', fecha: '2026-12-22', cambios: '«🧩 Crear un reto con IA»: pega lo que te devuelve la IA, el aula te dice qué falla o te enseña cómo queda el reto, y lo guardas en «Mis retos propios» para practicar (solo lo ves tú).' },
+    { v: '1.62.0.98', fecha: '2026-12-22', cambios: 'Los retos propios de Python se pueden resolver en el lab de Python: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -175,7 +176,8 @@ var VERSIONES = {
     { v: '1.15.0.26', fecha: '2026-12-14', cambios: 'input() ya no abre una ventana: el dato se escribe en la propia salida, como en una terminal de Python, y se ve lo que el programa responde antes de pedir el siguiente (Intro para enviar, Esc para cancelar).', avisos: ['AV-MXMYWUB6-BY24'] },
     { v: '1.16.0.27', fecha: '2026-12-14', cambios: 'La sesión 3 sube a 10 retos: «Palíndromo» y el nuevo reto final, «Agenda de teléfonos». «Mi nota» enseña la nota de cada sesión por separado y hay una medalla nueva a los 26 retos.' },
     { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] },
-    { v: '1.16.2.29', fecha: '2026-12-15', cambios: 'Mientras escribes código salen debajo las sugerencias que empiezan igual (las de Python y tus variables, aunque empieces en mayúscula): Tab o un clic las completa.', avisos: ['AV-MX5YBXHX-JTYX'] }
+    { v: '1.16.2.29', fecha: '2026-12-15', cambios: 'Mientras escribes código salen debajo las sugerencias que empiezan igual (las de Python y tus variables, aunque empieces en mayúscula): Tab o un clic las completa.', avisos: ['AV-MX5YBXHX-JTYX'] },
+    { v: '1.17.0.30', fecha: '2026-12-22', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven igual que los demás y aún no cuentan para la nota.' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },

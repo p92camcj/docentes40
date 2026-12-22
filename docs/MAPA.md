@@ -54,7 +54,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Terminal Linux (`linux`, 16 retos en 2 sesiones, gemelos para defensa) — `recursos/linux-terminal/index.html`
 - Máquina de von Neumann (`vonneumann`, 10 retos, capturas) — `recursos/von-neumann/index.html`
 - Binario y ASCII (`binario`, 6 niveles de la escalera, capturas por medalla, sin telemetría) — `recursos/binario-ascii/index.html`
-- Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos) — `recursos/python-basico/index.html` (+ `GUION.md`)
+- Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos; retos propios: los aprobados en su sesión y los de práctica en «🧩 Mis retos», sin nota) — `recursos/python-basico/index.html`, igual que `apps-script/Index.html`, que es la que copia el aula (+ `GUION.md`)
 - Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
 - Lab de una defensa en curso (`&defensa=<def_id>`): pantalla completa con velo, marco verde (rojo parpadeante con menos de 30 s) y temporizador «Quedan m:ss» — `DefensasPantalla.gs` (`defensaPantallaJs_`)
@@ -90,7 +90,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - TAREAS_CLASSROOM — prevista para tareas de Classroom — **sin uso**: solo se crea en `Hojas.gs`
 - DEFENSAS, DEF_CITAS, DEF_ALUMNO — defensas (con `oral_por_franja`, cuántos al azar al oral), citas por alumno (con `salidas_pantalla`: salidas de la pantalla completa en el lab de la defensa; el sorteo del oral `oral` y la marca `dudo`) y propuesta/resultados/estrellas — escriben `Defensas*.gs`; leen los mismos y el aula del alumno
 - DEF_ESCRITO — cuestionario escrito de cada alumno y defensa (preguntas, respuestas, salidas, propuesta de corrección importada, nota validada, código anónimo de exportación) — escribe `DefensasEscrito.gs` (la nota validada, desde «Escritos por validar»); leen el aula del alumno, la exportación y la validación
-- RETOS_PROPIOS — retos propios de Python y Linux (autor por seudónimo o DOCENTE, rol, lab, id, título, estado práctica/aprobado, evaluable, grupos, sesión, fecha de aprobación y el JSON saneado al final; en caché sin el JSON) — escribe `RetosPropios.gs` (`aulaGuardarRetoPropio`, `aulaBorrarRetoPropio`); lee «Mis retos propios» (práctica: su autor y el docente)
+- RETOS_PROPIOS — retos propios de Python y Linux (autor por seudónimo o DOCENTE, rol, lab, id, título, estado práctica/aprobado, evaluable, grupos, sesión, fecha de aprobación y el JSON saneado al final; en caché sin el JSON) — escribe `RetosPropios.gs` (`aulaGuardarRetoPropio`, `aulaBorrarRetoPropio`); leen «Mis retos propios» (práctica: su autor y el docente) y el lab de Python (`retosPropiosLab_`, por `aulaRecurso`)
 - RETO_CRITERIOS — excepciones reto → criterio (ligado sí/no) del mapa automático — escribe `RetosCriterios.gs`; lee `criteriosFinalesLab_`
 - RETOS_CRITERIOS — criterios marcados a mano por reto (manda sobre lo automático) — escribe `Tareas.gs`; lee `criteriosFinalesLab_`
 - TAREAS — tareas de Classroom creadas desde el aula (retos, plazo, estado, devolución) — escriben `TareasClassroom.gs`, `TareasCierre.gs`, `DevolucionClassroom.gs`; leen bloqueo, análisis, informes
