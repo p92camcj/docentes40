@@ -186,7 +186,7 @@ function impactoLabs_(difs, sesiones, contarProgreso) {
   if (!labs.length) return { sesiones: salidaSes, labs: [], confirmar: salidaSes.some(function (s) { return s.abierta_en.length; }) };
   /* Criterios de antes y de después: reto a reto con los finales (lo marcado a mano manda); labs sin retos, los de sus sesiones */
   leer_('CRITERIOS').forEach(function (c) { if (!textoCrit.hasOwnProperty(c.codigo)) textoCrit[c.codigo] = c.texto; });
-  var conRetos = labsConPistas_(), mapaAntes = mapaRetosCriterios_(sesiones), mapaDespues = mapaRetosCriterios_(despues);
+  var conRetos = labsConRetos_(), mapaAntes = mapaRetosCriterios_(sesiones), mapaDespues = mapaRetosCriterios_(despues);
   var autoAntes = criteriosAutoLabs_(sesiones, true), autoDespues = criteriosAutoLabs_(despues, true);
   var diferencia = function (lab) {
     var cuenta = { pierde: {}, gana: {} }, orden = { pierde: [], gana: [] };
@@ -363,7 +363,7 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0], cfg = labDe_(r);
           return { id: r, titulo: cfg ? cfg.titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0,
+            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0, propio: cfg && cfg.propio ? cfg.tipo : '',
             hecho: cfg && cfg.propio && p ? hechoEnLabPropio_(json_(p.datos_json, {})) : '' };
         }) });
     });

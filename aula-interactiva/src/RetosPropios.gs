@@ -491,7 +491,7 @@ var NOMBRES_CAMPOS_RP = {
   ejemplo: 'Ejemplo', pista: 'Pista', errores_tipicos: 'Errores típicos', req: 'Lo que tiene que usar (req)',
   codigo_inicial: 'Código inicial', preparacion: 'Preparación', empezar_en: 'Carpeta de inicio (empezar_en)', pruebas: 'Pruebas',
   /* Labs propios (LabsPropios.gs) */
-  tipo: 'Tipo', descripcion: 'Descripción', config: 'Configuración', url: 'Enlace', instrucciones: 'Instrucciones', min_palabras: 'Mínimo de palabras', preguntas: 'Preguntas'
+  tipo: 'Tipo', descripcion: 'Descripción', config: 'Configuración', url: 'Enlace', instrucciones: 'Instrucciones', min_palabras: 'Mínimo de palabras', preguntas: 'Preguntas', intentos: 'Intentos'
 };
 var NOMBRES_LISTAS_RP = { pruebas: 'Prueba', preparacion: 'Preparación, paso', errores_tipicos: 'Error típico', req: 'Lo que tiene que usar, n.º', entradas: 'entrada', no_contiene: 'no_contiene', preguntas: 'Pregunta', opciones: 'opción' };
 

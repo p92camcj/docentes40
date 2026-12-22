@@ -146,6 +146,9 @@ function enSite() {
 }
 function urlRecurso(id, grupo) { return INICIO.url + '?r=' + encodeURIComponent(id) + (grupo ? '&g=' + encodeURIComponent(grupo) : ''); }
 
+/* Los retos de un lab; en un test propio, sus preguntas (cada una cuenta como un reto) */
+function cuantosRetos(l) { return l.retos + (l.propio === 'test' ? (l.retos === 1 ? ' pregunta' : ' preguntas') : ' retos'); }
+
 /* ---------- Vista del alumno ---------- */
 function pintarAlumno(datos) {
   document.getElementById('quien').textContent = datos.nombre + (datos.grupo ? ' · ' + datos.grupo : '');
@@ -164,9 +167,9 @@ function pintarAlumno(datos) {
     s.recursos.forEach(function (r) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
-          r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
+          r.total ? ' · ' + (r.propio !== 'test' ? r.retos + ' de ' + r.total + ' retos' : r.hecho ? r.retos + ' de ' + r.total + (r.total === 1 ? ' acierto' : ' aciertos') : cuantosRetos({ propio: 'test', retos: r.total })) : '',
           r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null,
-          r.hecho ? el('small', { clase: 'abierta', style: 'display:block', texto: r.hecho === 'entregada' ? '✓ Entregada' : '✓ Hecho' })
+          r.hecho ? el('small', { clase: 'abierta', style: 'display:block', texto: r.hecho === 'entregada' ? '✓ Entregada' : r.hecho === 'test' ? '✓ Enviado' : '✓ Hecho' })
             : r.entrega === 'escrita' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Tarea escrita: tu profesor la leerá y le pondrá la nota.' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
@@ -1063,7 +1066,7 @@ function tarjetaRetosCriteriosTareas() {
     srv('retosCriteriosTareas', LAB_CRITERIOS || null).then(function (R) {
       LAB_CRITERIOS = R.lab;
       vaciar(selLab);
-      R.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + l.retos + ' retos)' }); if (l.id === R.lab) o.selected = true; selLab.appendChild(o); });
+      R.labs.forEach(function (l) { var o = el('option', { value: l.id, texto: l.titulo + ' (' + cuantosRetos(l) + ')' }); if (l.id === R.lab) o.selected = true; selLab.appendChild(o); });
       pintarRetosCriterios(cuerpo, R);
     }, function () { vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar los retos.' })); });
   }
@@ -1273,7 +1276,7 @@ function elegirLabSesion(libres, sesion, elegido) {
     el('p', { clase: 'suave', texto: 'Sesión: ' + sesion })]);
   libres.forEach(function (c) {
     caja.appendChild(el('div', { clase: 'bloque fila opcion-lab', 'data-lab': c.id }, [
-      el('div', { clase: 'crece' }, [el('b', { texto: c.titulo }), ' ', el('span', { clase: 'suave', texto: c.retos ? c.retos + ' retos' : 'sin retos' }),
+      el('div', { clase: 'crece' }, [el('b', { texto: c.titulo }), ' ', el('span', { clase: 'suave', texto: c.retos ? cuantosRetos(c) : 'sin retos' }),
         c.descripcion ? el('div', { clase: 'suave', texto: c.descripcion }) : null]),
       el('button', { clase: 'principal', texto: 'Añadir', onclick: function () { cerrar(); elegido(c.id); } })]));
   });
@@ -1714,11 +1717,13 @@ function pintarProgreso(v) {
   var caja = el('div', { clase: 'tabla' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
   v.appendChild(caja);
+  var test = el('div'); v.appendChild(test);
   v.appendChild(tarjetaCompetencias());
   v.appendChild(tarjetaSeneca());
   Promise.all([srv('progresoGrupo', GRUPO_SEL), srv('labsDelGrupo', GRUPO_SEL)]).then(function (res) {
     var filas = res[0], crit = (res[1] && res[1].criterios) || {}, cat = D.catalogo.filter(function (c) { return !res[1] || res[1].labs.indexOf(c.id) >= 0; });
-    vaciar(caja);
+    vaciar(caja); vaciar(test);
+    cat.filter(function (c) { return c.propio === 'test'; }).forEach(function (c) { test.appendChild(tarjetaTest(c)); });
     var cab = el('tr', {}, [el('th', { texto: 'Alumno' })].concat(cat.map(function (c) {
       return el('th', {}, [el('div', { texto: c.titulo }), crit[c.id] && crit[c.id].length ? el('div', { clase: 'suave', style: 'font-weight:normal;font-size:12px', texto: crit[c.id].join(' · ') }) : null]);
     })));
@@ -1742,6 +1747,42 @@ function pintarProgreso(v) {
     caja.appendChild(filas.length ? tabla : el('p', { texto: 'Este grupo aún no tiene alumnado.' }));
     if (filas.length) tablaOrdenable(tabla, true);
   });
+}
+
+/*
+ * Resultados de un test propio en el grupo (resultadosTest, al abrirla), con el mejor intento de cada alumno: por pregunta,
+ * cuántos aciertan y qué han marcado; por alumno, qué preguntas tiene bien.
+ */
+function tarjetaTest(c) {
+  var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]), grupo = GRUPO_SEL, cargada = false;
+  var t = el('details', { clase: 'tarjeta resultados-test' }, [el('summary', {}, [el('b', { texto: '✅ «' + c.titulo + '»: resultados por pregunta' })]), cuerpo]);
+  t.addEventListener('toggle', function () {
+    if (!t.open || cargada) return;
+    cargada = true;
+    srv('resultadosTest', grupo, c.id).then(function (R) { pintarResultadosTest(vaciar(cuerpo), R); }, function () { cargada = false; vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar: cierra y vuelve a abrir.' })); });
+  });
+  return t;
+}
+function pintarResultadosTest(cuerpo, R) {
+  var pct = function (n) { return R.hechos ? Math.round(n / R.hechos * 100) + ' %' : '—'; };
+  cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Lo han hecho ' + R.hechos + ' de ' + R.filas.length + ' · ' + (R.intentos === 1 ? '1 intento' : R.intentos + ' intentos, cuenta el mejor') + '. El alumnado nunca ve las soluciones ni las explicaciones.' }));
+  R.preguntas.forEach(function (q) {
+    cuerpo.appendChild(el('div', { clase: 'bloque' }, [
+      el('div', { clase: 'fila' }, [el('b', { clase: 'crece', style: 'white-space:pre-wrap', texto: q.n + '. ' + q.enunciado }), el('span', { texto: q.aciertos + ' de ' + R.hechos + ' bien (' + pct(q.aciertos) + ')' })]),
+      el('ul', { style: 'margin:4px 0;padding-left:20px;list-style:none' }, q.opciones.map(function (o) {
+        return el('li', { clase: o.correcta ? 'abierta' : '', texto: (o.correcta ? '✓ ' : '· ') + o.texto + ' — ' + (o.veces === 1 ? '1 vez' : o.veces + ' veces') });
+      })),
+      q.explicacion ? el('p', { clase: 'suave', style: 'margin:2px 0;white-space:pre-wrap', texto: 'Explicación: ' + q.explicacion }) : null]));
+  });
+  if (!R.filas.length) return;
+  var tabla = el('table', {}, [el('tr', {}, [el('th', { texto: 'Alumno' }), el('th', { texto: 'Nota' }), el('th', { texto: 'Intentos' })].concat(R.preguntas.map(function (q) { return el('th', { title: q.enunciado, texto: String(q.n) }); })))]);
+  R.filas.forEach(function (f) {
+    tabla.appendChild(el('tr', {}, [el('td', { texto: f.nombre }), el('td', { texto: f.nota || '—' }), el('td', { texto: f.usados ? String(f.usados) : '—' })].concat(R.preguntas.map(function (q, i) {
+      return el('td', { 'data-v': f.bien ? (f.bien[i] ? '1' : '0') : '', texto: f.bien ? (f.bien[i] ? '✓' : '✗') : '—' });
+    }))));
+  });
+  tablaOrdenable(tabla, false);
+  cuerpo.appendChild(el('div', { clase: 'tabla' }, [tabla]));
 }
 
 /*
@@ -1988,7 +2029,7 @@ function pintarLabs(v) {
     tar.appendChild(el('div', { clase: 'fila' }, [
       el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), c.titulo + ' ',
         c.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + c.version, onclick: function () { verVersiones(c.id); } }) : null,
-        c.retos ? ' · ' + c.retos + ' retos' : '']),
+        c.retos ? ' · ' + cuantosRetos(c) : '']),
       el('a', { clase: 'boton principal', href: urlRecurso(c.id, taller ? taller.grupo_id : ''), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Abrir' }),
       el('a', { clase: 'boton', title: 'Modo defensa: sin pistas ni progreso guardado, nada se escribe', href: INICIO.url + '?r=' + encodeURIComponent(c.id) + '&defensa=1', target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Sin guardar' })
     ]));

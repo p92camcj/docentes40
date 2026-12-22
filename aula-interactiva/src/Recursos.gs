@@ -35,8 +35,6 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
       return ContentService.createTextOutput('Este laboratorio no está abierto en tu grupo. Vuelve al aula: ' + urlApp_());
     }
   }
-  /* Labs propios (LabsPropios.gs): enlace y escrita tienen página (LabPropio.html); la de los test aún no existe */
-  if (cfg.propio && cfg.tipo !== 'enlace' && cfg.tipo !== 'escrita') return ContentService.createTextOutput('«' + cfg.titulo + '» todavía no se puede abrir desde aquí. Vuelve al aula: ' + urlApp_());
   defensa = defensa === true;
   /* Estado de las entregas de las tareas de este grupo y lab (como mucho una vez cada pocos minutos; nunca falla) */
   if (!defensa) sincronizarEntregasLab_(docente ? grupoTaller_() : alumno.grupo_id, rec);

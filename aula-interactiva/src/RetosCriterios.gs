@@ -14,16 +14,18 @@
  * Cada reto pesa lo mismo, venga del lab que venga. Un criterio sin retos ligados no da nota (null).
  */
 
-/** Labs con retos puntuables y sus claves «lab:índice». */
+/** Labs con retos para los criterios y las notas: los del código (labsConPistas_) y los test propios (cada pregunta, un reto). */
+function labsConRetos_() { return labsConPistas_().concat(labsTest_()); }
+/** Las claves «lab:índice» de los retos de un lab. */
 function retosDeLab_(rec) {
-  var l = []; for (var i = 0; i < CATALOGO[rec].retos; i++) l.push(rec + ':' + i); return l;
+  var l = [], n = labDe_(rec).retos; for (var i = 0; i < n; i++) l.push(rec + ':' + i); return l;
 }
 /**
  * Sesiones de un lab: cada una agrupa sus retos seguidos (CATALOGO[rec].sesiones = cuántos retos tiene cada sesión;
  * sin ella, una sola sesión con todos). Desde la sesión 3 de Python, 10 retos por sesión. [{ de, a }] (índices, a sin incluir).
  */
 function tramosSesiones_(rec) {
-  var cfg = CATALOGO[rec], tam = cfg.sesiones || [cfg.retos], r = [], i = 0;
+  var cfg = labDe_(rec), tam = cfg.sesiones || [cfg.retos], r = [], i = 0;
   tam.forEach(function (n) { if (i < cfg.retos) { r.push({ de: i, a: Math.min(i + n, cfg.retos) }); i += n; } });
   if (i < cfg.retos) r.push({ de: i, a: cfg.retos });
   return r;
@@ -45,7 +47,7 @@ function listaCodigos_(t) { return String(t || '').split(',').map(function (x) {
  * guardarlo, impactoLabs_ de Sesiones.gs). `todos`: también los labs sin retos, incluidos los propios (sus criterios son los de sus sesiones).
  */
 function criteriosAutoLabs_(sesiones, todos) {
-  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = todos ? Object.keys(catalogo_()) : labsConPistas_(), r = {};
+  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = todos ? Object.keys(catalogo_()) : labsConRetos_(), r = {};
   (sesiones || leer_('SESIONES')).forEach(function (s) {
     var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
     var cods = listaCodigos_(a && a.criterios);
@@ -65,7 +67,7 @@ function criteriosAutoLabs_(sesiones, todos) {
  */
 function mapaRetosCriterios_(sesiones) {
   var auto = criteriosAutoLabs_(sesiones), excep = leer_('RETO_CRITERIOS'), mapa = {};
-  labsConPistas_().forEach(function (rec) {
+  labsConRetos_().forEach(function (rec) {
     retosDeLab_(rec).forEach(function (k) { mapa[k] = { auto: (auto[rec] || []).slice(), manual: {}, criterios: [] }; });
   });
   excep.forEach(function (e) {
@@ -85,6 +87,9 @@ function retosDeCriterio_(criterio, mapa) {
   mapa = mapa || mapaRetosCriteriosFinal_();
   return Object.keys(mapa).filter(function (k) { return mapa[k].criterios.indexOf(criterio) >= 0; });
 }
+
+/** Una fila de PROGRESO cuenta para las notas; la de un test, solo si ya ha enviado algún intento (un borrador no es un 0). */
+function filaCuenta_(p) { return !esIdLabPropio_(p.rec_id) || p.nota !== ''; }
 
 /** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
 function valorReto_(reto, filasAlumno, costes) {
@@ -111,9 +116,10 @@ function practicaCriterio_(aluId, criterio, mapa) {
  * no cambia lo que vale cada una de las anteriores. null si ninguna sesión empezada tiene retos de la lista.
  */
 function practicaPorSesiones_(retos, filas, costes, empezadas) {
-  var medias = [];
-  labsConPistas_().forEach(function (rec) {
-    if (!filas.some(function (p) { return p.rec_id === rec; })) return;
+  var medias = [], labs = [];
+  retos.forEach(function (k) { var rec = k.split(':')[0]; if (labs.indexOf(rec) < 0) labs.push(rec); });
+  labs.forEach(function (rec) {
+    if (!filas.some(function (p) { return p.rec_id === rec && filaCuenta_(p); })) return;
     sesionesDeLab_(rec).forEach(function (ses, s) {
       var ks = ses.filter(function (k) { return retos.indexOf(k) >= 0; });
       if (!ks.length || !(empezadas[rec] && empezadas[rec][s])) return;
