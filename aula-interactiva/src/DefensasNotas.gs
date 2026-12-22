@@ -4,9 +4,22 @@
  *   práctica del criterio = con sus retos ligados de los labs de la defensa, 10 × media de las sesiones empezadas de
  *                           cada lab, y cada sesión, la media de sus retos (practicaPorSesiones_, RetosCriterios.gs; un
  *                           reto sin hacer cuenta 0; una sesión nueva no cambia lo que vale cada una de las anteriores)
- *   defensa               = nota_defensa / 10 (0-1; 0 si no se presentó)
- *   factor de la defensa  = suelo + (1 − suelo) × defensa          (suelo de la fórmula de la defensa, Validacion.gs)
- *   nota del criterio     = práctica × factor
+ *
+ * Dos cálculos, según DEFENSAS.calculo (defensaObjeto_.calculo):
+ *
+ *   «confirma» (las defensas nuevas): la nota es la de los retos (la práctica). El oral (si lo hubo) y el escrito no
+ *   suman: solo confirman.
+ *     oral falla     = media de sus estrellas < ESTRELLAS_MAX / 2       (sin estrellas: no hubo oral, no falla)
+ *     escrito falla  = nota validada < ESCRITO_APROBADO (5); también si se cerró la cita sin enviarlo
+ *     factor         = 0,5 si falla alguno (una sola vez aunque fallen los dos); si no, 1. «No presentado»: 0,5
+ *     nota           = práctica × factor
+ *     provisional    = el escrito está enviado y sin validar y nada ha fallado todavía (si ya falló el oral, la
+ *                      rebaja no puede cambiar). Se cierra con la cita «hecha» aunque no tenga nota_defensa.
+ *
+ *   «antigua» (las creadas antes; vacío en la hoja): como siempre.
+ *     defensa               = nota_defensa / 10 (0-1; 0 si no se presentó)
+ *     factor de la defensa  = suelo + (1 − suelo) × defensa          (suelo de la fórmula de la defensa, Validacion.gs)
+ *     nota del criterio     = práctica × factor
  *
  * Criterios de una defensa: los que tiene (automáticos o puestos a mano) algún reto de sus labs. Si a un criterio se le
  * han quitado todos los retos de esos labs, sale «sin retos» y no da nota.
@@ -40,27 +53,64 @@ function criteriosDefensa_(d, mapa) {
   return cods.map(function (c) { return { criterio: c, retos: retos.filter(function (k) { return mapa[k].criterios.indexOf(c) >= 0; }) }; });
 }
 
+/* Cálculo «confirma»: el escrito confirma con 5 o más; si falla el oral o el escrito, la práctica se queda en la mitad */
+var ESCRITO_APROBADO = 5, REBAJA_DEFENSA = 0.5;
+
 /**
- * Defensa cerrada de un alumno: { estado: 'hecha' | 'ausente', nota_defensa (0-10), comentario } o null si aún no
- * tiene nota (sin cita, reservada, en curso o hecha sin puntuar).
+ * Confirmación de una defensa «confirma» cerrada (cita hecha o ausente), con su fila de DEF_ALUMNO y de DEF_ESCRITO:
+ * { ausente, oral: media de estrellas | null (no hubo), falla_oral, escrito: nota validada | null,
+ *   escrito_estado: 'validado' | 'pendiente' (enviado sin validar) | 'sin_enviar' | 'ausente', falla_escrito, falla,
+ *   provisional, factor (1 o 0,5) }.
  */
-function cierreDefensa_(d, aluId, citas, filas) {
+function confirmacionDefensa_(c, r, esc) {
+  if (c.estado === 'ausente') {
+    return { ausente: true, oral: null, falla_oral: false, escrito: null, escrito_estado: 'ausente', falla_escrito: false,
+      falla: true, provisional: false, factor: REBAJA_DEFENSA };
+  }
+  var est = json_(r && r.estrellas, []);
+  est = (Array.isArray(est) ? est : []).map(numeroComa_).filter(function (x) { return x !== null; });
+  var oral = est.length ? redondeo2_(est.reduce(function (s, x) { return s + x; }, 0) / est.length) : null;
+  var fallaOral = oral !== null && oral < ESTRELLAS_MAX / 2;
+  var nv = notaEscritoValidada_(esc);
+  var estado = nv !== null ? 'validado' : esc && esc.enviado ? 'pendiente' : 'sin_enviar';
+  var fallaEsc = estado === 'validado' ? nv < ESCRITO_APROBADO : estado === 'sin_enviar';
+  var falla = fallaOral || fallaEsc;
+  return { ausente: false, oral: oral, falla_oral: fallaOral, escrito: nv, escrito_estado: estado, falla_escrito: fallaEsc,
+    falla: falla, provisional: !falla && estado === 'pendiente', factor: falla ? REBAJA_DEFENSA : 1 };
+}
+
+/**
+ * Defensa cerrada de un alumno o null si aún no la tiene (sin cita, reservada o en curso; en las antiguas, también
+ * hecha sin puntuar). Antigua: { estado: 'hecha' | 'ausente', nota_defensa (0-10), comentario }. «Confirma»: además
+ * { confirma: confirmacionDefensa_ } (nota_defensa, la guardada, solo para enseñarla). escritos: DEF_ESCRITO (opcional).
+ */
+function cierreDefensa_(d, aluId, citas, filas, escritos) {
   var c = citas.filter(function (x) { return x.def_id === d.def_id && x.alu_id === aluId; })[0];
   var r = filas.filter(function (x) { return x.def_id === d.def_id && x.alu_id === aluId; })[0] || {};
   if (!c) return null;
+  if (d.calculo === CALCULO_CONFIRMA) {
+    if (c.estado !== 'hecha' && c.estado !== 'ausente') return null;
+    var esc = (escritos || []).filter(function (x) { return x.def_id === d.def_id && x.alu_id === aluId; })[0] || null;
+    var nd = c.estado === 'ausente' ? 0 : numeroComa_(r.nota_defensa);
+    return { estado: c.estado, nota_defensa: nd, comentario: r.comentario || (c.estado === 'ausente' ? 'No se presentó.' : ''),
+      confirma: confirmacionDefensa_(c, r, esc) };
+  }
   if (c.estado === 'ausente') return { estado: 'ausente', nota_defensa: 0, comentario: r.comentario || 'No se presentó.' };
   var n = numeroComa_(r.nota_defensa);
   if (c.estado !== 'hecha' || n === null) return null;
   return { estado: 'hecha', nota_defensa: n, comentario: r.comentario || '' };
 }
 
-/** Cálculo de un alumno: { defensa, suelo, factor, criterios: [{ criterio, retos, practica, nota }] } (null = sin retos). */
+/**
+ * Cálculo de un alumno: { defensa, suelo, factor, confirma?, criterios: [{ criterio, retos, practica, nota }] }
+ * (nota null = sin retos). En «confirma», factor = 1 o 0,5 y suelo/defensa no cuentan.
+ */
 function calculoNotasDefensa_(d, aluId, cierre, ctx) {
   var filas = ctx.progreso.filter(function (p) { return p.alu_id === aluId; });
   var empezadas = sesionesEmpezadas_(aluId, null, ctx.empezadas);
-  var defensa = cierre.nota_defensa / 10, factor = ctx.suelo + (1 - ctx.suelo) * defensa;
+  var factor = cierre.confirma ? cierre.confirma.factor : ctx.suelo + (1 - ctx.suelo) * cierre.nota_defensa / 10;
   return {
-    defensa: cierre.nota_defensa, suelo: ctx.suelo, factor: factor,
+    defensa: cierre.nota_defensa, suelo: ctx.suelo, factor: factor, confirma: cierre.confirma || null,
     criterios: criteriosDefensa_(d, ctx.mapa).map(function (c) {
       if (!c.retos.length) return { criterio: c.criterio, retos: 0, practica: null, nota: null };
       var practica = practicaPorSesiones_(c.retos, filas, ctx.costes, empezadas);
@@ -79,24 +129,39 @@ function filasNotasDefensa_(d, aluId, calc, notas) {
   calc.criterios.forEach(function (c) {
     var previa = previas.filter(function (n) { return n.criterio === c.criterio; })[0];
     if (c.nota === null && !previa) return;
+    var k = calc.confirma;
+    /* «confirma»: el detalle dice por qué (oral, escrito, rebaja) y si es provisional (escrito sin validar) */
+    var det = k ? { calculo: CALCULO_CONFIRMA, practica: c.practica, retos: c.retos, factor: k.factor, oral: k.oral, escrito: k.escrito,
+      escrito_estado: k.escrito_estado, falla_oral: k.falla_oral, falla_escrito: k.falla_escrito, provisional: k.provisional }
+      : { practica: c.practica, retos: c.retos, defensa: calc.defensa, suelo: calc.suelo, factor: redondeo3_(calc.factor) };
     var o = { alu_id: aluId, def_id: d.def_id, criterio: c.criterio, nota: c.nota === null ? '' : coma_(c.nota), calculada: 'sí',
-      detalle: c.nota === null ? '' : JSON.stringify({ practica: c.practica, retos: c.retos, defensa: calc.defensa, suelo: calc.suelo, factor: redondeo3_(calc.factor) }),
-      actualizado: ahora_() };
+      detalle: c.nota === null ? '' : JSON.stringify(det), actualizado: ahora_() };
     if (!previa) { o.sda_id = ''; o.enviada_classroom = 'no'; o.enviada_seneca = 'no'; }
     filas.push(o);
   });
   return filas;
 }
 
-/** Calcula y guarda las notas por criterio de los alumnos indicados que tengan la defensa cerrada. Devuelve cuántos. */
-function recalcularNotasDefensa_(d, aluIds) {
+/**
+ * Calcula y guarda las notas por criterio de los alumnos indicados que tengan la defensa cerrada. Devuelve cuántos.
+ * limpiar (y siempre en «confirma»): a quien ya no tiene la defensa cerrada (cita reabierta o cálculo cambiado) se le
+ * vacían las notas que tuviera de esta defensa. En las antiguas, sin limpiar, como siempre.
+ */
+function recalcularNotasDefensa_(d, aluIds, limpiar) {
+  limpiar = limpiar === true || d.calculo === CALCULO_CONFIRMA;
   /* Lo que se lee para calcular (PROGRESO, mapa, costes…) va antes del bloqueo; dentro, citas y filas al día y una escritura */
   var ctx = contextoNotas_(d);
   return conBloqueo_(function () {
     var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), notas = leer_('NOTAS'), nuevas = [], n = 0;
+    var escritos = d.calculo === CALCULO_CONFIRMA ? leer_('DEF_ESCRITO') : [];
     aluIds.forEach(function (aluId) {
-      var cierre = cierreDefensa_(d, aluId, citas, filas);
-      if (!cierre) return;
+      var cierre = cierreDefensa_(d, aluId, citas, filas, escritos);
+      if (!cierre) {
+        if (limpiar) notas.forEach(function (x) {
+          if (x.def_id === d.def_id && x.alu_id === aluId && x.nota !== '') nuevas.push({ alu_id: aluId, def_id: d.def_id, criterio: x.criterio, nota: '', detalle: '', actualizado: ahora_() });
+        });
+        return;
+      }
       nuevas = nuevas.concat(filasNotasDefensa_(d, aluId, calculoNotasDefensa_(d, aluId, cierre, ctx), notas));
       n++;
     });
@@ -105,14 +170,33 @@ function recalcularNotasDefensa_(d, aluIds) {
   });
 }
 
-/** Filas de NOTAS de un alumno en una defensa → [{ criterio, texto, retos, practica, nota }] (solo las que tienen nota). */
+/** Filas de NOTAS de un alumno en una defensa → [{ criterio, texto, retos, practica, nota, provisional }] (solo las que tienen nota). */
 function notasGuardadas_(notas, d, aluId, textos) {
   return notas.filter(function (n) { return n.def_id === d.def_id && n.alu_id === aluId && n.nota !== ''; })
     .map(function (n) {
       var x = json_(n.detalle, {});
       return { criterio: n.criterio, texto: textos[n.criterio] || '', retos: Number(x.retos) || 0,
-        practica: x.practica == null ? '' : coma_(x.practica), nota: n.nota };
+        practica: x.practica == null ? '' : coma_(x.practica), nota: n.nota, provisional: x.provisional === true };
     }).sort(function (a, b) { return a.criterio.localeCompare(b.criterio, 'es', { numeric: true }); });
+}
+
+/** ¿Es provisional la nota de una fila de NOTAS de defensa? (cálculo «confirma» con el escrito aún sin validar) */
+function notaDefensaProvisional_(n) { return !!n.def_id && json_(n.detalle, {}).provisional === true; }
+
+/**
+ * Paso a paso del cálculo «confirma» para enseñar (docente y alumno): { calculo: 'confirma', ausente, oral (texto o ''),
+ * falla_oral, escrito (texto), escrito_estado, falla_escrito, rebaja, factor, provisional, resumen }.
+ */
+function pasosConfirma_(k) {
+  var oral = k.oral === null ? '' : coma_(k.oral) + ' de ' + ESTRELLAS_MAX + ' estrellas';
+  var escrito = k.escrito_estado === 'validado' ? coma_(k.escrito) + ' sobre 10' : k.escrito_estado === 'pendiente' ? 'sin validar todavía'
+    : k.escrito_estado === 'sin_enviar' ? 'no lo enviaste' : 'no te presentaste';
+  var partes = k.ausente ? ['No presentado'] : [
+    k.oral === null ? 'Sin oral' : 'Oral ' + coma_(k.oral) + '★ ' + (k.falla_oral ? '✗' : '✓'),
+    'Escrito ' + (k.escrito_estado === 'validado' ? coma_(k.escrito) + ' ' + (k.falla_escrito ? '✗' : '✓') : k.escrito_estado === 'pendiente' ? 'sin validar' : 'sin enviar ✗')];
+  return { calculo: CALCULO_CONFIRMA, ausente: k.ausente, oral: oral, falla_oral: k.falla_oral, escrito: escrito, escrito_estado: k.escrito_estado,
+    falla_escrito: k.falla_escrito, rebaja: k.falla, factor: coma_(k.factor), provisional: k.provisional,
+    resumen: partes.join(' · ') + (k.falla ? ' → mitad' : k.provisional ? ' → provisional' : ' → confirmada') };
 }
 
 /** Paso a paso para enseñar: defensa, suelo y factor con coma. */
@@ -131,19 +215,22 @@ function resultadosDefensa(defId) {
   exigirDocente_();
   var d = defensa_(defId), ctx = contextoNotas_(d), crit = criteriosDefensa_(d, ctx.mapa);
   var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), notas = leer_('NOTAS'), grupos = leer_('GRUPOS'), alumnado = alumnadoDefensa_(d);
+  var escritos = d.calculo === CALCULO_CONFIRMA ? leer_('DEF_ESCRITO') : [];
   return {
-    defensa: { def_id: d.def_id, nombre: d.titulo, suelo: ctx.suelo, formula: ctx.formula },
+    defensa: { def_id: d.def_id, nombre: d.titulo, suelo: ctx.suelo, formula: ctx.formula, calculo: d.calculo },
     criterios: crit.map(function (c) { return { criterio: c.criterio, texto: ctx.textos[c.criterio] || '', retos: c.retos.length }; }),
     grupos: d.grupos.map(function (gid) {
       var g = grupos.filter(function (x) { return x.grupo_id === gid; })[0] || {};
       return { grupo_id: gid, nombre: g.nombre || gid, publicado: d.resultados_publicados[gid] || '',
         alumnos: alumnado.filter(function (a) { return a.grupo_id === gid; }).map(function (a) {
-          var cierre = cierreDefensa_(d, a.alu_id, citas, filas);
+          var cierre = cierreDefensa_(d, a.alu_id, citas, filas, escritos);
           var c = citas.filter(function (x) { return x.def_id === d.def_id && x.alu_id === a.alu_id; })[0];
+          var conf = cierre && cierre.confirma ? pasosConfirma_(cierre.confirma) : null;
           return { alu_id: a.alu_id, nombre: a.nombre, ficticio: a.ficticio === true, cita: c ? c.estado : '',
-            cerrada: !!cierre, estado: cierre ? cierre.estado : '', nota_defensa: cierre ? coma_(cierre.nota_defensa) : '',
-            factor: cierre ? pasosFactor_(cierre.nota_defensa, ctx.suelo).factor : '', comentario: cierre ? cierre.comentario : '',
-            notas: cierre ? notasGuardadas_(notas, d, a.alu_id, ctx.textos) : [] };
+            cerrada: !!cierre, estado: cierre ? cierre.estado : '',
+            nota_defensa: !cierre ? '' : conf ? conf.resumen : coma_(cierre.nota_defensa),
+            factor: !cierre ? '' : conf ? conf.factor : pasosFactor_(cierre.nota_defensa, ctx.suelo).factor, comentario: cierre ? cierre.comentario : '',
+            confirma: conf, notas: cierre ? notasGuardadas_(notas, d, a.alu_id, ctx.textos) : [] };
         }) };
     })
   };
@@ -184,12 +271,18 @@ function resultadosDefensaAlumno_(yo) {
   });
   if (!defs.length) return [];
   var citas = leer_('DEF_CITAS'), filas = leer_('DEF_ALUMNO'), notas = leer_('NOTAS'), formulas = formulas_(), textos = {};
+  var escritos = defs.some(function (d) { return d.calculo === CALCULO_CONFIRMA; }) ? leer_('DEF_ESCRITO') : [];
   leer_('CRITERIOS').forEach(function (c) { if (c.codigo && !textos[c.codigo]) textos[c.codigo] = c.texto; });
   var r = [];
   defs.forEach(function (d) {
     var f = filasYo.filter(function (x) { return x.grupo_id && d.grupos.indexOf(x.grupo_id) >= 0 && d.resultados_publicados[x.grupo_id]; })[0];
-    var cierre = cierreDefensa_(d, f.alu_id, citas, filas), lista = cierre ? notasGuardadas_(notas, d, f.alu_id, textos) : [];
+    var cierre = cierreDefensa_(d, f.alu_id, citas, filas, escritos), lista = cierre ? notasGuardadas_(notas, d, f.alu_id, textos) : [];
     if (!cierre || !lista.length) return;
+    if (cierre.confirma) {
+      r.push({ def_id: d.def_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
+        pasos: pasosConfirma_(cierre.confirma), criterios: lista });
+      return;
+    }
     /* El suelo con el que se calcularon (el de la fórmula de la defensa) */
     var det = json_((notas.filter(function (n) { return n.def_id === d.def_id && n.alu_id === f.alu_id && n.nota !== ''; })[0] || {}).detalle, {});
     var form = formulas.filter(function (x) { return x.formula_id === d.formula_id; })[0];

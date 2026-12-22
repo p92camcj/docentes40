@@ -2240,6 +2240,19 @@ aula-interactiva/LEEME.md                          |   3 +-
 - ¿Qué alumnado cuenta como «con progreso» al quitar un lab de una sesión? → El alumnado activo de los grupos donde esa sesión se ha abierto alguna vez (abierta o ya cerrada) que tiene fila en PROGRESO de ese lab. (decidió Claude)
 - ¿Cuándo hay que confirmar? → Si una sesión que cambia está abierta en algún grupo (como ya era en copiar y asignar) o si se quita un lab con alumnado con progreso. Añadir en la fila nunca pide confirmar: solo informa de los crit… (decidió Claude)
 - Textos del aviso → «Deja de verlo el alumnado de …», «N alumnos tienen progreso en este lab: no se borra», «Sus retos dejan de heredar C (n retos): ya no contarán en ese criterio (lo marcado a mano se queda)», botones … (decidió Claude)
+## 2026-12-22 09:58 · Calcular la nota de la defensa: retos, rebajados a la mitad si falla
+
+- Hecho por: Dukas (tarea t687ca33995aa) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He cambiado cómo se calcula la nota de la defensa. Las 172 pruebas pasan (`node herramientas/probar.js`: 172/172). Está en un commit de la rama (aula 1.62.0.98); no he hecho push ni he desplegado. ## Cómo queda la nota - **Defensas nuevas:** la nota de cada criterio es la práctica de sus retos del lab. El oral y el escrito no suman, solo confirman: - El oral, si lo hubo, falla cuando la media de sus estrellas es menor de 2,5 sobre 5. - El escrito falla cuando su nota validada es menor de 5, o cuando se cerró la cita sin enviarlo. - Si falla alguno, la nota se queda en la mitad, una sola vez a…
+
+**Decisiones**
+- ¿Qué es «la nota de los retos» en la nota de la defensa? → A La práctica de cada criterio, confirmada o a la mitad (decidió Julio)
+- ¿Cómo se distingue una defensa antigua (que sigue igual) de una nueva? → A Columna DEFENSAS.calculo con selector en la configuración (decidió Julio)
+- En el cálculo nuevo, ¿qué pasa si no se presenta o si la cita se cierra sin enviar el escrito? → A La mitad (decidió Julio)
+- ¿Cuándo es provisional la nota? → Solo si el escrito está enviado sin validar y nada ha fallado. Si el oral ya falló, la mitad no puede cambiar y no es provisional (decidió Claude)
+- ¿Dónde se guarda que una nota es provisional? → En el JSON detalle de NOTAS (provisional: true); en «Mis notas» cuenta en la previsible y no en la validada (decidió Claude)
+- ¿Cuándo se recalcula en el cálculo nuevo? → Al cambiar el estado de la cita (cerrar, reabrir, ausente), al cerrar las citas en curso en bloque, al validar el escrito, al publicar y al cambiar el cálculo de la defensa (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -2254,5 +2267,19 @@ aula-interactiva/LEEME.md                          |   2 +
  aula-interactiva/src/Versiones.gs                  |   3 +-
  docs/MAPA.md                                       |   4 +-
  9 files changed, 363 insertions(+), 52 deletions(-)
+aula-interactiva/docs/DEFENSAS.md       |  25 +++++-
+ aula-interactiva/herramientas/probar.js | 130 ++++++++++++++++++++++++++++-
+ aula-interactiva/src/Defensas.gs        |  15 +++-
+ aula-interactiva/src/DefensasCitas.gs   |   4 +-
+ aula-interactiva/src/DefensasDetalle.gs |   6 +-
+ aula-interactiva/src/DefensasEnCurso.gs |  24 +++++-
+ aula-interactiva/src/DefensasEscrito.gs |   6 +-
+ aula-interactiva/src/DefensasNotas.gs   | 139 ++++++++++++++++++++++++++------
+ aula-interactiva/src/Hojas.gs           |   6 +-
+ aula-interactiva/src/Interfaz.html      |  78 ++++++++++++++----
+ aula-interactiva/src/NotasCriterio.gs   |  10 ++-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   2 +-
+ 13 files changed, 387 insertions(+), 61 deletions(-)
 ```
 </details>
