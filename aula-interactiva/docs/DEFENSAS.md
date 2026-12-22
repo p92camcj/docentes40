@@ -243,14 +243,22 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
 6. **Solo con la cita iniciada**: `terminarDefensa` y `guardarDefensaAlumno` rechazan una cita reservada, anulada o
    ausente (o un alumno sin cita).
 7. **Cola del oral** (aula 1.57.0.93; cuadro «🎤 Cola del oral», debajo de la lista de citas). No todos pasan por el
-   oral: solo los marcados con «🔎 Dudo» y `ORAL_POR_FRANJA` (2) al azar por franja entre los que terminan sus retos.
+   oral: solo los marcados con «🔎 Dudo» y los que elija el docente al azar por franja (2 por defecto) entre los que
+   terminan sus retos.
+   - **Cuántos al azar** (decisión de Julio, 22-12-2026): el docente lo elige por defensa con «🎲 Al azar por franja:
+     − n +» encima de la cola (`cambiarOralPorFranja(defId, n)`, de 0 a 30, columna nueva `DEFENSAS.oral_por_franja`;
+     vacía = 2; guardar la defensa desde su editor no la toca). Se aplica al momento en cada franja sin tocar a quien
+     ya hizo el oral: al subir entran los que esperan el oral y no habían salido, por su número al azar fijo (el menor
+     primero; si no hay bastantes, las plazas se sortean entre los que vayan llegando); al bajar salen de la cola los
+     sorteados que aún esperan (el mayor número primero). El sorteo no mira las marcas «Dudo»: si sale un marcado, ese
+     oral vale para las dos cosas.
    - **Sorteo estable** (`decidirSorteoOral_`, `sortearOral_`): se decide una sola vez, al llegar cada alumno a
      «retos terminados» (en la primera llamada a `defensasHoy` después), y se guarda en la columna nueva
      `DEF_CITAS.oral` («sorteo» o «no»): ni recargar ni que lleguen otros lo cambia. Muestreo secuencial (Knuth,
      algoritmo S): por orden de llegada, cada uno entra con probabilidad k / n (k = plazas que quedan en su franja,
      n = alumnos de la franja aún sin decidir que pueden llegar, él incluido; no cuentan anuladas, ausentes ni cerradas
-     sin terminar los retos). Si llegan todos, salen exactamente 2 y cada uno con la misma probabilidad; con alguno sin
-     llegar puede quedar una plaza guardada para él. El número al azar es fijo (`mezclaFija_` de defensa + franja +
+     sin terminar los retos). Si llegan todos, salen exactamente los elegidos (2 por defecto) y cada uno con la misma
+     probabilidad; con alguno sin llegar puede quedar una plaza guardada para él. El número al azar es fijo (`mezclaFija_` de defensa + franja +
      alumno). La franja es la de `DEFENSAS.franjas` en la que cae la hora de la cita (`franjaDeCita_`).
    - **Dudosos** (`indiciosDuda_`, umbrales en `UMBRALES_DUDA`): el aula propone «🔎 Dudo» a quien terminó sus retos en
      menos de 1 minuto por reto (desde «Iniciar» hasta «retos terminados») o en ≤ 0,4 × la mediana por reto de al menos

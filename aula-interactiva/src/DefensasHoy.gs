@@ -8,8 +8,9 @@
  *     pocos segundos; salen de CacheService (aulaDefensaResultado los pone al guardarlos), no de la hoja.
  *   - terminarDefensa(r): guarda la puntuación y deja la cita «hecha». Solo con la cita iniciada (citaPuntuable_).
  *   - Cola del oral: pasan por el oral los marcados con «🔎 Dudo» (marcarDudaDefensa; el aula lo propone con
- *     indiciosDuda_) y ORAL_POR_FRANJA al azar por franja entre los que terminan sus retos (decidirSorteoOral_,
- *     sorteo estable guardado en DEF_CITAS.oral), por orden de llegada (defensasHoy().cola).
+ *     indiciosDuda_) y los alumnos al azar por franja que elija el docente en cada defensa (2 por defecto,
+ *     cambiarOralPorFranja) entre los que terminan sus retos (decidirSorteoOral_, sorteo estable guardado en
+ *     DEF_CITAS.oral), por orden de llegada (defensasHoy().cola).
  *
  *   nota de la defensa = 10 × (peso_retos × media de los retos + peso_preguntas × media de estrellas / 5)
  */
@@ -53,13 +54,24 @@ function defensasHoy() {
     if ((x.llegada_ms === null) !== (y.llegada_ms === null)) return x.llegada_ms === null ? 1 : -1;
     return (x.llegada_ms || x.ini_ms) - (y.llegada_ms || y.ini_ms) || x.ini_ms - y.ini_ms;
   }).map(function (c) { return { def_id: c.def_id, alu_id: c.alu_id }; });
-  return { fecha: hoy, ahora_ms: ahoraMs_(), citas: citas, cola: cola, oral_por_franja: ORAL_POR_FRANJA };
+  /* Defensas con citas hoy y cuántos al azar por franja pasan por el oral en cada una (lo elige el docente) */
+  var deHoy = [];
+  citas.forEach(function (c) {
+    if (deHoy.some(function (x) { return x.def_id === c.def_id; })) return;
+    var d = defs[c.def_id];
+    deHoy.push({ def_id: d.def_id, titulo: d.titulo, oral_por_franja: d.oral_por_franja });
+  });
+  return { fecha: hoy, ahora_ms: ahoraMs_(), citas: citas, cola: cola, defensas: deHoy, oral_max: ORAL_POR_FRANJA_MAX };
 }
 
 /* ---------- Cola del oral: sorteo estable por franja y alumnado dudoso ---------- */
 
-/** Alumnos al azar de cada franja que pasan por el oral (además de los dudosos). */
-var ORAL_POR_FRANJA = 2;
+/** Alumnos al azar de cada franja que pasan por el oral (además de los dudosos), por defecto; el docente lo cambia por defensa. */
+var ORAL_POR_FRANJA = 2, ORAL_POR_FRANJA_MAX = 30;
+function oralPorFranja_(v) {
+  var n = Number(String(v == null ? '' : v).replace(',', '.'));
+  return String(v == null ? '' : v).trim() === '' || isNaN(n) ? ORAL_POR_FRANJA : Math.max(0, Math.min(ORAL_POR_FRANJA_MAX, Math.round(n)));
+}
 /*
  * Indicios para proponer «Dudo» (solo proponen: el docente lo quita o lo pone). Retos muy rápidos: menos de
  * seg_por_reto segundos por reto desde que empezó la cita hasta que terminó sus retos, o, con al menos min_comparar
@@ -95,7 +107,7 @@ function decidirSorteoOral_(citas, defs) {
     var l = grupos[k], decidido = {};
     var llega = function (c) { return msDe_(c.retos_hechos) !== null; };
     var puede = function (c) { return c.estado !== 'anulada' && c.estado !== 'ausente' && !(c.estado === 'hecha' && !llega(c)); };
-    var plazas = ORAL_POR_FRANJA - l.filter(function (c) { return c.oral === 'sorteo'; }).length;
+    var plazas = oralPorFranja_(defs[l[0].def_id].oral_por_franja) - l.filter(function (c) { return c.oral === 'sorteo'; }).length;
     l.filter(function (c) { return c.oral !== 'sorteo' && c.oral !== 'no' && llega(c); })
       .sort(function (x, y) { return msDe_(x.retos_hechos) - msDe_(y.retos_hechos) || (x.alu_id < y.alu_id ? -1 : 1); })
       .forEach(function (c) {
@@ -107,6 +119,54 @@ function decidirSorteoOral_(citas, defs) {
       });
   });
   return cambios;
+}
+
+/**
+ * El docente elige cuántos alumnos al azar por franja pasan por el oral en una defensa (0 a 30; por defecto 2). Se guarda
+ * en DEFENSAS.oral_por_franja y se aplica en el momento a cada franja, sin tocar a quien ya hizo el oral:
+ *   - más: entran los que esperan el oral (retos terminados) y no salieron, por su número al azar fijo (el menor
+ *     primero); si no llegan, las plazas que quedan se sortean entre los que vayan llegando (como siempre).
+ *   - menos: salen de la cola los sorteados que aún esperan, por su número al azar (el mayor primero); quien ya hizo el
+ *     oral sigue contando.
+ * Devuelve { oral_por_franja, entran: [alu_id], salen: [alu_id] }.
+ */
+function cambiarOralPorFranja(defId, n) {
+  exigirDocente_();
+  var d = defensa_(defId), t = String(n == null ? '' : n).trim(), num = Number(t.replace(',', '.'));
+  if (!t || isNaN(num) || num !== Math.floor(num) || num < 0 || num > ORAL_POR_FRANJA_MAX) {
+    throw new Error('Los alumnos al azar por franja van de 0 a ' + ORAL_POR_FRANJA_MAX + '.');
+  }
+  var entran = [], salen = [];
+  conBloqueo_(function () {
+    guardarFila_('DEFENSAS', ['def_id'], { def_id: d.def_id, oral_por_franja: String(num) });
+    d.oral_por_franja = num;
+    var defs = {}; defs[d.def_id] = d;
+    /* Primero, el sorteo de quien haya llegado sin decidir aún (con el número nuevo) */
+    var citas = leer_('DEF_CITAS'), cambios = decidirSorteoOral_(citas, defs), por = {};
+    cambios.forEach(function (x) { por[x.alu_id] = x.oral; });
+    citas.forEach(function (c) { if (por[c.alu_id] && c.def_id === d.def_id) c.oral = por[c.alu_id]; });
+    var grupos = {};
+    citas.filter(function (c) { return c.def_id === d.def_id && msDe_(c.inicio) !== null; }).forEach(function (c) {
+      var k = d.def_id + '|' + franjaDeCita_(d, c).clave; (grupos[k] = grupos[k] || []).push(c);
+    });
+    Object.keys(grupos).forEach(function (k) {
+      var l = grupos[k], azar = function (c) { return mezclaFija_(k + '|' + c.alu_id + '|oral'); };
+      var dentro = l.filter(function (c) { return c.oral === 'sorteo'; }).length;
+      if (dentro < num) {
+        l.filter(function (c) { return c.oral === 'no' && c.estado === 'retos_hechos'; }).sort(function (x, y) { return azar(x) - azar(y); })
+          .slice(0, num - dentro).forEach(function (c) { c.oral = 'sorteo'; entran.push(c.alu_id); });
+      } else if (dentro > num) {
+        l.filter(function (c) { return c.oral === 'sorteo' && c.estado === 'retos_hechos'; }).sort(function (x, y) { return azar(y) - azar(x); })
+          .slice(0, dentro - num).forEach(function (c) { c.oral = 'no'; salen.push(c.alu_id); });
+      }
+    });
+    var cambiados = {};
+    cambios.forEach(function (x) { cambiados[x.alu_id] = true; });
+    entran.concat(salen).forEach(function (a) { cambiados[a] = true; });
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], citas.filter(function (c) { return c.def_id === d.def_id && cambiados[c.alu_id]; })
+      .map(function (c) { return { def_id: d.def_id, alu_id: c.alu_id, oral: c.oral, actualizado: ahora_() }; }));
+  });
+  return { oral_por_franja: num, entran: entran, salen: salen };
 }
 
 /** Decide el sorteo de quien acaba de llegar (si hay alguno) y devuelve DEF_CITAS al día. Solo escribe si hace falta. */

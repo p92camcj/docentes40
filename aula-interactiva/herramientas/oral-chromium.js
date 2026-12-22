@@ -178,6 +178,24 @@ async function main() {
     const tras = h.leer_('DEF_CITAS').filter(c => c.oral === 'sorteo').map(c => c.alu_id);
     comprobar('al llegar el último: exactamente 2 sorteados y los de antes siguen', tras.length === 2 && sorteo.every(a => tras.indexOf(a) >= 0), tras);
     comprobar('la cola de la pantalla muestra los 2 «🎲 Sorteo»', await js('Array.prototype.filter.call(document.querySelectorAll("#cola-oral .oral-fila"), function (f) { return f.textContent.indexOf("🎲 Sorteo") >= 0; }).length') === 2);
+    /* 7. El docente elige cuántos al azar por franja: por defecto 2; «+» mete a uno que espera y «−» lo vuelve a sacar */
+    const nPantalla = () => js('document.querySelector("#cola-oral .oral-azar .oral-n").textContent');
+    const pastillas = () => js('Array.prototype.filter.call(document.querySelectorAll("#cola-oral .oral-fila"), function (f) { return f.textContent.indexOf("🎲 Sorteo") >= 0; }).length');
+    const enSorteo = () => h.leer_('DEF_CITAS').filter(c => c.oral === 'sorteo').map(c => c.alu_id).sort();
+    comprobar('«🎲 Al azar por franja» sale con 2 por defecto', await nPantalla() === '2');
+    const llamadas = () => js('window.__llamadas.filter(function (x) { return x === "defensasHoy"; }).length');
+    let antes = await llamadas();
+    await js('document.querySelector("#cola-oral .oral-azar button[aria-label=\\"Uno más al azar por franja\\"]").click()');
+    await hasta('window.__llamadas.filter(function (x) { return x === "defensasHoy"; }).length > ' + antes + ' && !Object.keys(window.__pend).length');
+    await hasta('document.querySelector("#cola-oral .oral-azar .oral-n").textContent === "3"');
+    const tres = enSorteo();
+    comprobar('«+» lo sube a 3: se guarda y entra uno más que esperaba, sin sacar a los de antes', await nPantalla() === '3' && tres.length === 3 && tras.every(a => tres.indexOf(a) >= 0) &&
+      h.leer_('DEFENSAS')[0].oral_por_franja === '3' && await pastillas() === 3, tres);
+    antes = await llamadas();
+    await js('document.querySelector("#cola-oral .oral-azar button[aria-label=\\"Uno menos al azar por franja\\"]").click()');
+    await hasta('window.__llamadas.filter(function (x) { return x === "defensasHoy"; }).length > ' + antes + ' && !Object.keys(window.__pend).length');
+    await hasta('document.querySelector("#cola-oral .oral-azar .oral-n").textContent === "2"');
+    comprobar('«−» lo baja a 2 y vuelve a haber 2 en la cola', await nPantalla() === '2' && enSorteo().length === 2 && await pastillas() === 2, enSorteo());
     comprobar('sin errores de JavaScript en la página', !errores.length, errores);
     try { ws.close(); } catch (er) { /* nada */ }
     const bien = todos.filter(Boolean).length;

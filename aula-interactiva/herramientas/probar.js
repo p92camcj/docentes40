@@ -4357,6 +4357,12 @@ function ronda() {
     const una = [cita('E1', 0, 10), cita('E2', 0, null, 'hecha')];
     aplicar(una, h.decidirSorteoOral_(una, defs));
     igual(sorteados(una), ['E1']);
+    /* Con otro número elegido por el docente: 3 o ninguno al azar; vacío = 2 */
+    [[3, 3], [0, 0], ['', 2]].forEach(([n, salen]) => {
+      const l = base();
+      aplicar(l, h.decidirSorteoOral_(l, { D: Object.assign({}, D, { oral_por_franja: n === '' ? undefined : n }) }));
+      igual(l.filter(c => c.oral === 'sorteo' && c.alu_id[0] === 'A').length, salen, 'con ' + n + ':');
+    });
     /* Justo: en 3000 defensas de 6 alumnos que llegan todos, cada puesto de llegada sale ~1/3 de las veces y siempre 2 */
     const veces = [0, 0, 0, 0, 0, 0];
     for (let k = 0; k < 3000; k++) {
@@ -4434,10 +4440,42 @@ function ronda() {
     f('DEF_ALUMNO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[0], preguntas: JSON.stringify(['P1', 'P2', 'P3']) });
     igual(h.terminarDefensa({ def_id: id, alu_id: AL[0], retos: ['linux:0', 'linux:1'], resultado_retos: [1, 0], preguntas: ['P1', 'P2'], estrellas: [4, 5], comentario: '' }).estado, 'hecha');
     igual(h.defensasHoy().citas.filter(c => c.alu_id === AL[0])[0].estado, 'hecha');
+    /* El docente elige cuántos al azar por franja (por defecto 2): subir mete a los que esperan; bajar saca solo a quien aún espera */
+    igual(h.ESQUEMA.DEFENSAS.slice(-1), ['oral_por_franja']);
+    if (h.FUNCIONES_GLOBALES.indexOf('cambiarOralPorFranja') < 0) throw new Error('falta cambiarOralPorFranja en la lista blanca');
+    igual(h.defensasHoy().defensas, [{ def_id: id, titulo: 'Defensa Omega (10 dic 2026)', oral_por_franja: 2 }]);
+    const enSorteo = () => h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.oral === 'sorteo').map(c => c.alu_id).sort();
+    const estadoDe = a => h.leer_('DEF_CITAS').filter(c => c.alu_id === a)[0].estado;
+    const dos = enSorteo();
+    let R = h.cambiarOralPorFranja(id, 4);
+    igual([R.oral_por_franja, R.salen, R.entran.length, enSorteo().length], [4, [], 2, 4]);
+    igual(dos.every(a => enSorteo().indexOf(a) >= 0), true, 'los de antes siguen:');
+    igual(R.entran.every(a => estadoDe(a) === 'retos_hechos'), true, 'solo entran los que esperan el oral:');
+    igual([h.leer_('DEFENSAS').filter(x => x.def_id === id)[0].oral_por_franja, h.defensasHoy().defensas[0].oral_por_franja], ['4', 4]);
+    igual(h.defensasHoy().cola.length >= 4, true);
+    /* A 0: salen los que aún esperan; quien ya hizo el oral (hecha) sigue contando */
+    const cuatro = enSorteo();
+    R = h.cambiarOralPorFranja(id, 0);
+    igual(enSorteo(), cuatro.filter(a => estadoDe(a) === 'hecha'));
+    igual(R.salen.slice().sort(), cuatro.filter(a => estadoDe(a) !== 'hecha'));
+    /* Otra vez a 2: vuelve a haber 2 y repetirlo no cambia nada */
+    h.cambiarOralPorFranja(id, 2);
+    const otra = enSorteo();
+    igual(otra.length, 2);
+    igual([h.cambiarOralPorFranja(id, '2').entran, enSorteo()], [[], otra]);
+    ['-1', 31, 'x', 2.5, ''].forEach(n => falla(() => h.cambiarOralPorFranja(id, n), 'van de 0 a 30'));
+    falla(() => h.cambiarOralPorFranja('DNOEXISTE', 2), 'Defensa desconocida');
+    e.activo = 'o0@g.educaand.es';
+    falla(() => h.cambiarOralPorFranja(id, 3), 'Solo para el docente');
+    e.activo = DOCENTE;
+    /* Guardar la defensa desde el editor no borra el número elegido */
+    h.cambiarOralPorFranja(id, 3);
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa Omega', grupos: ['GO'], retos_lab: { linux: 2 }, plazas: 10 });
+    igual(h.defensasHoy().defensas[0].oral_por_franja, 3);
     igual(e.sinBloqueo, []);
     /* La interfaz */
     const pag = h.doGet({ parameter: {} }).html;
-    ['marcarDudaDefensa', 'function pintarColaOral', 'function fichaOral', '🎤 Cola del oral', '🔎 Dudo', '🎲 Sorteo', 'Guía para puntuar'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+    ['cambiarOralPorFranja', 'function elegirOralPorFranja', '🎲 Al azar por franja', 'marcarDudaDefensa', 'function pintarColaOral', 'function fichaOral', '🎤 Cola del oral', '🔎 Dudo', '🎲 Sorteo', 'Guía para puntuar'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
 }
 

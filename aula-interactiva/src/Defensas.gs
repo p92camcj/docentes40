@@ -80,7 +80,9 @@ function defensaObjeto_(d) {
     /* Días y franjas con sus pausas: [{ fecha: 'AAAA-MM-DD', inicio: 'HH:MM', fin: 'HH:MM', pausas: [{ inicio, fin }] }] */
     franjas: json_(d.franjas, []),
     /* Grupos con los resultados publicados al alumnado: { grupo_id: fecha } (DefensasNotas.gs) */
-    resultados_publicados: json_(d.resultados_publicados, {})
+    resultados_publicados: json_(d.resultados_publicados, {}),
+    /* Alumnos al azar por franja que pasan por el oral (cola del oral, DefensasHoy.gs); lo elige el docente */
+    oral_por_franja: oralPorFranja_(d.oral_por_franja)
   };
 }
 

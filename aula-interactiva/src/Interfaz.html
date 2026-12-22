@@ -2415,6 +2415,23 @@ function botonDudo(c, hacer) {
   return b;
 }
 
+/* Cuántos alumnos al azar por franja pasan por el oral en una defensa (por defecto 2): − y + guardan al momento */
+function elegirOralPorFranja(d, H, recargar) {
+  var num = el('b', { clase: 'oral-n', style: 'min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums', texto: String(d.oral_por_franja) });
+  function cambiar(paso) {
+    var n = d.oral_por_franja + paso;
+    if (n < 0 || n > H.oral_max) return;
+    menos.disabled = true; mas.disabled = true;
+    srv('cambiarOralPorFranja', d.def_id, n).then(function (r) {
+      aviso('Al azar por franja: ' + r.oral_por_franja + '.' + (r.entran.length ? ' Entran ' + r.entran.length + ' que ya esperaban.' : '') + (r.salen.length ? ' Salen ' + r.salen.length + ' que aún no habían hecho el oral.' : ''));
+      recargar();
+    }, function () { menos.disabled = false; mas.disabled = false; });
+  }
+  var menos = el('button', { clase: 'chip', 'aria-label': 'Uno menos al azar por franja', title: 'Uno menos al azar por franja', texto: '−', disabled: d.oral_por_franja > 0 ? null : 'disabled', onclick: function () { cambiar(-1); } });
+  var mas = el('button', { clase: 'chip', 'aria-label': 'Uno más al azar por franja', title: 'Uno más al azar por franja', texto: '+', disabled: d.oral_por_franja < H.oral_max ? null : 'disabled', onclick: function () { cambiar(1); } });
+  return el('div', { clase: 'fila oral-azar', 'data-def': d.def_id, style: 'gap:6px;margin:0 0 6px' }, [el('span', { texto: '🎲 Al azar por franja' + ((H.defensas || []).length > 1 ? ' en ' + d.titulo : '') + ':' }), menos, num, mas]);
+}
+
 /* Cola del oral: los marcados con «🔎 Dudo» y los del sorteo, por orden de llegada; la primera que espera, con su ficha compacta */
 var ORAL_SEL = '', ORAL_E = {};
 function pintarColaOral(caja, H, recargar) {
@@ -2425,7 +2442,8 @@ function pintarColaOral(caja, H, recargar) {
   var esperan = l.filter(function (c) { return c.estado === 'retos_hechos'; });
   caja.appendChild(el('h3', { texto: '🎤 Cola del oral' + (l.length ? ' (' + esperan.length + (esperan.length === 1 ? ' espera)' : ' esperan)') : '') }));
   caja.appendChild(el('p', { clase: 'suave', texto: 'Pasan por el oral los marcados con «🔎 Dudo» (los propone el aula si terminan los retos muy rápido o salen de la pestaña en el escrito; tú decides) y ' +
-    H.oral_por_franja + ' al azar por franja entre los que terminan sus retos. El sorteo se hace al llegar cada uno y no cambia. Por orden de llegada.' }));
+    'los que elijas al azar por franja entre los que terminan sus retos. El sorteo se hace al llegar cada uno y no cambia; si subes o bajas el número, entran o salen solo los que aún esperan. Por orden de llegada.' }));
+  (H.defensas || []).forEach(function (d) { caja.appendChild(elegirOralPorFranja(d, H, recargar)); });
   if (!l.length) { caja.appendChild(el('p', { texto: H.citas.length ? 'Nadie en la cola todavía.' : 'Hoy no hay citas de defensa.' })); return; }
   if (!esperan.some(function (c) { return c.def_id + '|' + c.alu_id === ORAL_SEL; })) ORAL_SEL = esperan.length ? esperan[0].def_id + '|' + esperan[0].alu_id : '';
   l.forEach(function (c, i) {
