@@ -11,7 +11,7 @@
  * dispositivo, envío a PROGRESO y ENTREGAS; el docente la lee en «Capturas y reflexiones» y pone la nota; la alumna la ve
  * corregida y ya no puede cambiarla. Test: los tres tipos de pregunta, sin soluciones en la página, borrador, dos intentos,
  * cuáles tiene bien solo al terminar y cuando el docente lo autoriza, y los resultados por pregunta del docente. Al final, el
- * docente crea uno de cada tipo con «✚ Crear lab nuevo», los ve en el cuadro «Labs», los asigna a otra sesión, los edita y borra. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
+ * docente crea uno de cada tipo con «✚ Crear lab nuevo», los ve en el cuadro «Labs», los asigna a otra sesión, los edita y borra, y pide un lab a medida (GitHub simulado). No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -381,6 +381,31 @@ async function main() {
     dialogos.length = 0;
     await pulsar(enVista(L1) + ' .borrar-lab');
     comprobar('borrar: sin sesiones, pregunta y lo borra del servidor y de la vista', await hasta('!document.querySelector("' + enVista(L1) + '")') && dialogos.length === 1 && !porTitulo('Mapa de cables') && await js('!D.catalogo.some(function (c) { return c.id === "' + L1 + '"; })'), dialogos);
+
+    /* Pedir un lab a medida, con el GitHub simulado de probar.js */
+    const abrirPedir = async i => { await js('document.querySelectorAll(".sesion")[' + i + '].querySelector(".anadir-lab").click()'); await pulsar('.pedir-lab'); };
+    await abrirPedir(1);
+    comprobar('pedir: dice para qué sesión es y avisa de que es público', (await texto('.destino-pedido')) === 'Para: SdA · A1 · sesión 2' && (await texto('.formulario-pedido')).indexOf('no escribas nombres de alumnos') > 0, await texto('.destino-pedido'));
+    await poner('[data-campo=practicar]', 'Montar una red con <b>dos</b> routers');
+    await poner('[data-campo=curso]', 'TIC I');
+    await poner('[data-campo=retos]', 'Dos equipos en la misma red');
+    await js('document.querySelector("[data-campo=fecha]").value = "2099-01-15"');
+    await foto('17-pedir');
+    await pulsar('.enviar-pedido');
+    comprobar('pedir: si falla, lo dice y no se pierde lo escrito', await hasta('!!document.querySelector(".formulario-pedido .errores-lab .aviso-def")') && (await texto('.formulario-pedido .errores-lab')).indexOf('GITHUB_TOKEN') > 0 &&
+      await js('document.querySelector("[data-campo=practicar]").value') === 'Montar una red con <b>dos</b> routers' && !e.gh.issues.length);
+    e.props.GITHUB_TOKEN = 'x';
+    await pulsar('.enviar-pedido');
+    const enlacePedido = '.pedido-lab[data-issue="1"] a';
+    comprobar('pedir: crea la issue y la sesión lo enseña como pedido, con su enlace y sin tocar sus labs', await hasta(sinVentana) && e.gh.issues.length === 1 && e.gh.issues[0].labels[0].name === 'lab a medida' &&
+      (await texto(enlacePedido)) === 'Montar una red con <b>dos</b> routers (#1)' && await js('document.querySelector(\'' + enlacePedido + '\').href') === 'https://github.com/p92camcj/docentes40/issues/1' && (await fichasDe(1)).join() === recursosDe(2).join());
+    await irASda();
+    comprobar('pedir: al recargar sigue ahí, solo en su sesión', await js('document.querySelectorAll(".pedido-lab").length === 1 && !!document.querySelectorAll(".sesion")[1].querySelector(".pedido-lab")'));
+    await js('document.querySelectorAll(".sesion")[1].scrollIntoView({ block: "center" })');
+    await foto('18-pedido');
+    dialogos.length = 0;
+    await pulsar('.quitar-pedido');
+    comprobar('pedir: ✕ pregunta y lo quita; la issue sigue abierta', await hasta('!document.querySelector(".pedido-lab")') && dialogos.length === 1 && e.gh.issues[0].state === 'open');
 
     /* La alumna abre el test recién creado */
     quien = ANA;

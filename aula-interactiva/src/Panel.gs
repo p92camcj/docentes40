@@ -19,6 +19,8 @@ var FUNCIONES_GLOBALES = [
   'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
   /* labs propios: leer uno para editarlo, crear (y asignar a una sesión), cambiar y borrar (docente, LabsPropios.gs) */
   'labPropio', 'guardarLabPropio', 'borrarLabPropio',
+  /* pedir un lab a medida (issue de GitHub) y quitar el pedido de su sesión (docente, Github.gs) */
+  'pedirLabAMedida', 'quitarPedidoLab',
   /* resultados de un test por pregunta y alumno, y dejar que un grupo vea cuáles tiene bien (docente, LabsPropios.gs) */
   'resultadosTest', 'autorizarAciertosTest',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
@@ -147,7 +149,7 @@ function panelDatos() {
       return { sda_id: a.sda_id, act: a.act, titulo: a.titulo, sesiones: a.sesiones, criterios: a.criterios };
     }),
     sesiones: leer_('SESIONES').map(function (s) {
-      return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String) };
+      return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String), pedidos: pedidosSesion_(s) };
     }),
     aperturas: leer_('APERTURAS').map(function (a) { return { grupo_id: a.grupo_id, ses_id: a.ses_id, estado: a.estado }; }),
     catalogo: Object.keys(cat).map(function (k) { return fichaCatalogo_(k, cat[k]); })

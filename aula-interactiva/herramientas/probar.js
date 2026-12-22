@@ -146,6 +146,7 @@ function entorno() {
       if (k[2] === '/comments' && met === 'post') { i.comentarios.push({ id: ++gh.idc, body: cuerpo.body }); return r(201, {}); }
       if (k[2] === '/comments') return r(200, i.comentarios);
       if (k[2] === '/labels') { cuerpo.labels.forEach(n => { if (!i.labels.some(l => l.name === n)) i.labels.push({ name: n }); }); return r(200, []); }
+      if (cuerpo.title) { i.title = cuerpo.title; i.body = cuerpo.body; }
       if (cuerpo.labels) i.labels = cuerpo.labels.map(n => ({ name: n })); i.state = cuerpo.state || i.state; i.state_reason = cuerpo.state_reason || null; return r(200, i);
     } },
     Logger: { log() {} },
@@ -5107,6 +5108,79 @@ function ronda() {
     igual(h.guardarLabPropio(h.labPropio(T)).ok, true);
     falla(() => h.labPropio('LP-NOEXISTE'), 'no existe');
     falla(() => h.labPropio('linux'), 'no existe');
+    igual(e.sinBloqueo, []);
+  });
+  prueba('81. Pedir un lab a medida: issue con su etiqueta y sin nombres, la sesión lo enseña como pedido hasta que existe el lab; repetir no duplica; solo docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const ANA = 'ana@g.educaand.es', gh = e.gh;
+    e.alumnos['777'] = [ANA];
+    h.anadirGrupo('777', 'TIC I');
+    f('ALUMNADO', ['correo'], { correo: ANA, nombre: 'Ana Zurbarán' });
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'Bases de datos', curso: 'TIC I' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: '' });
+    ['ALUMNADO', 'ACTIVIDADES'].forEach(x => h.olvidarHoja_(x, true));
+    const s1 = h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'SQL', recursos: ['linux'] });
+    h.abrirSesion('G777', s1);
+    const pide = (id, mas) => Object.assign({ id, sda_id: 'S', act: 'A1', n: 1, practicar: 'Consultas SQL.\nA Zurbarán (ana@g.educaand.es) le cuesta', curso: 'TIC I', retos: 'SELECT simple\nWHERE', fecha: '2099-01-15' }, mas);
+    const deSesion = n => h.panelDatos().sesiones.filter(s => s.n === String(n))[0];
+    /* Sin conexión con GitHub, con un dato mal o sin sesión: ni issue ni pedido */
+    falla(() => h.pedirLabAMedida(pide('P1')), 'GITHUB_TOKEN');
+    e.props.GITHUB_TOKEN = 'x';
+    falla(() => h.pedirLabAMedida(pide('P1', { practicar: ' ' })), 'Qué debe practicar el alumnado: falta');
+    falla(() => h.pedirLabAMedida(pide('P1', { practicar: 'SQL' })), 'algo más de detalle');
+    falla(() => h.pedirLabAMedida(pide('P1', { curso: '' })), 'Curso: falta');
+    falla(() => h.pedirLabAMedida(pide('P1', { retos: 'x'.repeat(3001) })), 'como mucho 3000');
+    falla(() => h.pedirLabAMedida(pide('P1', { fecha: '2099-02-31' })), 'no es válida');
+    falla(() => h.pedirLabAMedida(pide('P1', { fecha: '2020-01-01' })), 'ya ha pasado');
+    falla(() => h.pedirLabAMedida(pide('P1', { n: 3 })), 'no tiene sesión 3');
+    falla(() => h.pedirLabAMedida(pide('P1', { act: 'A9' })), 'Actividad desconocida');
+    /* Un alumno no puede: ni llega a GitHub */
+    e.activo = ANA;
+    falla(() => h.pedirLabAMedida(pide('P1')), 'Solo para el docente');
+    falla(() => h.quitarPedidoLab(s1, 1), 'Solo para el docente');
+    e.activo = DOCENTE;
+    igual([gh.llamadas.length, gh.issues.length, deSesion(1).pedidos], [0, 0, []]);
+    /* La issue */
+    const r = h.pedirLabAMedida(pide('P1')), i = gh.issues[0];
+    igual([gh.issues.length, i.labels.map(l => l.name), gh.etiquetas.indexOf('lab a medida') >= 0, r.tapado], [1, ['lab a medida'], true, true]);
+    igual(i.title, 'Lab a medida · TIC I · Consultas SQL. A [nombre] ([correo]) le cuesta');
+    ['> Consultas SQL.\n> A [nombre]', '**Curso:** TIC I', '**SdA:** Bases de datos', 'A1, sesión 1: SQL', '2099-01-15', '> SELECT simple\n> WHERE'].forEach(t => { if (i.body.indexOf(t) < 0) throw new Error('falta «' + t + '» en ' + i.body); });
+    if (/zurbar|ana@/i.test(i.title + i.body)) throw new Error('se cuela un dato del alumnado');
+    /* La sesión lo enseña al docente, con sus labs intactos; el alumnado no lo ve */
+    igual(deSesion(1), { ses_id: s1, sda_id: 'S', act: 'A1', n: '1', titulo: 'SQL', recursos: ['linux'],
+      pedidos: [{ issue: 1, titulo: 'Consultas SQL. A [nombre] ([correo]) le cuesta', fecha: '2099-01-15', url: 'https://github.com/p92camcj/docentes40/issues/1' }] });
+    igual(r.pedidos, deSesion(1).pedidos);
+    e.activo = ANA;
+    if (JSON.stringify(h.alumnoDatos()).indexOf('Consultas') >= 0) throw new Error('el alumnado ve el pedido');
+    e.activo = DOCENTE;
+    /* Cambiar los labs o el título de la sesión no lo pierde */
+    h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'SQL 1', recursos: ['python'] });
+    igual(deSesion(1).pedidos.length, 1);
+    /* Repetir el mismo envío no crea otra issue; con el bloqueo ocupado, tampoco al volver a intentarlo (y vale lo último escrito) */
+    h.pedirLabAMedida(pide('P1'));
+    igual([gh.issues.length, deSesion(1).pedidos.length], [1, 1]);
+    e.ocupado = true;
+    falla(() => h.pedirLabAMedida(pide('P2', { n: 2, practicar: 'Diagramas de clases' })));
+    e.ocupado = false;
+    igual([gh.issues.length, e.props.GH_PEDIDO_P2], [2, '2']);
+    const r2 = h.pedirLabAMedida(pide('P2', { n: 2, practicar: 'Diagramas de clases UML', retos: '', fecha: '' }));
+    igual([gh.issues.length, gh.issues[1].title, e.props.GH_PEDIDO_P2, r2.tapado, r2.titulo], [2, 'Lab a medida · TIC I · Diagramas de clases UML', undefined, false, 'A1 · sesión 2']);
+    /* La sesión 2 aún no tenía fila: se crea vacía */
+    igual([deSesion(2).titulo, deSesion(2).recursos, deSesion(2).pedidos.map(p => p.issue)], ['A1 · sesión 2', [], [2]]);
+    /* Otro pedido en la misma sesión se suma; quitar uno deja el otro y no toca la issue */
+    h.pedirLabAMedida(pide('P3', { practicar: 'Normalización de tablas' }));
+    igual(deSesion(1).pedidos.map(p => p.issue), [1, 3]);
+    igual([h.quitarPedidoLab(s1, 3).map(p => p.issue), gh.issues[2].state], [[1], 'open']);
+    falla(() => h.quitarPedidoLab('S-A1-S9', 1), 'Sesión desconocida');
+    /* La sincronización de avisos no la confunde con un aviso */
+    igual([h.sincronizarAvisos().errores, gh.issues.length, gh.issues[0].state], [[], 3, 'open']);
+    /* En cuanto el lab existe (CATALOGO con el número de la issue), deja de salir */
+    h.CATALOGO.python.pedido = 1;
+    igual([deSesion(1).pedidos, deSesion(2).pedidos.length], [[], 1]);
+    h.CATALOGO.python.pedido = [1, 2];
+    igual(deSesion(2).pedidos, []);
     igual(e.sinBloqueo, []);
   });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {

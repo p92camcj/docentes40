@@ -8,7 +8,8 @@ var ESQUEMA = {
   SDA: ['sda_id', 'titulo', 'curso', 'materia_key', 'materia', 'file_id', 'criterios', 'importada'],
   ACTIVIDADES: ['sda_id', 'act', 'titulo', 'tipo', 'sesiones', 'criterios', 'instrumentos'],
   CRITERIOS: ['materia_key', 'curso', 'codigo', 'ce', 'texto'],
-  SESIONES: ['ses_id', 'sda_id', 'act', 'n', 'titulo', 'recursos', 'notas_docente', 'creada'],
+  /* pedidos: labs a medida pedidos para esa sesión, JSON [{ id, issue, titulo, fecha }] (pedirLabAMedida, Github.gs) */
+  SESIONES: ['ses_id', 'sda_id', 'act', 'n', 'titulo', 'recursos', 'notas_docente', 'creada', 'pedidos'],
   APERTURAS: ['grupo_id', 'ses_id', 'estado', 'abierta', 'cerrada'],
   PROGRESO: ['alu_id', 'rec_id', 'datos_json', 'local_json', 'retos', 'nota', 'actualizado'],
   INTENTOS: ['intento_id', 'alu_id', 'rec_id', 'fecha', 'respuesta', 'puntos', 'feedback', 'corregido_por', 'revisado_docente'],
