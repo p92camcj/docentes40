@@ -259,6 +259,40 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
    cita `hecha` (el alumno deja de ver su defensa). Con la cita `hecha` se puede corregir.
 6. **Solo con la cita iniciada**: `terminarDefensa` y `guardarDefensaAlumno` rechazan una cita reservada, anulada o
    ausente (o un alumno sin cita).
+7. **Cola del oral** (aula 1.59.0.95; cuadro «🎤 Cola del oral», debajo de la lista de citas). No todos pasan por el
+   oral: solo los marcados con «🔎 Dudo» y los que elija el docente al azar por franja (2 por defecto) entre los que
+   terminan sus retos.
+   - **Cuántos al azar** (decisión de Julio, 22-12-2026): el docente lo elige por defensa con «🎲 Al azar por franja:
+     − n +» encima de la cola (`cambiarOralPorFranja(defId, n)`, de 0 a 30, columna nueva `DEFENSAS.oral_por_franja`;
+     vacía = 2; guardar la defensa desde su editor no la toca). Se aplica al momento en cada franja sin tocar a quien
+     ya hizo el oral: al subir entran los que esperan el oral y no habían salido, por su número al azar fijo (el menor
+     primero; si no hay bastantes, las plazas se sortean entre los que vayan llegando); al bajar salen de la cola los
+     sorteados que aún esperan (el mayor número primero). El sorteo no mira las marcas «Dudo»: si sale un marcado, ese
+     oral vale para las dos cosas.
+   - **Sorteo estable** (`decidirSorteoOral_`, `sortearOral_`): se decide una sola vez, al llegar cada alumno a
+     «retos terminados» (en la primera llamada a `defensasHoy` después), y se guarda en la columna nueva
+     `DEF_CITAS.oral` («sorteo» o «no»): ni recargar ni que lleguen otros lo cambia. Muestreo secuencial (Knuth,
+     algoritmo S): por orden de llegada, cada uno entra con probabilidad k / n (k = plazas que quedan en su franja,
+     n = alumnos de la franja aún sin decidir que pueden llegar, él incluido; no cuentan anuladas, ausentes ni cerradas
+     sin terminar los retos). Si llegan todos, salen exactamente los elegidos (2 por defecto) y cada uno con la misma
+     probabilidad; con alguno sin llegar puede quedar una plaza guardada para él. El número al azar es fijo (`mezclaFija_` de defensa + franja +
+     alumno). La franja es la de `DEFENSAS.franjas` en la que cae la hora de la cita (`franjaDeCita_`).
+   - **Dudosos** (`indiciosDuda_`, umbrales en `UMBRALES_DUDA`): el aula propone «🔎 Dudo» a quien terminó sus retos en
+     menos de 1 minuto por reto (desde «Iniciar» hasta «retos terminados») o en ≤ 0,4 × la mediana por reto de al menos
+     3 compañeros de la defensa, y a quien salió de la pestaña en el escrito (`DEF_ESCRITO.salidas`). El docente pone o
+     quita la marca con el botón «🔎 Dudo» de cada cita (`marcarDudaDefensa(defId, aluId, true|false|null)`, columna
+     nueva `DEF_CITAS.dudo`: «sí», «no» o vacío = lo propuesto). Los indicios solo proponen: no restan nota ni los ve el
+     alumno.
+   - **Orden**: por hora de llegada (`DEF_CITAS.retos_hechos`); los marcados que aún no han terminado, al final.
+     `defensasHoy().cola` da la lista y cada cita trae `franja`, `llegada`, `sorteo`, `dudo`, `indicios`, `propuesto`,
+     `dudoso` y `en_cola`.
+   - **Ficha compacta** (`fichaOral` en `Interfaz.html`): el primero que espera tiene abierta su ficha con 2 preguntas
+     (la primera de cada reto) con 0-5 estrellas y la guía para puntuar plegada (guía de la pregunta y solución de
+     referencia del reto); los retos cuentan según el lab. «■ Terminar y guardar» llama a `terminarDefensa` (si la
+     propuesta tenía más de 2 preguntas, se guardan solo las 2 hechas) y la ficha pasa al siguiente. La ficha se queda
+     con el que se está examinando aunque entre otro delante; «🎤 Ahora» cambia a otro y «Ficha completa» abre debajo
+     la tarjeta de siempre. Prueba 75 y `node herramientas/oral-chromium.js` (la página en Chrome contra el servidor
+     simulado).
 
 Nota de la defensa = 10 × (peso_retos × media de los retos + peso_preguntas × media de estrellas / 5), en
 `DEF_ALUMNO.nota_defensa`. La nota final sigue siendo práctica × (suelo + (1 − suelo) × validación), con esa misma
