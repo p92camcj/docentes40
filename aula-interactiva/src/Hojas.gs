@@ -113,9 +113,11 @@ var ESQUEMA = {
   /*
    * Labs sencillos que crea el docente (LabsPropios.gs). id: LP-XXXXXXXX (va en SESIONES.recursos como los del código);
    * tipo: enlace | escrita | test; config_json: lo propio de cada tipo, ya saneado por validarConfigLab_ (en los test
-   * lleva las respuestas correctas). Va al final y leer_ no la trae: solo buscarFila_.
+   * lleva las respuestas correctas). Va al final y leer_ no la trae: solo buscarFila_. retos: cuántas preguntas tiene un
+   * test (cada una cuenta como un reto en los criterios); vacío en los demás. ver_aciertos: grupos (separados por comas) a los que el
+   * docente deja ver, al terminar un test, qué preguntas tienen bien y cuáles mal; vacío = ninguno.
    */
-  LABS_PROPIOS: ['id', 'tipo', 'titulo', 'descripcion', 'creado', 'actualizado', 'config_json']
+  LABS_PROPIOS: ['id', 'tipo', 'titulo', 'descripcion', 'creado', 'actualizado', 'retos', 'ver_aciertos', 'config_json']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */

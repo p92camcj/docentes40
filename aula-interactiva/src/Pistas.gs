@@ -8,7 +8,7 @@
  */
 var PROP_COSTES = 'COSTES_PISTAS';
 
-/** Labs con retos que se pueden puntuar. */
+/** Labs del código con retos que se pueden puntuar: los de pistas, tareas, defensas y telemetría. Para notas y criterios, labsConRetos_. */
 function labsConPistas_() { return Object.keys(CATALOGO).filter(function (k) { return CATALOGO[k].retos > 0 && CATALOGO[k].servidor; }); }
 
 /** Clave del reto en d.pistas: el id en Python y el número (0…n-1, como texto) en los demás. '' si no vale. */
@@ -19,7 +19,7 @@ function claveReto_(rec, id) {
   return n === Math.floor(n) && n >= 0 && n < cfg.retos ? String(n) : '';
 }
 function clavesRetos_(rec) {
-  var cfg = CATALOGO[rec];
+  var cfg = labDe_(rec);
   if (cfg.servidor === 'python') return cfg.ids.slice();
   var l = []; for (var i = 0; i < cfg.retos; i++) l.push(String(i)); return l;
 }
@@ -59,7 +59,7 @@ function costesDeLab_(rec) {
  * defensas) y la nota de cada tarea (TareasBloqueo.gs).
  */
 function valorRetoDatos_(d, rec, k, c) {
-  var cfg = CATALOGO[rec];
+  var cfg = labDe_(rec);
   if (!cfg || k === '' || k == null || !superado_(d || {}, cfg, String(k))) return 0;
   return d.pistas && d.pistas[k] && d.pistas[k].pen ? 1 - costePista_(rec, String(k), c || costesPistas_()) : 1;
 }

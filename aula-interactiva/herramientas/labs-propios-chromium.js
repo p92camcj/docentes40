@@ -9,7 +9,8 @@
  * node, que la ejecuta en el Apps Script simulado de probar.js. Enlace: instrucciones, abre la web en otra pestaña y
  * «Hecho» queda en PROGRESO al recargar. Tarea escrita: preguntas, mínimo de palabras, borrador que sigue en otro
  * dispositivo, envío a PROGRESO y ENTREGAS; el docente la lee en «Capturas y reflexiones» y pone la nota; la alumna la ve
- * corregida y ya no puede cambiarla. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
+ * corregida y ya no puede cambiarla. Test: los tres tipos de pregunta, sin soluciones en la página, borrador, dos intentos,
+ * cuáles tiene bien solo al terminar y cuando el docente lo autoriza, y los resultados por pregunta del docente. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -41,8 +42,12 @@ function preparar() {
     instrucciones: 'Abre el simulador.\nMonta una red con <b>dos</b> equipos.' } }).lab.id;
   const escrita = h.guardarLabPropio({ tipo: 'escrita', titulo: 'Redes en casa', descripcion: 'Tarea escrita sobre tu red.', config: {
     enunciado: 'Piensa en la red de tu casa y contesta con tus palabras.', preguntas: ['¿Qué aparatos se conectan?', '¿Para qué sirve el router?'], min_palabras: 5 } }).lab.id;
-  h.abrirSesion('G1', h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Redes', recursos: [enlace, escrita] }));
-  return { h, e, enlace, escrita };
+  const test = h.guardarLabPropio({ tipo: 'test', titulo: 'Test de redes', config: { instrucciones: 'Lee bien cada pregunta.', preguntas: [
+    { tipo: 'unica', enunciado: '¿Qué etiqueta pone <b>negrita</b>?', opciones: ['<b>', '<i>', 'Una opción larguísima que no cabe en una sola línea de un móvil pequeño y tiene que partirse'], correcta: 0, explicacion: 'SECRETO' },
+    { tipo: 'varias', enunciado: '¿Cuáles son navegadores?', opciones: ['Firefox', 'Word', 'Chrome'], correctas: [0, 2], explicacion: 'SECRETO' },
+    { tipo: 'vf', enunciado: 'Un router une redes.', correcta: true, explicacion: 'SECRETO' }] } }).lab.id;
+  h.abrirSesion('G1', h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Redes', recursos: [enlace, escrita, test] }));
+  return { h, e, enlace, escrita, test };
 }
 
 const FALSO = [
@@ -60,7 +65,7 @@ const FALSO = [
 async function main() {
   const chrome = CHROMES.find(p => fs.existsSync(p));
   if (!chrome) throw new Error('No encuentro Chrome/Chromium: pásalo como argumento');
-  const { h, e, enlace, escrita } = preparar();
+  const { h, e, enlace, escrita, test } = preparar();
   let quien = ANA, falla = '';
   const servidor = http.createServer((req, res) => {
     const r = new URL(req.url, 'http://x').searchParams.get('r');
@@ -96,7 +101,7 @@ async function main() {
       if (m.method === 'Runtime.bindingCalled' && m.params.name === '__srv') {
         const q = JSON.parse(m.params.payload); let bien = true, v;
         e.activo = quien;
-        try { if (falla) { const x = falla; falla = ''; throw new Error(x); } v = h[q.fn].apply(null, q.args); } catch (er) { bien = false; v = er.message; }
+        try { /* solo en los guardados del lab: que no se lo lleve otra llamada del puente */ if (falla && q.fn === 'aulaRecurso') { const x = falla; falla = ''; throw new Error(x); } v = h[q.fn].apply(null, q.args); } catch (er) { bien = false; v = er.message; }
         if (v === undefined) v = null;
         setTimeout(() => js('window.__resp(' + q.id + ', ' + bien + ', ' + JSON.stringify(v) + ')').catch(() => {}), 10);
       }
@@ -121,7 +126,7 @@ async function main() {
     const escribir = async (i, txt) => { await js('(function (a) { a.focus(); a.select(); })(document.getElementById("r' + i + '"))'); await cdp('Input.insertText', { text: txt }); };
     const texto = sel => js('(document.querySelector(' + JSON.stringify(sel) + ') || {}).textContent');
     /* Nada se sale por los lados, los controles tienen tamaño de dedo y el último no queda bajo los botones fijos del puente */
-    const cabe = () => js('(function () { var d = document.documentElement; window.scrollTo(0, d.scrollHeight); var c = Array.prototype.filter.call(document.querySelectorAll("#lab .boton, #lab textarea"), function (x) { return !x.hidden; });' +
+    const cabe = () => js('(function () { var d = document.documentElement; window.scrollTo(0, d.scrollHeight); var c = Array.prototype.filter.call(document.querySelectorAll("#lab .boton, #lab textarea, #lab .opcion"), function (x) { return !x.hidden; });' +
       ' var u = c[c.length - 1].getBoundingClientRect(), fijo = document.getElementById("aula-avisar").getBoundingClientRect(); var r = { ancho: d.scrollWidth <= d.clientWidth, ventana: d.clientWidth, dedo: c.every(function (x) { return x.getBoundingClientRect().height >= 44; }), libre: u.bottom <= fijo.top }; window.scrollTo(0, 0); return r; })()');
     const progreso = id => { h.olvidarLecturas_(); return h.progresoDe_('A-AAAA1', id); };
     const entregas = () => { h.olvidarLecturas_(); return h.leer_('ENTREGAS'); };
@@ -177,6 +182,43 @@ async function main() {
     await abrir(escrita, '#r1');
     comprobar('escrita: al volver, lo enviado y «Volver a enviar»', await js('document.getElementById("r1").value') === R1 && (await texto('#enviar')) === 'Volver a enviar');
 
+    /* ---- Test ---- */
+    const marcadas = () => js('Array.prototype.filter.call(document.querySelectorAll("#lab input"), function (x) { return x.checked; }).map(function (x) { return x.id; }).join()');
+    const nadaFiltrado = async () => { const t = await js('document.documentElement.outerHTML + JSON.stringify(window.__aulaLab)'); return !/SECRETO|"correctas?"|"explicacion"/.test(t); };
+    await abrir(test, '#p2o1');
+    await foto('7-test');
+    comprobar('test: instrucciones, enunciado tal cual y verdadero/falso', (await texto('#lab')).indexOf('Lee bien cada pregunta.') > 0 && (await texto('#p0 legend')) === '1. ¿Qué etiqueta pone <b>negrita</b>?' && (await texto('#p2')).indexOf('VerdaderoFalso') > 0 && (await texto('#intento')) === 'Intento 1 de 2. Cuenta el mejor.');
+    comprobar('test: ni soluciones ni explicaciones en la página', await nadaFiltrado());
+    c = await cabe();
+    comprobar('test: cabe en 360 px, opciones de 44 px o más y nada tapado', c.ancho && c.dedo && c.libre, c);
+    await tocar('label:has(#p0o1)'); await tocar('label:has(#p0o0)'); await tocar('label:has(#p1o0)');
+    comprobar('test: una sola en la de opción única', (await marcadas()) === 'p0o0,p1o0', await marcadas());
+    await tocar('#enviar');
+    comprobar('test: sin contestarlas todas no se envía y lleva a la que falta', (await texto('#mensaje')) === 'Te falta una pregunta por contestar.' && await js('document.activeElement.id') === 'p2o0' && !(progreso(test) || {}).nota);
+    await hasta('window.__llamadas.indexOf("aulaGuardarLocal") >= 0', 6000);
+    await js('localStorage.clear()');
+    await abrir(test, '#p2o1');
+    comprobar('test: el borrador sigue en otro dispositivo', (await marcadas()) === 'p0o0,p1o0', await marcadas());
+    await tocar('label:has(#p2o0)');
+    falla = 'El aula está muy ocupada';
+    await tocar('#enviar');
+    await hasta('document.getElementById("mensaje").className === "error"');
+    comprobar('test: si el envío falla, lo dice, conserva las respuestas y no gasta intento', (await marcadas()) === 'p0o0,p1o0,p2o0' && await js('!document.getElementById("enviar").disabled && !document.getElementById("p0o0").disabled') && !progreso(test).nota);
+    await tocar('#enviar');
+    await hasta('document.getElementById("estado").textContent.indexOf("Has tenido") === 0');
+    await foto('8-test-intento');
+    comprobar('test: tras el primer intento dice cuántas, no cuáles', (await texto('#estado')).indexOf('Has tenido 2 de 3 aciertosTe queda 1 intento') === 0 && await js('Array.prototype.every.call(document.querySelectorAll(".resultado"), function (x) { return x.hidden; })') && progreso(test).nota === '6,7' && progreso(test).retos === '2', await texto('#estado'));
+    await tocar('#enviar');
+    comprobar('test: sin cambiar nada no gasta el segundo intento', (await texto('#mensaje')).indexOf('No has cambiado nada') === 0 && JSON.parse(progreso(test).datos_json).test.usados === 1);
+    await tocar('label:has(#p2o1)');
+    await tocar('#enviar');
+    await hasta('document.getElementById("estado").textContent.indexOf("✓ Test terminado") === 0');
+    comprobar('test: al terminar, su mejor intento, sin decir cuáles hasta que el docente lo autorice', (await texto('#estado')).indexOf('✓ Test terminado: 2 de 3 aciertos') === 0 && (await marcadas()) === 'p0o0,p1o0,p2o0' &&
+      (await texto('#estado')).indexOf('Cuando tu profesor lo autorice') > 0 && await js('Array.prototype.every.call(document.querySelectorAll(".resultado"), function (x) { return x.hidden && !x.textContent; }) && window.__aulaLab.test.detalle === null') && progreso(test).nota === '6,7');
+    await abrir(test, '#p2o1');
+    await foto('9-test-terminado');
+    comprobar('test: al volver sigue terminado, sin botón y sin filtrar nada', await js('document.getElementById("enviar").getBoundingClientRect().height === 0 && document.getElementById("p0o0").disabled') && (await nadaFiltrado()) && (await texto('#estado')).indexOf('✓ Test terminado') === 0 && await js('window.__aulaLab.test.detalle.bien === null'));
+
     /* ---- El docente: la lee en «Capturas y reflexiones» y pone la nota ---- */
     quien = DOCENTE;
     await movil(false);
@@ -196,14 +238,28 @@ async function main() {
     const enProgreso = await hasta('(function (t) { return t.indexOf("✓ hecho") >= 0 && t.indexOf("nota 8,5") >= 0; })(document.getElementById("vista").textContent)');
     comprobar('docente: en Progreso, «✓ hecho» en el enlace y la nota en la escrita', enProgreso);
 
+    await js('document.querySelector(".resultados-test summary").click()');
+    await hasta('!!document.querySelector(".resultados-test table")');
+    const res = await texto('.resultados-test');
+    comprobar('docente: resultados del test por pregunta y por alumno', ['Lo han hecho 1 de 1', '2 intentos, cuenta el mejor', '2. ¿Cuáles son navegadores?0 de 1 bien (0 %)', '✓ Firefox — 1 vez', '✓ Chrome — 0 veces', 'Explicación: SECRETO', 'Ana6,72✓✗✓'].every(x => res.indexOf(x) >= 0), res);
+    comprobar('docente: de entrada, el grupo solo ve cuántas acierta', res.indexOf('🔒 Este grupo solo ve cuántas acierta') >= 0);
+    await js('document.querySelector(".ver-aciertos button").click()');
+    await hasta('document.querySelector(".ver-aciertos").textContent.indexOf("👁") === 0');
+    comprobar('docente: lo autoriza y puede dejar de mostrarlo', (await texto('.ver-aciertos button')) === 'Dejar de mostrarlo');
+    await js('document.querySelector(".resultados-test").scrollIntoView()');
+    await foto('10-docente-test');
+
     /* ---- La alumna, ya corregida ---- */
     quien = ANA;
     await movil(true);
     await abrir(escrita, '#r1');
     comprobar('corregida: se ve, no se puede cambiar y no enseña la nota en el lab', (await texto('#estado')).indexOf('✓ Corregida') === 0 && await js('document.getElementById("r0").readOnly && document.getElementById("enviar").getBoundingClientRect().height === 0 && document.documentElement.textContent.indexOf("8,5") < 0'));
     await foto('6-escrita-corregida');
+    await abrir(test, '#p2o1');
+    comprobar('test: autorizado, ve cuáles tiene bien y mal, sin la correcta', await js('Array.prototype.map.call(document.querySelectorAll(".resultado"), function (x) { return x.textContent; }).join()') === '✓ Bien,✗ Mal,✓ Bien' && (await nadaFiltrado()));
+    await foto('11-test-autorizado');
     await abrir('', '#vista .tarjeta');
-    comprobar('portada: «✓ Hecho» y «✓ Entregada» en sus labs', await js('(function (t) { return t.indexOf("✓ Hecho") >= 0 && t.indexOf("✓ Entregada") >= 0; })(document.getElementById("vista").textContent)'));
+    comprobar('portada: «✓ Hecho», «✓ Entregada» y los aciertos del test en sus labs', await js('(function (t) { return t.indexOf("✓ Hecho") >= 0 && t.indexOf("✓ Entregada") >= 0 && t.indexOf("Test de redes  · 2 de 3 aciertos✓ Enviado") >= 0; })(document.getElementById("vista").textContent)'));
     comprobar('sin errores de JavaScript', !errores.length, errores);
     try { ws.close(); } catch (er) { /* nada */ }
     const bien = todos.filter(Boolean).length;

@@ -120,8 +120,8 @@ function retosCriteriosDe_(recId) {
  */
 function criteriosFinalesLab_(recId, mapa) {
   mapa = mapa || mapaRetosCriterios_();
-  var m = retosCriteriosDe_(recId), r = {};
-  for (var i = 0; i < CATALOGO[recId].retos; i++) {
+  var m = retosCriteriosDe_(recId), r = {}, n = labDe_(recId).retos;
+  for (var i = 0; i < n; i++) {
     var aMano = m.hasOwnProperty(String(i)), auto = mapa[recId + ':' + i];
     r[i] = { criterios: aMano ? m[String(i)].slice() : (auto ? auto.criterios.slice() : []), auto: !aMano };
   }
@@ -136,7 +136,7 @@ function criteriosRetosLab_(recId, mapa) {
 /** El mapa reto → criterios (mapaRetosCriterios_) con los criterios finales (lo marcado a mano manda). */
 function mapaRetosCriteriosFinal_() {
   var mapa = mapaRetosCriterios_();
-  labsConPistas_().forEach(function (rec) {
+  labsConRetos_().forEach(function (rec) {
     var f = criteriosFinalesLab_(rec, mapa);
     Object.keys(f).forEach(function (i) { var k = rec + ':' + i; if (mapa[k]) mapa[k].criterios = f[i].criterios.slice(); });
   });
@@ -168,7 +168,7 @@ function opcionesCriteriosLab_(recId) {
   return lista;
 }
 
-/** Labs con retos que se pueden asociar: [{ id, titulo, retos }]. */
+/** Labs con retos que admiten tareas de Classroom: [{ id, titulo, retos }]. */
 function labsTareas_() {
   return labsConPistas_().map(function (rec) { return { id: rec, titulo: tituloRecurso_(rec), retos: CATALOGO[rec].retos }; });
 }
@@ -178,15 +178,25 @@ function labTareaSeguro_(rec) {
   return rec;
 }
 
+/** Labs cuyos retos se pueden asociar a criterios: los de las tareas y los test propios (propio: 'test'). */
+function labsCriterios_() {
+  return labsConRetos_().map(function (rec) { var cfg = labDe_(rec); return { id: rec, titulo: tituloRecurso_(rec), retos: cfg.retos, propio: cfg.propio ? cfg.tipo : '' }; });
+}
+function labCriteriosSeguro_(rec) {
+  rec = String(rec == null ? '' : rec).trim();
+  if (labsConRetos_().indexOf(rec) < 0) throw new Error('Lab no válido.');
+  return rec;
+}
+
 /**
  * Panel docente: los retos de un lab con sus criterios o saberes guardados en RETOS_CRITERIOS y las opciones (las de
  * las SdA de sus sesiones). Sin pesos. Sin lab, el primero.
  */
 function retosCriteriosTareas(recId) {
   exigirDocente_();
-  var labs = labsTareas_(), rec = recId ? labTareaSeguro_(recId) : labs[0].id, cfg = CATALOGO[rec], m = criteriosFinalesLab_(rec);
-  var retos = [];
-  for (var i = 0; i < cfg.retos; i++) retos.push({ reto: i, n: i + 1, titulo: (cfg.nombres || [])[i] || 'Reto ' + (i + 1), criterios: m[i].criterios, auto: m[i].auto });
+  var labs = labsCriterios_(), rec = recId ? labCriteriosSeguro_(recId) : labs[0].id, cfg = labDe_(rec), m = criteriosFinalesLab_(rec);
+  var retos = [], nombres = cfg.propio ? enunciadosTest_(rec) : cfg.nombres || [];
+  for (var i = 0; i < cfg.retos; i++) retos.push({ reto: i, n: i + 1, titulo: nombres[i] || 'Reto ' + (i + 1), criterios: m[i].criterios, auto: m[i].auto });
   return { labs: labs, lab: rec, titulo: tituloRecurso_(rec), opciones: opcionesCriteriosLab_(rec), retos: retos };
 }
 
@@ -199,8 +209,8 @@ function retosCriteriosTareas(recId) {
 function guardarRetosCriteriosTareas(d) {
   exigirDocente_();
   d = d || {};
-  var rec = labTareaSeguro_(d.rec_id), t = String(d.reto == null ? '' : d.reto).trim();
-  if (!/^\d+$/.test(t) || Number(t) >= CATALOGO[rec].retos) throw new Error('Reto no válido.');
+  var rec = labCriteriosSeguro_(d.rec_id), t = String(d.reto == null ? '' : d.reto).trim();
+  if (!/^\d+$/.test(t) || Number(t) >= labDe_(rec).retos) throw new Error('Reto no válido.');
   var reto = String(Number(t)), validos = opcionesCriteriosLab_(rec).map(function (o) { return o.codigo; });
   var actuales = criteriosFinalesLab_(rec)[reto].criterios, lista = [];
   if (d.automatico === true) {
