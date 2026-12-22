@@ -17,8 +17,8 @@ var FUNCIONES_GLOBALES = [
   'aulaPromptReto',
   /* importar el JSON de la IA, comprobarlo y guardarlo en RETOS_PROPIOS; listar, ver y borrar los suyos (RetosPropios.gs) */
   'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
-  /* labs propios: crear, cambiar y borrar (docente, LabsPropios.gs) */
-  'guardarLabPropio', 'borrarLabPropio',
+  /* labs propios: leer uno para editarlo, crear (y asignar a una sesión), cambiar y borrar (docente, LabsPropios.gs) */
+  'labPropio', 'guardarLabPropio', 'borrarLabPropio',
   /* resultados de un test por pregunta y alumno, y dejar que un grupo vea cuáles tiene bien (docente, LabsPropios.gs) */
   'resultadosTest', 'autorizarAciertosTest',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */

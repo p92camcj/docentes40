@@ -4252,7 +4252,7 @@ function ronda() {
     let R = h.labsSesiones();
     igual(R.labs.map(l => l.id), Object.keys(h.CATALOGO));
     const sdaTit = h.leer_('SDA').filter(s => s.sda_id === 'sda-prog:1')[0].titulo, actTit = h.leer_('ACTIVIDADES').filter(a => a.sda_id === 'sda-prog:1')[0].titulo;
-    igual(lab(R, 'linux'), { id: 'linux', titulo: h.CATALOGO.linux.titulo, retos: h.CATALOGO.linux.retos, usos: [
+    igual(lab(R, 'linux'), { id: 'linux', titulo: h.CATALOGO.linux.titulo, retos: h.CATALOGO.linux.retos, propio: '', usos: [
       { ses_id: S1, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '1', titulo: 'Bits', abierta_en: ['Taller'] },
       { ses_id: S2, sda_id: 'sda-prog:1', sda: sdaTit, act: 'A1', act_titulo: actTit, n: '2', titulo: 'Repaso', abierta_en: [] }], abierto: true });
     igual([lab(R, 'python').usos.map(u => u.ses_id), lab(R, 'vonneumann').usos.map(u => u.ses_id), lab(R, 'vonneumann').abierto, lab(R, 'binario').usos], [[S1], [T1], false, []]);
@@ -5059,6 +5059,54 @@ function ronda() {
     igual([h.progresoDe_('DOCENTE', U.id).nota, guardar({ preguntas: P }, U.id).lab.retos, h.progresoDe_('DOCENTE', U.id).nota, h.progresoDe_('DOCENTE', U.id).datos_json], ['10', 4, '', '{}']);
     /* «Sin guardar»: tampoco lleva soluciones */
     if (/SECRETO|"correctas?"/.test(h.doGet({ parameter: { r: T.id, defensa: '1' } }).html)) throw new Error('soluciones en «Sin guardar»');
+    igual(e.sinBloqueo, []);
+  });
+  prueba('80. Crear un lab propio y dejarlo en una sesión en una sola llamada (o nada, si algo falla); labPropio para editarlo, con cuántos alumnos han hecho el test; solo docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const ANA = 'ana@g.educaand.es';
+    e.alumnos['777'] = [ANA];
+    h.anadirGrupo('551655425723', 'TIC I'); h.anadirGrupo('777', 'TIC I');
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la red' });
+    h.olvidarHoja_('ACTIVIDADES', true);
+    const test = { tipo: 'test', titulo: 'Test', descripcion: 'Corto', config: { preguntas: [{ enunciado: '¿a?', opciones: ['a', 'b'], correcta: 1, explicacion: 'x' }] } };
+    const con = (o, n, act) => Object.assign({}, o, { asignar: { sda_id: 'S', act: act || 'A1', n } });
+    const s1 = h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Una', recursos: ['linux'] });
+    h.abrirSesion('G777', s1);
+    /* Con errores, o si la sesión no existe, no se crea nada */
+    igual(h.guardarLabPropio(con(Object.assign({}, test, { titulo: '' }), 1)), { ok: false, errores: ['Título: falta'], lab: null });
+    falla(() => h.guardarLabPropio(con(test, 3)), 'no tiene sesión 3');
+    falla(() => h.guardarLabPropio(con(test, 1, 'A9')), 'Actividad desconocida');
+    igual(h.leer_('LABS_PROPIOS').length, 0);
+    /* Al final de los labs, sin tocar el título; abierta, el alumnado lo ve ya; dice qué criterios hereda */
+    const r = h.guardarLabPropio(con(test, 1)), T = r.lab.id;
+    igual([r.ok, r.sesion, r.impacto.labs.map(l => [l.lab, l.gana.map(c => [c.codigo, c.retos]), l.empieza_a_verlo.length])],
+      [true, { ses_id: s1, sda_id: 'S', act: 'A1', n: '1', titulo: 'Una', recursos: ['linux', T] }, [[T, [['C.1.', 1]], 1]]]);
+    igual(h.panelDatos().sesiones.map(s => s.recursos), [['linux', T]]);
+    igual(h.labsSesiones().labs.filter(l => l.id === T || l.id === 'linux').map(l => [l.id, l.propio, l.usos.length]), [['linux', '', 1], [T, 'test', 1]]);
+    /* Una sesión que aún no tenía fila se crea con el título por defecto */
+    const E = h.guardarLabPropio(con({ tipo: 'enlace', titulo: 'Web', config: { url: 'https://example.org/' } }, 2));
+    igual([E.sesion.titulo, E.sesion.recursos], ['A1 · sesión 2', [E.lab.id]]);
+    /* Al editar no se asigna, aunque llegue */
+    igual(h.guardarLabPropio(Object.assign(con({ tipo: 'enlace', titulo: 'Web 2', config: { url: 'https://example.org/' } }, 1), { id: E.lab.id })).sesion, undefined);
+    igual(h.panelDatos().sesiones.map(s => s.recursos), [['linux', T], [E.lab.id]]);
+    /* labPropio: entero, con los alumnos que lo han hecho (sin las pruebas del docente) */
+    const hacer = () => h.aulaRecurso(T, 'guardarTest', [{ intento: 1, huella: h.huellaTest_(h.configLabPropio_(T)), respuestas: [[1]] }]);
+    hacer();
+    const x = h.labPropio(T);
+    igual([x.id, x.tipo, x.titulo, x.descripcion, x.config.preguntas[0].correcta, x.respuestas], [T, 'test', 'Test', 'Corto', 1, 0]);
+    e.activo = ANA; hacer();
+    falla(() => h.labPropio(T), 'Solo para el docente');
+    falla(() => h.guardarLabPropio(con(test, 1)), 'Solo para el docente');
+    e.activo = DOCENTE;
+    igual([h.labPropio(T).respuestas, h.labPropio(E.lab.id).titulo], [1, 'Web 2']);
+    /* Lo que devuelve labPropio se puede guardar tal cual */
+    igual(h.guardarLabPropio(h.labPropio(T)).ok, true);
+    falla(() => h.labPropio('LP-NOEXISTE'), 'no existe');
+    falla(() => h.labPropio('linux'), 'no existe');
     igual(e.sinBloqueo, []);
   });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {

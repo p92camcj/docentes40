@@ -83,6 +83,8 @@
   .gemelo { --c:#8430ce; } .original { --c:#5f6670; } .rol-fuerte { --c:#188038; } .rol-debil { --c:#b06000; } .rol-docente { --c:#1a73e8; }
   @media (prefers-color-scheme: dark) { .gemelo { --c:#d7aefb; } .original { --c:#a0a6ad; } .rol-fuerte { --c:#81c995; } .rol-debil { --c:#fdd663; } .rol-docente { --c:#8ab4f8; } }
   .chip.tachado { text-decoration:line-through; opacity:.65; }
+  .campo { display:block; margin:8px 0; font-size:14px; } .campo > input[type=text], .campo > textarea { display:block; width:100%; margin-top:2px; }
+  .opcion-test { flex-wrap:nowrap; margin:4px 0; } .opcion-test input[type=text] { flex:1 1 auto; min-width:0; }
   .aviso-def { border-left:4px solid #b06000; padding:4px 10px; margin:6px 0; }
   .bloque { border-top:1px solid var(--linea); padding:8px 0; }
   .grupo-capturas { border-top:1px solid var(--linea); padding:8px 0; } .grupo-capturas > summary { cursor:pointer; font-size:16px; padding:4px 0; }
@@ -903,20 +905,225 @@ function tarjetaLabsSesiones() {
           u.abierta_en.length ? el('span', { clase: 'abierta', texto: 'abierta en ' + u.abierta_en.join(', ') }) : el('span', { clase: 'suave', texto: 'cerrada' })]));
       });
       if (!l.usos.length) lista.appendChild(el('p', { clase: 'suave', texto: 'Ninguna sesión usa este lab.' }));
+      var avisoLab = el('div');
       cuerpo.appendChild(el('div', { clase: 'bloque lab-usos', 'data-lab': l.id }, [
-        el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: l.titulo }),
+        el('div', { clase: 'fila' }, [el('b', { clase: 'crece' }, [l.titulo, l.propio ? el('span', { clase: 'suave', style: 'font-weight:400', texto: ' · ' + NOMBRE_TIPO_LAB[l.propio] }) : null]),
           el('span', { clase: 'suave resumen-lab', texto: resumen + (l.abierto ? ' · abierto' : '') }),
+          l.propio ? el('button', { clase: 'editar-lab', texto: 'Editar', title: 'Cambiar «' + l.titulo + '»', onclick: function (e) { editarLabPropio(l, e.target, avisoLab); } }) : null,
+          l.propio ? el('button', { clase: 'borrar-lab', texto: 'Borrar', disabled: l.usos.length ? 'disabled' : null,
+            title: l.usos.length ? 'Para borrarlo, quítalo antes de todas sus sesiones' : 'Borrar «' + l.titulo + '»', onclick: function (e) { borrarLab(l, e.target); } }) : null,
           el('button', { clase: 'asignar-lab', texto: 'Asignar a sesiones…', title: 'Elegir en qué sesiones se usa «' + l.titulo + '»', onclick: function () { elegirSesionesLab(l, pintar); } })]),
-        lista]));
+        avisoLab, lista]));
     });
   }
   LABS_SESIONES.pintar = pintar; LABS_SESIONES.cuerpo = cuerpo;
   srv('labsSesiones').then(function (R) { pintar(R.labs); }, function () { vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar los labs.' })); });
   return el('div', { clase: 'tarjeta tarjeta-labs' }, [
     el('h3', { texto: 'Labs' }),
-    el('p', { clase: 'suave', texto: 'En qué SdA, actividad y sesión se usa cada lab y si esa sesión está abierta en algún grupo. Con «Asignar a sesiones…» lo pones o lo quitas de varias sesiones a la vez; es lo mismo que «+ Añadir lab» y ✕ en cada sesión.' }),
+    el('p', { clase: 'suave', texto: 'En qué SdA, actividad y sesión se usa cada lab y si esa sesión está abierta en algún grupo. Con «Asignar a sesiones…» lo pones o lo quitas de varias sesiones a la vez; es lo mismo que «+ Añadir lab» y ✕ en cada sesión. Los que has creado tú («+ Añadir lab» → «✚ Crear lab nuevo») se pueden editar y, si no están en ninguna sesión, borrar.' }),
     cuerpo
   ]);
+}
+
+/* ---------- Labs propios: crear, editar y borrar (LabsPropios.gs) ---------- */
+var NOMBRE_TIPO_LAB = { enlace: '🔗 Enlace', escrita: '📝 Tarea escrita', test: '✅ Test' };
+/* Tras crear, cambiar (ficha) o borrar (ficha null) un lab propio: catálogo, fichas de las sesiones, cuadro «Labs» y, si es un test, sus criterios */
+function labPropioCambiado(id, ficha, tipo) {
+  var i = -1;
+  D.catalogo.forEach(function (c, j) { if (c.id === id) i = j; });
+  if (!ficha) { if (i >= 0) D.catalogo.splice(i, 1); } else if (i >= 0) D.catalogo[i] = ficha; else D.catalogo.push(ficha);
+  Object.keys(FILAS_SESION).forEach(function (k) { FILAS_SESION[k].pintarFichas(); });
+  refrescarLabsSesiones();
+  if (tipo !== 'test') return;
+  if (!ficha && LAB_CRITERIOS === id) LAB_CRITERIOS = '';
+  if (CARGAR_CRITERIOS) CARGAR_CRITERIOS();
+}
+function borrarLab(l, boton) {
+  if (!confirm('¿Borrar «' + l.titulo + '»? No se puede deshacer. Lo que haya entregado el alumnado se queda guardado.')) return;
+  boton.disabled = true;
+  srv('borrarLabPropio', l.id).then(function () { labPropioCambiado(l.id, null, l.propio); aviso('Lab borrado'); }, function () { boton.disabled = false; });
+}
+/* «Editar»: si es un test que ya ha hecho alguien, lo avisa en caja y hay que pulsar «Editar igualmente» */
+function editarLabPropio(l, boton, caja) {
+  boton.disabled = true;
+  vaciar(caja);
+  srv('labPropio', l.id).then(function (x) {
+    boton.disabled = false;
+    var abrir = function () {
+      vaciar(caja);
+      formularioLab({ lab: x, enviar: function (datos) { return srv('guardarLabPropio', datos); },
+        alGuardar: function (r) { labPropioCambiado(x.id, r.lab, x.tipo); aviso('Lab guardado'); } });
+    };
+    if (!x.respuestas) { abrir(); return; }
+    caja.appendChild(el('div', { clase: 'aviso-def aviso-editar' }, [
+      el('b', { texto: x.respuestas === 1 ? 'Un alumno ya ha hecho este test.' : x.respuestas + ' alumnos ya han hecho este test.' }),
+      el('p', { texto: 'Puedes corregir textos, soluciones e intentos, pero no añadir ni quitar preguntas u opciones. Al guardar se vuelve a corregir a todos: sus notas pueden cambiar.' }),
+      el('div', { clase: 'fila' }, [el('button', { clase: 'principal editar-igualmente', texto: 'Editar igualmente', onclick: abrir }),
+        el('button', { clase: 'no-editar', texto: 'Cancelar', onclick: function () { vaciar(caja); } })])]));
+    caja.querySelector('.editar-igualmente').focus();
+  }, function () { boton.disabled = false; });
+}
+/*
+ * Formulario de un lab propio, en una ventana. op: { lab (el de labPropio, para editar; sin él, uno nuevo y se elige el
+ * tipo), sesion (título de la sesión en la que se crea), abiertaEn (grupos que la tienen abierta), enviar(datos) → promesa
+ * de guardarLabPropio, alGuardar(r) }. Valida el servidor: sus errores salen aquí y no se pierde lo escrito.
+ */
+function formularioLab(op) {
+  var lab = op.lab, c = (lab && lab.config) || {}, tipo = lab ? lab.tipo : 'enlace', cambiado = false, guardando = false;
+  var fijo = !!(lab && lab.respuestas);
+  var gen = { titulo: lab ? lab.titulo : '', descripcion: lab ? lab.descripcion : '' };
+  function preguntaNueva(n) { return { tipo: 'unica', enunciado: '', explicacion: '', vf: null, opciones: Array.apply(null, Array(n)).map(function () { return { t: '', ok: false }; }) }; }
+  /* Lo escrito de cada tipo, aparte: cambiar de tipo y volver no lo pierde */
+  var est = {
+    enlace: { url: c.url || '', instrucciones: c.instrucciones || '' },
+    escrita: { enunciado: c.enunciado || '', preguntas: (c.enunciado ? c.preguntas || [] : []).map(function (p) { return { t: p }; }), min_palabras: c.min_palabras || '' },
+    test: { instrucciones: c.instrucciones || '', intentos: c.intentos || 2, preguntas: tipo !== 'test' || !lab ? [preguntaNueva(3)] : c.preguntas.map(function (q) {
+      return { tipo: q.tipo, enunciado: q.enunciado, explicacion: q.explicacion || '', vf: q.tipo === 'vf' ? q.correcta : null,
+        opciones: q.tipo === 'vf' ? preguntaNueva(3).opciones : q.opciones.map(function (t, j) { return { t: t, ok: q.tipo === 'varias' ? q.correctas.indexOf(j) >= 0 : q.correcta === j }; }) };
+    }) }
+  };
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': lab ? 'Editar lab' : 'Crear lab nuevo', onclick: function (e) { if (e.target === fondo) cerrar(); } });
+  function quitar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
+  function cerrar() { if (!guardando && (!cambiado || confirm('¿Cerrar sin guardar? Se pierde lo que has escrito.'))) quitar(); }
+  function tecla(e) { if (e.key === 'Escape') cerrar(); }
+  /* Una caja de texto unida a o[k] */
+  function control(o, k, props) {
+    var area = props.rows, e = el(area ? 'textarea' : 'input', Object.assign(area ? {} : { type: 'text' }, props));
+    e.value = o[k];
+    e.addEventListener('input', function () { o[k] = e.value; cambiado = true; });
+    return e;
+  }
+  function campo(nombre, o, k, props) { return el('label', { clase: 'campo' }, [nombre, control(o, k, props)]); }
+  var tipos = el('div', { clase: 'fila tipos-lab', style: 'margin:8px 0' }), cuerpo = el('div'), errores = el('div', { clase: 'errores-lab', role: 'alert' });
+  function pintarTipos() {
+    vaciar(tipos);
+    Object.keys(NOMBRE_TIPO_LAB).forEach(function (t) {
+      tipos.appendChild(el('button', { clase: 'chip' + (t === tipo ? ' elegida' : ''), 'data-tipo': t, 'aria-pressed': String(t === tipo), texto: NOMBRE_TIPO_LAB[t],
+        onclick: function () { tipo = t; vaciar(errores); pintarTipos(); pintarCuerpo(); } }));
+    });
+  }
+  function pintarCuerpo() {
+    vaciar(cuerpo);
+    if (tipo === 'enlace') {
+      cuerpo.appendChild(campo('Dirección de la página', est.enlace, 'url', { 'data-campo': 'url', inputmode: 'url', maxlength: '1000', placeholder: 'https:' + '/' + '/…' }));
+      cuerpo.appendChild(campo('Instrucciones (opcional)', est.enlace, 'instrucciones', { rows: '3', maxlength: '2000', placeholder: 'Qué tiene que hacer en esa página' }));
+      cuerpo.appendChild(el('p', { clase: 'suave', texto: 'El alumnado abre la página en otra pestaña y pulsa «Hecho». No da nota.' }));
+    } else if (tipo === 'escrita') pintarEscrita();
+    else pintarTest();
+  }
+  function pintarEscrita() {
+    var o = est.escrita;
+    cuerpo.appendChild(campo('Enunciado', o, 'enunciado', { 'data-campo': 'enunciado', rows: '4', maxlength: '5000' }));
+    var lista = el('div');
+    o.preguntas.forEach(function (p, i) {
+      lista.appendChild(el('div', { clase: 'fila opcion-test' }, [String(i + 1) + '.', control(p, 't', { clase: 'pregunta-escrita', maxlength: '500', 'aria-label': 'Pregunta ' + (i + 1) }),
+        el('button', { texto: '✕', title: 'Quitar la pregunta ' + (i + 1), 'aria-label': 'Quitar la pregunta ' + (i + 1), onclick: function () { o.preguntas.splice(i, 1); cambiado = true; pintarCuerpo(); } })]));
+    });
+    cuerpo.appendChild(lista);
+    cuerpo.appendChild(el('div', { clase: 'fila' }, [el('button', { clase: 'mas-pregunta', texto: '+ Pregunta', disabled: o.preguntas.length < 10 ? null : 'disabled', onclick: function () {
+      o.preguntas.push({ t: '' }); cambiado = true; pintarCuerpo();
+      var l = cuerpo.querySelectorAll('.pregunta-escrita'); l[l.length - 1].focus();
+    } }), el('span', { clase: 'suave', texto: 'Sin preguntas, contesta con un solo texto al enunciado.' })]));
+    cuerpo.appendChild(el('label', { clase: 'campo' }, ['Palabras como mínimo en cada respuesta (vacío, sin mínimo): ', control(o, 'min_palabras', { type: 'number', min: '0', max: '1000', style: 'width:90px' })]));
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Llega a «Capturas y reflexiones» para que la leas y pongas la nota.' }));
+  }
+  function pintarTest() {
+    var o = est.test;
+    cuerpo.appendChild(campo('Instrucciones (opcional)', o, 'instrucciones', { rows: '2', maxlength: '2000' }));
+    cuerpo.appendChild(el('label', { clase: 'campo' }, ['Intentos (cuenta el mejor): ', control(o, 'intentos', { type: 'number', min: '1', max: '10', style: 'width:70px' })]));
+    o.preguntas.forEach(function (q, i) { cuerpo.appendChild(bloquePregunta(o, q, i)); });
+    if (!fijo) cuerpo.appendChild(el('button', { clase: 'mas-pregunta', texto: '+ Pregunta', disabled: o.preguntas.length < 50 ? null : 'disabled', onclick: function () {
+      var ult = o.preguntas[o.preguntas.length - 1];
+      o.preguntas.push(preguntaNueva(ult ? ult.opciones.length : 3)); cambiado = true; pintarCuerpo();
+      var l = cuerpo.querySelectorAll('.enunciado-test'); l[l.length - 1].focus();
+    } }));
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Se corrige solo y cada pregunta vale lo mismo. La explicación solo la ves tú, en «Progreso».' }));
+  }
+  function bloquePregunta(o, q, i) {
+    var caja = el('div', { clase: 'bloque pregunta-test' });
+    function pintar() {
+      vaciar(caja);
+      var s = el('select', { 'aria-label': 'Tipo de la pregunta ' + (i + 1), disabled: fijo ? 'disabled' : null, onchange: function () {
+        q.tipo = s.value; cambiado = true;
+        /* De varias a una sola: se queda la primera marcada */
+        if (q.tipo === 'unica') { var ya = false; q.opciones.forEach(function (x) { if (x.ok && ya) x.ok = false; ya = ya || x.ok; }); }
+        pintar();
+      } });
+      [['unica', 'Una correcta'], ['varias', 'Varias correctas'], ['vf', 'Verdadero o falso']].forEach(function (t) { var op1 = el('option', { value: t[0], texto: t[1] }); op1.selected = t[0] === q.tipo; s.appendChild(op1); });
+      caja.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: 'Pregunta ' + (i + 1) }), s,
+        !fijo && o.preguntas.length > 1 ? el('button', { clase: 'quitar-pregunta', texto: '✕', title: 'Quitar la pregunta ' + (i + 1), 'aria-label': 'Quitar la pregunta ' + (i + 1), onclick: function () {
+          if (q.enunciado.trim() && !confirm('¿Quitar la pregunta ' + (i + 1) + '?')) return;
+          o.preguntas.splice(i, 1); cambiado = true; pintarCuerpo();
+        } }) : null]));
+      caja.appendChild(control(q, 'enunciado', { clase: 'enunciado-test', rows: '2', maxlength: '1000', placeholder: 'Enunciado', 'aria-label': 'Enunciado de la pregunta ' + (i + 1), style: 'margin-top:4px' }));
+      caja.appendChild(el('div', { clase: 'suave', texto: q.tipo === 'varias' ? 'Marca todas las correctas:' : 'Marca la correcta:' }));
+      if (q.tipo === 'vf') {
+        [true, false].forEach(function (v) {
+          var m = el('input', { type: 'radio', name: 'correcta-' + i, value: String(v), onchange: function () { q.vf = v; cambiado = true; } });
+          m.checked = q.vf === v;
+          caja.appendChild(el('label', { clase: 'fila opcion-test' }, [m, v ? 'Verdadero' : 'Falso']));
+        });
+      } else {
+        q.opciones.forEach(function (x, j) {
+          var m = el('input', { type: q.tipo === 'varias' ? 'checkbox' : 'radio', name: 'correcta-' + i, 'aria-label': 'La opción ' + (j + 1) + ' es correcta', onchange: function () {
+            if (q.tipo === 'unica') q.opciones.forEach(function (y) { y.ok = false; });
+            x.ok = m.checked; cambiado = true;
+          } });
+          m.checked = x.ok;
+          caja.appendChild(el('div', { clase: 'fila opcion-test' }, [m, control(x, 't', { maxlength: '300', placeholder: 'Opción ' + (j + 1), 'aria-label': 'Opción ' + (j + 1) + ' de la pregunta ' + (i + 1) }),
+            !fijo && q.opciones.length > 2 ? el('button', { texto: '✕', title: 'Quitar esta opción', 'aria-label': 'Quitar la opción ' + (j + 1), onclick: function () { q.opciones.splice(j, 1); cambiado = true; pintar(); } }) : null]));
+        });
+        if (!fijo && q.opciones.length < 6) caja.appendChild(el('button', { clase: 'anadir-lab mas-opcion', texto: '+ Opción', onclick: function () {
+          q.opciones.push({ t: '', ok: false }); cambiado = true; pintar();
+          var l = caja.querySelectorAll('.opcion-test input[type=text]'); l[l.length - 1].focus();
+        } }));
+      }
+      caja.appendChild(campo('Explicación (opcional)', q, 'explicacion', { maxlength: '500' }));
+    }
+    pintar();
+    return caja;
+  }
+  function config() {
+    if (tipo === 'enlace') return { url: est.enlace.url, instrucciones: est.enlace.instrucciones };
+    if (tipo === 'escrita') return { enunciado: est.escrita.enunciado, preguntas: est.escrita.preguntas.map(function (p) { return p.t; }), min_palabras: est.escrita.min_palabras };
+    return { instrucciones: est.test.instrucciones, intentos: est.test.intentos, preguntas: est.test.preguntas.map(function (q) {
+      var r = { tipo: q.tipo, enunciado: q.enunciado, explicacion: q.explicacion }, buenas = [];
+      if (q.tipo === 'vf') { r.correcta = q.vf; return r; }
+      r.opciones = q.opciones.map(function (x, j) { if (x.ok) buenas.push(j); return x.t; });
+      if (q.tipo === 'varias') r.correctas = buenas; else r.correcta = buenas.length ? buenas[0] : null;
+      return r;
+    }) };
+  }
+  var textoGuardar = lab ? 'Guardar cambios' : 'Crear y añadir a la sesión';
+  var guardar = el('button', { clase: 'principal guardar-lab', texto: textoGuardar, onclick: function () {
+    var datos = { tipo: tipo, titulo: gen.titulo, descripcion: gen.descripcion, config: config() };
+    if (lab) datos.id = lab.id;
+    vaciar(errores);
+    ocupado(true);
+    op.enviar(datos).then(function (r) {
+      ocupado(false);
+      if (r.ok) { quitar(); op.alGuardar(r); return; }
+      errores.appendChild(el('div', { clase: 'aviso-def' }, [el('b', { texto: 'Falta algo por arreglar:' }), el('ul', {}, r.errores.map(function (t) { return el('li', { texto: t }); }))]));
+      errores.scrollIntoView({ block: 'nearest' });
+    }, function (e) {
+      ocupado(false);
+      errores.appendChild(el('div', { clase: 'aviso-def', texto: 'No se ha guardado: ' + (e && e.message ? e.message : 'error') }));
+      errores.scrollIntoView({ block: 'nearest' });
+    });
+  } });
+  function ocupado(si) { guardando = si; guardar.disabled = si; guardar.textContent = si ? 'Guardando…' : textoGuardar; }
+  var titulo = campo('Título', gen, 'titulo', { 'data-campo': 'titulo', maxlength: '80' });
+  if (!lab) pintarTipos();
+  pintarCuerpo();
+  fondo.appendChild(el('div', { clase: 'modal formulario-lab' }, [
+    el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: lab ? 'Editar «' + lab.titulo + '»' : 'Crear lab nuevo' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
+    el('p', { clase: 'suave', texto: lab ? NOMBRE_TIPO_LAB[tipo] + '. Los cambios se ven en todas las sesiones que lo usan.' : 'Se añade al final de los labs de la sesión: ' + op.sesion }),
+    (op.abiertaEn || []).length ? el('p', { clase: 'aviso-def aviso-sesion-abierta', texto: 'Esta sesión está abierta en ' + op.abiertaEn.join(', ') + ': el alumnado verá el lab en cuanto lo crees.' }) : null,
+    lab ? null : tipos, titulo, campo('Descripción breve (opcional)', gen, 'descripcion', { maxlength: '100' }), cuerpo, errores,
+    el('div', { clase: 'fila', style: 'margin-top:10px' }, [guardar])]));
+  document.body.appendChild(fondo);
+  document.addEventListener('keydown', tecla);
+  titulo.querySelector('input').focus();
 }
 /*
  * Qué pasa al quitar o añadir labs (impactoLabs_ de Sesiones.gs): por lab, de qué sesiones sale o a cuáles va, qué grupos
@@ -1057,7 +1264,7 @@ function elegirSesionesLab(lab, alGuardar) {
 }
 
 /* Criterios o saberes de cada reto de un lab en las tareas (RETOS_CRITERIOS, sin pesos): una pantalla por lab */
-var LAB_CRITERIOS = '';
+var LAB_CRITERIOS = '', CARGAR_CRITERIOS = null;
 function tarjetaRetosCriteriosTareas() {
   var selLab = el('select', { 'aria-label': 'Lab' });
   var cuerpo = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
@@ -1071,6 +1278,7 @@ function tarjetaRetosCriteriosTareas() {
     }, function () { vaciar(cuerpo).appendChild(el('p', { texto: 'No se han podido cargar los retos.' })); });
   }
   cargar();
+  CARGAR_CRITERIOS = function () { if (document.body.contains(cuerpo)) cargar(); };
   return el('div', { clase: 'tarjeta' }, [
     el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Criterios o saberes de cada reto' }), selLab]),
     el('p', { clase: 'suave', texto: 'Cada reto sale marcado solo con los criterios de las actividades (o de la SdA) de las sesiones que usan este lab. Puedes quitar o añadir a mano; «↺ Automático» lo devuelve a lo de las sesiones. Es lo que usan las tareas de Classroom, las notas por criterio y las defensas. Sin pesos: la nota de un criterio es la media de todos sus retos.' }),
@@ -1193,9 +1401,9 @@ function filaSesion(sdaId, a, n) {
           onclick: function () { cambiarLabs(labs.filter(function (x) { return x !== id; })); } })]));
     });
     if (!labs.length) fichas.appendChild(el('span', { clase: 'suave', texto: 'Sin labs' }));
-    var libres = D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; });
-    fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', disabled: libres.length ? null : 'disabled',
-      title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { cambiarLabs(labs.concat([id])); }); } }));
+    fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', title: 'Elegir un lab para esta sesión o crear uno nuevo', onclick: function () {
+      elegirLabSesion(D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; }), titulo.value, function (id) { cambiarLabs(labs.concat([id])); }, crearLab);
+    } }));
     fichas.appendChild(el('button', { clase: 'copiar-labs', texto: 'Copiar labs a…', disabled: labs.length ? null : 'disabled',
       title: labs.length ? 'Poner estos labs en otras sesiones de la SdA' : 'Esta sesión no tiene labs que copiar',
       onclick: function () { elegirCopiaLabs(sdaId, a, n, titulo.value, labs, copiar); } }));
@@ -1211,8 +1419,29 @@ function filaSesion(sdaId, a, n) {
     if (!ses) { ses = s; } else { ses.titulo = s.titulo; ses.recursos = s.recursos.slice(); }
     labs = s.recursos.slice(); guardados = labs.slice(); tituloGuardado = s.titulo;
     estado.textContent = texto || '✓ Copiado';
+    /* Un «Quitar igualmente» pendiente llevaría la lista de antes */
+    vaciar(avisoFila);
     pintarFichas();
   };
+  FILAS_SESION[sdaId + '|' + a.act + '|' + n].pintarFichas = pintarFichas;
+  /* «✚ Crear lab nuevo»: el servidor lo crea y lo pone al final de esta sesión en una sola llamada, tras los guardados pendientes */
+  function crearLab() {
+    var abiertas = ses ? D.aperturas.filter(function (ap) { return ap.ses_id === ses.ses_id && ap.estado === 'abierta'; }).map(function (ap) { return ap.grupo_id; }) : [];
+    formularioLab({ sesion: titulo.value.trim() || porDefecto, abiertaEn: D.grupos.filter(function (g) { return abiertas.indexOf(g.grupo_id) >= 0; }).map(function (g) { return g.nombre; }),
+      enviar: function (datos) {
+        datos.asignar = { sda_id: sdaId, act: a.act, n: n };
+        var p = cola.then(function () { return srv('guardarLabPropio', datos); });
+        cola = p.then(null, function () {});
+        return p;
+      },
+      alGuardar: function (r) {
+        if (!ses) { ses = { ses_id: r.sesion.ses_id, sda_id: sdaId, act: a.act, n: String(n) }; D.sesiones.push(ses); }
+        labPropioCambiado(r.lab.id, r.lab, r.lab.propio);
+        var her = resumenHerencia(r.impacto);
+        FILAS_SESION[sdaId + '|' + a.act + '|' + n](r.sesion, '✓ Guardado' + (her ? ' · ' + her : ''));
+        aviso('Lab creado y añadido a la sesión');
+      } });
+  }
   function guardar(nuevos, nota) {
     var datos = { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value.trim() || porDefecto, recursos: nuevos.slice() };
     var mio = ++ultimo;
@@ -1267,23 +1496,25 @@ function filaSesion(sdaId, a, n) {
   pintarFichas();
   return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado, avisoFila]);
 }
-/* Selector de labs para una sesión: título, número de retos y descripción breve de cada uno */
-function elegirLabSesion(libres, sesion, elegido) {
+/* Selector de labs para una sesión: «✚ Crear lab nuevo» y los que aún no tiene, con su título, número de retos y descripción breve */
+function elegirLabSesion(libres, sesion, elegido, crear) {
   var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Añadir lab', onclick: function (e) { if (e.target === fondo) cerrar(); } });
   function cerrar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
   function tecla(e) { if (e.key === 'Escape') cerrar(); }
   var caja = el('div', { clase: 'modal' }, [el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Añadir lab' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
-    el('p', { clase: 'suave', texto: 'Sesión: ' + sesion })]);
+    el('p', { clase: 'suave', texto: 'Sesión: ' + sesion }),
+    el('div', { clase: 'fila', style: 'margin:8px 0' }, [el('button', { clase: 'crear-lab-nuevo', texto: '✚ Crear lab nuevo', onclick: function () { cerrar(); crear(); } }),
+      el('span', { clase: 'suave crece', texto: 'Un enlace, una tarea escrita o un test tuyo.' })])]);
   libres.forEach(function (c) {
     caja.appendChild(el('div', { clase: 'bloque fila opcion-lab', 'data-lab': c.id }, [
-      el('div', { clase: 'crece' }, [el('b', { texto: c.titulo }), ' ', el('span', { clase: 'suave', texto: c.retos ? cuantosRetos(c) : 'sin retos' }),
+      el('div', { clase: 'crece' }, [el('b', { texto: c.titulo }), ' ', el('span', { clase: 'suave', texto: c.retos ? cuantosRetos(c) : c.propio ? NOMBRE_TIPO_LAB[c.propio] : 'sin retos' }),
         c.descripcion ? el('div', { clase: 'suave', texto: c.descripcion }) : null]),
       el('button', { clase: 'principal', texto: 'Añadir', onclick: function () { cerrar(); elegido(c.id); } })]));
   });
   fondo.appendChild(caja);
   document.body.appendChild(fondo);
   document.addEventListener('keydown', tecla);
-  var primero = caja.querySelector('.opcion-lab button'); if (primero) primero.focus();
+  (caja.querySelector('.opcion-lab button') || caja.querySelector('.crear-lab-nuevo')).focus();
 }
 /*
  * «Copiar labs a…»: a la siguiente, a todas las de la actividad o a las que se marquen de la SdA (no entre SdA). Los

@@ -161,10 +161,13 @@ function indicesTest_(v, n) {
  * Un test con intentos del alumnado solo admite cambios que no los descoloquen, y se vuelven a corregir (recorregirTest_).
  * Con errores no guarda nada: { ok: false, errores, lab: null }. Si vale, { ok: true, errores: [], lab } (como en
  * panelDatos().catalogo).
+ * Al crear, con asignar: { sda_id, act, n } lo pone además al final de los labs de esa sesión, en el mismo bloqueo («✚ Crear
+ * lab nuevo»), y devuelve también { sesion, impacto } (como guardarLabsSesiones_). Si la sesión no existe, no crea nada.
  */
 function guardarLabPropio(o) {
   exigirDocente_();
   o = o || {};
+  var a = !o.id && o.asignar, destino = a ? { sda_id: idSeguro_(a.sda_id), act: idSeguro_(a.act), n: enteroEn_(a.n, 1, 50) } : null, asignado = null;
   var id = o.id ? idSeguro_(o.id) : '', tipo = String(o.tipo || ''), L = LIMITES_LAB_PROPIO, errores = [];
   var mal = function (campo, motivo) { errores.push(errorEnClaroRP_(campo + ': ' + motivo)); };
   var titulo = textoRP_(o.titulo, 'titulo', { max: L.titulo, min: 3, unaLinea: true, codigo: true }, mal);
@@ -186,11 +189,32 @@ function guardarLabPropio(o) {
       do { id = PREFIJO_LAB_PROPIO + aleatorio_(8); } while (todos.some(function (x) { return x.id === id; }));
       fila.creado = fila.actualizado;
     }
+    /* Antes de crearlo: falla si la sesión no existe */
+    var antes = destino ? prepararLabsSesiones_([Object.assign({ recursos: [] }, destino)]).salida[0].ses_id : '';
     fila.id = id;
     guardarFila_('LABS_PROPIOS', ['id'], fila);
+    if (destino) {
+      var s = leer_('SESIONES').filter(function (x) { return x.ses_id === antes; })[0];
+      asignado = guardarLabsSesiones_([Object.assign({ recursos: (s ? listaCodigos_(s.recursos) : []).concat([id]) }, destino)], true);
+    }
   });
   if (fallo) return { ok: false, errores: [fallo], lab: null };
-  return { ok: true, errores: [], lab: fichaCatalogo_(id, cfgLabPropio_(fila)) };
+  var r = { ok: true, errores: [], lab: fichaCatalogo_(id, cfgLabPropio_(fila)) };
+  if (asignado) { r.sesion = asignado.sesiones[0]; r.impacto = asignado.impacto; }
+  return r;
+}
+
+/**
+ * Un lab propio entero, para editarlo: { id, tipo, titulo, descripcion, config, respuestas }. respuestas: en un test, cuántos
+ * alumnos lo han hecho ya (el panel avisa antes de editar; qué se puede cambiar entonces lo decide recorregirTest_).
+ */
+function labPropio(id) {
+  exigirDocente_();
+  id = idSeguro_(id);
+  var f = buscarFila_('LABS_PROPIOS', ['id'], { id: id });
+  if (!f) throw new Error('Ese lab propio no existe.');
+  return { id: id, tipo: f.tipo, titulo: f.titulo, descripcion: f.descripcion, config: json_(f.config_json, {}) || {},
+    respuestas: f.tipo === 'test' ? conIntentosTest_(id).filter(function (p) { return p.alu_id !== 'DOCENTE'; }).length : 0 };
 }
 
 /** Borra un lab propio que no esté en ninguna sesión (de cualquier SdA, abierta o no). */
@@ -381,6 +405,9 @@ function guardarTest_(yo, id, x) {
   });
 }
 
+/** Filas de PROGRESO con algún intento de un test (también las pruebas del docente). */
+function conIntentosTest_(id) { return leer_('PROGRESO').filter(function (p) { return p.rec_id === id && (json_(p.datos_json, {}) || {}).test; }); }
+
 /**
  * Al cambiar un test (dentro del bloqueo, antes de guardarlo). Si ya hay intentos del alumnado se pueden corregir textos,
  * soluciones, explicaciones e intentos, pero no añadir, quitar ni mover preguntas u opciones (sus respuestas van por
@@ -388,7 +415,7 @@ function guardarTest_(yo, id, x) {
  * devuelve ''. Las pruebas del docente no impiden nada: si ya no encajan, se vacían.
  */
 function recorregirTest_(id, antes, c) {
-  var filas = leer_('PROGRESO').filter(function (p) { return p.rec_id === id && (json_(p.datos_json, {}) || {}).test; });
+  var filas = conIntentosTest_(id);
   if (!filas.length) return '';
   var movido = function (a, b) { return a.length !== b.length || b.some(function (t, i) { return t !== a[i] && a.indexOf(t) >= 0; }); };
   var textos = function (x) { return x.preguntas.map(function (q) { return q.enunciado; }); };
