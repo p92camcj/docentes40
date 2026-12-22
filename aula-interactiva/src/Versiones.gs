@@ -104,7 +104,9 @@ var VERSIONES = {
     { v: '1.56.0.91', fecha: '2026-12-21', cambios: 'Alumnado beta tester: las funciones nuevas en pruebas, como «🧩 Crear un reto con IA», solo las ve el alumnado que el profesor habilita (pestaña «Labs» del panel).' },
     { v: '1.56.1.92', fecha: '2026-12-21', cambios: 'Defensas de hoy: el cuadro para puntuar una cita ya no desaparece después de «Cargando la defensa de…».' },
     { v: '1.57.0.93', fecha: '2026-12-22', cambios: 'Nuevo icono en la pestaña del navegador: 🦄 en todos los laboratorios y 🌈 en el aula.' },
-    { v: '1.58.0.94', fecha: '2026-12-22', cambios: 'SdA y sesiones: nuevo cuadro «Labs» con las sesiones en que se usa cada lab y si están abiertas, y «Asignar a sesiones…» para ponerlo o quitarlo de varias a la vez.' }
+    { v: '1.58.0.94', fecha: '2026-12-22', cambios: 'Defensas: el laboratorio de tu defensa se usa en pantalla completa, con un marco verde y arriba el tiempo que te queda; con menos de 30 segundos el marco parpadea en rojo. Si sales de la pantalla completa, tu profesor lo ve.' },
+    { v: '1.59.0.95', fecha: '2026-12-22', cambios: 'Defensas de hoy: cola del oral con los alumnos marcados por el profesor y los que elija al azar por franja (dos si no cambia el número), por orden de llegada.' },
+    { v: '1.60.0.96', fecha: '2026-12-22', cambios: 'SdA y sesiones: nuevo cuadro «Labs» con las sesiones en que se usa cada lab y si están abiertas, y «Asignar a sesiones…» para ponerlo o quitarlo de varias a la vez.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

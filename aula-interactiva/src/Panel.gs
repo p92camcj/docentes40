@@ -25,6 +25,8 @@ var FUNCIONES_GLOBALES = [
   'aulaDefensas', 'aulaReservarCita', 'aulaAnularCita',
   /* defensa en curso: apartado «Defensa» del alumno y resultados de los labs en modo defensa (DefensasEnCurso.gs) */
   'aulaDefensaEnCurso', 'aulaDefensaResultado',
+  /* lab de la defensa en pantalla completa: cuenta cada salida (alumnado, DefensasPantalla.gs) */
+  'aulaDefensaPantalla',
   /* cuestionario escrito de teoría al terminar los retos de la defensa (alumnado, DefensasEscrito.gs) */
   'aulaEscritoSalida', 'aulaEscritoEnviar',
   /* corrección del cuestionario escrito fuera del aula: exportar anónimos e importar propuestas (docente, DefensasEscrito.gs) */
@@ -33,6 +35,8 @@ var FUNCIONES_GLOBALES = [
   'escritosPorValidar', 'validarEscrito',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
   'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso', 'iniciarCitasASuHora',
+  /* cola del oral en «Defensas de hoy»: marca «🔎 Dudo» y cuántos al azar por franja (docente, DefensasHoy.gs) */
+  'marcarDudaDefensa', 'cambiarOralPorFranja',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */
   'resultadosDefensa', 'publicarResultadosDefensa', 'aulaResultadosDefensa', 'detalleDefensaAlumno',
   /* retos y criterios (docente) */

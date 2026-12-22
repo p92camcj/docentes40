@@ -2066,6 +2066,26 @@ aula-interactiva/LEEME.md                          |   8 +-
 - ¿El resumen por lab se calcula en el servidor o en el navegador? → En el servidor (labsSesiones / resumenLabs_), y el cuadro lo vuelve a pedir tras cada cambio en una fila (con 400 ms de espera) (decidió Claude)
 - ¿Cómo se guarda la asignación múltiple? → asignarLabSesiones calcula qué sesiones cambian y usa guardarLabsSesiones_ (la de «Copiar labs a…»): un bloqueo y una escritura; guardarLabsSesiones_ devuelve ahora también sda_id de cada sesión (decidió Claude)
 - Título del cuadro y versión → «Labs»; aula 1.57.0.93 (menor: algo nuevo en el panel) (decidió Claude)
+## 2026-12-22 06:56 · Formar la cola del oral: 2 al azar por franja más los marcados por el docente
+
+- Hecho por: Dukas (tarea t09b9dd2bb4bc) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He aplicado tu cambio: ahora eliges cuántos alumnos al azar por franja pasan por el oral (2 por defecto), en cada defensa del día. Las pruebas pasan (164/164) y en Chromium sale 22/22. No he desplegado. **Cómo funciona** - En el cuadro «🎤 Cola del oral» hay un selector «🎲 Al azar por franja: − 2 +» por cada defensa de hoy. Va de 0 a 30 y se guarda al pulsar (columna nueva al final de DEFENSAS, `oral_por_franja`). Guardar la defensa desde su editor no lo borra. - El cambio se nota al momento en cada franja: - **Al subir**, entran enseguida alumnos que ya esperan el oral y no habían salido en…
+
+**Decisiones**
+- Los alumnos con indicios (retos muy rápidos o salidas de la pestaña en el escrito), ¿entran solos en la cola del oral o solo se sugieren? → A Entran solos como «🔎 Dudo (propuesto)»; el docente los quita con un clic si no quiere (decidió Julio)
+- ¿Los 2 del sorteo se eligen también entre los ya marcados con «Dudo», o solo entre los demás? → Yo como profesor quiero poder elegir cuántos alumnos quiero hacer el oral, por defecto 2, pero puedo aumentar o reducir el número (decidió Julio)
+- ¿Dónde va la cola del oral y qué pasa con la tarjeta grande de puntuar? → A Cuadro «🎤 Cola del oral» debajo de la lista de citas, con la ficha compacta del primero que espera; la tarjeta grande sigue debajo y se abre con «Ficha completa» o «Puntuar» (decidió Julio)
+- Los alumnos con indicios (retos muy rápidos o salidas de la pestaña en el escrito), ¿entran solos en la cola del oral o solo se sugieren? → A Entran solos como «🔎 Dudo (propuesto)»; el docente los quita con un clic si no quiere (decidió Julio)
+- ¿Dónde va la cola del oral y qué pasa con la tarjeta grande de puntuar? → A Cuadro «🎤 Cola del oral» debajo de la lista de citas, con la ficha compacta del primero que espera; la tarjeta grande sigue debajo y se abre con «Ficha completa» o «Puntuar» (decidió Julio)
+- ¿Dónde elige el docente cuántos alumnos al azar por franja pasan por el oral, y qué pasa al cambiarlo a media clase? → A En la propia «🎤 Cola del oral» («🎲 Al azar por franja: − 2 +», uno por defensa del día), guardado al momento; al subir entran ya los que esperan y al bajar salen solo los que aún no han hecho el … (decidió Julio)
+- ¿Cómo hacer que el sorteo de 2 por franja sea estable si los alumnos van terminando los retos a lo largo de la franja? → Decidirlo una vez por alumno al llegar a «retos terminados» (muestreo secuencial, algoritmo S de Knuth: entra con probabilidad plazas que quedan / alumnos de la franja aún sin decidir) y guardarlo en… (decidió Claude)
+- ¿Dónde se guarda la marca «🔎 Dudo» del docente? → Columna nueva al final de DEF_CITAS (dudo = sí | no | vacío, vacío = lo que propongan los indicios), con la global marcarDudaDefensa (decidió Claude)
+- ¿Qué cuenta como «retos muy rápidos»? → Menos de 60 s por reto desde «Iniciar» hasta «retos terminados», o ≤ 0,4 × la mediana por reto de al menos 3 compañeros de la misma defensa (UMBRALES_DUDA en DefensasHoy.gs) (decidió Claude)
+- ¿Qué 2 preguntas lleva la ficha compacta si la propuesta tiene más? → La primera de cada reto (y si no llegan a 2, las siguientes en orden); al terminar se guardan solo las 2 preguntas hechas con sus estrellas (decidió Claude)
+- ¿Qué se reutiliza? → mezclaFija_ (DefensasPropuesta.gs), mediana_ y duracionTexto_ (Analisis.gs), defensaEnDirecto y terminarDefensa (DefensasHoy.gs) y la guía de DefensasGuia.gs; la cola va en la pestaña «Defensas de ho… (decidió Claude)
+- ¿Dónde se guarda cuántos alumnos al azar por franja pasan por el oral? → Columna nueva al final de DEFENSAS (oral_por_franja, de 0 a 30; vacía = 2), con la global cambiarOralPorFranja (decidió Claude)
+- Al cambiar el número con alumnos ya sorteados, ¿a quién se mete o se saca? → Al subir, a los que esperan el oral y no salieron, por su número al azar fijo (el menor primero); al bajar, a los sorteados que aún esperan (el mayor primero). Quien ya hizo el oral sigue contando (decidió Claude)
 ## 2026-12-22 04:30 · Me gustaría que el favicon de todos los laboratorios no fuese el típico de GAS sino algo diferente, quizás un emoji de u
 
 - Hecho por: Dukas (tarea t8f3e278d8f68)
@@ -2101,11 +2121,61 @@ aula-interactiva/LEEME.md                          |   4 +-
  aula-interactiva/src/Versiones.gs                  |   3 +-
  docs/MAPA.md                                       |   4 +-
  8 files changed, 374 insertions(+), 10 deletions(-)
+aula-interactiva/LEEME.md                      |   3 +-
+ aula-interactiva/docs/DEFENSAS.md              |  34 ++++
+ aula-interactiva/herramientas/oral-chromium.js | 211 +++++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js        | 168 +++++++++++++++++++-
+ aula-interactiva/src/Defensas.gs               |   4 +-
+ aula-interactiva/src/DefensasHoy.gs            | 199 ++++++++++++++++++++++-
+ aula-interactiva/src/Hojas.gs                  |  15 +-
+ aula-interactiva/src/Interfaz.html             | 131 ++++++++++++++-
+ aula-interactiva/src/Panel.gs                  |   2 +
+ aula-interactiva/src/Versiones.gs              |   3 +-
+ docs/MAPA.md                                   |   6 +-
+ 11 files changed, 757 insertions(+), 19 deletions(-)
 aula-interactiva/herramientas/probar.js | 2 +-
  aula-interactiva/src/Config.gs          | 4 ++++
  aula-interactiva/src/Panel.gs           | 2 +-
  aula-interactiva/src/Recursos.gs        | 2 +-
  aula-interactiva/src/Versiones.gs       | 3 ++-
  5 files changed, 9 insertions(+), 4 deletions(-)
+```
+</details>
+
+## 2026-12-22 06:55 · Las defensas se deben abrir en modo quiosco siempre y con márgenes verdes en la pantalla y rojo parpadeante cuando quede
+
+- Hecho por: Dukas (tarea t19418f363cef)
+
+> Ya está: el lab de una defensa en curso se abre en pantalla completa, con marco de color y temporizador. El docente ve en «Defensas de hoy» cuántas veces ha salido el alumno de la pantalla completa. Está en un commit de la rama (aula 1.58.0.94), sin desplegar. Las pruebas pasan en local y en Chrome, pero falta comprobar que la pantalla completa funciona en el aula de verdad. ## Qué hace Todo esto solo sale en el lab de una defensa con la cita en curso (`&defensa=<def_id>`). El modo defensa libre y el lab normal siguen igual. - **Pantalla completa:** al abrir el lab, una capa oscura le pide pu…
+
+**Decisiones**
+- ¿Qué entiendes por «modo quiosco»? Una página web no puede abrir un quiosco de verdad. → B Lo mismo que A, pero además se avisa en el panel «Defensas de hoy» de cuántas veces ha salido de la pantalla completa (decidió Julio)
+- ¿Desde cuándo cuenta el temporizador? → A Desde que el docente pulsa «▶ Empezar», sumando la duración de la defensa (igual que el reloj del panel docente) (decidió Julio)
+- ¿Qué pasa cuando el temporizador llega a 0? → A Nada más: el marco se queda rojo fijo, pone «Tiempo terminado» y el alumno puede seguir hasta que el docente pulse «■ Terminar» (decidió Julio)
+- ¿Dónde se aplican la pantalla completa, el marco y el temporizador? → A Solo en el lab de una defensa con cita en curso (&defensa=<def_id>) (decidió Julio)
+- Si el navegador no deja poner la pantalla completa (o no la tiene, como el iPhone), ¿se bloquea la defensa? → A No: sale «Seguir sin pantalla completa» y el alumno continúa con el marco y el temporizador (decidió Julio)
+- Al salir de la pantalla completa, ¿el velo tapa el lab hasta que vuelva? → A Sí: velo oscuro con «Has salido… Llevas N salidas. Tu profesor lo ve» y «⛶ Volver a pantalla completa» (decidió Julio)
+- ¿Dónde se guardan las salidas de la pantalla completa? → Columna nueva al final de DEF_CITAS (salidas_pantalla) y copia en CacheService para el sondeo de 5 s del panel (decidió Claude)
+- ¿Cuenta como salida volver al aula con «← Aula» o recargar? → No: al pulsar un enlace al aula o al descargar la página no se cuenta (decidió Claude)
+- ¿Dónde y cómo se ve el temporizador y el marco? → Marco de 10 px (verde #1e8e3e, rojo #d93025) y reloj «⏱ Quedan m:ss» arriba en el centro, sin recibir clics (decidió Claude)
+- Código en un archivo nuevo o en DefensasEnCurso.gs → Archivo nuevo DefensasPantalla.gs, que reutiliza defensaEnCurso_, la caché de DefensasEnCurso.gs y el puente de Recursos.gs (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   3 +-
+ aula-interactiva/docs/DEFENSAS.md                  |  19 ++-
+ .../herramientas/pantalla-defensa-chromium.js      | 189 +++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js            |  67 +++++++-
+ aula-interactiva/src/DefensasEnCurso.gs            |   7 +-
+ aula-interactiva/src/DefensasHoy.gs                |   9 +-
+ aula-interactiva/src/DefensasPantalla.gs           | 141 +++++++++++++++
+ aula-interactiva/src/Hojas.gs                      |   5 +-
+ aula-interactiva/src/Interfaz.html                 |  15 +-
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/Recursos.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   6 +-
+ 13 files changed, 452 insertions(+), 18 deletions(-)
 ```
 </details>
