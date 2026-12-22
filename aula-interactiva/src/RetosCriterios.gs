@@ -42,10 +42,10 @@ function listaCodigos_(t) { return String(t || '').split(',').map(function (x) {
 /**
  * Criterios automáticos de cada lab: { linux: ['TICO.1.2.1.'], … } (sin repetir, en orden de aparición).
  * `sesiones` (opcional): otras filas de SESIONES en vez de las guardadas (para ver cómo quedaría un cambio antes de
- * guardarlo, impactoLabs_ de Sesiones.gs). `todos`: también los labs sin retos (sus criterios son los de sus sesiones).
+ * guardarlo, impactoLabs_ de Sesiones.gs). `todos`: también los labs sin retos, incluidos los propios (sus criterios son los de sus sesiones).
  */
 function criteriosAutoLabs_(sesiones, todos) {
-  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = todos ? Object.keys(CATALOGO) : labsConPistas_(), r = {};
+  var acts = leer_('ACTIVIDADES'), sdas = leer_('SDA'), labs = todos ? Object.keys(catalogo_()) : labsConPistas_(), r = {};
   (sesiones || leer_('SESIONES')).forEach(function (s) {
     var a = acts.filter(function (x) { return x.sda_id === s.sda_id && x.act === s.act; })[0];
     var cods = listaCodigos_(a && a.criterios);

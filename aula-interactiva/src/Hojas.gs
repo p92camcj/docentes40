@@ -109,7 +109,13 @@ var ESQUEMA = {
    * autor) | aprobado; evaluable: sí | no; grupos: JSON [grupo_id] donde se aprueba; sesion: ses_id; aprobado: fecha ISO.
    * json va al final para que leer_ lea el resto de columnas de una vez.
    */
-  RETOS_PROPIOS: ['reto_id', 'autor', 'rol', 'lab', 'id_json', 'titulo', 'estado', 'evaluable', 'grupos', 'sesion', 'aprobado', 'creado', 'actualizado', 'json']
+  RETOS_PROPIOS: ['reto_id', 'autor', 'rol', 'lab', 'id_json', 'titulo', 'estado', 'evaluable', 'grupos', 'sesion', 'aprobado', 'creado', 'actualizado', 'json'],
+  /*
+   * Labs sencillos que crea el docente (LabsPropios.gs). id: LP-XXXXXXXX (va en SESIONES.recursos como los del código);
+   * tipo: enlace | escrita | test; config_json: lo propio de cada tipo, ya saneado por validarConfigLab_ (en los test
+   * lleva las respuestas correctas). Va al final y leer_ no la trae: solo buscarFila_.
+   */
+  LABS_PROPIOS: ['id', 'tipo', 'titulo', 'descripcion', 'creado', 'actualizado', 'config_json']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
@@ -194,14 +200,14 @@ function olvidarHoja_(nombre, tambienIndices) {
  * Columnas que leer_ no trae (solo las usa buscarFila_): PROGRESO.local_json es la copia del localStorage de cada lab
  * (hasta MAX_LOCAL por fila) y nadie la necesita al recorrer la hoja.
  */
-var COLUMNAS_SIN_LEER_ = { PROGRESO: ['local_json'], RETOS_PROPIOS: ['json'] };
+var COLUMNAS_SIN_LEER_ = { PROGRESO: ['local_json'], RETOS_PROPIOS: ['json'], LABS_PROPIOS: ['config_json'] };
 
 /*
  * Hojas pequeñas que pide cada alumno en cada llamada (¿en qué grupo está?, ¿está abierta la sesión?): se guardan
  * unos segundos en CacheService, fuera del bloqueo. La clave lleva una versión que cambia con cada escritura, así
  * que nunca se sirve algo anterior a un guardado del aula; un cambio hecho a mano en la hoja tarda CACHE_HOJA_S.
  */
-var HOJAS_EN_CACHE_ = { GRUPOS: true, SESIONES: true, APERTURAS: true, RETOS_PROPIOS: true },CACHE_HOJA_S = 120, CACHE_HOJA_MAX = 90000;
+var HOJAS_EN_CACHE_ = { GRUPOS: true, SESIONES: true, APERTURAS: true, RETOS_PROPIOS: true, LABS_PROPIOS: true }, CACHE_HOJA_S = 120, CACHE_HOJA_MAX = 90000;
 function cacheHojas_() {
   try { return typeof CacheService === 'undefined' ? null : CacheService.getScriptCache(); } catch (e) { return null; }
 }
@@ -412,7 +418,8 @@ function guardarFilas_(nombre, claves, objs) {
 
 /**
  * Borra la fila cuyas claves coinciden con obj (true si la había). Las filas de debajo suben una: se olvidan las
- * lecturas y los índices de la hoja. Llamar dentro de conBloqueo_. La usan quitarSesion (Sesiones.gs) y aulaBorrarRetoPropio (RetosPropios.gs).
+ * lecturas y los índices de la hoja. Llamar dentro de conBloqueo_. La usan quitarSesion (Sesiones.gs),
+ * aulaBorrarRetoPropio (RetosPropios.gs) y borrarLabPropio (LabsPropios.gs).
  */
 function borrarFila_(nombre, claves, obj) {
   if (!bloqueoTomado_) throw new Error('borrarFila_ fuera del bloqueo.');

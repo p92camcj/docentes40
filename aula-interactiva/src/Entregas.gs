@@ -75,7 +75,7 @@ function entregasLista() {
   leer_('PROGRESO').forEach(function (a) { prog[a.alu_id + '|' + a.rec_id] = a; });
   return leer_('ENTREGAS').map(function (x) {
     var al = alumnado[x.alu_id], g = grupos[x.grupo_id], p = prog[x.alu_id + '|' + x.rec_id];
-    var cfg = CATALOGO[x.rec_id] || {}, refl = esReflexion_(x.rec_id);
+    var cfg = labDe_(x.rec_id) || {}, refl = esReflexion_(x.rec_id);
     return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
       alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo_id: x.grupo_id || '', grupo: g ? g.nombre : '',
       tipo: refl ? 'reflexion' : 'capturas',

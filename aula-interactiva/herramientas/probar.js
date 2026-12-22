@@ -4700,6 +4700,119 @@ function ronda() {
     const pag = h.doGet({ parameter: {} }).html;
     ['aulaGuardarRetoPropio', 'function vistaRetoPropio', 'Mis retos propios'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
+  prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const enlace = { tipo: 'enlace', titulo: 'Simulador de redes', config: { url: 'https://example.org/redes?x=1#a', instrucciones: 'Ábrelo y\nprueba.' } };
+    const escrita = { tipo: 'escrita', titulo: 'Resumen del vídeo', descripcion: 'Resumen de media página.', config: { enunciado: 'Explica qué hace <p> en HTML.', min_palabras: 50 } };
+    const test = { tipo: 'test', titulo: 'Test de HTML', config: { preguntas: [{ enunciado: '¿Qué hace <b>?', opciones: ['Negrita', 'Cursiva'], correcta: 0, explicacion: 'De bold.' }] } };
+    const con = (o, config) => Object.assign({}, o, { config: Object.assign({}, o.config, config) });
+    /* Validación por tipo: errores en claro, todos a la vez, y sin escribir nada */
+    const escrituras = JSON.stringify(e.escrituras);
+    const mal = (o, ...textos) => { const r = h.guardarLabPropio(o); igual([r.ok, r.lab], [false, null], JSON.stringify(o)); textos.forEach(t => { if (!r.errores.some(x => x.indexOf(t) === 0)) throw new Error('falta «' + t + '» en ' + JSON.stringify(r.errores)); }); };
+    mal(undefined, 'Título: falta', 'Tipo: debe ser');
+    mal({ tipo: 'constructor', titulo: 'Raro', config: {} }, 'Tipo: ');
+    mal({ tipo: 'enlace', titulo: 'x', descripcion: 'y'.repeat(101) }, 'Título: demasiado corto', 'Descripción: más de 100', 'Configuración: falta');
+    ['http://example.org', 'javascript:alert(1)', 'https://', 'https://localhost/x', 'https://ana:clave@example.org', 'https://example.org/a b', 'https://example.org/"x', 'example.org'].forEach(url => mal(con(enlace, { url }), 'Enlace: '));
+    mal(con(enlace, { html: '<b>' }), 'Configuración: campo no permitido «html»');
+    mal(con(escrita, { enunciado: ' ', min_palabras: 2.5 }), 'Enunciado: ', 'Mínimo de palabras: ');
+    ['x', -1, 1001].forEach(n => mal(con(escrita, { min_palabras: n }), 'Mínimo de palabras: '));
+    mal(con(test, { preguntas: [] }), 'Preguntas: de 1 a 50');
+    mal(con(test, { preguntas: [test.config.preguntas[0], { enunciado: '', opciones: ['a', 'a'], correcta: 2 }, null] }), 'Pregunta 2 › enunciado: falta', 'Pregunta 2 › opciones: hay dos iguales', 'Pregunta 2 › correcta: ', 'Pregunta 3: ');
+    mal(con(test, { preguntas: [{ enunciado: 'a', opciones: ['a'], correcta: '0' }] }), 'Pregunta 1 › opciones: de 2 a 6', 'Pregunta 1 › correcta: ');
+    mal(con(test, { preguntas: Array.from({ length: 50 }, () => ({ enunciado: 'p'.repeat(1000), opciones: ['a', 'b'], correcta: 1 })) }), 'Configuración: ocupa demasiado');
+    igual(JSON.stringify(e.escrituras), escrituras, 'con errores no escribe:');
+    /* Guardar: id con prefijo que ningún lab del código puede tener; la configuración, saneada en su celda */
+    const [E, W, T] = [enlace, escrita, test].map(o => h.guardarLabPropio(o).lab);
+    [E, W, T].forEach(l => { if (!/^LP-[A-Z0-9]{8}$/.test(l.id)) throw new Error('id ' + l.id); });
+    igual([E, T].map(l => [l.titulo, l.descripcion, l.retos, l.version, l.entrega, l.propio]),
+      [['Simulador de redes', 'Enlace a una página de otra web.', 0, '', '', 'enlace'], ['Test de HTML', 'Preguntas tipo test.', 0, '', '', 'test']]);
+    Object.keys(h.CATALOGO).forEach(k => { if (!/^[a-z]+$/.test(k) || h.esIdLabPropio_(k)) throw new Error('id del código que podría chocar: ' + k); });
+    const config = id => JSON.parse(h.buscarFila_('LABS_PROPIOS', ['id'], { id }).config_json);
+    igual([config(E.id), config(W.id).enunciado, config(T.id).preguntas[0]], [enlace.config, escrita.config.enunciado, test.config.preguntas[0]]);
+    h.olvidarLecturas_();
+    if (h.leer_('LABS_PROPIOS').some(x => 'config_json' in x)) throw new Error('leer_ no debe traer config_json');
+    /* Si el azar repite un id, se saca otro */
+    const azar = h.aleatorio_; let veces = 0;
+    h.aleatorio_ = n => (n === 8 && ++veces === 1 ? E.id.slice(3) : azar(n));
+    const otro = h.guardarLabPropio(enlace).lab.id;
+    h.aleatorio_ = azar;
+    igual([veces, otro !== E.id, h.leer_('LABS_PROPIOS').length], [2, true, 4]);
+    igual(h.borrarLabPropio(otro), { id: otro, borrado: true });
+    /* Cambiar uno: mismo id y fecha de creación; el tipo no cambia */
+    const creado = h.leer_('LABS_PROPIOS')[0].creado;
+    igual(h.guardarLabPropio(Object.assign({}, enlace, { id: E.id, titulo: '=Redes' })).lab.id, E.id);
+    igual(h.leer_('LABS_PROPIOS').map(x => [x.id, x.titulo]), [[E.id, "'=Redes"], [W.id, escrita.titulo], [T.id, test.titulo]]);
+    igual(h.leer_('LABS_PROPIOS')[0].creado, creado);
+    h.guardarLabPropio(Object.assign({}, enlace, { id: E.id }));
+    falla(() => h.guardarLabPropio(Object.assign({}, escrita, { id: E.id })), 'no se puede cambiar');
+    falla(() => h.guardarLabPropio(Object.assign({}, enlace, { id: 'LP-NOEXISTE' })), 'no existe');
+    falla(() => h.guardarLabPropio(Object.assign({}, enlace, { id: 'linux' })), 'no existe');
+    /* Catálogo: los del código primero y sin cambios; CATALOGO no se toca */
+    const delCodigo = Object.keys(h.CATALOGO);
+    igual(Object.keys(h.catalogo_()), delCodigo.concat([E.id, W.id, T.id]));
+    igual(h.panelDatos().catalogo.map(c => [c.id, c.propio]), delCodigo.map(k => [k, '']).concat([[E.id, 'enlace'], [W.id, 'escrita'], [T.id, 'test']]));
+    igual(Object.keys(h.CATALOGO), delCodigo);
+    igual([h.labDe_('constructor'), h.labDe_('LP-NOEXISTE'), h.labDe_(''), h.labDe_(null), h.labDe_('linux') === h.CATALOGO.linux], [null, null, null, null, true]);
+    /* Sesiones: se guardan, copian, asignan y miden como los demás */
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I'); h.anadirGrupo('777', 'TIC I');
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '3', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la red' });
+    h.olvidarHoja_('ACTIVIDADES', true);
+    const ses = n => h.panelDatos().sesiones.filter(s => s.n === String(n)).map(s => s.recursos)[0];
+    h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Una', recursos: [E.id, 'linux', 'LP-NOEXISTE', 'constructor'] });
+    igual(ses(1), [E.id, 'linux']);
+    igual(h.copiarLabsSesion({ sda_id: 'S', act: 'A1', n: 1, destinos: [{ act: 'A1', n: 2 }] }).copiadas, 1);
+    igual(ses(2), [E.id, 'linux']);
+    igual(h.asignarLabSesiones({ lab: W.id, sesiones: [{ sda_id: 'S', act: 'A1', n: 2 }] }).cambiadas, 1);
+    igual(ses(2), [E.id, 'linux', W.id]);
+    falla(() => h.asignarLabSesiones({ lab: 'LP-NOEXISTE', sesiones: [] }), 'Lab desconocido');
+    igual(h.labsSesiones().labs.filter(l => l.id === E.id).map(l => [l.titulo, l.retos, l.usos.map(u => u.n)]), [['Simulador de redes', 0, ['1', '2']]]);
+    const imp = h.impactoLabsSesiones({ sesiones: [{ sda_id: 'S', act: 'A1', n: 3, recursos: [T.id] }] });
+    igual(imp.labs.map(l => [l.lab, l.titulo, l.gana]), [[T.id, 'Test de HTML', [{ codigo: 'C.1.', texto: 'Usa la red', retos: 0 }]]]);
+    /* Alumnado: sale en su sesión abierta con su título, sin versión; se comprueba el acceso; aún sin página ni progreso */
+    h.abrirSesion('G777', 'S-A1-S1');
+    igual(h.labsDelGrupo('G777'), { labs: ['linux', E.id], criterios: { [E.id]: ['C.1.'], linux: ['C.1.'] } });
+    igual(h.progresoGrupo('G777').length, 1);
+    e.activo = 'ana@g.educaand.es';
+    igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.titulo, r.total, r.version, r.entrega, r.telemetria]).slice(0, 1), [[E.id, 'Simulador de redes', 0, '', '', false]]);
+    const pagina = r => h.doGet({ parameter: { r } }).texto;
+    if (pagina(E.id).indexOf('«Simulador de redes» todavía no se puede abrir') !== 0) throw new Error('página: ' + pagina(E.id));
+    if (pagina(W.id).indexOf('no está abierto en tu grupo') < 0) throw new Error('sin abrir: ' + pagina(W.id));
+    igual(pagina('LP-NOEXISTE'), 'Ese laboratorio no existe.');
+    falla(() => h.aulaRecurso(E.id, 'aulaGuardar', [{ hechos: [0] }]), 'no válida');
+    falla(() => h.aulaGuardarLocal(W.id, {}), 'no está abierto');
+    h.aulaGuardarLocal(E.id, { ['lab-propio-' + E.id + '-borrador']: 'hola', 'linux-terminal-x': 'y' });
+    igual(JSON.parse(h.progresoDe_(h.alumnoActual_().alu_id, E.id).local_json), { ['lab-propio-' + E.id + '-borrador']: 'hola' });
+    /* Solo el docente crea y borra */
+    ['guardarLabPropio', 'borrarLabPropio'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta ' + n); });
+    falla(() => h.guardarLabPropio(enlace), 'Solo para el docente');
+    falla(() => h.borrarLabPropio(T.id), 'Solo para el docente');
+    /* Lecturas: la hoja, una vez con la caché vacía y ninguna después; sin labs propios en sus sesiones, nunca */
+    e.cache = {}; e.lecturas = {};
+    h.alumnoDatos();
+    igual(e.lecturas.LABS_PROPIOS, 1);
+    e.lecturas = {}; h.alumnoDatos(); h.alumnoDatos();
+    igual(e.lecturas.LABS_PROPIOS || 0, 0, 'de la caché:');
+    e.activo = DOCENTE;
+    /* Borrar: no si está en una sesión, aunque esté cerrada; al quitarlo de todas, sí */
+    falla(() => h.borrarLabPropio(E.id), 'asignado a 2 sesiones («Una», «A1 · sesión 2»)');
+    h.cerrarSesion('G777', 'S-A1-S1');
+    h.asignarLabSesiones({ lab: E.id, sesiones: [{ sda_id: 'S', act: 'A1', n: 1 }], confirmar: true });
+    falla(() => h.borrarLabPropio(E.id), 'asignado a 1 sesión («Una»)');
+    h.asignarLabSesiones({ lab: E.id, sesiones: [], confirmar: true });
+    h.borrarLabPropio(E.id);
+    igual(h.panelDatos().catalogo.map(c => c.id), delCodigo.concat([W.id, T.id]));
+    igual(h.tituloRecurso_(E.id), 'Lab borrado');
+    falla(() => h.borrarLabPropio(E.id), 'no existe');
+    falla(() => h.borrarLabPropio('linux'), 'Solo se pueden borrar los labs propios');
+    h.guardarSesion({ sda_id: 'S', act: 'A1', n: 3, titulo: 'Tres', recursos: [E.id, T.id] });
+    igual(ses(3), [T.id], 'uno borrado ya no entra:');
+    igual(h.aulaVersiones().length, Object.keys(h.VERSIONES).length);
+  });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
