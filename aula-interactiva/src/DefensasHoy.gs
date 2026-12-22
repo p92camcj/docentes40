@@ -30,7 +30,9 @@ function defensasHoy() {
       estado: c.estado, auto: c.auto === 'sí', empezada_ms: citaEnCurso_(c) ? msDe_(c.empezada) : null, duracion: d.duracion,
       /* Hora (local) a la que terminó todos sus retos; vacío si no está en «retos_hechos» */
       retos_hechos: c.estado === 'retos_hechos' && msDe_(c.retos_hechos) !== null ? localDe_(c.retos_hechos).hora : '',
-      nota_defensa: r.nota_defensa || '', nota: r.nota || '' };
+      nota_defensa: r.nota_defensa || '', nota: r.nota || '',
+      /* Veces que salió de la pantalla completa en el lab de su defensa (DefensasPantalla.gs) */
+      salidas_pantalla: Number(c.salidas_pantalla) || 0 };
   }).sort(function (x, y) { return x.ini_ms - y.ini_ms; });
   return { fecha: hoy, ahora_ms: ahoraMs_(), citas: citas };
 }
@@ -56,7 +58,7 @@ function defensaEnDirecto(defId, aluId) {
   return {
     def_id: d.def_id, defensa: d.titulo, alu_id: a.alu_id, nombre: a.nombre, estado: c.estado,
     inicio: localDe_(c.inicio).hora, fin: localDe_(c.fin).hora, ini_ms: msDe_(c.inicio), fin_ms: msDe_(c.fin),
-    empezada_ms: msDe_(c.empezada), duracion: d.duracion, ahora_ms: ahoraMs_(),
+    empezada_ms: msDe_(c.empezada), duracion: d.duracion, ahora_ms: ahoraMs_(), salidas_pantalla: Number(c.salidas_pantalla) || 0,
     peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, estrellas_max: ESTRELLAS_MAX, rubrica: RUBRICA_ESTRELLAS,
     retos: retos, preguntas: preguntas, guias: guias,
     resultado_lab: resultadoLabCache_(d.def_id, a.alu_id),
@@ -68,7 +70,8 @@ function defensaEnDirecto(defId, aluId) {
 /** Resultados de los labs en directo (de la caché): se consulta cada pocos segundos. */
 function resultadosDefensaEnDirecto(defId, aluId) {
   exigirDocente_();
-  return { resultado_lab: resultadoLabCache_(idSeguro_(defId), idSeguro_(aluId)), ahora_ms: ahoraMs_() };
+  defId = idSeguro_(defId); aluId = idSeguro_(aluId);
+  return { resultado_lab: resultadoLabCache_(defId, aluId), salidas_pantalla: salidasPantallaCache_(defId, aluId), ahora_ms: ahoraMs_() };
 }
 
 /**

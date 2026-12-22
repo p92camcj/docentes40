@@ -49,7 +49,9 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + ' · v' + versionDe_(rec),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
-    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas }) + '\n' + avisosJs_() +
+    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas }) + '\n' +
+    /* Defensa en curso: pantalla completa, marco verde (rojo parpadeante al final) y temporizador (DefensasPantalla.gs) */
+    (cita ? defensaPantallaJs_(cita.def_id, cita.pantalla) + '\n' : '') + avisosJs_() +
     (defensa ? '' : '\n' + entregasJs_() + (tareas ? '\n' + tareasJs_() : '') + (docente ? '' : '\n' + notificacionesJs_()) +
       (labsTelemetria_().indexOf(rec) >= 0 ? '\n' + telemetriaJs_() : '')) + '</script>';
   var m = html.match(/<head[^>]*>/i);
