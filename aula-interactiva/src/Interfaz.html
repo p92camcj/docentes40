@@ -44,6 +44,8 @@
   .ficha { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--acento); border-radius:14px; padding:2px 4px 2px 10px; font-size:14px; }
   .ficha button.quitar { border:0; background:transparent; padding:2px 6px; border-radius:50%; font-size:12px; line-height:1; color:var(--suave); }
   .ficha button.quitar:hover { color:#c5221f; }
+  .pedido-lab { display:inline-flex; align-items:center; gap:4px; border:1px dashed var(--suave); border-radius:14px; padding:2px 4px 2px 10px; font-size:14px; }
+  .pedido-lab button { border:0; background:transparent; padding:2px 6px; font-size:12px; line-height:1; color:var(--suave); }
   button.anadir-lab { padding:4px 12px; font-size:13px; }
   .e-nuevo { --c:#1a73e8; } .e-revision { --c:#b06000; } .e-planificado { --c:#8430ce; } .e-resuelto { --c:#188038; } .e-denegado { --c:#c5221f; }
   @media (prefers-color-scheme: dark) { .e-nuevo { --c:#8ab4f8; } .e-revision { --c:#fdd663; } .e-planificado { --c:#d7aefb; } .e-resuelto { --c:#81c995; } .e-denegado { --c:#f28b82; } }
@@ -1359,7 +1361,7 @@ function pintarSesionesAct(caja, sdaId, a) {
     var abierta = ult && D.aperturas.some(function (ap) { return ap.ses_id === ult.ses_id; });
     if (n > delGenerador && ult && !abierta) botones.appendChild(el('button', { clase: 'quitar-sesion', texto: 'Quitar sesión ' + n,
       title: 'Quitar la sesión ' + n + ' (no se ha abierto en ningún grupo)', onclick: function (e) {
-        if (ult.recursos.length && !confirm('¿Quitar la sesión «' + ult.titulo + '» con sus labs?')) return;
+        if ((ult.recursos.length || (ult.pedidos || []).length) && !confirm('¿Quitar la sesión «' + ult.titulo + '» con sus labs?')) return;
         e.target.disabled = true;
         srv('quitarSesion', ult.ses_id).then(function () {
           D.sesiones = D.sesiones.filter(function (x) { return x !== ult; });
@@ -1400,9 +1402,19 @@ function filaSesion(sdaId, a, n) {
         el('button', { clase: 'quitar', texto: '✕', title: 'Quitar «' + nombre(id) + '» de esta sesión', 'aria-label': 'Quitar ' + nombre(id),
           onclick: function () { cambiarLabs(labs.filter(function (x) { return x !== id; })); } })]));
     });
-    if (!labs.length) fichas.appendChild(el('span', { clase: 'suave', texto: 'Sin labs' }));
+    var pedidos = (ses && ses.pedidos) || [];
+    if (!labs.length && !pedidos.length) fichas.appendChild(el('span', { clase: 'suave', texto: 'Sin labs' }));
+    pedidos.forEach(function (p) {
+      fichas.appendChild(el('span', { clase: 'pedido-lab', 'data-issue': String(p.issue), title: 'Lab a medida pedido' + (p.fecha ? ' para el ' + p.fecha.split('-').reverse().join('/') : '') + '. El alumnado no lo ve.' }, [
+        '🛠 Pedido: ', el('a', { href: p.url, target: '_blank', rel: 'noopener', texto: p.titulo + ' (#' + p.issue + ')' }),
+        el('button', { clase: 'quitar-pedido', texto: '✕', title: 'Quitar este pedido de la sesión', 'aria-label': 'Quitar el pedido ' + p.issue, onclick: function (e) {
+          if (!confirm('¿Quitar este pedido de la sesión? La issue de GitHub no se cierra: si ya no quieres el lab, ciérrala allí.')) return;
+          e.target.disabled = true;
+          srv('quitarPedidoLab', ses.ses_id, p.issue).then(function (l) { ses.pedidos = l; pintarFichas(); }, function () { e.target.disabled = false; });
+        } })]));
+    });
     fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', title: 'Elegir un lab para esta sesión o crear uno nuevo', onclick: function () {
-      elegirLabSesion(D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; }), titulo.value, function (id) { cambiarLabs(labs.concat([id])); }, crearLab);
+      elegirLabSesion(D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; }), titulo.value, function (id) { cambiarLabs(labs.concat([id])); }, crearLab, pedirLab);
     } }));
     fichas.appendChild(el('button', { clase: 'copiar-labs', texto: 'Copiar labs a…', disabled: labs.length ? null : 'disabled',
       title: labs.length ? 'Poner estos labs en otras sesiones de la SdA' : 'Esta sesión no tiene labs que copiar',
@@ -1440,6 +1452,23 @@ function filaSesion(sdaId, a, n) {
         var her = resumenHerencia(r.impacto);
         FILAS_SESION[sdaId + '|' + a.act + '|' + n](r.sesion, '✓ Guardado' + (her ? ' · ' + her : ''));
         aviso('Lab creado y añadido a la sesión');
+      } });
+  }
+  /* «🛠 Pedir un lab a medida»: crea la issue y la sesión lo enseña como pedido; no cambia sus labs */
+  function pedirLab() {
+    var sda = D.sdas.filter(function (s) { return s.sda_id === sdaId; })[0] || { titulo: sdaId, curso: '' };
+    formularioPedido({ sda: sda.titulo, curso: sda.curso, sesion: porDefecto + (titulo.value.trim() && titulo.value.trim() !== porDefecto ? ' · ' + titulo.value.trim() : ''),
+      enviar: function (datos) {
+        datos.sda_id = sdaId; datos.act = a.act; datos.n = n;
+        var p = cola.then(function () { return srv('pedirLabAMedida', datos); });
+        cola = p.then(null, function () {});
+        return p;
+      },
+      alGuardar: function (r) {
+        if (!ses) { ses = { ses_id: r.ses_id, sda_id: sdaId, act: a.act, n: String(n), titulo: r.titulo, recursos: [] }; D.sesiones.push(ses); }
+        ses.pedidos = r.pedidos;
+        pintarFichas();
+        aviso('Lab pedido' + (r.tapado ? '. Se han tapado nombres o correos: revisa la issue' : ''));
       } });
   }
   function guardar(nuevos, nota) {
@@ -1496,15 +1525,55 @@ function filaSesion(sdaId, a, n) {
   pintarFichas();
   return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado, avisoFila]);
 }
-/* Selector de labs para una sesión: «✚ Crear lab nuevo» y los que aún no tiene, con su título, número de retos y descripción breve */
-function elegirLabSesion(libres, sesion, elegido, crear) {
+/*
+ * Formulario de «🛠 Pedir un lab a medida». op: { sda, curso, sesion, enviar(datos) → promesa de pedirLabAMedida, alGuardar(r) }.
+ * El id es de este formulario: si el envío falla y se repite, no se crea otra issue.
+ */
+function formularioPedido(op) {
+  var id = 'P' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviando = false;
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pedir un lab a medida', onclick: function (e) { if (e.target === fondo) cerrar(); } });
+  var practicar = el('textarea', { 'data-campo': 'practicar', rows: '4', maxlength: '3000', placeholder: 'Por ejemplo: consultas SQL sencillas sobre una tabla' });
+  var curso = el('input', { type: 'text', 'data-campo': 'curso', maxlength: '80', value: op.curso || '' });
+  var retos = el('textarea', { 'data-campo': 'retos', rows: '3', maxlength: '3000', placeholder: 'Uno por línea' });
+  var hoy = new Date(), fecha = el('input', { type: 'date', 'data-campo': 'fecha', min: hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2) });
+  var error = el('div', { clase: 'errores-lab', role: 'alert' });
+  function quitar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
+  function cerrar() { if (!enviando && (!(practicar.value.trim() || retos.value.trim()) || confirm('¿Cerrar sin pedirlo? Se pierde lo que has escrito.'))) quitar(); }
+  function tecla(e) { if (e.key === 'Escape') cerrar(); }
+  function ocupado(si) { enviando = si; pedir.disabled = si; pedir.textContent = si ? 'Enviando…' : 'Pedir el lab'; }
+  var pedir = el('button', { clase: 'principal enviar-pedido', texto: 'Pedir el lab', onclick: function () {
+    vaciar(error);
+    ocupado(true);
+    op.enviar({ id: id, practicar: practicar.value, curso: curso.value, retos: retos.value, fecha: fecha.value }).then(function (r) { quitar(); op.alGuardar(r); }, function (e) {
+      ocupado(false);
+      error.appendChild(el('div', { clase: 'aviso-def', texto: e && e.message ? e.message : 'No se ha podido pedir.' }));
+      error.scrollIntoView({ block: 'nearest' });
+    });
+  } });
+  fondo.appendChild(el('div', { clase: 'modal formulario-pedido' }, [
+    el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Pedir un lab a medida' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
+    el('p', { clase: 'suave destino-pedido', texto: 'Para: ' + op.sda + ' · ' + op.sesion }),
+    el('p', { clase: 'aviso-def', texto: 'Se publica como issue en GitHub, que es público: no escribas nombres de alumnos.' }),
+    el('label', { clase: 'campo' }, ['Qué debe practicar el alumnado', practicar]),
+    el('label', { clase: 'campo' }, ['Curso', curso]),
+    el('label', { clase: 'campo' }, ['Retos de ejemplo (opcional)', retos]),
+    el('label', { clase: 'campo' }, ['Fecha deseada (opcional): ', fecha]),
+    error, el('div', { clase: 'fila', style: 'margin-top:10px' }, [pedir])]));
+  document.body.appendChild(fondo);
+  document.addEventListener('keydown', tecla);
+  practicar.focus();
+}
+/* Selector de labs para una sesión: «✚ Crear lab nuevo», «🛠 Pedir un lab a medida» y los que aún no tiene, con su título, número de retos y descripción breve */
+function elegirLabSesion(libres, sesion, elegido, crear, pedir) {
   var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Añadir lab', onclick: function (e) { if (e.target === fondo) cerrar(); } });
   function cerrar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
   function tecla(e) { if (e.key === 'Escape') cerrar(); }
   var caja = el('div', { clase: 'modal' }, [el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Añadir lab' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
     el('p', { clase: 'suave', texto: 'Sesión: ' + sesion }),
     el('div', { clase: 'fila', style: 'margin:8px 0' }, [el('button', { clase: 'crear-lab-nuevo', texto: '✚ Crear lab nuevo', onclick: function () { cerrar(); crear(); } }),
-      el('span', { clase: 'suave crece', texto: 'Un enlace, una tarea escrita o un test tuyo.' })])]);
+      el('span', { clase: 'suave crece', texto: 'Un enlace, una tarea escrita o un test tuyo.' })]),
+    el('div', { clase: 'fila', style: 'margin:8px 0' }, [el('button', { clase: 'pedir-lab', texto: '🛠 Pedir un lab a medida', onclick: function () { cerrar(); pedir(); } }),
+      el('span', { clase: 'suave crece', texto: 'Con retos propios: hay que programarlo.' })])]);
   libres.forEach(function (c) {
     caja.appendChild(el('div', { clase: 'bloque fila opcion-lab', 'data-lab': c.id }, [
       el('div', { clase: 'crece' }, [el('b', { texto: c.titulo }), ' ', el('span', { clase: 'suave', texto: c.retos ? cuantosRetos(c) : c.propio ? NOMBRE_TIPO_LAB[c.propio] : 'sin retos' }),

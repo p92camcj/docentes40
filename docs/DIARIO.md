@@ -2512,3 +2512,38 @@ aula-interactiva/LEEME.md                          |   6 +-
  9 files changed, 463 insertions(+), 27 deletions(-)
 ```
 </details>
+
+## 2026-12-22 22:03 · Añadir «Pedir un lab a medida», solo para el docente, que abre un issue
+
+- Hecho por: Dukas (tarea t2b00852df06e, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya puedes pedir un lab a medida desde «+ Añadir lab» → «🛠 Pedir un lab a medida». Está en el commit `c1f682d` (aula **1.67.0.105**), sin desplegar y probado solo con GitHub simulado: no he creado ninguna issue real. **Qué hace** - **Formulario:** pide qué debe practicar el alumnado, el curso (viene puesto de la SdA), retos de ejemplo y fecha deseada. La SdA y la sesión de destino son las de la fila desde la que lo abres. - **Issue:** se crea en GitHub con la etiqueta «lab a medida». El repositorio es público, así que los nombres del alumnado y los correos se tapan como en los avisos, y el pa…
+
+**Decisiones**
+- ¿Cuándo deja una sesión de enseñar un lab a medida como «pedido»? → A Cuando el lab ya está desplegado (el lab lleva apuntado el número de su petición) o cuando tú lo quitas con ✕; después lo añades tú a la sesión (decidió Julio)
+- ¿Dónde se guarda el pedido? → En una columna nueva al final de SESIONES («pedidos»), sin hoja nueva (decidió Claude)
+- ¿Cómo se elige la sesión de destino? → Es la sesión desde la que se abre «+ Añadir lab»; el curso viene puesto de la SdA y se puede cambiar (decidió Claude)
+- ¿Qué pasa si el docente escribe un nombre de alumno? → Se tapa como en los avisos ([nombre], [correo]) y el panel avisa para revisar la issue; el formulario recuerda que GitHub es público (decidió Claude)
+- ¿Y si el envío falla a medias o se repite? → Cada formulario lleva un identificador: al repetir se pone al día la misma issue en vez de crear otra (decidió Claude)
+- ¿Qué campos son obligatorios? → Qué debe practicar y el curso; los retos de ejemplo y la fecha son opcionales, y la fecha no puede haber pasado (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+capturas-tmp/17-pedir.png                          | Bin 0 -> 75055 bytes
+ capturas-tmp/18-pedido.png                         | Bin 0 -> 75972 bytes
+ capturas-tmp/2-enlace-hecho.png                    | Bin 0 -> 78220 bytes
+ capturas-tmp/3-escrita.png                         | Bin 0 -> 76088 bytes
+ capturas-tmp/4-escrita-entregada.png               | Bin 0 -> 94131 bytes
+ capturas-tmp/5-docente.png                         | Bin 0 -> 60638 bytes
+ capturas-tmp/6-escrita-corregida.png               | Bin 0 -> 92468 bytes
+ capturas-tmp/7-test.png                            | Bin 0 -> 94740 bytes
+ capturas-tmp/8-test-intento.png                    | Bin 0 -> 102879 bytes
+ capturas-tmp/9-test-terminado.png                  | Bin 0 -> 104765 bytes
+ docs/MAPA.md                                       |   7 +-
+ editar-tmp.js                                      |  47 ++++++++++
+ form-tmp.txt                                       |  38 ++++++++
+ pedidos-tmp.gs                                     |  92 ++++++++++++++++++
+ 33 files changed, 482 insertions(+), 16 deletions(-)
+```
+</details>

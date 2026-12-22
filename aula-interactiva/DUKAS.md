@@ -28,6 +28,17 @@ Estado en el aula según la issue: abierta sin etiqueta de estado = Nuevo; `en-r
 `planificado` = Planificado; cerrada como completada = Resuelto; cerrada como «not planned» = Denegado.
 La sincronización tarda como mucho una hora en llevar cada cambio al aula, y al revés.
 
+## Labs a medida (etiqueta `lab a medida`)
+
+El docente los pide desde «SdA y sesiones» → «+ Añadir lab» → «🛠 Pedir un lab a medida». La issue dice qué debe practicar el
+alumnado, curso, SdA, sesión, retos de ejemplo y fecha deseada. **No es un aviso**: no lleva `aviso`, no se sincroniza y sus
+comentarios no llegan a ningún alumno. La sesión lo enseña como «🛠 Pedido» (solo al docente) hasta que exista el lab.
+
+Al programarlo: entrada nueva en `CATALOGO` (`src/Config.gs`) con `pedido: <número de la issue>` (o una lista, si atiende
+varias), su historial en `Versiones.gs` y, tras desplegar, cerrar la issue a mano. Con `pedido`, la sesión deja de enseñarlo
+como pedido; añadirlo a la sesión lo hace el docente. Si no se va a hacer, explícalo en la issue, ciérrala como «not
+planned» y díselo a Julio: el pedido se quita con su ✕ en la sesión.
+
 ## Hablar con el alumno
 
 - Un comentario que empiece por **`Al alumno:`** le llega al alumno como respuesta del profesor (el resto del comentario).

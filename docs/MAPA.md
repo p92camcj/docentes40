@@ -26,7 +26,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 
 ### Aula interactiva — panel del docente (`aula-interactiva/src/Interfaz.html`, `PESTANAS`)
 - Grupos — grupos y Taller desde Classroom, sincronizar alumnado, horas de cierre y de informes (`ajustesTareas`) — `Grupos.gs`, `Tareas.gs`
-- SdA y sesiones — importar SdA del Generador, sesiones con sus labs («+ Sesión» / «Quitar sesión» por actividad, «Copiar labs a…» otras sesiones de la SdA), el cuadro «Labs» (en qué sesiones se usa cada lab, si están abiertas, «Asignar a sesiones…» en lote, y «Editar» y «Borrar» en los propios), «+ Añadir lab» → «✚ Crear lab nuevo» (enlace, tarea escrita o test, ya asignado a la sesión: `formularioLab`, `LabsPropios.gs`), aviso del impacto y confirmación al quitar un lab usado (grupos, alumnado con progreso, criterios heredados) y la única pantalla «Criterios o saberes de cada reto» — `Generador.gs`, `Sesiones.gs`, `Tareas.gs` (`criteriosFinalesLab_`), `RetosCriterios.gs`
+- SdA y sesiones — importar SdA del Generador, sesiones con sus labs («+ Sesión» / «Quitar sesión» por actividad, «Copiar labs a…» otras sesiones de la SdA), el cuadro «Labs» (en qué sesiones se usa cada lab, si están abiertas, «Asignar a sesiones…» en lote, y «Editar» y «Borrar» en los propios), «+ Añadir lab» → «✚ Crear lab nuevo» (enlace, tarea escrita o test, ya asignado a la sesión: `formularioLab`, `LabsPropios.gs`) o «🛠 Pedir un lab a medida» (issue de GitHub; la sesión lo enseña como pedido: `formularioPedido`, `Github.gs`), aviso del impacto y confirmación al quitar un lab usado (grupos, alumnado con progreso, criterios heredados) y la única pantalla «Criterios o saberes de cada reto» — `Generador.gs`, `Sesiones.gs`, `Tareas.gs` (`criteriosFinalesLab_`), `RetosCriterios.gs`
 - Abrir sesiones — abrir y cerrar sesiones por grupo — `Sesiones.gs`
 - Tareas — crear tarea de Classroom sobre retos de un lab, prórrogas, informe técnico, pedir validación oral, devolver y publicar informes, rehacer PDF — `TareasClassroom.gs`, `TareasCierre.gs`, `Analisis.gs`, `Validacion.gs`, `DevolucionClassroom.gs`, `InformePdf.gs`
 - Progreso — avance por lab y sesión, resultados por pregunta de cada test propio, con el botón para que el grupo vea cuáles tiene bien (`LabsPropios.gs`, `resultadosTest`, `autorizarAciertosTest`), «Notas por criterio (para Séneca)» y «🎓 Notas por competencias» con Publicar/Retirar — `Sesiones.gs` (`progresoGrupo`), `NotasCriterio.gs`
@@ -81,7 +81,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - GRUPOS — grupos de Classroom y Taller, `alumnos_ven_notas` — escribe `Grupos.gs`/`cambiarGrupo`; lee casi todo (en caché 2 min)
 - ALUMNADO — seudónimo `A-XXXXX` ↔ correo y nombre (único sitio con datos personales) — escribe `Grupos.gs` (diario); lee identidad, tablas para Séneca
 - SDA, ACTIVIDADES, CRITERIOS — SdA importadas del Generador, sus actividades y criterios — escribe `Generador.gs`; leen sesiones, criterios y notas
-- SESIONES, APERTURAS — sesiones con sus labs y su apertura por grupo — escribe `Sesiones.gs`; lee todo (en caché 2 min)
+- SESIONES, APERTURAS — sesiones con sus labs, los labs a medida pedidos para cada una (`pedidos`) y su apertura por grupo — escriben `Sesiones.gs` y, los pedidos, `Github.gs`; lee todo (en caché 2 min)
 - PROGRESO — progreso de cada alumno en cada lab (`datos_json`, `local_json`, retos, nota por sesión) — escribe `Recursos.gs` (puente); leen notas, defensas, coste
 - INTENTOS — cada intento de un reto — escriben `Recursos.gs` y `Telemetria.gs`; leen `RetosCoste.gs`, `Analisis.gs`
 - ENTREGAS — capturas y reflexiones «ya lo hice» con nota del docente — escriben `Entregas.gs`/`Reflexion.gs`; leen Capturas, Progreso, notas
@@ -130,6 +130,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Pistas y valor de cada reto (`pistasDatos`, `guardarCostesPistas`, `valorRetoDatos_`) — `Pistas.gs`
 - Avisos (`aulaEnviarAviso`, `aulaMisAvisos`, `avisosLista`, `cambiarAviso`, `responderAviso`) — `Avisos.gs`
 - Avisos ↔ issues de GitHub para Dukas (`sincronizarAvisos`) — `Github.gs` (convenciones en `aula-interactiva/DUKAS.md`)
+- Pedir un lab a medida (`pedirLabAMedida`, `quitarPedidoLab`, solo docente): issue con la etiqueta `lab a medida` y pedido anotado en su sesión — `Github.gs`
 - Notificaciones y versiones (`aulaNotificaciones`, `aulaVersiones`) — `Notificaciones.gs`, `Versiones.gs`
 - Capturas y reflexiones (`aulaEnviarEntrega`, `entregasLista`, `entregaCaptura`, `completarEntrega`, `reabrirEntrega`) — `Entregas.gs`, `Reflexion.gs`
 - Criterios de cada reto: automático + excepciones (`retosCriteriosDatos`, `guardarRetoCriterio`, `practicaCriterio`) — `RetosCriterios.gs`; a mano y fuente única `criteriosFinalesLab_` (`retosCriteriosTareas`, `guardarRetosCriteriosTareas`) — `Tareas.gs`
@@ -178,7 +179,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - «Recursos» en la app del GT (hoja RECURSOS: recursos que comparte el profesorado) y «recursos» en el aula (`Recursos.gs`, `rec_id`: los Labs). Mismo nombre, cosas distintas.
 - Labs del aula (`recursos/<lab>/`) y versiones sueltas (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`): las sueltas son anteriores al aula y guardan en su propia hoja; según el diario el alumnado entra siempre por el aula. No está claro en el repositorio si las sueltas siguen desplegadas.
 - `recursos/python-basico/index.html` y `recursos/python-basico/apps-script/Index.html`: **duplicado** mantenido a mano; el diario los cambia siempre a la vez («iguales»).
-- Avisos del aula (hoja AVISOS) e issues de GitHub con etiqueta `aviso`: la misma cosa sincronizada en los dos sentidos cada hora (`Github.gs`).
+- Avisos del aula (hoja AVISOS) e issues de GitHub con etiqueta `aviso`: la misma cosa sincronizada en los dos sentidos cada hora (`Github.gs`). Las issues `lab a medida` son otra cosa: encargos del docente, sin sincronización.
 - Pruebas locales: `app/herramientas/simular-apps-script.js` y `aula-interactiva/herramientas/probar.js` simulan Apps Script cada una para su app; no se comparten.
 - Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, `linux-tic/desplegar.js`, `von-neumann-tic/desplegar.js`, uno por proyecto de Apps Script.
 - Marcadores de Séneca: «Rellenar acta GT» (`app/marcador/marcador.js`, rellena el acta) y «Radiografía» (`marcadores/radiografia.js`, describe una pantalla para que Gemini escriba marcadores nuevos).

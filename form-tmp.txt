@@ -1,0 +1,38 @@
+/*
+ * Formulario de «🛠 Pedir un lab a medida». op: { sda, curso, sesion, enviar(datos) → promesa de pedirLabAMedida, alGuardar(r) }.
+ * El id es de este formulario: si el envío falla y se repite, no se crea otra issue.
+ */
+function formularioPedido(op) {
+  var id = 'P' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), enviando = false;
+  var fondo = el('div', { clase: 'modal-fondo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pedir un lab a medida', onclick: function (e) { if (e.target === fondo) cerrar(); } });
+  var practicar = el('textarea', { 'data-campo': 'practicar', rows: '4', maxlength: '3000', placeholder: 'Por ejemplo: consultas SQL sencillas sobre una tabla' });
+  var curso = el('input', { type: 'text', 'data-campo': 'curso', maxlength: '80', value: op.curso || '' });
+  var retos = el('textarea', { 'data-campo': 'retos', rows: '3', maxlength: '3000', placeholder: 'Uno por línea' });
+  var hoy = new Date(), fecha = el('input', { type: 'date', 'data-campo': 'fecha', min: hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2) });
+  var error = el('div', { clase: 'errores-lab', role: 'alert' });
+  function quitar() { document.removeEventListener('keydown', tecla); fondo.remove(); }
+  function cerrar() { if (!enviando && (!(practicar.value.trim() || retos.value.trim()) || confirm('¿Cerrar sin pedirlo? Se pierde lo que has escrito.'))) quitar(); }
+  function tecla(e) { if (e.key === 'Escape') cerrar(); }
+  function ocupado(si) { enviando = si; pedir.disabled = si; pedir.textContent = si ? 'Enviando…' : 'Pedir el lab'; }
+  var pedir = el('button', { clase: 'principal enviar-pedido', texto: 'Pedir el lab', onclick: function () {
+    vaciar(error);
+    ocupado(true);
+    op.enviar({ id: id, practicar: practicar.value, curso: curso.value, retos: retos.value, fecha: fecha.value }).then(function (r) { quitar(); op.alGuardar(r); }, function (e) {
+      ocupado(false);
+      error.appendChild(el('div', { clase: 'aviso-def', texto: e && e.message ? e.message : 'No se ha podido pedir.' }));
+      error.scrollIntoView({ block: 'nearest' });
+    });
+  } });
+  fondo.appendChild(el('div', { clase: 'modal formulario-pedido' }, [
+    el('div', { clase: 'fila' }, [el('h2', { clase: 'crece', texto: 'Pedir un lab a medida' }), el('button', { texto: 'Cerrar', onclick: cerrar })]),
+    el('p', { clase: 'suave destino-pedido', texto: 'Para: ' + op.sda + ' · ' + op.sesion }),
+    el('p', { clase: 'aviso-def', texto: 'Se publica como issue en GitHub, que es público: no escribas nombres de alumnos.' }),
+    el('label', { clase: 'campo' }, ['Qué debe practicar el alumnado', practicar]),
+    el('label', { clase: 'campo' }, ['Curso', curso]),
+    el('label', { clase: 'campo' }, ['Retos de ejemplo (opcional)', retos]),
+    el('label', { clase: 'campo' }, ['Fecha deseada (opcional): ', fecha]),
+    error, el('div', { clase: 'fila', style: 'margin-top:10px' }, [pedir])]));
+  document.body.appendChild(fondo);
+  document.addEventListener('keydown', tecla);
+  practicar.focus();
+}
