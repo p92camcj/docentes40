@@ -2053,3 +2053,42 @@ aula-interactiva/LEEME.md                          |   8 +-
 > Al pulsar «Puntuar» salía «Cargando la defensa de…» y el cuadro se quedaba vacío. Causa: el detalle de la defensa (1.54.0.89) declaró otra variable global `RESULTADO_RETO` (un objeto) con el mismo nombre que la lista del desplegable de «Defensas de hoy», y `tarjetaDirecto` fallaba en `RESULTADO_RETO.forEach`. La del detalle pasa a llamarse `TEXTO_RESULTADO_RETO`. Aula 1.56.1.92. Comprobado en Chromium con `Interfaz.html` y un `google.script.run` simulado: antes daba el error y el cuadro vacío; ahora se pinta la tarjeta con retos, estrellas y nota.
 
 **Pendiente**: nada.
+
+## 2026-12-22 06:56 · Formar la cola del oral: 2 al azar por franja más los marcados por el docente
+
+- Hecho por: Dukas (tarea t09b9dd2bb4bc) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He aplicado tu cambio: ahora eliges cuántos alumnos al azar por franja pasan por el oral (2 por defecto), en cada defensa del día. Las pruebas pasan (164/164) y en Chromium sale 22/22. No he desplegado. **Cómo funciona** - En el cuadro «🎤 Cola del oral» hay un selector «🎲 Al azar por franja: − 2 +» por cada defensa de hoy. Va de 0 a 30 y se guarda al pulsar (columna nueva al final de DEFENSAS, `oral_por_franja`). Guardar la defensa desde su editor no lo borra. - El cambio se nota al momento en cada franja: - **Al subir**, entran enseguida alumnos que ya esperan el oral y no habían salido en…
+
+**Decisiones**
+- Los alumnos con indicios (retos muy rápidos o salidas de la pestaña en el escrito), ¿entran solos en la cola del oral o solo se sugieren? → A Entran solos como «🔎 Dudo (propuesto)»; el docente los quita con un clic si no quiere (decidió Julio)
+- ¿Los 2 del sorteo se eligen también entre los ya marcados con «Dudo», o solo entre los demás? → Yo como profesor quiero poder elegir cuántos alumnos quiero hacer el oral, por defecto 2, pero puedo aumentar o reducir el número (decidió Julio)
+- ¿Dónde va la cola del oral y qué pasa con la tarjeta grande de puntuar? → A Cuadro «🎤 Cola del oral» debajo de la lista de citas, con la ficha compacta del primero que espera; la tarjeta grande sigue debajo y se abre con «Ficha completa» o «Puntuar» (decidió Julio)
+- Los alumnos con indicios (retos muy rápidos o salidas de la pestaña en el escrito), ¿entran solos en la cola del oral o solo se sugieren? → A Entran solos como «🔎 Dudo (propuesto)»; el docente los quita con un clic si no quiere (decidió Julio)
+- ¿Dónde va la cola del oral y qué pasa con la tarjeta grande de puntuar? → A Cuadro «🎤 Cola del oral» debajo de la lista de citas, con la ficha compacta del primero que espera; la tarjeta grande sigue debajo y se abre con «Ficha completa» o «Puntuar» (decidió Julio)
+- ¿Dónde elige el docente cuántos alumnos al azar por franja pasan por el oral, y qué pasa al cambiarlo a media clase? → A En la propia «🎤 Cola del oral» («🎲 Al azar por franja: − 2 +», uno por defensa del día), guardado al momento; al subir entran ya los que esperan y al bajar salen solo los que aún no han hecho el … (decidió Julio)
+- ¿Cómo hacer que el sorteo de 2 por franja sea estable si los alumnos van terminando los retos a lo largo de la franja? → Decidirlo una vez por alumno al llegar a «retos terminados» (muestreo secuencial, algoritmo S de Knuth: entra con probabilidad plazas que quedan / alumnos de la franja aún sin decidir) y guardarlo en… (decidió Claude)
+- ¿Dónde se guarda la marca «🔎 Dudo» del docente? → Columna nueva al final de DEF_CITAS (dudo = sí | no | vacío, vacío = lo que propongan los indicios), con la global marcarDudaDefensa (decidió Claude)
+- ¿Qué cuenta como «retos muy rápidos»? → Menos de 60 s por reto desde «Iniciar» hasta «retos terminados», o ≤ 0,4 × la mediana por reto de al menos 3 compañeros de la misma defensa (UMBRALES_DUDA en DefensasHoy.gs) (decidió Claude)
+- ¿Qué 2 preguntas lleva la ficha compacta si la propuesta tiene más? → La primera de cada reto (y si no llegan a 2, las siguientes en orden); al terminar se guardan solo las 2 preguntas hechas con sus estrellas (decidió Claude)
+- ¿Qué se reutiliza? → mezclaFija_ (DefensasPropuesta.gs), mediana_ y duracionTexto_ (Analisis.gs), defensaEnDirecto y terminarDefensa (DefensasHoy.gs) y la guía de DefensasGuia.gs; la cola va en la pestaña «Defensas de ho… (decidió Claude)
+- ¿Dónde se guarda cuántos alumnos al azar por franja pasan por el oral? → Columna nueva al final de DEFENSAS (oral_por_franja, de 0 a 30; vacía = 2), con la global cambiarOralPorFranja (decidió Claude)
+- Al cambiar el número con alumnos ya sorteados, ¿a quién se mete o se saca? → Al subir, a los que esperan el oral y no salieron, por su número al azar fijo (el menor primero); al bajar, a los sorteados que aún esperan (el mayor primero). Quien ya hizo el oral sigue contando (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                      |   3 +-
+ aula-interactiva/docs/DEFENSAS.md              |  34 ++++
+ aula-interactiva/herramientas/oral-chromium.js | 211 +++++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js        | 168 +++++++++++++++++++-
+ aula-interactiva/src/Defensas.gs               |   4 +-
+ aula-interactiva/src/DefensasHoy.gs            | 199 ++++++++++++++++++++++-
+ aula-interactiva/src/Hojas.gs                  |  15 +-
+ aula-interactiva/src/Interfaz.html             | 131 ++++++++++++++-
+ aula-interactiva/src/Panel.gs                  |   2 +
+ aula-interactiva/src/Versiones.gs              |   3 +-
+ docs/MAPA.md                                   |   6 +-
+ 11 files changed, 757 insertions(+), 19 deletions(-)
+```
+</details>
