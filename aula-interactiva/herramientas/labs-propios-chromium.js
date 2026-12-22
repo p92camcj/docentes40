@@ -10,7 +10,8 @@
  * «Hecho» queda en PROGRESO al recargar. Tarea escrita: preguntas, mínimo de palabras, borrador que sigue en otro
  * dispositivo, envío a PROGRESO y ENTREGAS; el docente la lee en «Capturas y reflexiones» y pone la nota; la alumna la ve
  * corregida y ya no puede cambiarla. Test: los tres tipos de pregunta, sin soluciones en la página, borrador, dos intentos,
- * cuáles tiene bien solo al terminar y cuando el docente lo autoriza, y los resultados por pregunta del docente. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
+ * cuáles tiene bien solo al terminar y cuando el docente lo autoriza, y los resultados por pregunta del docente. Al final, el
+ * docente crea uno de cada tipo con «✚ Crear lab nuevo», los ve en el cuadro «Labs», los asigna a otra sesión, los edita y borra. No despliega ni toca nada real. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -36,7 +37,7 @@ function preparar() {
   f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
   f('ALUMNADO', ['alu_id'], { alu_id: 'A-AAAA1', grupo_id: 'G1', correo: ANA, nombre: 'Ana', activo: 'sí' });
   f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
-  f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '1', criterios: 'C.1.' });
+  f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: 'C.1.' });
   h.olvidarHoja_('ACTIVIDADES', true);
   const enlace = h.guardarLabPropio({ tipo: 'enlace', titulo: 'Simulador de redes', config: { url: 'https://example.org/una/direccion/bastante/larga/para/que/no/quepa/en/una/linea?x=1',
     instrucciones: 'Abre el simulador.\nMonta una red con <b>dos</b> equipos.' } }).lab.id;
@@ -90,13 +91,14 @@ async function main() {
     const t = await json(cdpUrl + 'new?about:blank', { method: 'PUT' });
     const ws = new WebSocket(t.webSocketDebuggerUrl);
     await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
-    let n = 0; const pend = {}, errores = [];
+    let n = 0, responder = true; /* a los confirm() */ const pend = {}, errores = [], dialogos = [];
     const cdp = (method, params) => new Promise((ok, ko) => { const k = ++n; pend[k] = m => m.error ? ko(new Error(method + ': ' + m.error.message)) : ok(m.result); ws.send(JSON.stringify({ id: k, method, params: params || {} })); });
     const js = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error('JS: ' + (r.exceptionDetails.exception ? r.exceptionDetails.exception.description : r.exceptionDetails.text)); return r.result.value; };
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data);
       if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; return; }
+      if (m.method === 'Page.javascriptDialogOpening') { dialogos.push(m.params.message); cdp('Page.handleJavaScriptDialog', { accept: responder }); }
       if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text);
       if (m.method === 'Runtime.bindingCalled' && m.params.name === '__srv') {
         const q = JSON.parse(m.params.payload); let bien = true, v;
@@ -260,6 +262,131 @@ async function main() {
     await foto('11-test-autorizado');
     await abrir('', '#vista .tarjeta');
     comprobar('portada: «✓ Hecho», «✓ Entregada» y los aciertos del test en sus labs', await js('(function (t) { return t.indexOf("✓ Hecho") >= 0 && t.indexOf("✓ Entregada") >= 0 && t.indexOf("Test de redes  · 2 de 3 aciertos✓ Enviado") >= 0; })(document.getElementById("vista").textContent)'));
+
+    /* ---- El docente crea un lab de cada tipo desde una sesión, los asigna a otra, los edita y los borra ---- */
+    quien = DOCENTE;
+    await movil(false);
+    const irASda = async () => { await abrir('', '#menu button'); await js('PESTANA = "sda"; recargar()'); return hasta('document.querySelectorAll(".sesion").length === 2 && !!document.querySelector(".tarjeta-labs .lab-usos")'); };
+    const pulsar = sel => js('document.querySelector(' + JSON.stringify(sel) + ').click()');
+    const poner = async (sel, txt) => { await js('(function (a) { a.focus(); a.select(); })(document.querySelector(' + JSON.stringify(sel) + '))'); await cdp('Input.insertText', { text: txt }); };
+    const sinVentana = '!document.querySelector(".modal-fondo")';
+    const recursosDe = k => { h.olvidarLecturas_(); const s = h.leer_('SESIONES').filter(x => x.n === String(k))[0]; return s ? s.recursos.split(',').filter(Boolean) : []; };
+    const propios = () => { h.olvidarLecturas_(); return h.leer_('LABS_PROPIOS'); };
+    const porTitulo = tit => (propios().filter(x => x.titulo === tit)[0] || {}).id;
+    const fichasDe = i => js('Array.prototype.map.call(document.querySelectorAll(".sesion")[' + i + '].querySelectorAll(".ficha"), function (x) { return x.dataset.lab; })');
+    const abrirCrear = async (i, tipo) => { await js('document.querySelectorAll(".sesion")[' + i + '].querySelector(".anadir-lab").click()'); await pulsar('.crear-lab-nuevo'); await pulsar('[data-tipo=' + tipo + ']'); };
+    const crear = async () => { await pulsar('.guardar-lab'); return hasta(sinVentana); };
+    comprobar('crear: el panel tiene dos sesiones', await irASda());
+    await abrirCrear(1, 'enlace');
+    comprobar('crear: la segunda sesión no está abierta: sin aviso', !(await js('!!document.querySelector(".aviso-sesion-abierta")')));
+    await poner('[data-campo=titulo]', 'Mapa de cables');
+    await poner('[data-campo=url]', 'example.org');
+    const antesDeCrear = propios().length;
+    await pulsar('.guardar-lab');
+    await hasta('!!document.querySelector(".errores-lab li")');
+    comprobar('crear: con un dato mal no crea nada, dice qué es y no se pierde lo escrito', (await texto('.errores-lab')).indexOf('Enlace: ') > 0 && propios().length === antesDeCrear && await js('document.querySelector("[data-campo=titulo]").value') === 'Mapa de cables', await texto('.errores-lab'));
+    dialogos.length = 0; responder = false;
+    await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
+    comprobar('crear: cerrar con algo escrito pregunta antes, y se puede seguir', dialogos.length === 1 && !(await js(sinVentana)), dialogos);
+    responder = true;
+    await poner('[data-campo=url]', 'https://example.org/cables');
+    await foto('12-crear-enlace');
+    comprobar('crear enlace: se guarda y se cierra', await crear());
+    const L1 = porTitulo('Mapa de cables');
+    comprobar('crear enlace: asignado a esa sesión, en el servidor y en su fila', !!L1 && recursosDe(2).join() === L1 && (await fichasDe(1)).join() === L1, [L1, recursosDe(2)]);
+
+    await abrirCrear(1, 'escrita');
+    await poner('[data-campo=titulo]', 'Diario de red');
+    await poner('[data-campo=enunciado]', 'Cuenta qué has hecho.');
+    await pulsar('.mas-pregunta'); await cdp('Input.insertText', { text: '¿Qué ha fallado?' });
+    await foto('13-crear-escrita');
+    await crear();
+    const L2 = porTitulo('Diario de red');
+    comprobar('crear tarea escrita: con su pregunta y detrás del enlace', recursosDe(2).join() === [L1, L2].join() && h.configLabPropio_(L2).preguntas.join() === '¿Qué ha fallado?', recursosDe(2));
+
+    /* El test, en la sesión que está abierta: una pregunta de cada tipo */
+    const deP = (i, sel) => 'document.querySelectorAll(".pregunta-test")[' + i + '].querySelectorAll(' + JSON.stringify(sel) + ')';
+    const escribirEn = async (expr, txt) => { await js('(function (a) { a.focus(); a.select(); })(' + expr + ')'); await cdp('Input.insertText', { text: txt }); };
+    const tipoP = (i, v) => js('(function (s) { s.value = "' + v + '"; s.dispatchEvent(new Event("change")); })(' + deP(i, 'select') + '[0])');
+    await abrirCrear(0, 'test');
+    comprobar('crear test: avisa de que la sesión está abierta', (await texto('.aviso-sesion-abierta')).indexOf('abierta en TIC') > 0);
+    await poner('[data-campo=titulo]', 'Test de cables');
+    await escribirEn(deP(0, 'textarea') + '[0]', '¿Cuál lleva <b>luz</b>?');
+    for (const [j, t] of [[0, 'Cobre'], [1, 'Fibra'], [2, 'Coaxial']]) await escribirEn(deP(0, '.opcion-test input[type=text]') + '[' + j + ']', t);
+    await js(deP(0, 'input[type=radio]') + '[1].click()');
+    await pulsar('.mas-pregunta');
+    await tipoP(1, 'varias');
+    await escribirEn(deP(1, 'textarea') + '[0]', '¿Cuáles son de par trenzado?');
+    await js(deP(1, '.mas-opcion') + '[0].click()');
+    for (const [j, t] of [[0, 'UTP'], [1, 'Fibra'], [2, 'STP'], [3, 'Sobra']]) await escribirEn(deP(1, '.opcion-test input[type=text]') + '[' + j + ']', t);
+    await js(deP(1, 'input[type=checkbox]') + '[0].click(); ' + deP(1, 'input[type=checkbox]') + '[2].click(); ' + deP(1, '.opcion-test button') + '[3].click()');
+    await pulsar('.mas-pregunta');
+    await tipoP(2, 'vf');
+    await escribirEn(deP(2, 'textarea') + '[0]', 'El wifi usa cable.');
+    await pulsar('.guardar-lab');
+    await hasta('!!document.querySelector(".errores-lab li")');
+    comprobar('crear test: sin marcar la correcta lo dice', (await texto('.errores-lab')).indexOf('Pregunta 3 › correcta: marca si es verdadero o falso') > 0, await texto('.errores-lab'));
+    await js(deP(2, 'input[type=radio]') + '[1].click()');
+    await js('document.querySelector(".formulario-lab").scrollTop = 250');
+    await foto('14-crear-test');
+    await crear();
+    const L3 = porTitulo('Test de cables');
+    comprobar('crear test: preguntas, opciones y correctas tal como se han marcado', JSON.stringify(h.configLabPropio_(L3).preguntas.map(q => [q.tipo, q.opciones, q.tipo === 'varias' ? q.correctas : q.correcta])) ===
+      JSON.stringify([['unica', ['Cobre', 'Fibra', 'Coaxial'], 1], ['varias', ['UTP', 'Fibra', 'STP'], [0, 2]], ['vf', undefined, false]]), h.configLabPropio_(L3));
+    comprobar('crear test: al final de la sesión abierta, sin tocar los demás', recursosDe(1).join() === [enlace, escrita, test, L3].join() && (await fichasDe(0)).join() === recursosDe(1).join());
+    comprobar('crear test: la fila dice qué criterio hereda y sale en «Criterios o saberes de cada reto»', (await js('document.querySelectorAll(".sesion")[0].textContent')).indexOf('Test de cables hereda C.1.') > 0 && await hasta('!!document.querySelector("select[aria-label=Lab] option[value=' + L3 + ']")'));
+
+    /* Vista por lab: los tres, con su sesión; asignar el test a la otra */
+    const enVista = id => '.tarjeta-labs .lab-usos[data-lab=' + id + ']';
+    comprobar('vista por lab: los tres con su tipo y su sesión', await hasta(JSON.stringify([L1, L2, L3]) + '.every(function (id) { return document.querySelectorAll(".tarjeta-labs .lab-usos[data-lab=" + id + "] .uso-lab").length === 1; })') &&
+      (await texto(enVista(L1))).indexOf('🔗 Enlace') > 0 && (await texto(enVista(L2))).indexOf('📝 Tarea escrita') > 0 && (await texto(enVista(L3))).indexOf('✅ Test') > 0);
+    comprobar('vista por lab: los del código no se editan ni se borran; uno asignado no se puede borrar', await js('!document.querySelector(".lab-usos[data-lab=linux] .editar-lab, .lab-usos[data-lab=linux] .borrar-lab") && document.querySelector("' + enVista(L1) + ' .borrar-lab").disabled'));
+    await js('document.querySelector("' + enVista(L1) + '").scrollIntoView()');
+    await foto('15-vista-por-lab');
+    for (const [id, k] of [[L1, 1], [L2, 1], [L3, 2]]) {
+      await pulsar(enVista(id) + ' .asignar-lab');
+      await pulsar('.modal input[data-n="' + k + '"]');
+      await hasta('!!document.querySelector(".modal .cambiar-igualmente") || document.querySelector(".modal .estado-asignar").textContent === "✓ Guardado"');
+      if (k === 1) await pulsar('.modal .cambiar-igualmente');
+      await hasta('document.querySelector(".modal .estado-asignar").textContent === "✓ Guardado"');
+      await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
+    }
+    comprobar('vista por lab: cada uno, asignado también a la otra sesión', recursosDe(1).join() === [enlace, escrita, test, L3, L1, L2].join() && recursosDe(2).join() === [L1, L2, L3].join() &&
+      (await fichasDe(1)).join() === [L1, L2, L3].join(), [recursosDe(1), recursosDe(2)]);
+
+    /* Editar: el test con respuestas avisa antes y no deja cambiar su estructura */
+    await pulsar(enVista(test) + ' .editar-lab');
+    comprobar('editar un test con respuestas: avisa antes de abrirlo', await hasta('!!document.querySelector(".aviso-editar")') && (await texto('.aviso-editar')).indexOf('Un alumno ya ha hecho este test.') === 0 && await js(sinVentana));
+    await foto('16-aviso-editar');
+    await pulsar('.editar-igualmente');
+    comprobar('editar un test con respuestas: sin añadir ni quitar, con lo guardado', await hasta('document.querySelectorAll(".pregunta-test").length === 3') && !(await js('!!document.querySelector(".mas-pregunta, .mas-opcion, .quitar-pregunta, .opcion-test button, .pregunta-test select:not(:disabled)")')) &&
+      await js(deP(1, 'input[type=checkbox]') + '[2].checked && ' + deP(2, 'input[type=radio]') + '[0].checked'));
+    /* Ahora solo vale Firefox, lo que marcó ella: su mejor intento pasa a estar todo bien */
+    await js(deP(1, 'input[type=checkbox]') + '[2].click()');
+    const notaAntes = progreso(test).nota;
+    await crear();
+    comprobar('editar un test con respuestas: al guardar se vuelve a corregir', notaAntes === '6,7' && progreso(test).nota === '10', [notaAntes, progreso(test).nota]);
+    await hasta('!!document.querySelector("' + enVista(L3) + '")');
+    await pulsar(enVista(L3) + ' .editar-lab');
+    comprobar('editar un test sin respuestas: se abre directo y se puede cambiar', await hasta('!!document.querySelector(".formulario-lab .mas-pregunta")') && !(await js('!!document.querySelector(".aviso-editar")')));
+    await poner('[data-campo=titulo]', 'Test de cableado');
+    await js(deP(2, '.quitar-pregunta') + '[0].click()');
+    await crear();
+    comprobar('editar: el título nuevo llega a las fichas y al cuadro', h.configLabPropio_(L3).preguntas.length === 2 && await hasta('document.querySelector("' + enVista(L3) + '").textContent.indexOf("Test de cableado") === 0') &&
+      await js('Array.prototype.every.call(document.querySelectorAll(".ficha[data-lab=' + L3 + ']"), function (x) { return x.textContent.indexOf("Test de cableado") === 0; })'));
+
+    /* Borrar: solo sin sesiones, y pregunta antes */
+    h.asignarLabSesiones({ lab: L1, sesiones: [], confirmar: true });
+    await irASda();
+    dialogos.length = 0;
+    await pulsar(enVista(L1) + ' .borrar-lab');
+    comprobar('borrar: sin sesiones, pregunta y lo borra del servidor y de la vista', await hasta('!document.querySelector("' + enVista(L1) + '")') && dialogos.length === 1 && !porTitulo('Mapa de cables') && await js('!D.catalogo.some(function (c) { return c.id === "' + L1 + '"; })'), dialogos);
+
+    /* La alumna abre el test recién creado */
+    quien = ANA;
+    await movil(true);
+    await abrir(L3, '#p1o2');
+    comprobar('el alumnado abre el test creado desde el panel, sin soluciones', (await texto('#p0 legend')) === '1. ¿Cuál lleva <b>luz</b>?' && await nadaFiltrado());
     comprobar('sin errores de JavaScript', !errores.length, errores);
     try { ws.close(); } catch (er) { /* nada */ }
     const bien = todos.filter(Boolean).length;

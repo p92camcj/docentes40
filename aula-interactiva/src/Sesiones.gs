@@ -252,7 +252,7 @@ function impactoLabsSesiones(o) {
 /**
  * Cuadro «Labs» de «SdA y sesiones»: por cada lab del catálogo, en qué SdA, actividad y sesión se usa (en el orden de
  * las SdA, sus actividades y el número de sesión) y en qué grupos está abierta cada una. Las sesiones de una actividad
- * que ya no está en ACTIVIDADES no salen (no se ven en el panel). { labs: [{ id, titulo, retos, usos: [...], abierto }] }
+ * que ya no está en ACTIVIDADES no salen (no se ven en el panel). { labs: [{ id, titulo, retos, propio, usos: [...], abierto }] }
  */
 function labsSesiones() {
   exigirDocente_();
@@ -277,7 +277,7 @@ function resumenLabs_() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, sda: tituloSda[s.sda_id] || s.sda_id, act: s.act, act_titulo: tituloAct[s.sda_id + '|' + s.act] || '',
         n: String(s.n), titulo: s.titulo, abierta_en: abiertaEn };
     });
-    return { id: id, titulo: cat[id].titulo, retos: cat[id].retos || 0, usos: usos,
+    return { id: id, titulo: cat[id].titulo, retos: cat[id].retos || 0, propio: cat[id].propio ? cat[id].tipo : '', usos: usos,
       abierto: usos.some(function (u) { return u.abierta_en.length > 0; }) };
   });
 }
