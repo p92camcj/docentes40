@@ -109,7 +109,7 @@ function guardarLabsSesiones_(cambios, confirmado) {
     var s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0];
     var antes = s ? listaCodigos_(s.recursos) : [], nuevos = c.recursos.filter(function (r, i) { return CATALOGO[r] && c.recursos.indexOf(r) === i; });
     var titulo = s ? s.titulo : c.act + ' · sesión ' + c.n;
-    salida.push({ ses_id: sesId, act: c.act, n: String(c.n), titulo: titulo, recursos: nuevos });
+    salida.push({ ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo, recursos: nuevos });
     if (s && antes.join(',') === nuevos.join(',')) { sinCambios++; return; }
     filas.push(s ? { ses_id: sesId, recursos: nuevos.join(',') } : { ses_id: sesId, sda_id: c.sda_id, act: c.act, n: String(c.n), titulo: titulo,
       recursos: nuevos.join(','), notas_docente: '', creada: ahora_() });
@@ -122,6 +122,75 @@ function guardarLabsSesiones_(cambios, confirmado) {
   if (abiertas.length && !confirmado) return { confirmar: true, abiertas: abiertas };
   guardarFilas_('SESIONES', ['ses_id'], filas);
   return { copiadas: filas.length, sin_cambios: sinCambios, sesiones: salida };
+}
+
+/**
+ * Cuadro «Labs» de «SdA y sesiones»: por cada lab del catálogo, en qué SdA, actividad y sesión se usa (en el orden de
+ * las SdA, sus actividades y el número de sesión) y en qué grupos está abierta cada una. Las sesiones de una actividad
+ * que ya no está en ACTIVIDADES no salen (no se ven en el panel). { labs: [{ id, titulo, retos, usos: [...], abierto }] }
+ */
+function labsSesiones() {
+  exigirDocente_();
+  return { labs: resumenLabs_() };
+}
+
+function resumenLabs_() {
+  var sdas = leer_('SDA'), acts = leer_('ACTIVIDADES'), aperturas = leer_('APERTURAS'), grupos = leer_('GRUPOS');
+  var ordenSda = {}, ordenAct = {}, tituloSda = {}, tituloAct = {}, nombreGrupo = {};
+  sdas.forEach(function (s, i) { ordenSda[s.sda_id] = i; tituloSda[s.sda_id] = s.titulo; });
+  acts.forEach(function (a, i) { ordenAct[a.sda_id + '|' + a.act] = i; tituloAct[a.sda_id + '|' + a.act] = a.titulo; });
+  grupos.forEach(function (g) { nombreGrupo[g.grupo_id] = g.nombre; });
+  var orden = function (s) { return ordenSda.hasOwnProperty(s.sda_id) ? ordenSda[s.sda_id] : sdas.length; };
+  var sesiones = leer_('SESIONES').filter(function (s) { return ordenAct.hasOwnProperty(s.sda_id + '|' + s.act); }).sort(function (x, y) {
+    return orden(x) - orden(y) || ordenAct[x.sda_id + '|' + x.act] - ordenAct[y.sda_id + '|' + y.act] || (Number(x.n) || 0) - (Number(y.n) || 0);
+  });
+  return Object.keys(CATALOGO).map(function (id) {
+    var usos = sesiones.filter(function (s) { return listaCodigos_(s.recursos).indexOf(id) >= 0; }).map(function (s) {
+      var abiertaEn = aperturas.filter(function (ap) { return ap.ses_id === s.ses_id && ap.estado === 'abierta'; })
+        .map(function (ap) { return nombreGrupo[ap.grupo_id] || ap.grupo_id; });
+      return { ses_id: s.ses_id, sda_id: s.sda_id, sda: tituloSda[s.sda_id] || s.sda_id, act: s.act, act_titulo: tituloAct[s.sda_id + '|' + s.act] || '',
+        n: String(s.n), titulo: s.titulo, abierta_en: abiertaEn };
+    });
+    return { id: id, titulo: CATALOGO[id].titulo, retos: CATALOGO[id].retos || 0, usos: usos,
+      abierto: usos.some(function (u) { return u.abierta_en.length > 0; }) };
+  });
+}
+
+/**
+ * «Asignar a sesiones…» del cuadro «Labs»: el lab queda exactamente en las sesiones marcadas, de cualquier SdA.
+ * o = { lab, sesiones: [{ sda_id, act, n }], confirmar }. En las marcadas que no lo tenían se añade al final de sus
+ * labs; de las demás que lo tenían se quita; el resto de labs y el título no cambian. Todo en un bloqueo y una sola
+ * escritura (guardarLabsSesiones_). Si alguna que cambia está abierta en un grupo y no llega `confirmar`, no guarda
+ * nada: { confirmar: true, abiertas: [...] }. Si no, { cambiadas, sesiones: [las que cambian], labs: resumen al día }.
+ */
+function asignarLabSesiones(o) {
+  exigirDocente_();
+  o = o || {};
+  var lab = String(o.lab || '');
+  if (!CATALOGO.hasOwnProperty(lab)) throw new Error('Lab desconocido.');
+  var marcadas = (Array.isArray(o.sesiones) ? o.sesiones : []).slice(0, 500).map(function (d) {
+    d = d || {}; return { sda_id: idSeguro_(d.sda_id), act: idSeguro_(d.act), n: enteroEn_(d.n, 1, 50) };
+  });
+  return conBloqueo_(function () {
+    var acts = leer_('ACTIVIDADES'), sesiones = leer_('SESIONES'), cambios = [], vistas = {};
+    marcadas.forEach(function (d) {
+      var sesId = d.sda_id + '-' + d.act + '-S' + d.n;
+      if (vistas[sesId]) return;
+      vistas[sesId] = true;
+      var s = sesiones.filter(function (x) { return x.ses_id === sesId; })[0], labs = s ? listaCodigos_(s.recursos) : [];
+      if (labs.indexOf(lab) < 0) cambios.push({ sda_id: d.sda_id, act: d.act, n: d.n, recursos: labs.concat([lab]) });
+    });
+    sesiones.forEach(function (s) {
+      var labs = listaCodigos_(s.recursos);
+      if (vistas[s.ses_id] || labs.indexOf(lab) < 0) return;
+      if (!acts.some(function (a) { return a.sda_id === s.sda_id && a.act === s.act; })) return;
+      cambios.push({ sda_id: s.sda_id, act: s.act, n: Number(s.n), recursos: labs.filter(function (r) { return r !== lab; }) });
+    });
+    if (!cambios.length) return { cambiadas: 0, sesiones: [], labs: resumenLabs_() };
+    var r = guardarLabsSesiones_(cambios, !!o.confirmar);
+    if (r.confirmar) return r;
+    return { cambiadas: r.copiadas, sesiones: r.sesiones, labs: resumenLabs_() };
+  });
 }
 
 function abrirSesion(grupoId, sesId) {
