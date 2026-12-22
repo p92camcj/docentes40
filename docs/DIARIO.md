@@ -2482,3 +2482,33 @@ aula-interactiva/src/Hojas.gs                      |   6 +-
  18 files changed, 667 insertions(+), 102 deletions(-)
 ```
 </details>
+
+## 2026-12-22 21:56 · Crear un lab sencillo desde el selector y dejarlo ya asignado
+
+- Hecho por: Dukas (tarea t829f1f94c7de, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya puedes crear un lab desde «+ Añadir lab» → «✚ Crear lab nuevo» y queda asignado a esa sesión en un solo paso. Está en el commit `687e770` (aula **1.66.0.104**), sin desplegar y sin probar en el aula real. **Qué hace** - **Crear:** hay un formulario corto para enlace, tarea escrita o test. El de test tiene editor de preguntas con una correcta, varias correctas o verdadero/falso. - **Todo o nada:** el lab se crea y se pone al final de la sesión en la misma llamada. Si falta un dato o la sesión no existe, no se crea nada; los errores salen en el formulario y no se pierde lo escrito. - **Edita…
+
+**Decisiones**
+- Si creas un lab nuevo desde una sesión que ya está abierta en un grupo, ¿qué pasa? → A El formulario avisa de que la sesión está abierta y en qué grupos; al pulsar «Crear y añadir a la sesión», el alumnado ya lo ve (decidió Julio)
+- ¿Cómo se crea y asigna el lab en un solo paso? → guardarLabPropio admite «asignar» y lo hace todo en la misma llamada y el mismo bloqueo; si la sesión no existe o algún dato no vale, no crea nada (decidió Claude)
+- ¿De dónde lee el formulario un lab para editarlo? → Una función nueva solo para el docente, labPropio(id), con la configuración entera y cuántos alumnos han hecho el test (decidió Claude)
+- ¿Qué deja cambiar el formulario en un test que ya tiene respuestas? → Avisa antes y deja corregir textos, soluciones e intentos; no enseña los botones de añadir o quitar preguntas y opciones ni deja cambiar el tipo (decidió Claude)
+- ¿Qué pasa con «Borrar» si el lab está en alguna sesión? → El botón sale desactivado y al pasar por encima dice que hay que quitarlo antes de sus sesiones; si no está en ninguna, pregunta antes de borrar (decidió Claude)
+- ¿Dónde se comprueba el recorrido en Chromium? → En labs-propios-chromium.js, ampliado, en vez de otro script (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   6 +-
+ .../herramientas/labs-propios-chromium.js          | 133 ++++++++++-
+ aula-interactiva/herramientas/probar.js            |  50 +++-
+ aula-interactiva/src/Interfaz.html                 | 255 ++++++++++++++++++++-
+ aula-interactiva/src/LabsPropios.gs                |  31 ++-
+ aula-interactiva/src/Panel.gs                      |   4 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   4 +-
+ 9 files changed, 463 insertions(+), 27 deletions(-)
+```
+</details>
