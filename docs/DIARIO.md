@@ -2283,3 +2283,38 @@ aula-interactiva/docs/DEFENSAS.md       |  25 +++++-
  13 files changed, 387 insertions(+), 61 deletions(-)
 ```
 </details>
+
+## 2026-12-22 13:34 · Documentar el recorrido nuevo de la defensa y desplegar
+
+- Hecho por: Dukas (tarea td0f81e2d53d1) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He terminado la documentación y la he dejado en un commit (`8e48504`); **no he desplegado**, así que la tarea no está cerrada del todo.
+>
+> **Qué hice**
+> - **`aula-interactiva/docs/DEFENSAS.md`:** una sección nueva al principio con el recorrido completo (retos → escrito → exportar, corregir e importar → validar → oral → nota) y otra sobre dónde se corrigen las erratas de los bancos de preguntas.
+> - **`aula-interactiva/LEEME.md`:** el resumen del recorrido. También corregí frases que aún describían solo el cálculo antiguo o decían que el escrito no entraba en la nota.
+> - **`Versiones.gs`:** aula **1.63.1.100**.
+>
+> **Cómo lo comprobé**
+> - `probar.js`: **174/174** con la versión nueva.
+> - Las pruebas en Chrome, pasadas antes de editar la documentación y la versión: escrito 31/31, cola del oral 22/22 y pantalla de la defensa 17/17.
+>
+> **Para que lo tengas presente antes de una defensa**
+> - **Riesgo con el escrito:** si cierras la cita (por ejemplo, con «Terminar y guardar» en el oral) antes de que el alumno lo envíe, ya no podrá enviarlo y su nota se queda en la mitad. La ficha del oral no indica si lo ha enviado. Lo he dejado avisado en la documentación; hacer que el panel lo avise sería una tarea aparte, y la recomiendo.
+> - **Tiempo:** los retos y el escrito tienen que caber en la duración de la cita más el margen.
+> - **Orden real:** el oral se hace en clase al terminar los retos; la corrección y la validación van después, y hasta entonces la nota es provisional.
+> - **Defensas ya creadas:** s…
+
+**Decisiones**
+- ¿Dónde explicar el recorrido de la defensa? → Sección nueva al principio de aula-interactiva/docs/DEFENSAS.md, resumen en el LEEME y corrección de sus frases que aún describían solo el cálculo antiguo (decidió Claude)
+- ¿Qué versión poner a un cambio solo de documentación? → aula 1.63.1.100 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md         | 10 ++++---
+ aula-interactiva/docs/DEFENSAS.md | 62 +++++++++++++++++++++++++++++++++++++--
+ aula-interactiva/src/Versiones.gs |  3 +-
+ 3 files changed, 67 insertions(+), 8 deletions(-)
+```
+</details>
