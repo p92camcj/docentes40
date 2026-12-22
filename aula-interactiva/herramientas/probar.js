@@ -120,7 +120,8 @@ function entorno() {
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
       createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos).replace('<?!= avisos ?>', t.avisos)) }; return t; },
-      createHtmlOutputFromFile: n => salida('<html><head><title>x</title></head><body>' + n + '</body></html>'),
+      /* LabPropio.html está en src (es del aula); los R_* se copian al desplegar y aquí basta su nombre */
+      createHtmlOutputFromFile: n => salida(n === 'LabPropio' ? fs.readFileSync(path.join(SRC, n + '.html'), 'utf8') : '<html><head><title>x</title></head><body>' + n + '</body></html>'),
       createHtmlOutput: h => salida(h)
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
@@ -4773,14 +4774,13 @@ function ronda() {
     igual(h.labsSesiones().labs.filter(l => l.id === E.id).map(l => [l.titulo, l.retos, l.usos.map(u => u.n)]), [['Simulador de redes', 0, ['1', '2']]]);
     const imp = h.impactoLabsSesiones({ sesiones: [{ sda_id: 'S', act: 'A1', n: 3, recursos: [T.id] }] });
     igual(imp.labs.map(l => [l.lab, l.titulo, l.gana]), [[T.id, 'Test de HTML', [{ codigo: 'C.1.', texto: 'Usa la red', retos: 0 }]]]);
-    /* Alumnado: sale en su sesión abierta con su título, sin versión; se comprueba el acceso; aún sin página ni progreso */
+    /* Alumnado: sale en su sesión abierta con su título, sin versión; se comprueba el acceso (su página, en la prueba 78) */
     h.abrirSesion('G777', 'S-A1-S1');
     igual(h.labsDelGrupo('G777'), { labs: ['linux', E.id], criterios: { [E.id]: ['C.1.'], linux: ['C.1.'] } });
     igual(h.progresoGrupo('G777').length, 1);
     e.activo = 'ana@g.educaand.es';
     igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.titulo, r.total, r.version, r.entrega, r.telemetria]).slice(0, 1), [[E.id, 'Simulador de redes', 0, '', '', false]]);
     const pagina = r => h.doGet({ parameter: { r } }).texto;
-    if (pagina(E.id).indexOf('«Simulador de redes» todavía no se puede abrir') !== 0) throw new Error('página: ' + pagina(E.id));
     if (pagina(W.id).indexOf('no está abierto en tu grupo') < 0) throw new Error('sin abrir: ' + pagina(W.id));
     igual(pagina('LP-NOEXISTE'), 'Ese laboratorio no existe.');
     falla(() => h.aulaRecurso(E.id, 'aulaGuardar', [{ hechos: [0] }]), 'no válida');
@@ -4812,6 +4812,107 @@ function ronda() {
     h.guardarSesion({ sda_id: 'S', act: 'A1', n: 3, titulo: 'Tres', recursos: [E.id, T.id] });
     igual(ses(3), [T.id], 'uno borrado ya no entra:');
     igual(h.aulaVersiones().length, Object.keys(h.VERSIONES).length);
+  });
+  prueba('78. Página de los labs propios: enlace con «Hecho» en PROGRESO; tarea escrita con mínimo de palabras en PROGRESO y ENTREGAS, y el docente la lee y pone la nota', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I'); h.anadirGrupo('777', 'TIC I');
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: 'C.1.' });
+    h.olvidarHoja_('ACTIVIDADES', true);
+    const crear = o => { const r = h.guardarLabPropio(o); if (!r.ok) throw new Error(r.errores.join()); return r.lab; };
+    const E = crear({ tipo: 'enlace', titulo: 'Simulador </scr' + 'ipt>', config: { url: 'https://example.org/redes', instrucciones: 'Ábrelo.' } });
+    const cfgW = { enunciado: 'Lee el <b>texto</b> y contesta.', preguntas: ['¿Qué es una red?', '¿Y un router?'], min_palabras: 3 };
+    const W = crear({ tipo: 'escrita', titulo: 'Redes', config: cfgW });
+    const U = crear({ tipo: 'escrita', titulo: 'Resumen', config: { enunciado: 'Resume el vídeo.' } });
+    const T = crear({ tipo: 'test', titulo: 'Test', config: { preguntas: [{ enunciado: '¿a?', opciones: ['a', 'b'], correcta: 1, explicacion: 'SECRETO' }] } });
+    igual([E, W, U, T].map(l => l.entrega), ['', 'escrita', 'escrita', '']);
+    /* Preguntas de la tarea escrita: validadas; entre todas, un mínimo que quepa */
+    const errores = c => h.guardarLabPropio({ tipo: 'escrita', titulo: 'Mala', config: Object.assign({ enunciado: 'x' }, c) }).errores.join(' | ');
+    if (!/^Pregunta 2: falta/.test(errores({ preguntas: ['a', ''] }))) throw new Error(errores({ preguntas: ['a', ''] }));
+    if (!/^Preguntas: de 0 a 10/.test(errores({ preguntas: Array(11).fill('a') }))) throw new Error('11 preguntas');
+    if (!/como mucho 3000 palabras/.test(errores({ preguntas: Array(4).fill('a'), min_palabras: 1000 }))) throw new Error('mínimo total');
+    const s1 = h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Una', recursos: [E.id, W.id, T.id, 'linux'] });
+    const ANA = 'ana@g.educaand.es', como2 = c => { e.activo = c; };
+    const usar = (id, metodo, ...a) => h.aulaRecurso(id, metodo, a);
+    como2(ANA);
+    falla(() => usar(E.id, 'hechoLab', {}), 'no está abierto');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['a b c', 'a b c'] }), 'no está abierto');
+    como2(DOCENTE); h.abrirSesion('G777', s1); como2(ANA);
+    const ana = h.alumnoActual_().alu_id;
+    const ficha = id => { const html = h.doGet({ parameter: { r: id } }).html, m =/var AULA = (\{.*\});\n/.exec(html); return JSON.parse(m[1]).lab; };
+    /* La página: la genérica, con sus datos escapados (sin cerrar el script) y sin capturas */
+    const pag = h.doGet({ parameter: { r: E.id } }).html;
+    if (pag.indexOf('function pintarEnlace') < 0) throw new Error('no es LabPropio.html');
+    if (pag.split('<script>').slice(1).some(x => /\/\/|innerHTML/.test(x.split('</script>')[0]))) throw new Error('doble barra o innerHTML en un script');
+    igual(ficha(E.id), { id: E.id, tipo: 'enlace', titulo: 'Simulador </scr' + 'ipt>', descripcion: E.descripcion, config: { url: 'https://example.org/redes', instrucciones: 'Ábrelo.' }, hecho: '' });
+    /* El test sigue sin página y sus respuestas no salen */
+    const test = h.doGet({ parameter: { r: T.id } });
+    if (test.html || test.texto.indexOf('todavía no se puede abrir') < 0 || JSON.stringify(test).indexOf('SECRETO') >= 0) throw new Error('test: ' + JSON.stringify(test));
+    /* Cada acción, solo en su tipo de lab */
+    [[E.id, 'guardarEscrita'], [W.id, 'hechoLab'], [T.id, 'hechoLab'], ['linux', 'hechoLab'], ['linux', 'guardarEscrita'], [E.id, 'aulaGuardar'], [W.id, 'guardarReflexion'], [E.id, 'aulaEstado']]
+      .forEach(x => falla(() => usar(x[0], x[1], { hechos: [0], respuestas: ['a b c', 'a b c'] }), 'no válida'));
+    igual(h.leer_('PROGRESO').length, 0);
+    /* Enlace: «Hecho» se guarda una vez, no deja entrega y conserva la copia del navegador */
+    h.aulaGuardarLocal(E.id, { ['lab-propio-' + E.id + '-x']: '1' });
+    const hecho = usar(E.id, 'hechoLab', {}).hecho;
+    igual(usar(E.id, 'hechoLab', {}).hecho, hecho, 'repetir no cambia la fecha:');
+    igual([ficha(E.id).hecho, h.leer_('ENTREGAS').length, h.progresoDe_(ana, E.id).local_json.length > 2], [hecho, 0, true]);
+    /* Tarea escrita: mínimo por respuesta, todas contestadas; con error no se escribe nada */
+    const escrituras = JSON.stringify(e.escrituras);
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres', 'dos palabras'] }), 'al menos 3 palabras en la respuesta 2 (llevas 2)');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['  ', 'una dos tres'] }), 'Falta tu texto en la respuesta 1');
+    [undefined, {}, { respuestas: 'x' }, { respuestas: ['una dos tres'] }].forEach(x => falla(() => usar(W.id, 'guardarEscrita', x), 'ha cambiado las preguntas'));
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['a b ' + 'c'.repeat(10000), 'a b c'] }), 'como mucho 10000');
+    igual(JSON.stringify(e.escrituras), escrituras, 'con errores no escribe:');
+    const texto = '=Es un <b>conjunto</b>\nde equipos';
+    e.lecturas = {};
+    igual(usar(W.id, 'guardarEscrita', { respuestas: ['borrador de la primera', 'une varias redes'] }).estado, 'pendiente');
+    /* Lecturas: ENTREGAS y PROGRESO, solo índice y su fila; ninguna hoja más de lo que pide el acceso */
+    ['ENTREGAS', 'PROGRESO', 'LABS_PROPIOS'].forEach(n => { if ((e.lecturas[n] || 0) > 4) throw new Error('lecturas de ' + n + ': ' + e.lecturas[n]); });
+    usar(W.id, 'guardarEscrita', { respuestas: [texto, 'une varias redes'] });
+    igual(JSON.parse(h.progresoDe_(ana, W.id).datos_json).escrita.respuestas, [texto, 'une varias redes'], 'tal cual, sin apóstrofo:');
+    const ent = h.leer_('ENTREGAS');
+    igual(ent.map(x => [x.alu_id, x.grupo_id, x.rec_id, x.estado, x.capturas, x.texto]), [[ana, 'G777', W.id, 'pendiente', '', '8 palabras · Lee el <b>texto</b> y contesta.']]);
+    igual([ficha(W.id).estado, ficha(W.id).respuestas], ['pendiente', [texto, 'une varias redes']]);
+    igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.entrega, r.hecho]), [[E.id, '', 'hecho'], [W.id, 'escrita', 'entregada'], [T.id, '', ''], ['linux', '', '']]);
+    /* Otro alumno no ve nada de Ana */
+    como2('luis@g.educaand.es');
+    igual([ficha(W.id).respuestas, ficha(E.id).hecho], [[], '']);
+    falla(() => h.entregasLista(), 'Solo para el docente');
+    /* El docente la lee con sus preguntas (las de cuando se envió) y pone la nota */
+    como2(DOCENTE);
+    crear({ id: W.id, tipo: 'escrita', titulo: 'Redes', config: Object.assign({}, cfgW, { preguntas: ['Otra'] }) });
+    igual(h.panelDatos().entregas_pendientes, 1);
+    const x = h.entregasLista()[0];
+    igual([x.tipo, x.recurso, x.total, x.reflexion, x.escrita], ['escrita', 'Redes', 0, null, [{ pregunta: '¿Qué es una red?', respuesta: texto }, { pregunta: '¿Y un router?', respuesta: 'une varias redes' }]]);
+    igual(h.progresoGrupo('G777').map(a => [(a.recursos[E.id] || {}).hecho, (a.recursos[W.id] || {}).hecho]), [['hecho', 'entregada'], [undefined, undefined]]);
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '' }), 'Escribe la nota');
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '11' }), 'de 0 a 10');
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: E.id, nota: '5' }), 'no válido');
+    h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '7,5' });
+    igual([h.progresoDe_(ana, W.id).nota, JSON.parse(h.progresoDe_(ana, W.id).datos_json).escrita.respuestas[0], h.panelDatos().entregas_pendientes], ['7,5', texto, 0]);
+    /* La nota llega al criterio de la sesión como la de cualquier entrega; el enlace no pone nota */
+    igual(h.notasCriteriosAlumno_(ana).criterios.map(c => [c.criterio, c.nota, c.aportaciones.map(a => [a.origen, a.rec_id])]), [['C.1.', 7.5, [['entrega', W.id]]]]);
+    como2(ANA);
+    igual([ficha(W.id).estado, JSON.stringify(ficha(W.id)).indexOf('7,5')], ['completado', -1], 'corregida y sin la nota:');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres'] }), 'ya ha corregido');
+    /* Reabierta, se puede volver a enviar (ahora con la única pregunta nueva) */
+    como2(DOCENTE); h.reabrirEntrega(ana, W.id); como2(ANA);
+    igual(usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres'] }).estado, 'pendiente');
+    /* Sin preguntas ni mínimo: una respuesta al enunciado; el docente, como alumno ficticio del Taller */
+    como2(DOCENTE);
+    igual(h.aulaRecurso(U.id, 'guardarEscrita', [{ respuestas: ['Vale'] }]).estado, 'pendiente');
+    igual(h.entregasLista().filter(y => y.rec_id === U.id).map(y => [y.alumno, y.escrita, y.texto]), [['Docente (prueba)', [{ pregunta: '', respuesta: 'Vale' }], '1 palabra · Resume el vídeo.']]);
+    /* «Sin guardar»: se abre, sin nada de lo guardado */
+    const libre = JSON.parse(/var AULA = (\{.*\});\n/.exec(h.doGet({ parameter: { r: U.id, defensa: '1' } }).html)[1]);
+    igual([libre.defensa, libre.lab.respuestas], [true, []]);
+    /* Lab borrado: sus entregas se siguen leyendo */
+    h.borrarLabPropio(U.id);
+    igual(h.entregasLista().filter(y => y.rec_id === U.id).map(y => [y.tipo, y.recurso]), [['escrita', 'Lab borrado']]);
+    igual(e.sinBloqueo, []);
   });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
     const { ctx: h, est: e } = entorno();

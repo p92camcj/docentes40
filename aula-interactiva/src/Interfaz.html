@@ -165,7 +165,9 @@ function pintarAlumno(datos) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
           r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
-          r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null]),
+          r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null,
+          r.hecho ? el('small', { clase: 'abierta', style: 'display:block', texto: r.hecho === 'entregada' ? '✓ Entregada' : '✓ Hecho' })
+            : r.entrega === 'escrita' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Tarea escrita: tu profesor la leerá y le pondrá la nota.' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
@@ -1728,7 +1730,7 @@ function pintarProgreso(v) {
       tabla.appendChild(el('tr', {}, [tdn].concat(cat.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
-        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
         var td = el('td', { texto: t || '—' });
         /* Orden: media de las notas que salen (nota, capturas, validada); si no hay, los retos hechos */
@@ -2064,16 +2066,16 @@ function pintarPistasCoste(v) {
 
 /* Capturas y reflexiones: por grupo de Classroom y, dentro, por tipo de tarea (el recurso de donde viene) */
 var CAPT_GRUPO = '', CAPT_SOLO_PEND = false;
-var TIPO_ENTREGA = { capturas: '📷 Capturas', reflexion: '✍ Reflexión' };
+var TIPO_ENTREGA = { capturas: '📷 Capturas', reflexion: '✍ Reflexión', escrita: '📝 Tarea escrita' };
 function pendientes(n) { return n + (n === 1 ? ' pendiente' : ' pendientes'); }
 function pintarCapturas(v) {
   var labsCon = function (t) { return (D.catalogo || []).filter(function (c) { return c.entrega === t; }).map(function (c) { return c.titulo; }).join(', ') || 'ninguno'; };
-  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas del alumnado que ya hizo el lab antes (' + labsCon('capturas') + ') y reflexiones escritas (' + labsCon('reflexion') + '), por grupo y por tipo de tarea; cada bloque se pliega. Un lab nuevo con capturas o reflexión sale aquí solo. Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas del alumnado que ya hizo el lab antes (' + labsCon('capturas') + '), reflexiones escritas (' + labsCon('reflexion') + ') y tareas escritas de tus labs propios (' + labsCon('escrita') + '), por grupo y por tipo de tarea; cada bloque se pliega. Un lab nuevo con capturas o reflexión sale aquí solo. Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('entregasLista').then(function (lista) {
     vaciar(caja);
-    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay entregas del alumnado.' })); return; }
     /* Grupos en orden alfabético (las de prueba, sin grupo, al final) y, dentro, cada recurso */
     var grupos = {};
     lista.forEach(function (x) {
@@ -2190,6 +2192,7 @@ function tarjetaEntrega(x) {
     el('p', { clase: 'suave', texto: new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
     x.texto ? el('p', { texto: x.texto }) : null,
     x.reflexion ? pintarReflexion(x.reflexion) : null,
+    x.escrita ? pintarEscrita(x.escrita) : null,
     x.capturas_id && x.capturas_id.length ? miniaturasCapturas(x.capturas_id, x.alumno) : null
   ]);
   var campo;
@@ -2253,6 +2256,13 @@ function siguientePendiente(t) {
   if (sig.__campo && sig.__campo.focus) { try { sig.__campo.focus({ preventScroll: true }); } catch (e) { sig.__campo.focus(); } }
 }
 
+/* Tarea escrita de un lab propio (LabsPropios.gs): cada pregunta con su respuesta, con sus saltos de línea */
+function pintarEscrita(l) {
+  return el('div', {}, l.map(function (x, i) {
+    return el('div', { clase: 'bloque' }, [el('b', { style: 'white-space:pre-wrap', texto: x.pregunta ? (l.length > 1 ? (i + 1) + '. ' : '') + x.pregunta : 'Respuesta' }),
+      el('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0', texto: x.respuesta })]);
+  }));
+}
 function pintarReflexion(r) {
   var c = el('div', {}, [
     el('p', { clase: 'suave', texto: r.palabras + ' palabras' + (r.asistio ? '' : ' · tema: ' + r.tema) }),
