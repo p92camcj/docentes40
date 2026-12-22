@@ -1365,6 +1365,9 @@ function ronda() {
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.carla, rec_id: 'linux', datos_json: lx(16) });
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.dani, rec_id: 'linux', datos_json: lx(8) });
     const id = h.guardarDefensa({ nombre: 'Defensa TIC', grupos: ['G1'], retos_lab: { linux: 1, python: 1 } }).def_id;
+    /* Defensa antigua: creada antes de la columna «calculo» (vacía en la hoja) → sigue con práctica × factor */
+    f('DEFENSAS', ['def_id'], { def_id: id, calculo: '' });
+    igual(h.defensa_(id).calculo, 'antigua');
     ['ana', 'bea', 'carla', 'dani'].forEach((n, i) => h.guardarCitaDefensa({ def_id: id, alu_id: AL[n], inicio: new Date(Date.parse('2026-12-10T08:00:00Z') + i * 15 * 60000).toISOString() }));
     const defender = (n, retos, res, est, com) => {
       h.estadoCitaDefensa(id, AL[n], 'en_curso');
@@ -1425,6 +1428,129 @@ function ronda() {
     ["'resultadosDefensa'", "'publicarResultadosDefensa'", 'datos.resultados_defensa', 'function tarjetaResultadoDefensa(']
       .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no usa ' + t); });
   });
+  prueba('76. Nota de la defensa «confirma»: la de los retos; el oral (< 2,5★) o el escrito (< 5 o sin enviar) la rebajan a la mitad una sola vez; provisional sin validar; ausente; cambiar el cálculo', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-10T07:55:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    const N = ['ana', 'bea', 'carla', 'dani', 'eva', 'fran', 'gema', 'hugo', 'ines', 'juan', 'kike', 'luis'];
+    const AL = {};
+    N.forEach((n, i) => { AL[n] = 'A-AAA' + String.fromCharCode(65 + i) + '1'; f('ALUMNADO', ['alu_id'], { alu_id: AL[n], grupo_id: 'G1', correo: n + '@g.educaand.es', nombre: n, activo: 'sí' }); });
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    /* Todos con 12 retos de Linux: práctica (8/8 + 4/8) / 2 = 7,5; la mitad, 3,75 → 3,8 */
+    N.forEach(n => f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL[n], rec_id: 'linux', datos_json: JSON.stringify({ hechos: [...Array(12).keys()] }) }));
+    /* Una defensa nueva sale con «confirma» */
+    const id = h.guardarDefensa({ nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 } }).def_id;
+    igual([h.defensa_(id).calculo, h.leer_('DEFENSAS').filter(x => x.def_id === id)[0].calculo], ['confirma', 'confirma']);
+    falla(() => h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'otro' }), 'Cálculo de la nota no válido');
+    N.forEach((n, i) => h.guardarCitaDefensa({ def_id: id, alu_id: AL[n], inicio: new Date(Date.parse('2026-12-10T08:00:00Z') + i * 15 * 60000).toISOString() }));
+    const escrito = (n, enviado) => f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[n], preguntas: '[]', respuestas: enviado ? '["x"]' : '', salidas: '0', enviado: enviado ? '2026-12-10T09:00:00.000Z' : '' });
+    const validar = (n, nota) => h.validarEscrito({ def_id: id, alu_id: AL[n], nota });
+    /* Con oral: la ficha guarda las estrellas de sus 2 preguntas. Sin oral: el docente cierra la cita sin puntuar */
+    const oral = (n, est) => { h.estadoCitaDefensa(id, AL[n], 'en_curso'); return h.terminarDefensa({ def_id: id, alu_id: AL[n], retos: ['linux:0'], resultado_retos: [1], preguntas: ['P1', 'P2'], estrellas: est, comentario: '' }); };
+    const sinOral = n => { h.estadoCitaDefensa(id, AL[n], 'en_curso'); h.estadoCitaDefensa(id, AL[n], 'hecha'); };
+    const notas = n => h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id && x.nota !== '').map(x => x.nota);
+    const det = n => JSON.parse(h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id)[0].detalle);
+
+    /* Ana: sin oral, escrito 7 (validado antes de cerrar) → confirmada */
+    escrito('ana', true); validar('ana', 7); sinOral('ana');
+    /* Bea: oral 4★ y escrito 8 → confirmada */
+    escrito('bea', true); oral('bea', [4, 4]); validar('bea', 8);
+    /* Carla: oral justo en la mitad (2,5★) y escrito 6 → no falla */
+    escrito('carla', true); oral('carla', [2, 3]); validar('carla', 6);
+    /* Dani: oral 2★ (por debajo de la mitad) y escrito 9 → mitad */
+    escrito('dani', true); oral('dani', [2, 2]); validar('dani', 9);
+    /* Eva: sin oral, escrito 4,5 → mitad */
+    escrito('eva', true); sinOral('eva'); validar('eva', '4,5');
+    /* Fran: fallan los dos → la mitad una sola vez (no la cuarta parte) */
+    escrito('fran', true); oral('fran', [1, 1]); validar('fran', 2);
+    /* Gema: escrito justo 5 → confirmada */
+    escrito('gema', true); sinOral('gema'); validar('gema', 5);
+    /* Hugo: escrito enviado sin validar → provisional (7,5); al validar 3 → mitad y ya no es provisional */
+    escrito('hugo', true); sinOral('hugo');
+    igual([notas('hugo'), det('hugo').provisional, det('hugo').escrito_estado], [['7,5'], true, 'pendiente']);
+    /* Ines: el oral ya falló y el escrito está sin validar → mitad y no provisional (el escrito ya no la cambia) */
+    escrito('ines', true); oral('ines', [0, 1]);
+    igual([notas('ines'), det('ines').provisional], [['3,8'], false]);
+    /* Juan: cerró la cita sin enviar el escrito → falla el escrito */
+    escrito('juan', false); sinOral('juan');
+    /* Kike: no se presentó → mitad. Luis: en curso → sin nota */
+    h.estadoCitaDefensa(id, AL.kike, 'ausente');
+    h.estadoCitaDefensa(id, AL.luis, 'en_curso');
+
+    igual(N.map(n => [n, notas(n)]), [['ana', ['7,5']], ['bea', ['7,5']], ['carla', ['7,5']], ['dani', ['3,8']], ['eva', ['3,8']], ['fran', ['3,8']],
+      ['gema', ['7,5']], ['hugo', ['7,5']], ['ines', ['3,8']], ['juan', ['3,8']], ['kike', ['3,8']], ['luis', []]]);
+    igual(det('fran'), { calculo: 'confirma', practica: 7.5, retos: 16, factor: 0.5, oral: 1, escrito: 2, escrito_estado: 'validado', falla_oral: true, falla_escrito: true, provisional: false });
+    igual(det('carla'), { calculo: 'confirma', practica: 7.5, retos: 16, factor: 1, oral: 2.5, escrito: 6, escrito_estado: 'validado', falla_oral: false, falla_escrito: false, provisional: false });
+    igual([det('juan').escrito_estado, det('juan').falla_escrito, det('kike').escrito_estado], ['sin_enviar', true, 'ausente']);
+    const fa = h.leer_('NOTAS').filter(x => x.alu_id === AL.ana && x.def_id === id)[0];
+    igual([fa.calculada, fa.enviada_classroom, fa.enviada_seneca], ['sí', 'no', 'no']);
+
+    /* Provisional: cuenta en la previsible, no en la validada; al validar, deja de serlo y se rehace la nota */
+    let c1 = h.notasCriteriosAlumno_(AL.hugo).criterios[0];
+    igual([c1.nota, c1.nota_validada, c1.aportaciones.filter(a => a.origen === 'defensa').map(a => a.provisional)], [7.5, null, [true]]);
+    validar('hugo', 3);
+    igual([notas('hugo'), det('hugo').provisional], [['3,8'], false]);
+    c1 = h.notasCriteriosAlumno_(AL.hugo).criterios[0];
+    igual([c1.nota, c1.nota_validada], [3.8, 3.8]);
+    escrito('luis', true);
+    validar('luis', 2);
+    igual(notas('luis'), [], 'validar el escrito con la cita en curso no da nota');
+
+    /* Cerrar en bloque las citas en curso también calcula: Luis, escrito 2 → mitad */
+    igual(h.cerrarDefensasEnCurso().cerradas, 1);
+    igual(notas('luis'), ['3,8']);
+    /* Reabrir una cita «confirma» le quita la nota hasta que se vuelva a cerrar */
+    h.estadoCitaDefensa(id, AL.gema, 'en_curso');
+    igual(notas('gema'), []);
+    h.estadoCitaDefensa(id, AL.gema, 'hecha');
+    igual(notas('gema'), ['7,5']);
+
+    /* Panel del docente: resumen del oral y el escrito, factor y provisional */
+    escrito('ines', true);
+    let R = h.resultadosDefensa(id);
+    igual(R.defensa.calculo, 'confirma');
+    const fila = n => R.grupos[0].alumnos.filter(a => a.alu_id === AL[n])[0];
+    igual([fila('fran').nota_defensa, fila('fran').factor, fila('ana').nota_defensa, fila('kike').nota_defensa, fila('juan').nota_defensa, fila('ines').nota_defensa],
+      ['Oral 1★ ✗ · Escrito 2 ✗ → mitad', '0,5', 'Sin oral · Escrito 7 ✓ → confirmada', 'No presentado → mitad', 'Sin oral · Escrito sin enviar ✗ → mitad', 'Oral 0,5★ ✗ · Escrito sin validar → mitad']);
+    /* Alumnado: tras publicar, su cálculo paso a paso */
+    igual(h.publicarResultadosDefensa(id, 'G1').calculados, 12);
+    e.activo = 'dani@g.educaand.es';
+    let V = h.aulaResultadosDefensa()[0];
+    igual([V.pasos.calculo, V.pasos.oral, V.pasos.falla_oral, V.pasos.escrito, V.pasos.rebaja, V.pasos.factor, V.criterios.map(c => [c.criterio, c.practica, c.nota, c.provisional])],
+      ['confirma', '2 de 5 estrellas', true, '9 sobre 10', true, '0,5', [['C.1.', '7,5', '3,8', false]]]);
+    e.activo = DOCENTE;
+    /* Un escrito provisional, visto por el alumno */
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL.ana, nota_validada: '' });
+    h.publicarResultadosDefensa(id, 'G1');
+    e.activo = 'ana@g.educaand.es';
+    V = h.aulaResultadosDefensa()[0];
+    igual([V.pasos.provisional, V.pasos.escrito, V.pasos.factor, V.criterios[0].nota, V.criterios[0].provisional], [true, 'sin validar todavía', '1', '7,5', true]);
+    e.activo = DOCENTE;
+    /* Detalle del docente: la confirmación */
+    igual(h.detalleDefensaAlumno(id, AL.dani).confirma.resumen, 'Oral 2★ ✗ · Escrito 9 ✓ → mitad');
+    igual(h.detalleDefensaAlumno(id, AL.dani).defensa.calculo, 'confirma');
+
+    /* Cambiar el cálculo a «antigua» rehace las notas: con nota de la defensa, práctica × factor; sin ella, vacías */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'antigua' });
+    igual([notas('bea'), notas('fran'), notas('kike'), notas('ana')], [['7,2'], ['6,3'], ['3,8'], []],
+      'bea: validación 0,6 × 1 + 0,4 × 4/5 = 0,92 → factor 0,96 → 7,2; fran: 0,68 → 0,84 → 6,3; kike ausente: suelo 0,5; ana sin nota de la defensa: vacía');
+    /* Y volver a «confirma» las deja como estaban */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'confirma' });
+    igual([notas('bea'), notas('fran'), notas('ana')], [['7,5'], ['3,8'], ['7,5']]);
+    /* Guardar la defensa sin indicar el cálculo no lo cambia */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 } });
+    igual(h.defensa_(id).calculo, 'confirma');
+    igual(e.sinBloqueo, []);
+    /* La interfaz: selector del cálculo y tarjeta del alumno */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    ['function tarjetaResultadoConfirma(', "calculo: E.calculo", 'La de los retos; el oral y el escrito solo confirman'].forEach(t => { if (script.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('34. Recorrido completo en el Taller con el alumno ficticio: crear, proponer, reservar, de oficio, iniciar, resolver un gemelo, puntuar, publicar y ver el desglose', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
@@ -1447,7 +1573,7 @@ function ronda() {
 
     /* 1. Crear la defensa: Taller, Linux (retos 1 y 6), hoy de 9:00 a 10:00, citas de 10 min con 2 de margen, reservas abiertas */
     const id = h.guardarDefensa({ nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:0', 'linux:5'],
-      duracion: 10, margen: 2, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }], publicada: true }).def_id;
+      duracion: 10, margen: 2, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }], publicada: true, calculo: 'antigua' }).def_id;
     const d = h.defensasDatos().defensas.filter(x => x.def_id === id)[0];
     igual([d.huecos, d.publicada, d.formula_id, d.peso_retos, d.peso_preguntas], [5, true, 'suave', 0.6, 0.4]);
 
@@ -4677,7 +4803,7 @@ function ronda() {
     igual(h.terminarDefensa({ def_id: id, alu_id: AL[0], retos: ['linux:0', 'linux:1'], resultado_retos: [1, 0], preguntas: ['P1', 'P2'], estrellas: [4, 5], comentario: '' }).estado, 'hecha');
     igual(h.defensasHoy().citas.filter(c => c.alu_id === AL[0])[0].estado, 'hecha');
     /* El docente elige cuántos al azar por franja (por defecto 2): subir mete a los que esperan; bajar saca solo a quien aún espera */
-    igual(h.ESQUEMA.DEFENSAS.slice(-1), ['oral_por_franja']);
+    igual(h.ESQUEMA.DEFENSAS.slice(-2), ['oral_por_franja', 'calculo']);
     if (h.FUNCIONES_GLOBALES.indexOf('cambiarOralPorFranja') < 0) throw new Error('falta cambiarOralPorFranja en la lista blanca');
     igual(h.defensasHoy().defensas, [{ def_id: id, titulo: 'Defensa Omega (10 dic 2026)', oral_por_franja: 2 }]);
     const enSorteo = () => h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.oral === 'sorteo').map(c => c.alu_id).sort();

@@ -50,8 +50,12 @@ function detalleDefensaAlumno(defId, aluId) {
   var textos = {};
   leer_('CRITERIOS').forEach(function (x) { if (x.codigo && !textos[x.codigo]) textos[x.codigo] = x.texto; });
   var grupo = leer_('GRUPOS').filter(function (g) { return g.grupo_id === a.grupo_id; })[0];
+  /* Cálculo «confirma»: oral y escrito confirman o rebajan a la mitad (DefensasNotas.gs); null si la cita no está cerrada */
+  var cierre = d.calculo === CALCULO_CONFIRMA && c ? cierreDefensa_(d, a.alu_id, [c], [fila.def_id ? fila : {}], e ? [e] : []) : null;
   return {
-    defensa: { def_id: d.def_id, nombre: d.titulo, peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, suelo: suelo, formula: f ? f.nombre : '' },
+    defensa: { def_id: d.def_id, nombre: d.titulo, peso_retos: d.peso_retos, peso_preguntas: d.peso_preguntas, suelo: suelo, formula: f ? f.nombre : '',
+      calculo: d.calculo },
+    confirma: cierre ? pasosConfirma_(cierre.confirma) : null,
     alumno: { alu_id: a.alu_id, nombre: a.nombre, grupo: grupo ? grupo.nombre : a.grupo_id || '', ficticio: a.ficticio === true },
     cita: c ? { estado: c.estado, inicio: hora(c.inicio), fin: c.fin && msDe_(c.fin) !== null ? localDe_(c.fin).hora : '',
       empezada: hora(c.empezada), retos_hechos: hora(c.retos_hechos), de_oficio: c.de_oficio === 'sí' } : null,
