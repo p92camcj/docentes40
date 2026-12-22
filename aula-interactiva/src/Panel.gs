@@ -15,6 +15,8 @@ var FUNCIONES_GLOBALES = [
   'pistasDatos', 'guardarCostesPistas',
   /* «🧩 Crear un reto con IA»: el prompt para pedir un reto propio a una IA (alumnado y docente, RetosPropios.gs) */
   'aulaPromptReto',
+  /* importar el JSON de la IA, comprobarlo y guardarlo en RETOS_PROPIOS; listar, ver y borrar los suyos (RetosPropios.gs) */
+  'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */

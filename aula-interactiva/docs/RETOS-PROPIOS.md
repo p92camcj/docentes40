@@ -13,8 +13,38 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
 - Prueba 70 de `herramientas/probar.js`: los dos ejemplos de abajo (los lee de este archivo) y una batería de JSON
   maliciosos o mal hechos.
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): guardar en la hoja `RETOS_PROPIOS`,
-  cargarlos en los labs, aprobarlos para grupos y sesiones y contarlos en la nota.
+- Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en los labs, aprobarlos para
+  grupos y sesiones y contarlos en la nota.
+
+## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
+
+Debajo del prompt, la tarjeta «🧩 Crear un reto con IA» tiene una caja para pegar la respuesta de la IA tal cual.
+`limpiarRespuestaIA_` quita el BOM, el bloque ```` ```json … ``` ```` si lo trae y el texto de antes de la primera `{` o
+de después de la última `}` (y lo dice en un aviso). **«🔎 Comprobar»** (`aulaComprobarRetoPropio(texto)`, no guarda)
+pasa `validarRetoPropio_` y devuelve los errores **en claro** (`errorEnClaroRP_`: «Prueba 3 › salida: …», «Título: …»,
+más un consejo para pedir a la IA que lo corrija) o el reto saneado, que la tarjeta pinta como **vista previa**
+(`vistaRetoPropio`: enunciado y pista con el markdown limitado, ejemplo con lo que escribe el usuario en negrita, código
+inicial o preparación, lo que tiene que usar y cada prueba explicada). **«💾 Guardar para practicar»**
+(`aulaGuardarRetoPropio(texto)`) vuelve a comprobarlo en el servidor y guarda el reto **saneado** (nunca el texto
+pegado) como reto de **práctica**.
+
+Hoja `RETOS_PROPIOS` (una fila por autor, lab e `id` del JSON): `reto_id` (`RP-XXXXXXXX`), `autor` (seudónimo `A-XXXXX`
+o `DOCENTE`; nunca correo ni nombre), `rol` (alumno/docente), `lab`, `id_json`, `titulo`, `estado` (`práctica` o
+`aprobado`), `evaluable` (`no` al crear), `grupos` (JSON, `[]` al crear), `sesion`, `aprobado` (fecha), `creado`,
+`actualizado` y `json` (al final). Volver a guardar un reto con el mismo lab e `id` **sustituye** al de práctica; si ya
+está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el docente).
+
+- **Quién ve qué** (`retoPropioVisible_`): un reto de práctica, **solo su autor** (con cualquiera de sus seudónimos); uno
+  aprobado, también el alumnado de sus `grupos` y el docente. El docente no ve los de práctica del alumnado (revisarlos y
+  aprobarlos es otra tarea).
+- «📚 Mis retos propios» (`aulaMisRetosPropios`), «Ver» (`aulaRetoPropio(reto_id)`, solo esa fila) y «Borrar»
+  (`aulaBorrarRetoPropio(reto_id)`, solo los suyos de práctica).
+- Lecturas: `leer_('RETOS_PROPIOS')` no trae `json` (`COLUMNAS_SIN_LEER_`) y va a CacheService con versión
+  (`HOJAS_EN_CACHE_`); el JSON se lee con `buscarFila_`. Dentro del bloqueo, solo `buscarFila_`, `guardarFila_` y
+  `borrarFila_`. Todas son de la función en pruebas `crear-retos` (`exigirBeta_`).
+- Prueba 75 de `probar.js` (limpieza, errores, guardar y sustituir, visibilidad, aprobado, límite, permisos y
+  `est.lecturas`) y `node herramientas/crear-reto-chromium.js` (la caja en Chrome, docente y alumna beta).
 
 ## «🧩 Crear un reto con IA»: el prompt
 

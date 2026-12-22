@@ -216,7 +216,171 @@ function tarjetaCrearReto(labs) {
   t.appendChild(peticion);
   t.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [preparar]));
   t.appendChild(resultado);
+  var mis = el('div', {});
+  t.appendChild(cajaImportarReto(function () { cargarMisRetos(mis); }));
+  t.appendChild(mis);
+  cargarMisRetos(mis);
   return t;
+}
+/* Pegar la respuesta de la IA: «Comprobar» enseña los errores en claro o la vista previa, y «Guardar» la deja en RETOS_PROPIOS */
+function cajaImportarReto(alGuardar) {
+  var caja = el('div', { clase: 'importar-reto', style: 'margin-top:12px;border-top:1px solid var(--linea);padding-top:10px' });
+  var pegado = el('textarea', { rows: '6', 'aria-label': 'JSON que te ha devuelto la IA', placeholder: '{ "formato": "aula-reto-1", … }', style: 'font:12px/1.4 ui-monospace,Consolas,monospace' });
+  var salida = el('div', {});
+  var guardar = el('button', { clase: 'principal', texto: '💾 Guardar para practicar', style: 'display:none' });
+  var comprobar = el('button', { texto: '🔎 Comprobar', onclick: function () { enviar('aulaComprobarRetoPropio'); } });
+  guardar.addEventListener('click', function () { enviar('aulaGuardarRetoPropio'); });
+  pegado.addEventListener('input', function () { guardar.style.display = 'none'; });
+  function enviar(fn) {
+    if (!pegado.value.trim()) { aviso('Pega primero el JSON que te ha devuelto la IA.'); return; }
+    comprobar.disabled = guardar.disabled = true;
+    srv(fn, pegado.value).then(function (r) {
+      comprobar.disabled = guardar.disabled = false;
+      pintarComprobacionReto(salida, r);
+      guardar.style.display = r.ok && !r.guardado ? '' : 'none';
+      if (r.guardado) { aviso(r.guardado.sustituido ? 'Reto actualizado en «Mis retos propios».' : 'Reto guardado en «Mis retos propios».'); pegado.value = ''; alGuardar(); }
+    }, function () { comprobar.disabled = guardar.disabled = false; });
+  }
+  caja.appendChild(el('h4', { style: 'margin:0 0 4px', texto: 'Pega aquí lo que te ha devuelto la IA' }));
+  caja.appendChild(el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Pega su respuesta tal cual (si trae ``` al principio y al final, se quitan solas). «Comprobar» te dice qué falla o te enseña cómo queda el reto. Al guardarlo es un reto de práctica: solo lo ves tú.' }));
+  caja.appendChild(pegado);
+  caja.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [comprobar, guardar]));
+  caja.appendChild(salida);
+  return caja;
+}
+function pintarComprobacionReto(caja, r) {
+  vaciar(caja);
+  (r.avisos || []).forEach(function (a) { caja.appendChild(el('p', { clase: 'suave', style: 'margin:6px 0 0', texto: 'ℹ️ ' + a })); });
+  if (!r.ok) {
+    caja.appendChild(el('p', { style: 'margin:8px 0 4px;font-weight:700', texto: '✘ El reto no se puede guardar todavía:' }));
+    var ul = el('ul', { clase: 'errores-reto', style: 'margin:0;padding-left:20px' });
+    r.errores.forEach(function (e) { ul.appendChild(el('li', { texto: e })); });
+    caja.appendChild(ul);
+    return;
+  }
+  caja.appendChild(el('p', { style: 'margin:8px 0 4px;font-weight:700', texto: r.guardado ? '✔ Guardado. Así queda el reto:' : '✔ El reto es correcto. Así se verá (revísalo antes de guardarlo):' }));
+  caja.appendChild(vistaRetoPropio(r.reto));
+}
+/* «Mis retos propios»: los suyos (de práctica) y los aprobados para sus grupos, con «Ver» y «Borrar» */
+function cargarMisRetos(caja) {
+  srv('aulaMisRetosPropios').then(function (lista) {
+    vaciar(caja);
+    caja.appendChild(el('h4', { style: 'margin:12px 0 4px', texto: '📚 Mis retos propios' + (lista.length ? ' · ' + lista.length : '') }));
+    if (!lista.length) { caja.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'Aún no has guardado ningún reto.' })); return; }
+    lista.forEach(function (x) {
+      var ver = el('div', {});
+      var etiqueta = x.estado === 'aprobado' ? '✔ Aprobado' : '🧪 Práctica · solo tú';
+      var fila = el('div', { clase: 'fila', style: 'margin:4px 0' }, [
+        el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: x.lab === 'python' ? 'Python' : 'Linux' }), ' ' + x.titulo + ' ', el('small', { clase: 'suave', texto: etiqueta })]),
+        el('button', { texto: 'Ver', onclick: function () {
+          if (ver.firstChild) { vaciar(ver); return; }
+          srv('aulaRetoPropio', x.reto_id).then(function (r) { vaciar(ver); if (r.reto) ver.appendChild(vistaRetoPropio(r.reto)); });
+        } }),
+        x.mio && x.estado !== 'aprobado' ? el('button', { texto: 'Borrar', onclick: function () {
+          if (!confirm('¿Borrar el reto «' + x.titulo + '»? No se puede deshacer.')) return;
+          srv('aulaBorrarRetoPropio', x.reto_id).then(function () { aviso('Reto borrado.'); cargarMisRetos(caja); });
+        } }) : null
+      ]);
+      caja.appendChild(fila);
+      caja.appendChild(ver);
+    });
+  }, function () {});
+}
+/* Vista previa de un reto propio ya saneado por el servidor: todo con textContent; el markdown limitado, con mdReto */
+function vistaRetoPropio(reto) {
+  var py = reto.lab === 'python';
+  var v = el('div', { clase: 'vista-reto bloque', style: 'border:1px solid var(--linea);border-radius:10px;padding:8px 12px;margin:6px 0' }, [
+    el('div', { clase: 'fila' }, [el('strong', { clase: 'crece', texto: reto.titulo }), el('span', { clase: 'lab', texto: '🧪 ' + (py ? 'Python' : 'Linux') }), el('small', { clase: 'suave', texto: reto.id })]),
+    mdReto(reto.enunciado)]);
+  var pre = function (texto) { return el('pre', { style: 'white-space:pre-wrap;background:var(--fondo);padding:6px 8px;border-radius:6px;margin:4px 0;font-size:12px', texto: texto }); };
+  var titulo = function (t) { return el('p', { style: 'margin:8px 0 2px;font-weight:700;font-size:13px', texto: t }); };
+  if (reto.ejemplo) {
+    var ej = el('pre', { style: 'white-space:pre-wrap;background:var(--fondo);padding:6px 8px;border-radius:6px;margin:4px 0;font-size:12px' });
+    reto.ejemplo.split(/(\{\{[^}]*\}\})/).forEach(function (s) {
+      ej.appendChild(/^\{\{[^}]*\}\}$/.test(s) ? el('strong', { texto: s.slice(2, -2) }) : document.createTextNode(s));
+    });
+    v.appendChild(titulo('Ejemplo'));
+    v.appendChild(ej);
+  }
+  if (py && reto.codigo_inicial) { v.appendChild(titulo('Código inicial')); v.appendChild(pre(reto.codigo_inicial)); }
+  if (!py && (reto.preparacion || []).length) {
+    v.appendChild(titulo('Lo que el lab prepara antes (empiezas en ' + reto.empezar_en + ')'));
+    var ul = el('ul', { style: 'margin:0;padding-left:20px' });
+    reto.preparacion.forEach(function (p) {
+      var li = el('li', { texto: (p.tipo === 'carpeta' ? '📁 ' : '📄 ') + p.ruta });
+      if (p.tipo === 'archivo' && p.contenido) li.appendChild(pre(p.contenido));
+      ul.appendChild(li);
+    });
+    v.appendChild(ul);
+  }
+  if ((reto.req || []).length) v.appendChild(el('p', { clase: 'suave', style: 'margin:6px 0 0', texto: 'Tiene que usar: ' + reto.req.join(', ') }));
+  v.appendChild(titulo('Pruebas al pulsar «Comprobar»'));
+  var ol = el('ol', { style: 'margin:0;padding-left:22px' });
+  reto.pruebas.forEach(function (p) { ol.appendChild(el('li', {}, py ? pruebaPythonTexto(p, pre) : pruebaLinuxTexto(p, pre))); });
+  v.appendChild(ol);
+  var pista = el('details', { style: 'margin-top:6px' }, [el('summary', { texto: '🔑 Pista' }), mdReto(reto.pista)]);
+  v.appendChild(pista);
+  if ((reto.errores_tipicos || []).length) {
+    var et = el('details', {}, [el('summary', { texto: '⚠️ Errores típicos' })]);
+    var ule = el('ul', { style: 'margin:0;padding-left:20px' });
+    reto.errores_tipicos.forEach(function (e) { ule.appendChild(el('li', {}, [mdReto(e)])); });
+    et.appendChild(ule);
+    v.appendChild(et);
+  }
+  return v;
+}
+function pruebaPythonTexto(p, pre) {
+  var ent = p.entradas.length ? 'Con las entradas ' + p.entradas.map(function (e) { return '«' + e + '»'; }).join(', ') : 'Sin entradas';
+  var r = [ent + ': '];
+  if (p.comparar === 'numero') r.push('el último número que escribe es ' + p.salida + (p.tolerancia != null ? ' (margen ' + p.tolerancia + ')' : ''));
+  else if (p.comparar === 'contiene') r.push('lo que escribe contiene «' + p.salida + '»');
+  else { r.push('escribe exactamente:'); r.push(pre(p.salida)); }
+  if ((p.no_contiene || []).length) r.push(' y no contiene ' + p.no_contiene.map(function (t) { return '«' + t + '»'; }).join(', '));
+  return r;
+}
+function pruebaLinuxTexto(p, pre) {
+  var r = [];
+  var clase = p.clase ? ' (' + p.clase + ')' : '';
+  if (p.tipo === 'existe') r.push('Existe ' + p.ruta + clase);
+  else if (p.tipo === 'no_existe') r.push('No existe ' + p.ruta + clase);
+  else {
+    var que = p.tipo === 'contenido' ? 'El archivo ' + p.ruta : 'La orden «' + p.orden + '»';
+    if (p.comparar === 'contiene') r.push(que + (p.tipo === 'contenido' ? ' contiene' : ' escribe algo que contiene') + ' «' + p.texto + '»');
+    else { r.push(que + (p.tipo === 'contenido' ? ' es exactamente:' : ' escribe exactamente:')); r.push(pre(p.texto || '(vacío)')); }
+  }
+  if (p.mensaje) r.push(el('small', { clase: 'suave', style: 'display:block', texto: 'Si falla: ' + p.mensaje }));
+  return r;
+}
+/* Markdown limitado de los retos propios (docs/RETOS-PROPIOS.md): párrafos, listas con «- », `código` y **negrita** */
+function mdReto(texto) {
+  var caja = el('div', { clase: 'md-reto' });
+  String(texto || '').split(/\n{2,}/).forEach(function (bloque) {
+    var lista = null, parrafo = null;
+    bloque.split('\n').forEach(function (l) {
+      if (/^\s*- /.test(l)) {
+        parrafo = null;
+        if (!lista) { lista = el('ul', { style: 'margin:4px 0;padding-left:20px' }); caja.appendChild(lista); }
+        lista.appendChild(el('li', {}, mdEnLinea(l.replace(/^\s*- /, ''))));
+      } else {
+        lista = null;
+        if (parrafo) parrafo.appendChild(el('br', {}));
+        else { parrafo = el('p', { style: 'margin:4px 0' }); caja.appendChild(parrafo); }
+        mdEnLinea(l).forEach(function (n) { parrafo.appendChild(n); });
+      }
+    });
+  });
+  return caja;
+}
+function mdEnLinea(t) {
+  var nodos = [];
+  t.split(/(`[^`]*`)/).forEach(function (trozo) {
+    if (/^`[^`]*`$/.test(trozo)) { nodos.push(el('code', { texto: trozo.slice(1, -1) })); return; }
+    trozo.split(/(\*\*[\s\S]+?\*\*)/).forEach(function (s) {
+      if (/^\*\*[\s\S]+\*\*$/.test(s)) nodos.push(el('strong', { texto: s.slice(2, -2) }));
+      else if (s) nodos.push(document.createTextNode(s));
+    });
+  });
+  return nodos;
 }
 function pintarPromptReto(caja, r) {
   vaciar(caja);

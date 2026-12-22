@@ -3,7 +3,8 @@
  *
  * Un reto propio es JSON declarativo, sin JS ni HTML (decisión de Julio): los labs lo interpretan con su propio código
  * y lo pintan con textContent. Formato completo, límites y ejemplos en docs/RETOS-PROPIOS.md.
- * Aquí solo se valida y se sanea: guardarlo (hoja RETOS_PROPIOS) y usarlo en los labs son otras tareas.
+ * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS (al final del archivo); usarlo en los labs, aprobarlo
+ * para grupos y sesiones y contarlo en la nota son otras tareas.
  */
 
 var FORMATO_RETO_PROPIO = 'aula-reto-1';
@@ -473,4 +474,158 @@ function promptLinux_() {
     '- Rutas: siempre "~" o "~/…" (dentro de la carpeta personal), hasta ' + L.segmentos + ' carpetas de profundidad y ' + L.ruta + ' caracteres; cada nombre con letras, cifras, punto, guion, guion bajo o espacio, sin ".." y sin empezar por espacio o guion.',
     '- Ningún otro campo (ni "codigo_inicial", ni "solucion", ni "comprobar"…).'
   ];
+}
+
+/* ---------- Importar el JSON que devuelve la IA y guardarlo (hoja RETOS_PROPIOS) ---------- */
+
+/*
+ * Estados de un reto propio: «práctica» (recién importado; solo lo ve su autor) y «aprobado» (lo aprueba el docente para
+ * unos grupos y una sesión; eso es otra tarea). Cada autor, como mucho MAX_RETOS_PROPIOS (borra para guardar más).
+ */
+var ESTADO_RP_PRACTICA = 'práctica', ESTADO_RP_APROBADO = 'aprobado';
+var MAX_RETOS_PROPIOS = { alumno: 30, docente: 300 };
+
+/* Nombres de los campos del formato tal como se enseñan al usuario en los errores */
+var NOMBRES_CAMPOS_RP = {
+  reto: 'El reto', formato: 'Formato', id: 'Identificador (id)', lab: 'Lab', titulo: 'Título', enunciado: 'Enunciado',
+  ejemplo: 'Ejemplo', pista: 'Pista', errores_tipicos: 'Errores típicos', req: 'Lo que tiene que usar (req)',
+  codigo_inicial: 'Código inicial', preparacion: 'Preparación', empezar_en: 'Carpeta de inicio (empezar_en)', pruebas: 'Pruebas'
+};
+var NOMBRES_LISTAS_RP = { pruebas: 'Prueba', preparacion: 'Preparación, paso', errores_tipicos: 'Error típico', req: 'Lo que tiene que usar, n.º', entradas: 'entrada', no_contiene: 'no_contiene' };
+
+/**
+ * Lo que pega el usuario, listo para el validador: sin BOM ni \r; si trae un bloque ``` (con «json» o sin nada), solo
+ * lo de dentro; si aún queda texto antes de la primera { o después de la última }, se quita. avisos: lo que se ha quitado.
+ */
+function limpiarRespuestaIA_(texto) {
+  var avisos = [];
+  var t = String(texto == null ? '' : texto).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  var m = /```[A-Za-z]*[ \t]*\n([\s\S]*?)\n?[ \t]*```/.exec(t);
+  if (m) { t = m[1].trim(); avisos.push('Se han quitado las marcas ``` que añadió la IA.'); }
+  else if (/^```|```$/.test(t)) { t = t.replace(/^```[A-Za-z]*\s*/, '').replace(/\s*```$/, '').trim(); avisos.push('Se han quitado las marcas ``` que añadió la IA.'); }
+  var a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if ((a > 0 || (b >= 0 && b < t.length - 1)) && a >= 0 && b > a) {
+    t = t.slice(a, b + 1);
+    avisos.push('Se ha quitado el texto que la IA escribió antes o después del JSON.');
+  }
+  return { texto: t, avisos: avisos };
+}
+
+/** «pruebas[2].salida: motivo» → «Prueba 3 › salida: motivo» (lo mismo para las demás listas y campos). */
+function errorEnClaroRP_(e) {
+  var i = e.indexOf(': '), campo = i > 0 ? e.slice(0, i) : '', motivo = i > 0 ? e.slice(i + 2) : e;
+  if (!campo || /\s/.test(campo)) return e;
+  var partes = campo.split('.').map(function (p, j) {
+    var m = /^([a-z_]+)\[(\d+)\]$/.exec(p);
+    if (m) return (NOMBRES_LISTAS_RP[m[1]] || m[1]) + ' ' + (Number(m[2]) + 1);
+    return j === 0 && NOMBRES_CAMPOS_RP[p] ? NOMBRES_CAMPOS_RP[p] : p;
+  });
+  return partes.join(' › ') + ': ' + motivo;
+}
+
+/** Comprueba el texto pegado: { ok, errores (en claro), avisos, reto (saneado, para la vista previa) }. No guarda nada. */
+function comprobarRetoPegado_(texto) {
+  if (typeof texto !== 'string' || !texto.trim()) return { ok: false, errores: ['Pega aquí el JSON que te ha devuelto la IA.'], avisos: [], reto: null };
+  if (texto.length > LIMITES_RETO_PROPIO.json * 3) return { ok: false, errores: ['El texto pegado es demasiado largo: un reto tiene como mucho ' + LIMITES_RETO_PROPIO.json + ' caracteres.'], avisos: [], reto: null };
+  var l = limpiarRespuestaIA_(texto), r = validarRetoPropio_(l.texto);
+  var errores = r.errores.map(errorEnClaroRP_);
+  if (!r.ok && l.texto.charAt(0) !== '{') errores.push('Copia la respuesta de la IA entera, desde la primera { hasta la última }.');
+  if (!r.ok) errores.push('Puedes copiar estos errores a la IA y pedirle que corrija el JSON.');
+  return { ok: r.ok, errores: errores, avisos: l.avisos, reto: r.reto };
+}
+
+/** Quién guarda o mira: autor (seudónimo de su primera fila o DOCENTE), rol, todos sus seudónimos y sus grupos. */
+function quienRetoPropio_(yo) {
+  if (yo.docente) return { autor: 'DOCENTE', rol: 'docente', seudonimos: ['DOCENTE'], grupos: [] };
+  var filas = alumnosActuales_();
+  return { autor: yo.alu_id, rol: 'alumno', seudonimos: filas.map(function (a) { return a.alu_id; }), grupos: filas.map(function (a) { return a.grupo_id; }) };
+}
+
+/** Un reto de práctica solo lo ve su autor; uno aprobado, también el alumnado de sus grupos (y el docente). */
+function retoPropioVisible_(f, quien) {
+  if (quien.seudonimos.indexOf(f.autor) >= 0) return true;
+  if (f.estado !== ESTADO_RP_APROBADO) return false;
+  if (quien.rol === 'docente') return true;
+  var g = json_(f.grupos, []);
+  return Array.isArray(g) && g.some(function (x) { return quien.grupos.indexOf(String(x)) >= 0; });
+}
+
+/** Los retos propios que ve quien entra (de un lab o de todos), sin el JSON: una lectura ligera y en caché de la hoja. */
+function retosPropiosVisibles_(quien, lab) {
+  return leer_('RETOS_PROPIOS').filter(function (f) { return (!lab || f.lab === lab) && retoPropioVisible_(f, quien); });
+}
+
+function resumenRetoPropio_(f, quien) {
+  return { reto_id: f.reto_id, lab: f.lab, id: f.id_json, titulo: f.titulo, estado: f.estado, evaluable: f.evaluable === 'sí',
+    mio: quien.seudonimos.indexOf(f.autor) >= 0, creado: f.creado, actualizado: f.actualizado };
+}
+
+/** Global: comprueba el JSON pegado y devuelve los errores en claro o el reto saneado para la vista previa. No guarda. */
+function aulaComprobarRetoPropio(texto) {
+  exigirAlumno_();
+  exigirBeta_('crear-retos');
+  return comprobarRetoPegado_(texto);
+}
+
+/**
+ * Global: comprueba el JSON pegado y, si vale, lo guarda en RETOS_PROPIOS como reto de práctica de quien entra. Si ya
+ * tenía uno de práctica con el mismo lab e id, lo sustituye. Con errores no guarda y los devuelve como la comprobación.
+ */
+function aulaGuardarRetoPropio(texto) {
+  var yo = exigirAlumno_();
+  exigirBeta_('crear-retos');
+  var c = comprobarRetoPegado_(texto);
+  if (!c.ok) return c;
+  var quien = quienRetoPropio_(yo), reto = c.reto, json = JSON.stringify(reto);
+  /* Antes del bloqueo: cuántos tiene ya (lectura ligera, sin el JSON) */
+  var mios = leer_('RETOS_PROPIOS').filter(function (f) { return f.autor === quien.autor; });
+  var max = MAX_RETOS_PROPIOS[quien.rol];
+  var yaEsta = mios.some(function (f) { return f.lab === reto.lab && f.id_json === reto.id; });
+  if (!yaEsta && mios.length >= max) throw new Error('Ya tienes ' + mios.length + ' retos propios guardados (como mucho ' + max + '): borra alguno para guardar otro.');
+  var g = conBloqueo_(function () {
+    var claves = { autor: quien.autor, lab: reto.lab, id_json: reto.id };
+    var f = buscarFila_('RETOS_PROPIOS', ['autor', 'lab', 'id_json'], claves);
+    if (f && f.estado === ESTADO_RP_APROBADO) throw new Error('Ya tienes un reto aprobado con el id «' + reto.id + '»: cambia el "id" del JSON para guardarlo como un reto nuevo.');
+    var ahora = ahora_();
+    var o = Object.assign({}, claves, { reto_id: f ? f.reto_id : 'RP-' + aleatorio_(8), rol: quien.rol, titulo: reto.titulo, json: json,
+      estado: ESTADO_RP_PRACTICA, actualizado: ahora });
+    if (!f) Object.assign(o, { evaluable: 'no', grupos: '[]', sesion: '', aprobado: '', creado: ahora });
+    guardarFila_('RETOS_PROPIOS', ['autor', 'lab', 'id_json'], o);
+    return { reto_id: o.reto_id, sustituido: !!f };
+  });
+  return { ok: true, errores: [], avisos: c.avisos, reto: reto,
+    guardado: { reto_id: g.reto_id, sustituido: g.sustituido, lab: reto.lab, id: reto.id, titulo: reto.titulo, estado: ESTADO_RP_PRACTICA } };
+}
+
+/** Global: los retos propios que ve quien entra (los suyos y los aprobados para sus grupos), del más reciente al más antiguo. */
+function aulaMisRetosPropios() {
+  var yo = exigirAlumno_();
+  exigirBeta_('crear-retos');
+  var quien = quienRetoPropio_(yo);
+  return retosPropiosVisibles_(quien).map(function (f) { return resumenRetoPropio_(f, quien); })
+    .sort(function (a, b) { return String(b.actualizado).localeCompare(String(a.actualizado)); });
+}
+
+/** Global: un reto propio entero (para la vista previa), si quien entra lo puede ver. Lee solo su fila. */
+function aulaRetoPropio(retoId) {
+  var yo = exigirAlumno_();
+  exigirBeta_('crear-retos');
+  var quien = quienRetoPropio_(yo);
+  var f = buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: idSeguro_(retoId) });
+  if (!f || !retoPropioVisible_(f, quien)) throw new Error('Ese reto no existe o no lo puedes ver.');
+  return { resumen: resumenRetoPropio_(f, quien), reto: json_(f.json, null) };
+}
+
+/** Global: borra un reto propio de práctica de quien entra (los aprobados, no: los retira el docente). */
+function aulaBorrarRetoPropio(retoId) {
+  var yo = exigirAlumno_();
+  exigirBeta_('crear-retos');
+  var quien = quienRetoPropio_(yo), id = idSeguro_(retoId);
+  return conBloqueo_(function () {
+    var f = buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
+    if (!f || quien.seudonimos.indexOf(f.autor) < 0) throw new Error('Ese reto no existe o no es tuyo.');
+    if (f.estado === ESTADO_RP_APROBADO) throw new Error('Este reto ya está aprobado: solo lo puede retirar tu profesor.');
+    borrarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
+    return { reto_id: id, borrado: true };
+  });
 }

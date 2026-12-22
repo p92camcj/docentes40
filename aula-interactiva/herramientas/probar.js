@@ -4270,6 +4270,107 @@ function ronda() {
     falla(() => h.aulaPromptReto('python', 'media de tres notas'), 'está en pruebas');
     e.activo = DOCENTE;
   });
+  prueba('75. Retos propios: pegar el JSON de la IA (con ```), errores en claro, guardar en RETOS_PROPIOS, solo lo ve su autor, cada hoja una vez y en caché', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    ['aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta ' + n); });
+    const ej = lab => JSON.parse(JSON.stringify(h.EJEMPLOS_RETO_PROPIO[lab][0]));
+    const py = ej('python'), lx = ej('linux');
+    /* Limpieza de lo pegado: bloque ```json, texto alrededor y BOM; el resultado es el mismo reto */
+    const conMarcas = 'Aquí tienes tu reto:\n```json\n' + JSON.stringify(py, null, 2) + '\n```\n¡Suerte!';
+    let c = h.aulaComprobarRetoPropio(conMarcas);
+    igual([c.ok, c.errores, c.reto.id, c.avisos.length], [true, [], 'py-suma-pares', 1]);
+    c = h.aulaComprobarRetoPropio('\uFEFF```\r\n' + JSON.stringify(lx) + '\r\n```');
+    igual([c.ok, c.reto.lab], [true, 'linux']);
+    c = h.aulaComprobarRetoPropio('Claro, aquí va: ' + JSON.stringify(py) + ' Espero que te sirva.');
+    igual([c.ok, c.avisos], [true, ['Se ha quitado el texto que la IA escribió antes o después del JSON.']]);
+    /* Errores en claro: nombres de campo legibles, pruebas desde 1 y consejo final; sin guardar nada */
+    const malo = Object.assign(ej('python'), { titulo: '<b>x</b>', html: 1 });
+    malo.pruebas[2] = { entradas: ['1'], comparar: 'numero', salida: 'doce' };
+    const escrituras = JSON.stringify(e.escrituras);
+    c = h.aulaComprobarRetoPropio(JSON.stringify(malo));
+    igual(c.ok, false);
+    ['El reto: campo no permitido «html»', 'Título: ', 'Prueba 3 › salida: con "numero"'].forEach(t => { if (!c.errores.some(x => x.indexOf(t) === 0)) throw new Error('falta el error «' + t + '» en ' + JSON.stringify(c.errores)); });
+    if (!/corrija el JSON/.test(c.errores[c.errores.length - 1])) throw new Error('falta el consejo');
+    igual(h.aulaComprobarRetoPropio('no es json').errores.slice(0, 2).map(x => x.slice(0, 29)), ['El reto: no es un JSON válido', 'Copia la respuesta de la IA e']);
+    igual(h.aulaComprobarRetoPropio('   ').errores, ['Pega aquí el JSON que te ha devuelto la IA.']);
+    igual(h.aulaGuardarRetoPropio(JSON.stringify(malo)).ok, false);
+    igual(JSON.stringify(e.escrituras), escrituras, 'comprobar o un reto con errores no escribe:');
+    /* Docente: guarda (sin marcas, saneado) y repetir el mismo id lo sustituye, no duplica */
+    let g = h.aulaGuardarRetoPropio(conMarcas);
+    igual([g.ok, g.guardado.sustituido, g.guardado.estado, /^RP-[A-Z0-9]{8}$/.test(g.guardado.reto_id)], [true, false, 'práctica', true]);
+    const idDoc = g.guardado.reto_id;
+    py.titulo = 'Suma de los pares (v2)';
+    g = h.aulaGuardarRetoPropio(JSON.stringify(py));
+    igual([g.guardado.reto_id, g.guardado.sustituido], [idDoc, true]);
+    h.olvidarLecturas_();
+    const filas = h.leer_('RETOS_PROPIOS');
+    igual(filas.map(f => [f.autor, f.rol, f.lab, f.id_json, f.titulo, f.estado, f.evaluable, f.grupos, f.sesion, f.aprobado, 'json' in f]),
+      [['DOCENTE', 'docente', 'python', 'py-suma-pares', 'Suma de los pares (v2)', 'práctica', 'no', '[]', '', '', false]]);
+    igual(JSON.parse(h.buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: idDoc }).json).titulo, 'Suma de los pares (v2)', 'el JSON va en su columna:');
+    /* Alumna beta: su reto de práctica solo lo ve ella */
+    e.alumnos['775'] = ['ana@g.educaand.es', 'bea@g.educaand.es'];
+    h.anadirGrupo('775', 'TIC I');
+    h.guardarBeta('crear-retos', 'ana@g.educaand.es', true);
+    h.guardarBeta('crear-retos', 'bea@g.educaand.es', true);
+    const ana = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
+    e.activo = 'ana@g.educaand.es';
+    g = h.aulaGuardarRetoPropio(JSON.stringify(lx));
+    const idAna = g.guardado.reto_id;
+    igual(h.aulaMisRetosPropios().map(x => [x.reto_id, x.lab, x.titulo, x.estado, x.mio]), [[idAna, 'linux', 'Ordena las notas', 'práctica', true]]);
+    igual(h.aulaRetoPropio(idAna).reto, h.validarRetoPropio_(lx).reto);
+    falla(() => h.aulaRetoPropio(idDoc), 'no lo puedes ver');
+    falla(() => h.aulaBorrarRetoPropio(idDoc), 'no es tuyo');
+    e.activo = 'bea@g.educaand.es';
+    igual(h.aulaMisRetosPropios(), []);
+    falla(() => h.aulaRetoPropio(idAna), 'no lo puedes ver');
+    falla(() => h.aulaBorrarRetoPropio(idAna), 'no es tuyo');
+    e.activo = DOCENTE;
+    igual(h.aulaMisRetosPropios().map(x => x.reto_id), [idDoc], 'el docente no ve los de práctica del alumnado:');
+    /* Aprobado para su grupo (lo hará otra tarea): lo ve el grupo; ya no se sustituye ni se borra */
+    const grupo = h.leer_('ALUMNADO').filter(a => a.alu_id === ana)[0].grupo_id;
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: idAna, estado: 'aprobado', grupos: JSON.stringify([grupo]), aprobado: '2026-12-22T10:00:00.000Z' }));
+    e.activo = 'bea@g.educaand.es';
+    igual(h.aulaMisRetosPropios().map(x => [x.reto_id, x.mio]), [[idAna, false]]);
+    igual(h.aulaRetoPropio(idAna).reto.id, 'lx-ordena-notas');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.aulaGuardarRetoPropio(JSON.stringify(lx)), 'cambia el "id"');
+    falla(() => h.aulaBorrarRetoPropio(idAna), 'ya está aprobado');
+    /* Lecturas: listar lee RETOS_PROPIOS una vez sin la columna json, y la petición siguiente sale de la caché */
+    h.olvidarLecturas_(); e.lecturas = {}; e.celdasLeidas = 0; e.cache = {};
+    h.aulaMisRetosPropios();
+    igual(e.lecturas.RETOS_PROPIOS || 0, 1, 'RETOS_PROPIOS una vez con la caché vacía:');
+    if (e.celdasLeidas > 40 * 13) throw new Error('ha leído de más: ' + e.celdasLeidas);
+    e.lecturas = {};
+    h.aulaMisRetosPropios(); h.aulaMisRetosPropios();
+    igual(e.lecturas.RETOS_PROPIOS || 0, 0, 'de la caché:');
+    /* Guardar: dentro del bloqueo solo las claves y su fila, sin leer la hoja entera; y la caché cambia de versión */
+    const otro = Object.assign(ej('python'), { id: 'py-otro-reto' });
+    e.lecturas = {};
+    g = h.aulaGuardarRetoPropio(JSON.stringify(otro));
+    igual(e.lecturas.RETOS_PROPIOS || 0, 1, 'solo el índice de las claves (la lista viene de la caché):');
+    igual(h.aulaMisRetosPropios().map(x => x.titulo).sort(), ['Ordena las notas', 'Suma de los pares'], 'la caché ya trae el nuevo:');
+    /* Ver uno: solo su fila */
+    h.olvidarLecturas_(); e.lecturas = {};
+    h.aulaRetoPropio(g.guardado.reto_id);
+    igual(e.lecturas.RETOS_PROPIOS, 2, 'índice de reto_id y la fila:');
+    /* Borrar el suyo de práctica */
+    igual(h.aulaBorrarRetoPropio(g.guardado.reto_id).borrado, true);
+    igual(h.aulaMisRetosPropios().map(x => x.reto_id), [idAna]);
+    /* Límite por autor y permisos: quien no es beta ni está en el aula, no */
+    h.olvidarLecturas_();
+    h.conBloqueo_(() => h.guardarFilas_('RETOS_PROPIOS', ['reto_id'], Array.from({ length: 30 }, (_, i) => ({ reto_id: 'RP-X' + i, autor: ana, lab: 'python', id_json: 'py-x' + i, estado: 'práctica' }))));
+    falla(() => h.aulaGuardarRetoPropio(JSON.stringify(Object.assign(ej('python'), { id: 'py-uno-mas' }))), 'borra alguno');
+    e.activo = DOCENTE;
+    h.guardarBeta('crear-retos', 'bea@g.educaand.es', false);
+    e.activo = 'bea@g.educaand.es';
+    ['aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio'].forEach(n => falla(() => h[n](idAna), 'está en pruebas'));
+    e.activo = 'nadie@g.educaand.es';
+    falla(() => h.aulaMisRetosPropios(), 'No estás en ningún grupo');
+    e.activo = DOCENTE;
+    const pag = h.doGet({ parameter: {} }).html;
+    ['aulaGuardarRetoPropio', 'function vistaRetoPropio', 'Mis retos propios'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
