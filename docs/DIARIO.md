@@ -2373,3 +2373,56 @@ aula-interactiva/LEEME.md               |   8 ++
  13 files changed, 333 insertions(+), 32 deletions(-)
 ```
 </details>
+
+## 2026-12-22 13:46 · Hacer la página del alumno para labs propios de enlace y tarea escrita
+
+- Hecho por: Dukas (tarea t44ae84ec5ee1) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Los labs propios de enlace y de tarea escrita ya tienen página para el alumnado con `?r=LP-…`. Está en el commit `51ed5c0` (aula **1.64.0.102**), sin desplegar.
+>
+> **Qué hace**
+> - **Enlace:** muestra las instrucciones, abre la web en otra pestaña y el botón «Hecho» guarda la fecha en PROGRESO.
+> - **Tarea escrita:**
+>   - Muestra las preguntas del docente, con contador de palabras y un borrador que sigue en otro dispositivo.
+>   - Al enviar, guarda en PROGRESO y deja una entrega pendiente en ENTREGAS. Se puede volver a enviar hasta que se corrija.
+> - **Docente:** la lee en «Capturas y reflexiones» como «📝 Tarea escrita» y pone la nota, que cuenta en los criterios como cualquier otra entrega.
+> - **Avance a la vista:** la portada del alumno muestra «✓ Hecho» o «✓ Entregada», y «Progreso» también.
+> - **Los test siguen sin página**, y sus respuestas correctas no salen al navegador.
+>
+> **Cómo lo comprobé**
+> - **Servidor:** `probar.js`, 178/178, con la prueba nueva 78 (guardado, mínimo de palabras, permisos, nota y criterios).
+> - **Móvil:** `labs-propios-chromium.js` (nuevo), 21/21 en Chrome a 360 px con `google.script.run` simulado. Encontró un fallo que ya está corregido: los botones usados no se ocultaban.
+> - **Panel de sesiones:** `sesiones-chromium.js`, 67/67.
+> - No lo he probado en el aula real.
+>
+> **Decisiones** (ninguna espera respuesta)
+> - La tarea escrita admite hasta 10 preguntas, con el mínimo de palabras en cada una. Sin preguntas, hay una sola respuesta al enunciado.
+> - En el lab solo sa…
+
+**Decisiones**
+- ¿Cómo se guardan varias preguntas en una tarea escrita, si la configuración solo tenía un enunciado? → Campo opcional «preguntas» (hasta 10): una respuesta por pregunta y el mínimo de palabras en cada una. Sin preguntas, una sola respuesta al enunciado (decidió Claude)
+- ¿Dónde vive la página? → Un solo archivo, src/LabPropio.html, para enlace y tarea escrita; sus datos llegan con la página, sin otra llamada al servidor (decidió Claude)
+- ¿Se ve la nota de la tarea escrita dentro del lab? → No: solo «Corregida»; la nota se ve en el aula (decidió Claude)
+- ¿Se puede volver a enviar una tarea escrita? → Sí, hasta que el docente la corrija; la última sustituye a la anterior (decidió Claude)
+- ¿Qué cuenta «Hecho» en un enlace? → Solo queda anotado (portada y Progreso); no da nota ni deja entrega (decidió Claude)
+- ¿Se enseñan indicios de IA en las tareas escritas, como en la reflexión? → No (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |  14 +-
+ .../herramientas/labs-propios-chromium.js          | 219 ++++++++++++++++++
+ aula-interactiva/herramientas/probar.js            | 107 ++++++++-
+ aula-interactiva/src/Config.gs                     |   4 +-
+ aula-interactiva/src/Entregas.gs                   |  19 +-
+ aula-interactiva/src/Interfaz.html                 |  20 +-
+ aula-interactiva/src/LabPropio.html                | 140 ++++++++++++
+ aula-interactiva/src/LabsPropios.gs                | 102 ++++++++-
+ aula-interactiva/src/Recursos.gs                   |  17 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   7 +-
+ tmp-ed.js                                          | 254 +++++++++++++++++++++
+ 13 files changed, 874 insertions(+), 36 deletions(-)
+```
+</details>
