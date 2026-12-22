@@ -269,7 +269,7 @@ function cargarMisRetos(caja) {
     if (!lista.length) { caja.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'Aún no has guardado ningún reto.' })); return; }
     lista.forEach(function (x) {
       var ver = el('div', {});
-      var etiqueta = x.estado === 'aprobado' ? '✔ Aprobado' : '🧪 Práctica · solo tú';
+      var etiqueta = (x.estado === 'aprobado' ? '✔ Aprobado' : x.mio ? '🧪 Práctica · solo tú' : '🧪 Práctica') + (!x.mio && x.autor ? ' · de ' + x.autor : '');
       var fila = el('div', { clase: 'fila', style: 'margin:4px 0' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: x.lab === 'python' ? 'Python' : 'Linux' }), ' ' + x.titulo + ' ', el('small', { clase: 'suave', texto: etiqueta })]),
         el('button', { texto: 'Ver', onclick: function () {

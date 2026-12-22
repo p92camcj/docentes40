@@ -541,11 +541,14 @@ function quienRetoPropio_(yo) {
   return { autor: yo.alu_id, rol: 'alumno', seudonimos: filas.map(function (a) { return a.alu_id; }), grupos: filas.map(function (a) { return a.grupo_id; }) };
 }
 
-/** Un reto de práctica solo lo ve su autor; uno aprobado, también el alumnado de sus grupos (y el docente). */
+/**
+ * El docente los ve todos (también los de práctica del alumnado; decisión de Julio, 22-12-2026). Del alumnado, un reto de
+ * práctica solo lo ve su autor; uno aprobado, también el alumnado de sus grupos.
+ */
 function retoPropioVisible_(f, quien) {
+  if (quien.rol === 'docente') return true;
   if (quien.seudonimos.indexOf(f.autor) >= 0) return true;
   if (f.estado !== ESTADO_RP_APROBADO) return false;
-  if (quien.rol === 'docente') return true;
   var g = json_(f.grupos, []);
   return Array.isArray(g) && g.some(function (x) { return quien.grupos.indexOf(String(x)) >= 0; });
 }
@@ -556,8 +559,11 @@ function retosPropiosVisibles_(quien, lab) {
 }
 
 function resumenRetoPropio_(f, quien) {
-  return { reto_id: f.reto_id, lab: f.lab, id: f.id_json, titulo: f.titulo, estado: f.estado, evaluable: f.evaluable === 'sí',
+  var r = { reto_id: f.reto_id, lab: f.lab, id: f.id_json, titulo: f.titulo, estado: f.estado, evaluable: f.evaluable === 'sí',
     mio: quien.seudonimos.indexOf(f.autor) >= 0, creado: f.creado, actualizado: f.actualizado };
+  /* Solo al docente: de quién es (el seudónimo; nunca nombre ni correo) */
+  if (quien.rol === 'docente') r.autor = f.autor;
+  return r;
 }
 
 /** Global: comprueba el JSON pegado y devuelve los errores en claro o el reto saneado para la vista previa. No guarda. */

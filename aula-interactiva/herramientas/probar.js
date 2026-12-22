@@ -4326,7 +4326,13 @@ function ronda() {
     falla(() => h.aulaRetoPropio(idAna), 'no lo puedes ver');
     falla(() => h.aulaBorrarRetoPropio(idAna), 'no es tuyo');
     e.activo = DOCENTE;
-    igual(h.aulaMisRetosPropios().map(x => x.reto_id), [idDoc], 'el docente no ve los de práctica del alumnado:');
+    /* El docente los ve todos, también los de práctica del alumnado (con el seudónimo), pero no borra los ajenos */
+    igual(h.aulaMisRetosPropios().map(x => [x.reto_id, x.mio, x.autor]).sort(), [[idAna, false, ana], [idDoc, true, 'DOCENTE']].sort(), 'el docente ve todos:');
+    igual(h.aulaRetoPropio(idAna).reto.id, 'lx-ordena-notas');
+    falla(() => h.aulaBorrarRetoPropio(idAna), 'no es tuyo');
+    e.activo = 'ana@g.educaand.es';
+    if (h.aulaMisRetosPropios().some(x => 'autor' in x)) throw new Error('el alumnado no recibe el autor');
+    e.activo = DOCENTE;
     /* Aprobado para su grupo (lo hará otra tarea): lo ve el grupo; ya no se sustituye ni se borra */
     const grupo = h.leer_('ALUMNADO').filter(a => a.alu_id === ana)[0].grupo_id;
     h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: idAna, estado: 'aprobado', grupos: JSON.stringify([grupo]), aprobado: '2026-12-22T10:00:00.000Z' }));

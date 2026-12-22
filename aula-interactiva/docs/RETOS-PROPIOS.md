@@ -35,9 +35,10 @@ o `DOCENTE`; nunca correo ni nombre), `rol` (alumno/docente), `lab`, `id_json`, 
 `actualizado` y `json` (al final). Volver a guardar un reto con el mismo lab e `id` **sustituye** al de práctica; si ya
 está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el docente).
 
-- **Quién ve qué** (`retoPropioVisible_`): un reto de práctica, **solo su autor** (con cualquiera de sus seudónimos); uno
-  aprobado, también el alumnado de sus `grupos` y el docente. El docente no ve los de práctica del alumnado (revisarlos y
-  aprobarlos es otra tarea).
+- **Quién ve qué** (`retoPropioVisible_`): del alumnado, un reto de práctica lo ve **solo su autor** (con cualquiera de
+  sus seudónimos) y uno aprobado, también el alumnado de sus `grupos`. **El docente los ve todos**, también los de
+  práctica del alumnado, con el seudónimo del autor (decisión de Julio, 22-12-2026); los puede ver, pero no borrar los
+  ajenos. Aprobarlos es otra tarea.
 - «📚 Mis retos propios» (`aulaMisRetosPropios`), «Ver» (`aulaRetoPropio(reto_id)`, solo esa fila) y «Borrar»
   (`aulaBorrarRetoPropio(reto_id)`, solo los suyos de práctica).
 - Lecturas: `leer_('RETOS_PROPIOS')` no trae `json` (`COLUMNAS_SIN_LEER_`) y va a CacheService con versión
