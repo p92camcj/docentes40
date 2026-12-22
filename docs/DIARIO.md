@@ -2227,6 +2227,19 @@ aula-interactiva/LEEME.md                          |   3 +-
 ```
 </details>
 
+## 2026-12-22 09:59 · Avisar del impacto y pedir confirmación al quitar un lab usado
+
+- Hecho por: Dukas (tarea t88dcf6ace819) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya está: antes de quitar un lab que el alumnado ya usa, el aula explica qué pasa y pide confirmación. Vale para la fila de la sesión, para «Copiar labs a…» y para «Asignar a sesiones…». Al añadir un lab, dice qué criterios heredarán sus retos. Está en un commit (`3cbd654`, aula 1.62.0.98), sin push ni despliegue. **Qué hace** - **Cuándo pide confirmar:** si la sesión que cambia está abierta en algún grupo (ya era así al copiar y al asignar) o si se quita un lab en el que hay alumnado con progreso. - **Qué explica el aviso, para cada lab:** - qué grupos dejan de verlo; si el lab sigue en otra …
+
+**Decisiones**
+- ¿Dónde se pide confirmar al quitar un lab usado desde la fila de la sesión? → A Aviso dentro de la propia fila, con el impacto y los botones «Quitar igualmente» / «No quitar» (la ficha no se quita hasta confirmar) (decidió Julio)
+- ¿Dónde se calcula el impacto: función nueva o ampliar lo que ya avisaba de sesiones abiertas? → Se amplía guardarLabsSesiones_ (copiar y asignar) con impactoLabs_ y se añade una sola global de lectura, impactoLabsSesiones, que usa la fila. Se reutilizan criteriosAutoLabs_, mapaRetosCriterios_ (… (decidió Claude)
+- ¿guardarSesion (la fila) debe negarse a guardar sin confirmar, o la fila pregunta antes? → La fila pide el impacto antes de guardar (impactoLabsSesiones) y guardarSesion sigue igual, devolviendo el ses_id. (decidió Claude)
+- ¿Qué alumnado cuenta como «con progreso» al quitar un lab de una sesión? → El alumnado activo de los grupos donde esa sesión se ha abierto alguna vez (abierta o ya cerrada) que tiene fila en PROGRESO de ese lab. (decidió Claude)
+- ¿Cuándo hay que confirmar? → Si una sesión que cambia está abierta en algún grupo (como ya era en copiar y asignar) o si se quita un lab con alumnado con progreso. Añadir en la fila nunca pide confirmar: solo informa de los crit… (decidió Claude)
+- Textos del aviso → «Deja de verlo el alumnado de …», «N alumnos tienen progreso en este lab: no se borra», «Sus retos dejan de heredar C (n retos): ya no contarán en ese criterio (lo marcado a mano se queda)», botones … (decidió Claude)
 ## 2026-12-22 09:58 · Calcular la nota de la defensa: retos, rebajados a la mitad si falla
 
 - Hecho por: Dukas (tarea t687ca33995aa) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
@@ -2244,6 +2257,16 @@ aula-interactiva/LEEME.md                          |   3 +-
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/LEEME.md                          |   2 +
+ aula-interactiva/herramientas/probar.js            |  72 +++++++++-
+ aula-interactiva/herramientas/sesiones-chromium.js |  46 +++++-
+ aula-interactiva/src/Interfaz.html                 | 109 +++++++++++---
+ aula-interactiva/src/Panel.gs                      |   2 +-
+ aula-interactiva/src/RetosCriterios.gs             |  18 ++-
+ aula-interactiva/src/Sesiones.gs                   | 159 ++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   4 +-
+ 9 files changed, 363 insertions(+), 52 deletions(-)
 aula-interactiva/docs/DEFENSAS.md       |  25 +++++-
  aula-interactiva/herramientas/probar.js | 130 ++++++++++++++++++++++++++++-
  aula-interactiva/src/Defensas.gs        |  15 +++-

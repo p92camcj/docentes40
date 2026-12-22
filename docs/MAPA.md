@@ -26,7 +26,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 
 ### Aula interactiva — panel del docente (`aula-interactiva/src/Interfaz.html`, `PESTANAS`)
 - Grupos — grupos y Taller desde Classroom, sincronizar alumnado, horas de cierre y de informes (`ajustesTareas`) — `Grupos.gs`, `Tareas.gs`
-- SdA y sesiones — importar SdA del Generador, sesiones con sus labs («+ Sesión» / «Quitar sesión» por actividad, «Copiar labs a…» otras sesiones de la SdA), el cuadro «Labs» (en qué sesiones se usa cada lab, si están abiertas, y «Asignar a sesiones…» en lote) y la única pantalla «Criterios o saberes de cada reto» — `Generador.gs`, `Sesiones.gs`, `Tareas.gs` (`criteriosFinalesLab_`), `RetosCriterios.gs`
+- SdA y sesiones — importar SdA del Generador, sesiones con sus labs («+ Sesión» / «Quitar sesión» por actividad, «Copiar labs a…» otras sesiones de la SdA), el cuadro «Labs» (en qué sesiones se usa cada lab, si están abiertas, y «Asignar a sesiones…» en lote), aviso del impacto y confirmación al quitar un lab usado (grupos, alumnado con progreso, criterios heredados) y la única pantalla «Criterios o saberes de cada reto» — `Generador.gs`, `Sesiones.gs`, `Tareas.gs` (`criteriosFinalesLab_`), `RetosCriterios.gs`
 - Abrir sesiones — abrir y cerrar sesiones por grupo — `Sesiones.gs`
 - Tareas — crear tarea de Classroom sobre retos de un lab, prórrogas, informe técnico, pedir validación oral, devolver y publicar informes, rehacer PDF — `TareasClassroom.gs`, `TareasCierre.gs`, `Analisis.gs`, `Validacion.gs`, `DevolucionClassroom.gs`, `InformePdf.gs`
 - Progreso — avance por lab y sesión, «Notas por criterio (para Séneca)» y «🎓 Notas por competencias» con Publicar/Retirar — `Sesiones.gs` (`progresoGrupo`), `NotasCriterio.gs`
@@ -122,7 +122,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Identidad, roles, `conBloqueo_`, saneado — `Utiles.gs`; lecturas y guardados (`leer_`, `buscarFila(s)_`, `guardarFilas_`, caché) — `Hojas.gs`
 - Grupos y alumnado de Classroom (`cursosClassroom`, `anadirGrupo`, `sincronizarAlumnado`, `cambiarGrupo`) — `Grupos.gs`
 - SdA del Generador (`listarSdA`, `importarSdA`) — `Generador.gs`
-- Sesiones y aperturas (`guardarSesion`, `anadirSesion`, `quitarSesion`, `copiarLabsSesion` y el guardado en lote `guardarLabsSesiones_`, vista por lab `labsSesiones`/`resumenLabs_` y `asignarLabSesiones`, `abrirSesion`, `cerrarSesion`, `progresoGrupo`, `labsDelGrupo`) — `Sesiones.gs`
+- Sesiones y aperturas (`guardarSesion`, `anadirSesion`, `quitarSesion`, `copiarLabsSesion` y el guardado en lote `guardarLabsSesiones_`, impacto de cambiar labs `impactoLabsSesiones`/`impactoLabs_` (solo lee), vista por lab `labsSesiones`/`resumenLabs_` y `asignarLabSesiones`, `abrirSesion`, `cerrarSesion`, `progresoGrupo`, `labsDelGrupo`) — `Sesiones.gs`
 - Puente de los labs (`aulaRecurso`, `aulaGuardarLocal`, `aulaTareasLab`, `alumnoDatos`) — `Recursos.gs`
 - Pistas y valor de cada reto (`pistasDatos`, `guardarCostesPistas`, `valorRetoDatos_`) — `Pistas.gs`
 - Avisos (`aulaEnviarAviso`, `aulaMisAvisos`, `avisosLista`, `cambiarAviso`, `responderAviso`) — `Avisos.gs`
