@@ -3,6 +3,8 @@
  * crear-reto-chromium.js — «🧩 Crear un reto con IA» en Chrome/Chromium sin interfaz: en la pestaña «Labs» del docente
  * (Python y Linux) y en la portada del alumno (solo si el docente le habilita la función en pruebas, Beta.gs). Elige el lab, escribe la petición,
  * «Preparar el texto para la IA» y «📋 Copiar»; comprueba que el texto es el de promptRetoPropio_ y que se copia.
+ * Después pega la respuesta de la IA (con errores y con ```): errores en claro, vista previa, «Guardar», «Ver» y «Borrar»,
+ * con las globales reales de retos propios sobre el libro simulado de probar.js (docente y alumna beta).
  *
  *   node herramientas/crear-reto-chromium.js [ruta de chrome.exe]
  *
@@ -32,8 +34,22 @@ const CATALOGO = vm.runInContext('CATALOGO', ctx);
 const versionAula = vm.runInContext('versionDe_("aula")', ctx);
 const prompt = (lab, p) => ctx.promptRetoPropio_(lab, p);
 
+/* Retos propios (pegar, comprobar, guardar, listar, ver, borrar): las globales reales sobre el libro simulado de probar.js */
+const { entorno } = require('./probar.js');
+const { ctx: S, est: E } = entorno();
+const DOC = E.activo;
+S.doGet({ parameter: {} });
+E.alumnos['777'] = ['ana@g.educaand.es'];
+S.anadirGrupo('777', 'TIC I');
+S.guardarBeta('crear-retos', 'ana@g.educaand.es', true);
+let quien = DOC;
+const filasRP = () => { S.olvidarLecturas_(); return S.leer_('RETOS_PROPIOS'); };
+const real = n => function () { E.activo = quien; try { return S[n].apply(null, arguments); } finally { E.activo = DOC; } };
+
 const llamadas = [];
 const FUNCIONES = {
+  aulaComprobarRetoPropio: real('aulaComprobarRetoPropio'), aulaGuardarRetoPropio: real('aulaGuardarRetoPropio'),
+  aulaMisRetosPropios: real('aulaMisRetosPropios'), aulaRetoPropio: real('aulaRetoPropio'), aulaBorrarRetoPropio: real('aulaBorrarRetoPropio'),
   panelDatos: () => ({ avisos_nuevos: 0, entregas_pendientes: 0, ultima_sincronizacion: '', versiones: [{ id: 'aula', titulo: 'Aula', version: versionAula, historial: [] }],
     grupos: [], aperturas: [], sdas: [], actividades: [], sesiones: [],
     catalogo: Object.keys(CATALOGO).map(k => ({ id: k, titulo: CATALOGO[k].titulo, retos: CATALOGO[k].retos, descripcion: CATALOGO[k].descripcion || '', version: '1', entrega: null })) }),
@@ -88,6 +104,8 @@ async function main() {
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)); });
       return;
     }
+    /* Quien abre la página (no el favicon ni otras peticiones del navegador) */
+    if (req.url === '/' || req.url === '/alumno') quien = req.url === '/' ? DOC : 'ana@g.educaand.es';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina(req.url.indexOf('alumno') < 0));
   });
   await new Promise(r => servidor.listen(0, '127.0.0.1', r));
@@ -118,14 +136,36 @@ async function main() {
     await d.js('document.querySelector(".crear-reto textarea").focus()');
     await d.cdp('Input.insertText', { text: 'Contar con wc las líneas de un archivo de alumnos' });
     await d.js('document.querySelector(".crear-reto button.principal").click()');
-    comprobar('«Preparar» enseña el texto', await hasta(d, 'document.querySelectorAll(".crear-reto textarea").length === 2'));
+    comprobar('«Preparar» enseña el texto', await hasta(d, '!!document.querySelector(".crear-reto textarea[readonly]")'));
     const esperado = prompt('linux', 'Contar con wc las líneas de un archivo de alumnos');
-    comprobar('el texto es el prompt de Linux del servidor', (await d.js('document.querySelectorAll(".crear-reto textarea")[1].value')) === esperado);
+    comprobar('el texto es el prompt de Linux del servidor', (await d.js('document.querySelector(".crear-reto textarea[readonly]").value')) === esperado);
     await d.js('[].slice.call(document.querySelectorAll(".crear-reto button")).filter(b => /Copiar/.test(b.textContent))[0].click()');
     comprobar('«📋 Copiar» lo copia', await hasta(d, '/Copiado/.test(document.querySelector(".crear-reto").textContent)'));
     const copiado = await d.js('navigator.clipboard.readText().catch(() => null)');
     /* Windows guarda los saltos de línea del portapapeles como \r\n */
     comprobar('en el portapapeles está el prompt entero', copiado === null || copiado.replace(/\r\n/g, '\n') === esperado, copiado && [copiado.length, esperado.length]);
+    /* Pegar la respuesta de la IA: errores en claro, vista previa, guardar, ver y borrar */
+    const pegar = async (p, texto) => { await p.js('(function () { var t = document.querySelector(".importar-reto textarea"); t.value = ""; t.focus(); })()'); await p.cdp('Input.insertText', { text: texto }); };
+    const boton = (p, re) => p.js('[].slice.call(document.querySelectorAll(".crear-reto button")).filter(function (b) { return ' + re + '.test(b.textContent); })[0].click()');
+    comprobar('docente: «Mis retos propios» vacío al empezar', await hasta(d, '/Aún no has guardado ningún reto/.test(document.querySelector(".crear-reto").textContent)'));
+    const malo = Object.assign(JSON.parse(JSON.stringify(ctx.EJEMPLOS_RETO_PROPIO.python[0])), { titulo: '<b>Hola</b>' });
+    await pegar(d, JSON.stringify(malo));
+    await boton(d, '/Comprobar/');
+    comprobar('JSON con errores: lista de errores en claro y sin «Guardar»', await hasta(d, '!!document.querySelector(".errores-reto li")') &&
+      /^Título: sin HTML/.test(await d.js('document.querySelector(".errores-reto li").textContent')) &&
+      (await d.js('[].slice.call(document.querySelectorAll(".crear-reto button")).filter(function (b) { return /Guardar/.test(b.textContent); })[0].style.display')) === 'none');
+    await pegar(d, 'Aquí tienes:\n```json\n' + JSON.stringify(ctx.EJEMPLOS_RETO_PROPIO.python[0], null, 2) + '\n```');
+    await boton(d, '/Comprobar/');
+    comprobar('con ```: vista previa con título, enunciado con código y negrita, ejemplo y pruebas', await hasta(d, '!!document.querySelector(".importar-reto .vista-reto")') &&
+      (await d.js('(function () { var v = document.querySelector(".importar-reto .vista-reto"); return /Suma de los pares/.test(v.textContent) && !!v.querySelector(".md-reto code") && !!v.querySelector(".md-reto strong") && v.querySelectorAll("ol li").length === 4 && /quitado las marcas/.test(document.querySelector(".importar-reto").textContent); })()')));
+    await boton(d, '/Guardar/');
+    comprobar('«Guardar»: sale en «Mis retos propios» y vacía la caja', await hasta(d, '/Mis retos propios · 1/.test(document.querySelector(".crear-reto").textContent)') &&
+      (await d.js('document.querySelector(".importar-reto textarea").value')) === '' && filasRP().length === 1);
+    await boton(d, '/^Ver$/');
+    comprobar('«Ver» abre el reto guardado', await hasta(d, 'document.querySelectorAll(".crear-reto .vista-reto").length === 2'));
+    await d.js('window.confirm = function () { return true; }');
+    await boton(d, '/^Borrar$/');
+    comprobar('«Borrar» lo quita', await hasta(d, '/Aún no has guardado ningún reto/.test(document.querySelector(".crear-reto").textContent)') && filasRP().length === 0);
     comprobar('docente: tarjeta «Alumnado beta tester» con quien la prueba y el resto para elegir', /Ana A\./.test(await d.js('document.body.textContent')) &&
       (await d.js('Array.prototype.some.call(document.querySelectorAll("option"), function (o) { return o.value === "bea@x"; })')));
     comprobar('docente: sin errores de JavaScript', !d.errores.length, d.errores);
@@ -146,8 +186,15 @@ async function main() {
     await a.js('document.querySelector(".crear-reto textarea").focus()');
     await a.cdp('Input.insertText', { text: 'buscar palabras con grep' });
     await a.js('document.querySelector(".crear-reto button.principal").click()');
-    comprobar('alumno beta: pide el prompt de Linux', await hasta(a, 'document.querySelectorAll(".crear-reto textarea").length === 2') &&
+    comprobar('alumno beta: pide el prompt de Linux', await hasta(a, '!!document.querySelector(".crear-reto textarea[readonly]")') &&
       JSON.stringify(llamadas[llamadas.length - 1]) === '["linux","buscar palabras con grep"]', llamadas);
+    await pegar(a, JSON.stringify(ctx.EJEMPLOS_RETO_PROPIO.linux[0]));
+    await boton(a, '/Comprobar/');
+    comprobar('alumno beta: vista previa de Linux con la preparación', await hasta(a, '/notas\\.txt/.test((document.querySelector(".importar-reto .vista-reto") || {}).textContent || "")'));
+    await boton(a, '/Guardar/');
+    const suyas = () => filasRP().filter(f => f.autor !== 'DOCENTE');
+    comprobar('alumno beta: guarda su reto de práctica con su seudónimo', await hasta(a, '/Mis retos propios · 1/.test(document.querySelector(".crear-reto").textContent)') &&
+      suyas().length === 1 && /^A-/.test(suyas()[0].autor) && suyas()[0].estado === 'práctica', filasRP());
     comprobar('alumno: sin errores de JavaScript', !a.errores.length, a.errores);
     try { a.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;

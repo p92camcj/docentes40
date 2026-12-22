@@ -2054,6 +2054,43 @@ aula-interactiva/LEEME.md                          |   8 +-
 
 **Pendiente**: nada.
 
+## 2026-12-22 09:19 · Importar el JSON pegado y guardar el reto en la hoja RETOS_PROPIOS
+
+- Hecho por: Dukas (tarea t3378a1283a87) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> ## Resumen
+>
+> He aplicado las dos decisiones de Julio en la rama (commit `651b732`, sobre `b6cfde4`). Las pruebas pasan: 164/164 en `probar.js` y 24/24 en `crear-reto-chromium.js`.
+>
+> **Dónde va la caja para pegar:** ya estaba así, dentro de la tarjeta «🧩 Crear un reto con IA», debajo del prompt y con «📚 Mis retos propios» al final. No he tenido que cambiar nada.
+>
+> **El docente ve todos los retos, también los de práctica del alumnado:**
+> - En «Mis retos propios» del docente salen todos, y los del alumnado llevan el seudónimo del autor («🧪 Práctica · de A-XXXXX»), nunca el nombre ni el correo.
+> - El docente puede abrir cualquiera con «Ver», pero solo puede borrar los suyos.
+> - Para el alumnado no cambia nada: un reto de práctica solo lo ve quien lo hizo, y a ellos no les llega el autor.
+> - La prueba 75 comprueba todo esto: que el docente ve los dos retos con su autor, que abre el de la alumna, que no puede borrarlo y que el alumnado no recibe el autor.
+>
+> **Decisiones:**
+> - Dónde va la caja → dentro de la misma tarjeta (decidió Julio).
+> - Si el docente ve los retos de práctica → sí, todos desde ya (decidió Julio).
+> - Si el autor puede borrar sus retos de práctica → sí, solo los suyos de práctica. Julio no lo cambió al revisar, así que lo he dado por aceptado y he dejado `provisionales.json` vacío.
+>
+> He puesto al día `LEEME.md`, `docs/RETOS-PROPIOS.md` y `docs/MAPA.md`.
+>
+> **Pendiente:**
+> - Desplegar con `cd aula-interactiva && node desplegar.js` (aula 1.57.0.93).
+> - Lo siguiente del hito: ca…
+
+**Decisiones**
+- ¿Dónde va la caja para pegar la respuesta de la IA? → A Dentro de la misma tarjeta «🧩 Crear un reto con IA», debajo del prompt, con «📚 Mis retos propios» al final (decidió Julio)
+- ¿Puede el autor borrar sus retos propios? → A Sí, solo los de práctica (decidió Julio)
+- ¿El docente ve los retos de práctica del alumnado? → B Sí, el docente los ve todos desde ya (decidió Julio)
+- ¿Cómo se leen los retos propios sin cargar todos los JSON? → Columna json al final de RETOS_PROPIOS y en COLUMNAS_SIN_LEER_; la hoja en HOJAS_EN_CACHE_ (CacheService con versión); el JSON de un reto con buscarFila_ (decidió Claude)
+- ¿Qué pasa si se guarda otra vez un reto con el mismo id? → Clave autor + lab + id del JSON: sustituye al de práctica (misma reto_id); si ya está aprobado, error pidiendo cambiar el id (decidió Claude)
+- Límite de retos guardados por autor → 30 por alumno y 300 el docente (MAX_RETOS_PROPIOS) (decidió Claude)
+- ¿Qué se limpia de lo pegado además de los ```? → BOM, \r y el texto de antes de la primera { y de después de la última }, avisando de lo quitado (decidió Claude)
+- ¿Qué se guarda en la columna json? → El reto saneado que devuelve validarRetoPropio_, nunca el texto pegado (decidió Claude)
+- Versión → aula 1.57.0.93 (menor: algo nuevo para alumnado beta y docente) (decidió Claude)
 ## 2026-12-22 06:55 · Crear la vista por lab con sus sesiones y asignación múltiple
 
 - Hecho por: Dukas (tarea t8d276314e800) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
@@ -2113,6 +2150,16 @@ aula-interactiva/LEEME.md                          |   8 +-
 
 ```
 aula-interactiva/LEEME.md                          |   4 +-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  35 ++++-
+ .../herramientas/crear-reto-chromium.js            |  53 ++++++-
+ aula-interactiva/herramientas/probar.js            | 107 ++++++++++++++
+ aula-interactiva/src/Hojas.gs                      |  16 +-
+ aula-interactiva/src/Interfaz.html                 | 164 +++++++++++++++++++++
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/RetosPropios.gs               | 163 +++++++++++++++++++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   7 +-
+ 10 files changed, 539 insertions(+), 15 deletions(-)
  aula-interactiva/herramientas/probar.js            |  64 +++++++++
  aula-interactiva/herramientas/sesiones-chromium.js |  85 +++++++++++-
  aula-interactiva/src/Interfaz.html                 | 151 ++++++++++++++++++++-
