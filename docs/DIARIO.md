@@ -2547,3 +2547,47 @@ capturas-tmp/17-pedir.png                          | Bin 0 -> 75055 bytes
  33 files changed, 482 insertions(+), 16 deletions(-)
 ```
 </details>
+
+## 2026-12-22 22:11 · Probar el recorrido completo y dejarlo listo para desplegar
+
+- Hecho por: Dukas (tarea t44da18cd0bde, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> El recorrido completo de sesiones y labs funciona de principio a fin en el simulador, y el aula **1.67.1.106** está lista para desplegar. **Falta el visto bueno de Julio para `node desplegar.js`; no he desplegado nada.** No apareció ningún fallo en la app, así que no he cambiado su código, solo la versión (commit `bf53576`).
+>
+> **Qué hice**
+> - **Recorrido del docente:**
+>   - añadir y quitar sesión, y crear un enlace, una tarea escrita y un test;
+>   - asignarlos a otras dos sesiones, reordenarlos con ↑ y ↓ y copiarlos a una sesión abierta;
+>   - quitar con aviso un lab con progreso y pedir uno a medida.
+> - **Recorrido del alumno:** ve los labs en el orden nuevo y sin el pedido, hace el test, entrega la tarea escrita y marca «Hecho». La tarea le llega al docente para corregir.
+> - **Qué faltaba por probar:** reordenar no se comprobaba en Chromium. Añadir y quitar sesión, copiar y quitar con aviso solo se probaban allí contra un servidor de imitación; ahora usan el código real del servidor sobre hojas simuladas.
+> - **Documentación:** el LEEME explica ↑ y ↓ y trae el recorrido para repetirlo a mano en el Taller. También puse al día el mapa.
+>
+> **Cómo lo comprobé**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js` | 184/184 |
+> | `labs-propios-chromium.js --parte=recorrido` (nueva) | 18/18 |
+> | `labs-propios-chromium.js --parte=labs` | 63/63 |
+> | `sesiones-chromium.js` | 67/67 |
+>
+> Todo es simulado: no se ha probado en el aula real ni con GitHub de verdad.
+>
+> **Decisiones mías**
+> - Amplié el script de C…
+
+**Decisiones**
+- ¿Dónde se prueba el recorrido completo en Chromium? → En labs-propios-chromium.js, ampliado, en vez de otro script (decidió Claude)
+- ¿Qué versión lleva el repaso? → Aula 1.67.1.106 (corrección): no cambia nada en pantalla (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   6 +-
+ .../herramientas/labs-propios-chromium.js          | 167 ++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   2 +-
+ 4 files changed, 154 insertions(+), 24 deletions(-)
+```
+</details>
