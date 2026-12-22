@@ -33,6 +33,8 @@ var FUNCIONES_GLOBALES = [
   'escritosPorValidar', 'validarEscrito',
   /* panel «Defensas de hoy»: cola, puntuación en directo y terminar (docente, DefensasHoy.gs) */
   'defensasHoy', 'defensaEnDirecto', 'resultadosDefensaEnDirecto', 'terminarDefensa', 'cerrarDefensasEnCurso', 'iniciarCitasASuHora',
+  /* cola del oral en «Defensas de hoy»: marca «🔎 Dudo» (docente, DefensasHoy.gs) */
+  'marcarDudaDefensa',
   /* nota por criterio y publicación de los resultados (DefensasNotas.gs): docente; el alumno, solo lo publicado */
   'resultadosDefensa', 'publicarResultadosDefensa', 'aulaResultadosDefensa', 'detalleDefensaAlumno',
   /* retos y criterios (docente) */

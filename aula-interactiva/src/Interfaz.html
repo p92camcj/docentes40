@@ -2286,14 +2286,16 @@ function pintarDefensasHoy(v) {
   pararHoy();
   v.appendChild(el('p', { clase: 'suave', texto: 'Las citas de hoy de todas las defensas, por hora. «▶ Iniciar» abre la defensa al alumno en ese momento; «⏱ Iniciar todas a su hora» hace que cada una empiece sola a su hora. El alumno la ve durante la duración de la cita más el margen, contando desde que empieza. Mientras dura ves cómo le van los retos en los labs (se actualiza solo cada 5 s), pones las estrellas de cada pregunta y «Terminar» guarda la nota. «No presentado» deja su defensa en 0.' }));
   var cola = el('div', { clase: 'tarjeta' }, [el('p', { clase: 'suave', texto: 'Cargando las citas de hoy…' })]);
+  var oral = el('div', { clase: 'tarjeta', id: 'cola-oral' }, [el('h3', { texto: '🎤 Cola del oral' })]);
   var panel = el('div', {});
-  v.appendChild(cola); v.appendChild(panel); v.appendChild(tarjetaValidarEscritos());
+  v.appendChild(cola); v.appendChild(oral); v.appendChild(panel); v.appendChild(tarjetaValidarEscritos());
   function cargar() { srv('defensasHoy').then(pintarCola); }
   function hacer(p) { p.then(cargar, cargar); }
   function pintarCola(H) {
     vaciar(cola);
     cola.appendChild(el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', style: 'text-transform:capitalize', texto: 'Defensas de hoy · ' + fechaLarga(H.fecha) }),
       el('button', { texto: '↻ Actualizar', onclick: cargar })]));
+    pintarColaOral(oral, H, cargar);
     if (!H.citas.length) { pararHoy(); vaciar(panel); cola.appendChild(el('p', { texto: 'Hoy no hay citas de defensa.' })); return; }
     var varias = H.citas.some(function (c) { return c.def_id !== H.citas[0].def_id; });
     var hechas = H.citas.filter(function (c) { return c.estado === 'hecha' || c.estado === 'ausente'; }).length;
@@ -2318,7 +2320,10 @@ function pintarDefensasHoy(v) {
       var clave = c.def_id + '|' + c.alu_id, sel = clave === HOY_SEL, cerrada = c.estado === 'hecha' || c.estado === 'ausente';
       var fila = el('div', { clase: 'fila', style: 'padding:5px 4px;border-bottom:1px solid var(--linea)' + (sel ? ';background:var(--fondo);border-radius:8px' : '') + (cerrada && !sel ? ';opacity:.7' : '') }, [
         el('span', { style: 'font-variant-numeric:tabular-nums;width:6.5em', texto: c.inicio + '–' + c.fin }),
-        el('span', { clase: 'crece' }, [el('b', { texto: c.nombre }), ' ', el('span', { clase: 'version', texto: c.alu_id }), varias ? el('span', { clase: 'suave', texto: ' · ' + c.defensa }) : null]),
+        el('span', { clase: 'crece' }, [el('b', { texto: c.nombre }), ' ', el('span', { clase: 'version', texto: c.alu_id }), varias ? el('span', { clase: 'suave', texto: ' · ' + c.defensa }) : null,
+          c.sorteo ? el('span', { clase: 'pildora original', style: 'margin-left:6px', title: 'Le ha tocado en el sorteo del oral de su franja', texto: '🎲 Sorteo' }) : null,
+          c.indicios && c.indicios.length ? el('small', { clase: 'suave indicios-duda', style: 'display:block', texto: c.indicios.join(' · ') }) : null]),
+        botonDudo(c, function (p) { hacer(p); }),
         el('span', { clase: 'pildora ' + (citaAbierta(c.estado) ? 'rol-docente' : c.estado === 'hecha' ? 'rol-fuerte' : c.estado === 'ausente' ? 'rol-debil' : 'original'),
           texto: (ESTADO_HOY[c.estado] || c.estado) + (c.retos_hechos ? ' (' + c.retos_hechos + ')' : '') + (c.estado === 'reservada' && c.auto ? ' · ⏱ a su hora' : '') + (c.estado === 'hecha' && c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '') })]);
       if (c.estado === 'reservada' || c.estado === 'ausente') fila.appendChild(el('button', { clase: c.estado === 'reservada' ? 'principal' : '', texto: '▶ Iniciar', title: 'El alumno verá su defensa y podrá abrir sus retos en los labs', onclick: function (ev) {
@@ -2396,6 +2401,110 @@ function tarjetaValidarEscritos() {
   cargar();
   return el('div', { clase: 'tarjeta', id: 'escritos-validar' }, [el('div', { clase: 'fila' }, [titulo, el('button', { texto: '↻ Actualizar', onclick: cargar })]), cuerpo]);
 }
+/* Marca «🔎 Dudo» de una cita: pulsada si está marcada o propuesta por sus indicios; al pulsar, la pone o la quita */
+function botonDudo(c, hacer) {
+  var b = el('button', { clase: 'chip boton-dudo' + (c.dudoso ? ' elegida' : ''), 'aria-pressed': c.dudoso ? 'true' : 'false',
+    title: c.dudoso ? (c.propuesto ? 'Propuesto por sus indicios: pulsa para quitarlo del oral' : 'Marcado por ti: pulsa para quitarlo del oral')
+      : (c.dudo === 'no' && c.indicios.length ? 'Quitado por ti aunque tiene indicios: pulsa para que pase por el oral' : 'Pulsa si dudas: pasará por el oral'),
+    texto: '🔎 Dudo' + (c.propuesto ? ' (propuesto)' : ''), onclick: function () {
+      b.disabled = true;
+      hacer(srv('marcarDudaDefensa', c.def_id, c.alu_id, !c.dudoso).then(function () {
+        aviso(c.nombre + (c.dudoso ? ': ya no pasa por el oral por duda.' : ': pasa por el oral (🔎 Dudo).'));
+      }));
+    } });
+  return b;
+}
+
+/* Cola del oral: los marcados con «🔎 Dudo» y los del sorteo, por orden de llegada; la primera que espera, con su ficha compacta */
+var ORAL_SEL = '', ORAL_E = {};
+function pintarColaOral(caja, H, recargar) {
+  vaciar(caja);
+  var por = {};
+  H.citas.forEach(function (c) { por[c.def_id + '|' + c.alu_id] = c; });
+  var l = (H.cola || []).map(function (x) { return por[x.def_id + '|' + x.alu_id]; }).filter(Boolean);
+  var esperan = l.filter(function (c) { return c.estado === 'retos_hechos'; });
+  caja.appendChild(el('h3', { texto: '🎤 Cola del oral' + (l.length ? ' (' + esperan.length + (esperan.length === 1 ? ' espera)' : ' esperan)') : '') }));
+  caja.appendChild(el('p', { clase: 'suave', texto: 'Pasan por el oral los marcados con «🔎 Dudo» (los propone el aula si terminan los retos muy rápido o salen de la pestaña en el escrito; tú decides) y ' +
+    H.oral_por_franja + ' al azar por franja entre los que terminan sus retos. El sorteo se hace al llegar cada uno y no cambia. Por orden de llegada.' }));
+  if (!l.length) { caja.appendChild(el('p', { texto: H.citas.length ? 'Nadie en la cola todavía.' : 'Hoy no hay citas de defensa.' })); return; }
+  if (!esperan.some(function (c) { return c.def_id + '|' + c.alu_id === ORAL_SEL; })) ORAL_SEL = esperan.length ? esperan[0].def_id + '|' + esperan[0].alu_id : '';
+  l.forEach(function (c, i) {
+    var clave = c.def_id + '|' + c.alu_id, sel = clave === ORAL_SEL, espera = c.estado === 'retos_hechos';
+    var motivos = [];
+    if (c.sorteo) motivos.push(el('span', { clase: 'pildora original', texto: '🎲 Sorteo' }));
+    if (c.dudoso) motivos.push(el('span', { clase: 'pildora rol-debil', title: c.indicios.join(' · '), texto: c.propuesto ? '🔎 Propuesto' : '🔎 Dudo' }));
+    var estado = espera ? 'Llegó a las ' + c.llegada : c.estado === 'hecha' ? 'Hecha ✓' + (c.nota_defensa !== '' ? ' · ' + c.nota_defensa : '')
+      : c.estado === 'ausente' ? 'No presentado' : 'Aún con los retos';
+    var fila = el('div', { clase: 'fila oral-fila', 'data-alu': c.alu_id, style: 'padding:5px 4px;border-bottom:1px solid var(--linea)' + (espera ? '' : ';opacity:.7') }, [
+      el('b', { style: 'width:1.6em', texto: (i + 1) + '.' }),
+      el('span', { clase: 'crece' }, [el('b', { texto: c.nombre }), ' ', el('span', { clase: 'version', texto: c.alu_id }),
+        el('span', { clase: 'suave', texto: ' · franja ' + c.franja + ' · ' + estado })]),
+      el('span', { clase: 'fila', style: 'gap:4px' }, motivos),
+      espera && !sel ? el('button', { texto: '🎤 Ahora', onclick: function () { ORAL_SEL = clave; pintarColaOral(caja, H, recargar); } }) : null]);
+    caja.appendChild(fila);
+    if (!sel) return;
+    var hueco = el('div', { clase: 'ficha-oral' }, [el('p', { clase: 'suave', texto: 'Cargando las preguntas de ' + c.nombre + '…' })]);
+    caja.appendChild(hueco);
+    srv('defensaEnDirecto', c.def_id, c.alu_id).then(function (X) {
+      if (!document.body.contains(hueco)) return;
+      vaciar(hueco); hueco.appendChild(fichaOral(X, function () { ORAL_SEL = ''; recargar(); }, function () { HOY_SEL = clave; recargar(); }));
+    });
+  });
+}
+/* Ficha compacta del oral: 2 preguntas (la primera de cada reto, si hay) con estrellas y la guía plegada; los retos cuentan según el lab */
+function fichaOral(X, alTerminar, completa) {
+  var clave = X.def_id + '|' + X.alu_id, E = ORAL_E[clave] = ORAL_E[clave] || {}, LAB = X.resultado_lab || {}, g = X.guardado;
+  var elegidas = [];
+  X.retos.forEach(function (r) { if (r.preguntas.length && elegidas.length < 2) elegidas.push(r.preguntas[0]); });
+  X.preguntas.forEach(function (p, k) { if (elegidas.length < 2 && elegidas.indexOf(k) < 0) elegidas.push(k); });
+  elegidas.sort(function (a, b) { return a - b; });
+  var guia = {};
+  X.retos.forEach(function (r) { r.preguntas.forEach(function (k) { guia[k] = r; }); });
+  function resultado(i) {
+    if (g.resultado_retos.length === X.retos.length && g.resultado_retos[i] !== '' && g.resultado_retos[i] !== null) return Number(g.resultado_retos[i]);
+    var x = LAB[X.retos[i].reto]; return x && x.superado ? 1 : 0;
+  }
+  var superados = X.retos.filter(function (r, i) { return resultado(i) === 1; }).length;
+  var t = el('div', { clase: 'bloque', style: 'border:2px solid var(--acento);border-radius:10px;padding:8px 10px;margin:4px 0 10px' }, [
+    el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: '🎤 ' + X.nombre }),
+      el('button', { clase: 'chip', title: 'Abre abajo la ficha con todos sus retos y preguntas', texto: 'Ficha completa', onclick: completa })]),
+    el('p', { clase: 'suave', style: 'margin:2px 0', texto: 'Retos en el lab: ' + superados + ' de ' + X.retos.length + ' superados' + (X.retos.length ? ' (cuentan así; para cambiarlos, «Ficha completa»).' : '.') })]);
+  if (!elegidas.length) t.appendChild(el('p', { texto: 'No tiene preguntas: prepárale la propuesta en «Defensas» o usa «Ficha completa».' }));
+  elegidas.forEach(function (k, j) {
+    var caja = el('div', { style: 'margin:2px 0 6px' }), r = guia[k];
+    function pintarE() {
+      vaciar(caja);
+      var f = el('div', { clase: 'fila', style: 'gap:4px' }), v = E[k] === undefined ? null : E[k];
+      for (var n = 0; n <= X.estrellas_max; n++) (function (n) {
+        f.appendChild(el('button', { clase: 'chip' + (v === n ? ' elegida' : ''), 'aria-pressed': v === n ? 'true' : 'false', title: X.rubrica[n],
+          'aria-label': n + ' estrellas: ' + X.rubrica[n], texto: n ? n + ' ★' : '0', onclick: function () { E[k] = n; pintarE(); } }));
+      })(n);
+      caja.appendChild(f);
+      if (v !== null) caja.appendChild(el('small', { clase: 'suave', texto: v + ' de ' + X.estrellas_max + ': ' + X.rubrica[v] }));
+    }
+    pintarE();
+    var ayuda = [];
+    if (X.guias && X.guias[k]) ayuda.push(el('div', { texto: '💡 ' + X.guias[k] }));
+    if (r && r.solucion) ayuda.push(el('pre', { style: 'white-space:pre-wrap;margin:4px 0;padding:6px 8px;background:var(--fondo);border-radius:6px;font-size:.9em', texto: r.solucion }));
+    t.appendChild(el('div', { clase: 'pregunta-oral', style: 'margin-top:6px' }, [
+      el('div', {}, [el('b', { texto: (j + 1) + '. ' }), X.preguntas[k], r ? el('small', { clase: 'suave', texto: ' · ' + r.titulo }) : null]),
+      ayuda.length ? el('details', { clase: 'guia-oral', style: 'margin:2px 0 0 18px;font-size:.9em' }, [el('summary', { clase: 'suave', texto: 'Guía para puntuar' })].concat(ayuda)) : null,
+      caja]));
+  });
+  var terminar = el('button', { clase: 'principal', texto: '■ Terminar y guardar', onclick: function () {
+    var falta = elegidas.filter(function (k) { return E[k] === undefined || E[k] === null; }).length;
+    if (falta) { aviso('Faltan las estrellas de ' + falta + (falta === 1 ? ' pregunta.' : ' preguntas.')); return; }
+    terminar.disabled = true;
+    var r = { def_id: X.def_id, alu_id: X.alu_id, retos: X.retos.map(function (x) { return x.reto; }),
+      resultado_retos: X.retos.map(function (x, i) { return resultado(i); }), estrellas: elegidas.map(function (k) { return E[k]; }), comentario: g.comentario === 'No se presentó.' ? '' : g.comentario };
+    if (elegidas.length < X.preguntas.length) r.preguntas = elegidas.map(function (k) { return X.preguntas[k]; });
+    srv('terminarDefensa', r).then(function (s) { delete ORAL_E[clave]; aviso('Oral de ' + X.nombre + ' guardado: defensa ' + s.nota_defensa + ' sobre 10.'); alTerminar(); },
+      function () { terminar.disabled = false; });
+  } });
+  t.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [terminar, el('span', { clase: 'suave', texto: 'Guarda y deja la cita hecha.' })]));
+  return t;
+}
+
 /* Puntuar una cita en directo. Lo que se va marcando queda en HOY_E aunque se repinte la cola */
 function tarjetaDirecto(X, alTerminar) {
   var clave = X.def_id + '|' + X.alu_id, g = X.guardado, E = HOY_E[clave];
