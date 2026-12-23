@@ -82,9 +82,12 @@ function defensaObjeto_(d) {
     /* Grupos con los resultados publicados al alumnado: { grupo_id: fecha } (DefensasNotas.gs) */
     resultados_publicados: json_(d.resultados_publicados, {}),
     /* Alumnos al azar por franja que pasan por el oral (cola del oral, DefensasHoy.gs); lo elige el docente */
-    oral_por_franja: oralPorFranja_(d.oral_por_franja)
+    oral_por_franja: oralPorFranja_(d.oral_por_franja),
+    /* Cómo se calcula la nota (DefensasNotas.gs): «confirma» o «antigua» (vacío = antigua: las creadas antes) */
+    calculo: d.calculo === CALCULO_CONFIRMA ? CALCULO_CONFIRMA : 'antigua'
   };
 }
+var CALCULO_CONFIRMA = 'confirma';
 
 var FRANJAS_MAX = 40, PAUSAS_MAX = 6;
 function minutos_(h) { var p = h.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
@@ -209,10 +212,11 @@ function guardarDefensa(d) {
   var f = vacio(d.formula_id) ? def.formula_id : idSeguro_(d.formula_id);
   if (!formulas_().some(function (x) { return x.formula_id === f; })) throw new Error('Fórmula desconocida.');
   var franjas = d.franjas === undefined ? null : franjasSeguras_(d.franjas);
+  if (!vacio(d.calculo) && d.calculo !== CALCULO_CONFIRMA && d.calculo !== 'antigua') throw new Error('Cálculo de la nota no válido.');
   var plazas = vacio(d.plazas) ? null : Number(String(d.plazas).replace(',', '.'));
   if (plazas !== null && (plazas !== Math.floor(plazas) || plazas < 1 || plazas > PLAZAS_MAX)) throw new Error('Los alumnos a la vez van de 1 a ' + PLAZAS_MAX + '.');
   var id = d.def_id ? idSeguro_(d.def_id) : 'D' + new Date().getTime().toString(36).toUpperCase() + aleatorio_(3);
-  var recolocar = null;
+  var recolocar = null, recalcular = false;
   conBloqueo_(function () {
     var previa = leer_('DEFENSAS').filter(function (x) { return x.def_id === id; })[0];
     if (d.def_id && !previa) throw new Error('Defensa desconocida.');
@@ -227,13 +231,18 @@ function guardarDefensa(d) {
       retos_elegidos: JSON.stringify(elegidos), n_fuertes: String(reparto.n_fuertes), n_debiles: String(reparto.n_debiles),
       preguntas_reto: String(reparto.preguntas_reto),
       franjas: JSON.stringify(franjas || (previa ? antes.franjas : [])),
-      plazas: String(plazas || (previa ? defensaObjeto_(previa).plazas : DEFENSA_POR_DEFECTO.plazas)) });
+      plazas: String(plazas || (previa ? defensaObjeto_(previa).plazas : DEFENSA_POR_DEFECTO.plazas)),
+      /* Cálculo de la nota: el indicado; si no, el que tenía (vacío = antigua) o, en una defensa nueva, «confirma» */
+      calculo: !vacio(d.calculo) ? d.calculo : previa ? (previa.calculo || 'antigua') : CALCULO_CONFIRMA });
+    if (previa && !vacio(d.calculo) && d.calculo !== antes.calculo) recalcular = true;
     /* Si cambian los huecos (franjas, duración, margen o plazas), las citas reservadas se pasan a los huecos nuevos */
     if (previa) {
       var nueva = defensaObjeto_(buscarFila_('DEFENSAS', ['def_id'], { def_id: id }));
       if (JSON.stringify(huecosDefensa_(nueva)) !== JSON.stringify(huecosDefensa_(antes)) || nueva.plazas !== antes.plazas) recolocar = recolocarCitas_(nueva);
     }
   });
+  /* Si cambia el cálculo de la nota, las notas por criterio ya guardadas se rehacen con el nuevo (DefensasNotas.gs) */
+  if (recalcular) { var dn = defensa_(id); recalcularNotasDefensa_(dn, alumnadoDefensa_(dn).map(function (a) { return a.alu_id; }), true); }
   return recolocar ? { def_id: id, recolocadas: recolocar.recolocadas, sin_hueco: recolocar.sin_hueco } : { def_id: id };
 }
 function redondeo2_(x) { return Math.round(x * 100) / 100; }

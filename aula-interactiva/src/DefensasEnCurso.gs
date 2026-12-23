@@ -75,12 +75,28 @@ function iniciarCitasASuHora(activar) {
  */
 function cerrarDefensasEnCurso() {
   exigirDocente_();
-  return conBloqueo_(function () {
-    var abiertas = leer_('DEF_CITAS').filter(citaEnCurso_);
-    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], abiertas.map(function (c) {
+  var abiertas = conBloqueo_(function () {
+    var l = leer_('DEF_CITAS').filter(citaEnCurso_);
+    guardarFilas_('DEF_CITAS', ['def_id', 'alu_id'], l.map(function (c) {
       return { def_id: c.def_id, alu_id: c.alu_id, estado: 'hecha', actualizado: ahora_() };
     }));
-    return { cerradas: abiertas.length };
+    return l;
+  });
+  recalcularCerradasConfirma_(abiertas);
+  return { cerradas: abiertas.length };
+}
+
+/**
+ * Citas recién cerradas: en las defensas «confirma» (la defensa se cierra sin puntuar si no pasó por el oral), la nota de
+ * cada criterio se calcula ya (DefensasNotas.gs). citas: [{ def_id, alu_id }].
+ */
+function recalcularCerradasConfirma_(citas) {
+  var por = {};
+  citas.forEach(function (c) { (por[c.def_id] = por[c.def_id] || []).push(c.alu_id); });
+  leer_('DEFENSAS').forEach(function (x) {
+    if (!por[x.def_id]) return;
+    var d = defensaObjeto_(x);
+    if (d.calculo === CALCULO_CONFIRMA) recalcularNotasDefensa_(d, por[x.def_id]);
   });
 }
 

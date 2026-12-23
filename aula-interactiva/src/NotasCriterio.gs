@@ -208,7 +208,8 @@ function notasCriteriosAlumno_(aluId) {
     if (n.alu_id !== aluId || !n.def_id || !n.criterio || nota === null) return;
     var d = defs[n.def_id], nombre = d ? d.titulo : n.def_id;
     defensas.push({ criterio: n.criterio, nombre: nombre, labs: d ? Object.keys(d.retos_lab) : [] });
-    anadir(n.criterio, { origen: 'defensa', rec_id: '', def_id: n.def_id, nombre: nombre, nota: nota, fecha: n.actualizado });
+    /* Provisional: defensa «confirma» con el escrito sin validar (cuenta en la previsible, no en la validada) */
+    anadir(n.criterio, { origen: 'defensa', rec_id: '', def_id: n.def_id, nombre: nombre, nota: nota, fecha: n.actualizado, provisional: notaDefensaProvisional_(n) });
   });
 
   /* Labs con medallas (binario): en cada criterio cuenta la mejor de la entrega con capturas y los retos del lab */
@@ -240,13 +241,14 @@ function notasCriteriosAlumno_(aluId) {
   return { alu_id: aluId, criterios: orden.map(function (c) {
     var lista = porCriterio[c].map(function (a) {
       return { origen: a.origen, origen_texto: ORIGENES_NOTA[a.origen], rec_id: a.rec_id, def_id: a.def_id || '', nombre: a.nombre, nota: a.nota,
-        fecha: a.fecha || '', sustituida: a.sustituida || '' };
+        fecha: a.fecha || '', sustituida: a.sustituida || '', provisional: a.provisional === true };
     });
     var cuentan = lista.filter(function (a) { return !a.sustituida; });
     var suma = cuentan.reduce(function (s, a) { return s + a.nota; }, 0);
     var nota = cuentan.length ? redondeo1_(suma / cuentan.length) : null;
-    /* Validada: solo lo ya revisado por el docente (defensa, validación o entrega corregida); la nota es la previsible */
-    var validadas = cuentan.filter(function (a) { return ORIGENES_VALIDADOS.indexOf(a.origen) >= 0; });
+    /* Validada: solo lo ya revisado por el docente (defensa, validación o entrega corregida); la nota es la previsible.
+       Una defensa provisional (escrito sin validar) aún no está validada */
+    var validadas = cuentan.filter(function (a) { return ORIGENES_VALIDADOS.indexOf(a.origen) >= 0 && !a.provisional; });
     var notaVal = mediaNotas_(validadas.map(function (a) { return a.nota; }));
     return { criterio: c, texto: textos[c] || '', nota: nota, nota_texto: nota === null ? 'sin nota' : coma_(nota),
       nota2: cuentan.length ? Math.round(suma / cuentan.length * 100) / 100 : null,

@@ -2241,6 +2241,32 @@ aula-interactiva/LEEME.md                          |   3 +-
 - ¿Dónde se guarda lo hecho en un reto propio? → En una clave nueva del navegador (python-basico-propios) que el puente copia en PROGRESO.local_json (decidió Claude)
 - ¿Cómo va la telemetría de los retos propios? → Con aulaTelemetria y el reto_id en lugar del índice, solo de retos que le salen al alumno (decidió Claude)
 - ¿Dónde se ven los errores típicos? → En la pista 1; la pista del reto es la pista 2 y ninguna resta (decidió Claude)
+## 2026-12-22 09:59 · Avisar del impacto y pedir confirmación al quitar un lab usado
+
+- Hecho por: Dukas (tarea t88dcf6ace819) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya está: antes de quitar un lab que el alumnado ya usa, el aula explica qué pasa y pide confirmación. Vale para la fila de la sesión, para «Copiar labs a…» y para «Asignar a sesiones…». Al añadir un lab, dice qué criterios heredarán sus retos. Está en un commit (`3cbd654`, aula 1.62.0.98), sin push ni despliegue. **Qué hace** - **Cuándo pide confirmar:** si la sesión que cambia está abierta en algún grupo (ya era así al copiar y al asignar) o si se quita un lab en el que hay alumnado con progreso. - **Qué explica el aviso, para cada lab:** - qué grupos dejan de verlo; si el lab sigue en otra …
+
+**Decisiones**
+- ¿Dónde se pide confirmar al quitar un lab usado desde la fila de la sesión? → A Aviso dentro de la propia fila, con el impacto y los botones «Quitar igualmente» / «No quitar» (la ficha no se quita hasta confirmar) (decidió Julio)
+- ¿Dónde se calcula el impacto: función nueva o ampliar lo que ya avisaba de sesiones abiertas? → Se amplía guardarLabsSesiones_ (copiar y asignar) con impactoLabs_ y se añade una sola global de lectura, impactoLabsSesiones, que usa la fila. Se reutilizan criteriosAutoLabs_, mapaRetosCriterios_ (… (decidió Claude)
+- ¿guardarSesion (la fila) debe negarse a guardar sin confirmar, o la fila pregunta antes? → La fila pide el impacto antes de guardar (impactoLabsSesiones) y guardarSesion sigue igual, devolviendo el ses_id. (decidió Claude)
+- ¿Qué alumnado cuenta como «con progreso» al quitar un lab de una sesión? → El alumnado activo de los grupos donde esa sesión se ha abierto alguna vez (abierta o ya cerrada) que tiene fila en PROGRESO de ese lab. (decidió Claude)
+- ¿Cuándo hay que confirmar? → Si una sesión que cambia está abierta en algún grupo (como ya era en copiar y asignar) o si se quita un lab con alumnado con progreso. Añadir en la fila nunca pide confirmar: solo informa de los crit… (decidió Claude)
+- Textos del aviso → «Deja de verlo el alumnado de …», «N alumnos tienen progreso en este lab: no se borra», «Sus retos dejan de heredar C (n retos): ya no contarán en ese criterio (lo marcado a mano se queda)», botones … (decidió Claude)
+## 2026-12-22 09:58 · Calcular la nota de la defensa: retos, rebajados a la mitad si falla
+
+- Hecho por: Dukas (tarea t687ca33995aa) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He cambiado cómo se calcula la nota de la defensa. Las 172 pruebas pasan (`node herramientas/probar.js`: 172/172). Está en un commit de la rama (aula 1.62.0.98); no he hecho push ni he desplegado. ## Cómo queda la nota - **Defensas nuevas:** la nota de cada criterio es la práctica de sus retos del lab. El oral y el escrito no suman, solo confirman: - El oral, si lo hubo, falla cuando la media de sus estrellas es menor de 2,5 sobre 5. - El escrito falla cuando su nota validada es menor de 5, o cuando se cerró la cita sin enviarlo. - Si falla alguno, la nota se queda en la mitad, una sola vez a…
+
+**Decisiones**
+- ¿Qué es «la nota de los retos» en la nota de la defensa? → A La práctica de cada criterio, confirmada o a la mitad (decidió Julio)
+- ¿Cómo se distingue una defensa antigua (que sigue igual) de una nueva? → A Columna DEFENSAS.calculo con selector en la configuración (decidió Julio)
+- En el cálculo nuevo, ¿qué pasa si no se presenta o si la cita se cierra sin enviar el escrito? → A La mitad (decidió Julio)
+- ¿Cuándo es provisional la nota? → Solo si el escrito está enviado sin validar y nada ha fallado. Si el oral ya falló, la mitad no puede cambiar y no es provisional (decidió Claude)
+- ¿Dónde se guarda que una nota es provisional? → En el JSON detalle de NOTAS (provisional: true); en «Mis notas» cuenta en la previsible y no en la validada (decidió Claude)
+- ¿Cuándo se recalcula en el cálculo nuevo? → Al cambiar el estado de la cita (cerrar, reabrir, ausente), al cerrar las citas en curso en bloque, al validar el escrito, al publicar y al cambiar el cálculo de la defensa (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -2258,5 +2284,171 @@ aula-interactiva/LEEME.md                          |   2 +
  recursos/python-basico/apps-script/Index.html      | 200 +++++++++++++++++---
  recursos/python-basico/index.html                  | 200 +++++++++++++++++---
  12 files changed, 739 insertions(+), 63 deletions(-)
+ aula-interactiva/herramientas/probar.js            |  72 +++++++++-
+ aula-interactiva/herramientas/sesiones-chromium.js |  46 +++++-
+ aula-interactiva/src/Interfaz.html                 | 109 +++++++++++---
+ aula-interactiva/src/Panel.gs                      |   2 +-
+ aula-interactiva/src/RetosCriterios.gs             |  18 ++-
+ aula-interactiva/src/Sesiones.gs                   | 159 ++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   4 +-
+ 9 files changed, 363 insertions(+), 52 deletions(-)
+aula-interactiva/docs/DEFENSAS.md       |  25 +++++-
+ aula-interactiva/herramientas/probar.js | 130 ++++++++++++++++++++++++++++-
+ aula-interactiva/src/Defensas.gs        |  15 +++-
+ aula-interactiva/src/DefensasCitas.gs   |   4 +-
+ aula-interactiva/src/DefensasDetalle.gs |   6 +-
+ aula-interactiva/src/DefensasEnCurso.gs |  24 +++++-
+ aula-interactiva/src/DefensasEscrito.gs |   6 +-
+ aula-interactiva/src/DefensasNotas.gs   | 139 ++++++++++++++++++++++++++------
+ aula-interactiva/src/Hojas.gs           |   6 +-
+ aula-interactiva/src/Interfaz.html      |  78 ++++++++++++++----
+ aula-interactiva/src/NotasCriterio.gs   |  10 ++-
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   2 +-
+ 13 files changed, 387 insertions(+), 61 deletions(-)
+```
+</details>
+
+## 2026-12-22 13:34 · Documentar el recorrido nuevo de la defensa y desplegar
+
+- Hecho por: Dukas (tarea td0f81e2d53d1) · Hito: Las defensas deben ser más ágiles. (para el 2026-12-13)
+
+> He terminado la documentación y la he dejado en un commit (`8e48504`); **no he desplegado**, así que la tarea no está cerrada del todo.
+>
+> **Qué hice**
+> - **`aula-interactiva/docs/DEFENSAS.md`:** una sección nueva al principio con el recorrido completo (retos → escrito → exportar, corregir e importar → validar → oral → nota) y otra sobre dónde se corrigen las erratas de los bancos de preguntas.
+> - **`aula-interactiva/LEEME.md`:** el resumen del recorrido. También corregí frases que aún describían solo el cálculo antiguo o decían que el escrito no entraba en la nota.
+> - **`Versiones.gs`:** aula **1.63.1.100**.
+>
+> **Cómo lo comprobé**
+> - `probar.js`: **174/174** con la versión nueva.
+> - Las pruebas en Chrome, pasadas antes de editar la documentación y la versión: escrito 31/31, cola del oral 22/22 y pantalla de la defensa 17/17.
+>
+> **Para que lo tengas presente antes de una defensa**
+> - **Riesgo con el escrito:** si cierras la cita (por ejemplo, con «Terminar y guardar» en el oral) antes de que el alumno lo envíe, ya no podrá enviarlo y su nota se queda en la mitad. La ficha del oral no indica si lo ha enviado. Lo he dejado avisado en la documentación; hacer que el panel lo avise sería una tarea aparte, y la recomiendo.
+> - **Tiempo:** los retos y el escrito tienen que caber en la duración de la cita más el margen.
+> - **Orden real:** el oral se hace en clase al terminar los retos; la corrección y la validación van después, y hasta entonces la nota es provisional.
+> - **Defensas ya creadas:** s…
+
+**Decisiones**
+- ¿Dónde explicar el recorrido de la defensa? → Sección nueva al principio de aula-interactiva/docs/DEFENSAS.md, resumen en el LEEME y corrección de sus frases que aún describían solo el cálculo antiguo (decidió Claude)
+- ¿Qué versión poner a un cambio solo de documentación? → aula 1.63.1.100 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md         | 10 ++++---
+ aula-interactiva/docs/DEFENSAS.md | 62 +++++++++++++++++++++++++++++++++++++--
+ aula-interactiva/src/Versiones.gs |  3 +-
+ 3 files changed, 67 insertions(+), 8 deletions(-)
+```
+</details>
+
+## 2026-12-22 13:39 · Guardar labs propios en una hoja y unirlos al catálogo
+
+- Hecho por: Dukas (tarea tdc1852e2d351) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Los labs propios ya se guardan en la hoja `LABS_PROPIOS` y funcionan como los demás en las sesiones y los listados. Está en el commit `fdd8448`, aula **1.63.2.101**, sin desplegar.
+>
+> **Qué hice**
+> - **Módulo nuevo `LabsPropios.gs`:** `catalogo_()` une los labs del código con los propios y `labDe_(id)` busca uno.
+> - **`guardarLabPropio`** crea o cambia un lab de tipo enlace, tarea escrita o test. Si algo no vale, no guarda y devuelve todos los errores a la vez.
+> - **`borrarLabPropio`** no deja borrar un lab asignado a alguna sesión, esté abierta o no.
+> - **Permisos:** las dos funciones son solo para el docente.
+> - **Conexión con lo que ya había:** ahora admiten labs propios:
+>   - guardar, copiar y asignar labs en las sesiones, y el aviso de impacto;
+>   - los criterios de las sesiones y los labs de cada grupo;
+>   - el catálogo del panel, la portada del alumno, la lista de entregas y el puente de los labs.
+> - **Documentación:** `LEEME.md` y `docs/MAPA.md` al día.
+>
+> **Cómo lo comprobé**
+> - `probar.js`: **176/176**, con una prueba nueva (la 77) que cubre validación, ids, sesiones, permisos, borrado y lecturas de hoja.
+> - `sesiones-chromium.js`: 67/67.
+> - No lo he probado en el aula real.
+>
+> **Decisiones** (ninguna espera tu respuesta)
+> - Los ids son `LP-` y 8 caracteres al azar, así que no chocan con los del código.
+> - `config_json` va al final de la hoja y fuera de las lecturas generales, porque lleva las respuestas de los test.
+> - Pistas, tareas de Classroom, defensas y telemetría siguen solo con…
+
+**Decisiones**
+- ¿Dónde va config_json en LABS_PROPIOS? → Al final de la hoja y fuera de las lecturas generales; añadida la columna «actualizado» (decidió Claude)
+- ¿Qué id llevan los labs propios? → LP- y 8 caracteres al azar (decidió Claude)
+- ¿Se cambia CATALOGO en todas partes? → Solo donde se recorren o se miran labs en general; lo de labs con retos (pistas, tareas, defensas, telemetría) sigue con CATALOGO (decidió Claude)
+- ¿Qué configuración lleva cada tipo? → enlace: dirección https e instrucciones; escrita: enunciado y mínimo de palabras; test: 1-50 preguntas con 2-6 opciones, una correcta y explicación opcional (decidió Claude)
+- ¿Qué ve quien abre un lab propio antes de que exista su página? → Un texto: todavía no se puede abrir, vuelve al aula (decidió Claude)
+- ¿Se puede cambiar el tipo de un lab propio ya creado? → No: se crea otro (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |   8 ++
+ aula-interactiva/herramientas/probar.js | 113 +++++++++++++++++++++++
+ aula-interactiva/src/Config.gs          |   2 +
+ aula-interactiva/src/Entregas.gs        |   2 +-
+ aula-interactiva/src/Hojas.gs           |  15 ++-
+ aula-interactiva/src/LabsPropios.gs     | 156 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Panel.gs           |   6 +-
+ aula-interactiva/src/Recursos.gs        |  11 ++-
+ aula-interactiva/src/RetosCriterios.gs  |   4 +-
+ aula-interactiva/src/RetosPropios.gs    |   6 +-
+ aula-interactiva/src/Sesiones.gs        |  30 +++---
+ aula-interactiva/src/Versiones.gs       |   9 +-
+ docs/MAPA.md                            |   3 +
+ 13 files changed, 333 insertions(+), 32 deletions(-)
+```
+</details>
+
+## 2026-12-22 13:46 · Hacer la página del alumno para labs propios de enlace y tarea escrita
+
+- Hecho por: Dukas (tarea t44ae84ec5ee1) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Los labs propios de enlace y de tarea escrita ya tienen página para el alumnado con `?r=LP-…`. Está en el commit `51ed5c0` (aula **1.64.0.102**), sin desplegar.
+>
+> **Qué hace**
+> - **Enlace:** muestra las instrucciones, abre la web en otra pestaña y el botón «Hecho» guarda la fecha en PROGRESO.
+> - **Tarea escrita:**
+>   - Muestra las preguntas del docente, con contador de palabras y un borrador que sigue en otro dispositivo.
+>   - Al enviar, guarda en PROGRESO y deja una entrega pendiente en ENTREGAS. Se puede volver a enviar hasta que se corrija.
+> - **Docente:** la lee en «Capturas y reflexiones» como «📝 Tarea escrita» y pone la nota, que cuenta en los criterios como cualquier otra entrega.
+> - **Avance a la vista:** la portada del alumno muestra «✓ Hecho» o «✓ Entregada», y «Progreso» también.
+> - **Los test siguen sin página**, y sus respuestas correctas no salen al navegador.
+>
+> **Cómo lo comprobé**
+> - **Servidor:** `probar.js`, 178/178, con la prueba nueva 78 (guardado, mínimo de palabras, permisos, nota y criterios).
+> - **Móvil:** `labs-propios-chromium.js` (nuevo), 21/21 en Chrome a 360 px con `google.script.run` simulado. Encontró un fallo que ya está corregido: los botones usados no se ocultaban.
+> - **Panel de sesiones:** `sesiones-chromium.js`, 67/67.
+> - No lo he probado en el aula real.
+>
+> **Decisiones** (ninguna espera respuesta)
+> - La tarea escrita admite hasta 10 preguntas, con el mínimo de palabras en cada una. Sin preguntas, hay una sola respuesta al enunciado.
+> - En el lab solo sa…
+
+**Decisiones**
+- ¿Cómo se guardan varias preguntas en una tarea escrita, si la configuración solo tenía un enunciado? → Campo opcional «preguntas» (hasta 10): una respuesta por pregunta y el mínimo de palabras en cada una. Sin preguntas, una sola respuesta al enunciado (decidió Claude)
+- ¿Dónde vive la página? → Un solo archivo, src/LabPropio.html, para enlace y tarea escrita; sus datos llegan con la página, sin otra llamada al servidor (decidió Claude)
+- ¿Se ve la nota de la tarea escrita dentro del lab? → No: solo «Corregida»; la nota se ve en el aula (decidió Claude)
+- ¿Se puede volver a enviar una tarea escrita? → Sí, hasta que el docente la corrija; la última sustituye a la anterior (decidió Claude)
+- ¿Qué cuenta «Hecho» en un enlace? → Solo queda anotado (portada y Progreso); no da nota ni deja entrega (decidió Claude)
+- ¿Se enseñan indicios de IA en las tareas escritas, como en la reflexión? → No (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |  14 +-
+ .../herramientas/labs-propios-chromium.js          | 219 ++++++++++++++++++
+ aula-interactiva/herramientas/probar.js            | 107 ++++++++-
+ aula-interactiva/src/Config.gs                     |   4 +-
+ aula-interactiva/src/Entregas.gs                   |  19 +-
+ aula-interactiva/src/Interfaz.html                 |  20 +-
+ aula-interactiva/src/LabPropio.html                | 140 ++++++++++++
+ aula-interactiva/src/LabsPropios.gs                | 102 ++++++++-
+ aula-interactiva/src/Recursos.gs                   |  17 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   7 +-
+ tmp-ed.js                                          | 254 +++++++++++++++++++++
+ 13 files changed, 874 insertions(+), 36 deletions(-)
 ```
 </details>

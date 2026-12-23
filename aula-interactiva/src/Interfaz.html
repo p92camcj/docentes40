@@ -165,7 +165,9 @@ function pintarAlumno(datos) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
           r.total ? ' · ' + r.retos + ' de ' + r.total + ' retos' : '',
-          r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null]),
+          r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null,
+          r.hecho ? el('small', { clase: 'abierta', style: 'display:block', texto: r.hecho === 'entregada' ? '✓ Entregada' : '✓ Hecho' })
+            : r.entrega === 'escrita' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Tarea escrita: tu profesor la leerá y le pondrá la nota.' }) : null]),
         el('a', { clase: 'boton principal', href: urlRecurso(r.id, s.grupo_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: 'Entrar' })
       ]));
     });
@@ -491,6 +493,7 @@ window.addEventListener('blur', salidaEscrito);
 window.addEventListener('focus', vueltaEscrito);
 /* Resultado publicado de la defensa (alumnado): el cálculo paso a paso, práctica → factor de la defensa → nota por criterio */
 function tarjetaResultadoDefensa(x) {
+  if (x.pasos && x.pasos.calculo === 'confirma') return tarjetaResultadoConfirma(x);
   var p = x.pasos, aus = x.estado === 'ausente';
   var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📊 Resultado de tu defensa · ' + x.nombre })]);
   t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '1. Tu práctica en cada criterio' }),
@@ -505,6 +508,34 @@ function tarjetaResultadoDefensa(x) {
     cuerpo.appendChild(el('tr', {}, [el('td', {}, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null,
         el('small', { clase: 'suave', style: 'display:block', texto: c.retos + (c.retos === 1 ? ' reto' : ' retos') })]),
       el('td', { texto: c.practica }), el('td', { texto: '× ' + p.factor }), el('td', {}, [el('b', { texto: c.nota })])]));
+  });
+  tabla.appendChild(cuerpo);
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
+  if (x.comentario) t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Comentario de tu profesor' }), el('p', { style: 'margin:2px 0 0;white-space:pre-wrap', texto: x.comentario })]));
+  return t;
+}
+/* Cálculo «confirma»: la nota es la de tus retos; el oral y el escrito solo la confirman (o la dejan en la mitad) */
+function tarjetaResultadoConfirma(x) {
+  var p = x.pasos;
+  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '📊 Resultado de tu defensa · ' + x.nombre })]);
+  if (p.provisional) t.appendChild(el('p', { clase: 'aviso-def', texto: '⏳ Nota provisional: tu profesor aún no ha validado tu cuestionario escrito.' }));
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '1. Tu práctica en cada criterio' }),
+    el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'La media de los retos de los labs ligados a ese criterio, sobre 10. Todos los retos pesan lo mismo; uno sin hacer cuenta 0. Esta es tu nota si la defensa la confirma.' })]));
+  var conf = [];
+  if (p.ausente) conf.push(el('p', { style: 'margin:2px 0 0', texto: 'No te presentaste: tu práctica no se ha podido confirmar.' }));
+  else {
+    conf.push(el('p', { style: 'margin:2px 0 0', texto: p.oral ? 'Oral: ' + p.oral + (p.falla_oral ? ' ✗ (menos de la mitad)' : ' ✓') : 'Oral: no te tocó.' }));
+    conf.push(el('p', { style: 'margin:2px 0 0', texto: 'Escrito: ' + p.escrito + (p.escrito_estado === 'validado' ? (p.falla_escrito ? ' ✗ (menos de 5)' : ' ✓') : p.escrito_estado === 'sin_enviar' ? ' ✗' : '') }));
+  }
+  conf.push(el('p', { style: 'margin:2px 0 0' }, [p.rebaja ? 'Como no se ha confirmado, tu nota se queda en la mitad: factor ' : p.provisional ? 'Si el escrito sale de 5 o más, se confirma: factor ' : 'Confirmada: factor ', el('b', { texto: p.factor })]));
+  conf.push(el('p', { clase: 'suave', style: 'margin:2px 0 0', texto: 'El oral y el escrito no suman: solo confirman. Si falla alguno, tu práctica se queda en la mitad (una sola vez, aunque fallen los dos).' }));
+  t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '2. ¿Confirma tu defensa la práctica?' })].concat(conf)));
+  var tabla = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', { texto: 'Criterio' }), el('th', { texto: 'Práctica' }), el('th', { texto: '× Factor' }), el('th', { texto: '= Nota' })])])]);
+  var cuerpo = el('tbody', {});
+  x.criterios.forEach(function (c) {
+    cuerpo.appendChild(el('tr', {}, [el('td', {}, [el('b', { texto: c.criterio }), c.texto ? el('small', { clase: 'suave', style: 'display:block', texto: c.texto }) : null,
+        el('small', { clase: 'suave', style: 'display:block', texto: c.retos + (c.retos === 1 ? ' reto' : ' retos') })]),
+      el('td', { texto: c.practica }), el('td', { texto: '× ' + p.factor }), el('td', {}, [el('b', { texto: c.nota }), c.provisional ? el('small', { clase: 'suave', texto: ' (provisional)' }) : null])]));
   });
   tabla.appendChild(cuerpo);
   t.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: '3. Tu nota en cada criterio' }), el('div', { clase: 'tabla' }, [tabla])]));
@@ -885,6 +916,41 @@ function tarjetaLabsSesiones() {
   ]);
 }
 /*
+ * Qué pasa al quitar o añadir labs (impactoLabs_ de Sesiones.gs): por lab, de qué sesiones sale o a cuáles va, qué grupos
+ * dejan de verlo o lo empiezan a ver, cuánto alumnado tiene progreso (no se borra) y qué criterios dejan de heredar o
+ * heredan sus retos. null si no hay nada que contar.
+ */
+function listaImpacto(imp) {
+  function crits(l) { return l.map(function (c) { return c.codigo + (c.retos ? ' (' + c.retos + (c.retos === 1 ? ' reto' : ' retos') + ')' : ''); }).join(', '); }
+  var items = ((imp && imp.labs) || []).map(function (l) {
+    var partes = [];
+    if (l.quita_de.length) {
+      partes.push('Se quita de ' + l.quita_de.join(', ') + '.');
+      if (l.deja_de_verlo.length) partes.push('Deja de verlo el alumnado de ' + l.deja_de_verlo.join(', ') + '.');
+      if (l.alumnos_con_progreso) partes.push(l.alumnos_con_progreso + (l.alumnos_con_progreso === 1 ? ' alumno tiene' : ' alumnos tienen') + ' progreso en este lab: no se borra.');
+      partes.push(l.pierde.length ? 'Sus retos dejan de heredar ' + crits(l.pierde) + ': ya no contarán en ' + (l.pierde.length === 1 ? 'ese criterio' : 'esos criterios') + ' (lo marcado a mano se queda).' : 'Sus retos no dejan de heredar ningún criterio.');
+    }
+    if (l.anade_a.length) {
+      partes.push('Se añade a ' + l.anade_a.join(', ') + '.');
+      if (l.empieza_a_verlo.length) partes.push('Lo empieza a ver el alumnado de ' + l.empieza_a_verlo.join(', ') + '.');
+      if (l.gana.length) partes.push('Sus retos heredarán ' + crits(l.gana) + '.');
+    }
+    var textos = l.pierde.concat(l.gana).filter(function (c) { return c.texto; }).map(function (c) { return c.codigo + ': ' + c.texto; });
+    return el('li', { title: textos.join('\n') }, [el('b', { texto: l.titulo + ': ' }), partes.join(' ')]);
+  });
+  return items.length ? el('ul', { clase: 'impacto-labs' }, items) : null;
+}
+/* Resumen corto tras guardar: los criterios que heredan (o dejan de heredar) los retos de los labs que cambian */
+function resumenHerencia(imp) {
+  var t = [];
+  ((imp && imp.labs) || []).forEach(function (l) {
+    var cods = function (x) { return x.map(function (c) { return c.codigo; }).join(', '); };
+    if (l.anade_a.length && l.gana.length) t.push(l.titulo + ' hereda ' + cods(l.gana));
+    if (l.quita_de.length && l.pierde.length) t.push(l.titulo + ' deja de heredar ' + cods(l.pierde));
+  });
+  return t.join(' · ');
+}
+/*
  * «Asignar a sesiones…»: casillas de todas las sesiones, agrupadas por SdA y actividad. Cada cambio se guarda solo y en
  * lote (asignarLabSesiones con todas las marcadas, poco después del último clic). En las que se marcan el lab va al final;
  * en las que se desmarcan se quita. Si alguna que cambia está abierta en un grupo, se avisa y hay que confirmar o deshacer.
@@ -941,7 +1007,7 @@ function elegirSesionesLab(lab, alGuardar) {
     var enviado = marcas.map(function (m) { return m.checked; });
     srv('asignarLabSesiones', { lab: lab.id, sesiones: marcadas(), confirmar: !!confirmar }).then(function (r) {
       enCurso = false;
-      if (r.confirmar) { cerrando = false; otraVez = false; pintarAbiertas(r.abiertas); return; }
+      if (r.confirmar) { cerrando = false; otraVez = false; pintarAbiertas(r.abiertas, r.impacto); return; }
       r.sesiones.forEach(function (x) {
         var sdaId = x.sda_id, s = sesDe(sdaId, x.act, Number(x.n));
         if (!s) { s = { ses_id: x.ses_id, sda_id: sdaId, act: x.act, n: String(x.n), titulo: x.titulo, recursos: [] }; D.sesiones.push(s); }
@@ -952,7 +1018,7 @@ function elegirSesionesLab(lab, alGuardar) {
       alGuardar(r.labs);
       if (otraVez) { enviar(false); return; }
       estado.textContent = r.cambiadas ? '✓ Guardado' : 'Sin cambios';
-      if (r.cambiadas) aviso('Guardado');
+      if (r.cambiadas) { var her = resumenHerencia(r.impacto); aviso('Guardado' + (her ? ' · ' + her : '')); }
       if (cerrando) quitar();
     }, function () {
       enCurso = false;
@@ -962,16 +1028,17 @@ function elegirSesionesLab(lab, alGuardar) {
       estado.textContent = 'No se ha guardado';
     });
   }
-  function pintarAbiertas(abiertas) {
+  function pintarAbiertas(abiertas, impacto) {
     activas(false);
     estado.textContent = 'Sin guardar';
     vaciar(avisoAbiertas).appendChild(el('div', { clase: 'aviso-def aviso-abiertas' }, [
-      el('b', { texto: abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
-      el('ul', {}, abiertas.map(function (x) {
+      el('b', { texto: !abiertas.length ? 'Antes de guardar, mira qué cambia:' : abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
+      abiertas.length ? el('ul', {}, abiertas.map(function (x) {
         var cambio = x.quita.length ? 'se quita ' + x.quita.map(nombre).join(', ') : 'se añade ' + x.anade.map(nombre).join(', ');
         return el('li', { texto: x.titulo + ' (abierta en ' + x.grupos.join(', ') + '): ' + cambio });
-      })),
-      el('p', { texto: 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. Su progreso no se borra.' }),
+      })) : null,
+      listaImpacto(impacto),
+      el('p', { texto: (abiertas.length ? 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. ' : '') + 'No se borra nada: el progreso del alumnado se queda guardado.' }),
       el('div', { clase: 'fila' }, [
         el('button', { clase: 'principal cambiar-igualmente', texto: 'Cambiar igualmente', onclick: function () { vaciar(avisoAbiertas); activas(true); estado.textContent = 'Guardando…'; enviar(true); } }),
         el('button', { clase: 'deshacer-asignar', texto: 'Deshacer', onclick: function () { vaciar(avisoAbiertas); activas(true); deshacer(); estado.textContent = 'Sin cambios'; } })])
@@ -1120,12 +1187,12 @@ function filaSesion(sdaId, a, n) {
         el('button', { clase: 'quitar bajar', texto: '↓', title: 'Bajar «' + nombre(id) + '» (se hace después)', 'aria-label': 'Bajar ' + nombre(id),
           disabled: i < labs.length - 1 ? null : 'disabled', onclick: function () { mover(1); } }),
         el('button', { clase: 'quitar', texto: '✕', title: 'Quitar «' + nombre(id) + '» de esta sesión', 'aria-label': 'Quitar ' + nombre(id),
-          onclick: function () { guardar(labs.filter(function (x) { return x !== id; })); } })]));
+          onclick: function () { cambiarLabs(labs.filter(function (x) { return x !== id; })); } })]));
     });
     if (!labs.length) fichas.appendChild(el('span', { clase: 'suave', texto: 'Sin labs' }));
     var libres = D.catalogo.filter(function (c) { return labs.indexOf(c.id) < 0; });
     fichas.appendChild(el('button', { clase: 'anadir-lab', texto: '+ Añadir lab', disabled: libres.length ? null : 'disabled',
-      title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { guardar(labs.concat([id])); }); } }));
+      title: libres.length ? 'Elegir un lab para esta sesión' : 'Ya están todos los labs', onclick: function () { elegirLabSesion(libres, titulo.value, function (id) { cambiarLabs(labs.concat([id])); }); } }));
     fichas.appendChild(el('button', { clase: 'copiar-labs', texto: 'Copiar labs a…', disabled: labs.length ? null : 'disabled',
       title: labs.length ? 'Poner estos labs en otras sesiones de la SdA' : 'Esta sesión no tiene labs que copiar',
       onclick: function () { elegirCopiaLabs(sdaId, a, n, titulo.value, labs, copiar); } }));
@@ -1143,7 +1210,7 @@ function filaSesion(sdaId, a, n) {
     estado.textContent = texto || '✓ Copiado';
     pintarFichas();
   };
-  function guardar(nuevos) {
+  function guardar(nuevos, nota) {
     var datos = { sda_id: sdaId, act: a.act, n: n, titulo: titulo.value.trim() || porDefecto, recursos: nuevos.slice() };
     var mio = ++ultimo;
     labs = nuevos.slice(); pintarFichas();
@@ -1153,16 +1220,49 @@ function filaSesion(sdaId, a, n) {
       if (!ses) { ses = { ses_id: sesId, sda_id: sdaId, act: a.act, n: String(n) }; D.sesiones.push(ses); }
       ses.titulo = datos.titulo; ses.recursos = datos.recursos.slice();
       refrescarLabsSesiones();
-      if (mio === ultimo) { estado.textContent = '✓ Guardado'; aviso('Guardado'); if (!titulo.value.trim()) titulo.value = datos.titulo; }
+      if (mio === ultimo) { estado.textContent = '✓ Guardado' + (nota ? ' · ' + nota : ''); aviso('Guardado'); if (!titulo.value.trim()) titulo.value = datos.titulo; }
     }, function () {
       if (mio !== ultimo) return;
       labs = guardados.slice(); pintarFichas();
       estado.textContent = 'No se ha guardado';
     });
   }
+  /*
+   * Añadir o quitar un lab: antes se pide al servidor qué pasaría (impactoLabsSesiones, tras los guardados pendientes).
+   * Si se quita un lab de una sesión abierta en algún grupo o con alumnado con progreso, se explica aquí y hay que
+   * pulsar «Quitar igualmente»; si no, se guarda y se dice qué criterios heredan (o dejan de heredar) sus retos.
+   */
+  var avisoFila = el('div', { clase: 'aviso-fila', style: 'flex-basis:100%' }), comprobando = false;
+  function cambiarLabs(nuevos) {
+    if (comprobando) return;
+    comprobando = true;
+    vaciar(avisoFila);
+    estado.textContent = 'Comprobando…';
+    var p = cola.then(function () { return srv('impactoLabsSesiones', { sesiones: [{ sda_id: sdaId, act: a.act, n: n, recursos: nuevos.slice() }] }); });
+    cola = p.then(null, function () {});
+    p.then(function (imp) {
+      comprobando = false;
+      var quita = imp.labs.some(function (l) { return l.quita_de.length; });
+      if (imp.confirmar && quita) { pedirConfirmacion(nuevos, imp); return; }
+      guardar(nuevos, resumenHerencia(imp));
+    }, function () { comprobando = false; estado.textContent = 'No se ha guardado'; });
+  }
+  function pedirConfirmacion(nuevos, imp) {
+    var abiertas = imp.sesiones.filter(function (s) { return s.abierta_en.length; });
+    estado.textContent = 'Sin guardar';
+    avisoFila.appendChild(el('div', { clase: 'aviso-def aviso-quitar' }, [
+      el('b', { texto: abiertas.length ? 'Esta sesión está abierta en ' + abiertas[0].abierta_en.join(', ') + ':' : 'Este lab ya lo ha usado el alumnado:' }),
+      listaImpacto(imp),
+      el('p', { texto: 'No se borra nada: el progreso del alumnado se queda guardado.' }),
+      el('div', { clase: 'fila' }, [
+        el('button', { clase: 'principal quitar-igualmente', texto: 'Quitar igualmente', onclick: function () { vaciar(avisoFila); guardar(nuevos, resumenHerencia(imp)); } }),
+        el('button', { clase: 'no-quitar', texto: 'No quitar', onclick: function () { vaciar(avisoFila); estado.textContent = 'Sin cambios'; } })])
+    ]));
+    var b = avisoFila.querySelector('.quitar-igualmente'); if (b) b.focus();
+  }
   titulo.addEventListener('change', function () { if ((titulo.value.trim() || porDefecto) !== tituloGuardado || !ses) guardar(labs); });
   pintarFichas();
-  return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado]);
+  return el('div', { clase: 'fila sesion', style: 'margin:6px 0 10px' }, [titulo, fichas, estado, avisoFila]);
 }
 /* Selector de labs para una sesión: título, número de retos y descripción breve de cada uno */
 function elegirLabSesion(libres, sesion, elegido) {
@@ -1229,7 +1329,7 @@ function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
   function enviar(destinos, confirmar) {
     botones(false);
     copiar(destinos, confirmar).then(function (r) {
-      if (r.confirmar) { pintarAbiertas(r.abiertas, destinos); botones(true); return; }
+      if (r.confirmar) { pintarAbiertas(r.abiertas, destinos, r.impacto); botones(true); return; }
       r.sesiones.forEach(function (x) {
         var s = sesDe(x.act, Number(x.n));
         if (!s) { s = { ses_id: x.ses_id, sda_id: sdaId, act: x.act, n: String(x.n), titulo: x.titulo, recursos: [] }; D.sesiones.push(s); }
@@ -1238,17 +1338,19 @@ function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
       });
       cerrar();
       refrescarLabsSesiones();
-      aviso(r.copiadas ? 'Labs copiados a ' + r.copiadas + (r.copiadas === 1 ? ' sesión' : ' sesiones') : 'Esas sesiones ya tenían estos labs');
+      var her = resumenHerencia(r.impacto);
+      aviso((r.copiadas ? 'Labs copiados a ' + r.copiadas + (r.copiadas === 1 ? ' sesión' : ' sesiones') : 'Esas sesiones ya tenían estos labs') + (her ? ' · ' + her : ''));
     }, function () { botones(true); });
   }
-  function pintarAbiertas(abiertas, destinos) {
+  function pintarAbiertas(abiertas, destinos, impacto) {
     vaciar(avisoAbiertas).appendChild(el('div', { clase: 'aviso-def aviso-abiertas' }, [
-      el('b', { texto: abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
-      el('ul', {}, abiertas.map(function (x) {
+      el('b', { texto: !abiertas.length ? 'Antes de copiar, mira qué cambia:' : abiertas.length === 1 ? 'Esta sesión ya está abierta:' : 'Estas sesiones ya están abiertas:' }),
+      abiertas.length ? el('ul', {}, abiertas.map(function (x) {
         var cambios = (x.quita.length ? 'se quita ' + x.quita.map(nombre).join(', ') : '') + (x.quita.length && x.anade.length ? ' y ' : '') + (x.anade.length ? 'se añade ' + x.anade.map(nombre).join(', ') : '');
         return el('li', { texto: x.titulo + ' (abierta en ' + x.grupos.join(', ') + '): ' + (cambios || 'cambia el orden de los labs') });
-      })),
-      el('p', { texto: 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. Su progreso no se borra.' }),
+      })) : null,
+      listaImpacto(impacto),
+      el('p', { texto: (abiertas.length ? 'El alumnado de esos grupos verá el cambio en cuanto recargue el aula. ' : '') + 'No se borra nada: el progreso del alumnado se queda guardado.' }),
       el('div', { clase: 'fila' }, [el('button', { clase: 'principal copiar-igualmente', texto: 'Copiar igualmente', onclick: function () { enviar(destinos, true); } }),
         el('button', { texto: 'No copiar', onclick: function () { vaciar(avisoAbiertas); } })])
     ]));
@@ -1628,7 +1730,7 @@ function pintarProgreso(v) {
       tabla.appendChild(el('tr', {}, [tdn].concat(cat.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
-        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
         var td = el('td', { texto: t || '—' });
         /* Orden: media de las notas que salen (nota, capturas, validada); si no hay, los retos hechos */
@@ -1964,16 +2066,16 @@ function pintarPistasCoste(v) {
 
 /* Capturas y reflexiones: por grupo de Classroom y, dentro, por tipo de tarea (el recurso de donde viene) */
 var CAPT_GRUPO = '', CAPT_SOLO_PEND = false;
-var TIPO_ENTREGA = { capturas: '📷 Capturas', reflexion: '✍ Reflexión' };
+var TIPO_ENTREGA = { capturas: '📷 Capturas', reflexion: '✍ Reflexión', escrita: '📝 Tarea escrita' };
 function pendientes(n) { return n + (n === 1 ? ' pendiente' : ' pendientes'); }
 function pintarCapturas(v) {
   var labsCon = function (t) { return (D.catalogo || []).filter(function (c) { return c.entrega === t; }).map(function (c) { return c.titulo; }).join(', ') || 'ninguno'; };
-  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas del alumnado que ya hizo el lab antes (' + labsCon('capturas') + ') y reflexiones escritas (' + labsCon('reflexion') + '), por grupo y por tipo de tarea; cada bloque se pliega. Un lab nuevo con capturas o reflexión sale aquí solo. Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
+  v.appendChild(el('p', { clase: 'suave', texto: 'Capturas del alumnado que ya hizo el lab antes (' + labsCon('capturas') + '), reflexiones escritas (' + labsCon('reflexion') + ') y tareas escritas de tus labs propios (' + labsCon('escrita') + '), por grupo y por tipo de tarea; cada bloque se pliega. Un lab nuevo con capturas o reflexión sale aquí solo. Pon la nota y márcalo como completado: la nota pasa a Progreso. En binario, elige la medalla de los retos de pizarra: en cada criterio cuenta la mejor nota entre las capturas y los niveles hechos en el lab. Los indicios de IA son solo pistas para revisar, no prueban nada.' }));
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   v.appendChild(caja);
   srv('entregasLista').then(function (lista) {
     vaciar(caja);
-    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay capturas del alumnado.' })); return; }
+    if (!lista.length) { caja.appendChild(el('p', { texto: 'Aún no hay entregas del alumnado.' })); return; }
     /* Grupos en orden alfabético (las de prueba, sin grupo, al final) y, dentro, cada recurso */
     var grupos = {};
     lista.forEach(function (x) {
@@ -2090,6 +2192,7 @@ function tarjetaEntrega(x) {
     el('p', { clase: 'suave', texto: new Date(x.fecha).toLocaleString('es-ES') + (x.total ? ' · en el aula lleva ' + x.retos_app + ' de ' + x.total : '') }),
     x.texto ? el('p', { texto: x.texto }) : null,
     x.reflexion ? pintarReflexion(x.reflexion) : null,
+    x.escrita ? pintarEscrita(x.escrita) : null,
     x.capturas_id && x.capturas_id.length ? miniaturasCapturas(x.capturas_id, x.alumno) : null
   ]);
   var campo;
@@ -2153,6 +2256,13 @@ function siguientePendiente(t) {
   if (sig.__campo && sig.__campo.focus) { try { sig.__campo.focus({ preventScroll: true }); } catch (e) { sig.__campo.focus(); } }
 }
 
+/* Tarea escrita de un lab propio (LabsPropios.gs): cada pregunta con su respuesta, con sus saltos de línea */
+function pintarEscrita(l) {
+  return el('div', {}, l.map(function (x, i) {
+    return el('div', { clase: 'bloque' }, [el('b', { style: 'white-space:pre-wrap', texto: x.pregunta ? (l.length > 1 ? (i + 1) + '. ' : '') + x.pregunta : 'Respuesta' }),
+      el('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0', texto: x.respuesta })]);
+  }));
+}
 function pintarReflexion(r) {
   var c = el('div', {}, [
     el('p', { clase: 'suave', texto: r.palabras + ' palabras' + (r.asistio ? '' : ' · tema: ' + r.tema) }),
@@ -2289,7 +2399,8 @@ function formDefensa(d, DD) {
     nombre: d ? d.nombre : '', grupos: d ? d.grupos.slice() : [], labs: d ? Object.keys(d.retos_lab) : [], elegidos: {},
     duracion: d ? d.duracion : 10, margen: d ? d.margen : 2, plazas: d ? d.plazas : 1, pr: Math.round((d ? d.peso_retos : 0.6) * 100), formula_id: d ? d.formula_id : 'suave',
     n_fuertes: d ? d.n_fuertes : 1, n_debiles: d ? d.n_debiles : 1, preguntas_reto: d ? d.preguntas_reto : 1,
-    franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false
+    franjas: d ? JSON.parse(JSON.stringify(d.franjas || [])) : [], publicada: d ? d.publicada : false,
+    calculo: d ? d.calculo : 'confirma'
   };
   DD.labs.forEach(function (l) {
     var dentro = E.labs.indexOf(l.id) >= 0;
@@ -2395,7 +2506,14 @@ function formDefensa(d, DD) {
   t.appendChild(filaDef('Reservas:', [el('label', { clase: 'recurso' }, [pub, 'Abrir las reservas al alumnado'])],
     'Con las reservas abiertas, cada alumno de los grupos ve en el aula las horas libres y elige la suya (puede cambiarla o anularla hasta que empiece). Nunca ve quién tiene las demás.'));
 
-  /* Pesos y fórmula, con un ejemplo calculado */
+  /* Cálculo de la nota: «confirma» (nuevas) o el antiguo con pesos y suelo (DefensasNotas.gs) */
+  var selC = el('select', { 'aria-label': 'Cómo se calcula la nota', onchange: function () { E.calculo = selC.value; verPesos(); } }, [
+    el('option', { value: 'confirma', texto: 'La de los retos; el oral y el escrito solo confirman' }),
+    el('option', { value: 'antigua', texto: 'Antigua: práctica × factor de la defensa (pesos y fórmula)' })]);
+  selC.value = E.calculo;
+  t.appendChild(filaDef('Nota:', [selC],
+    'Nota de cada criterio = la práctica de sus retos. Si falla el oral (si lo hubo: media de estrellas por debajo de 2,5 de 5) o el escrito (nota validada menor de 5, o sin enviar), se queda en la mitad, una sola vez aunque fallen los dos. «No presentado»: la mitad. Mientras el escrito no esté validado, la nota es provisional. Las defensas ya creadas siguen con el cálculo antiguo salvo que lo cambies aquí.'));
+  /* Pesos y fórmula, con un ejemplo calculado (solo en el cálculo antiguo) */
   var pesoP = el('b'), ejemplo = el('p', { clase: 'suave', style: 'margin:6px 0 0' });
   function pintarEjemplo() {
     var pr = Number(String(E.pr).replace(',', '.')), ok = String(E.pr).trim() !== '' && !isNaN(pr) && pr >= 0 && pr <= 100;
@@ -2407,7 +2525,10 @@ function formDefensa(d, DD) {
   t.appendChild(filaDef('Pesos:', [el('span', { texto: 'retos' }), campoDef('number', E, 'pr', 'Peso de los retos en %', pintarEjemplo, { min: '0', max: '100', step: '5', style: 'width:5em' }),
     el('span', { texto: '% · preguntas' }), pesoP, el('span', { texto: '· fórmula' }), selF],
     'Nota = práctica × (suelo + (1 − suelo) × validación); validación = peso de los retos × media de los retos + peso de las preguntas × media de estrellas / 5 (de 0 a 5 estrellas por pregunta).'));
-  t.lastChild.appendChild(ejemplo);
+  var filaPesos = t.lastChild;
+  filaPesos.appendChild(ejemplo);
+  function verPesos() { filaPesos.style.display = E.calculo === 'confirma' ? 'none' : ''; }
+  verPesos();
   pintarEjemplo();
   /* Fórmulas: antes estaban en «Validar», que se quitó (12-12-2026) porque hacía lo mismo que las defensas */
   var fNombre = el('input', { type: 'text', placeholder: 'Nombre', 'aria-label': 'Nombre de la fórmula' });
@@ -2434,7 +2555,7 @@ function formDefensa(d, DD) {
     guardar.disabled = true;
     srv('guardarDefensa', { def_id: d ? d.def_id : '', nombre: E.nombre, grupos: E.grupos, retos_lab: retosLab, retos_elegidos: elegidos,
       duracion: E.duracion, margen: E.margen, plazas: E.plazas, peso_retos: pr / 100, peso_preguntas: (100 - pr) / 100, formula_id: E.formula_id,
-      n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada })
+      n_fuertes: E.n_fuertes, n_debiles: E.n_debiles, preguntas_reto: E.preguntas_reto, franjas: E.franjas, publicada: E.publicada, calculo: E.calculo })
       .then(function (r) {
         var mov = r.recolocadas || (r.sin_hueco && r.sin_hueco.length) ? ' Citas pasadas a las horas nuevas: ' + (r.recolocadas || 0) + '.' +
           (r.sin_hueco && r.sin_hueco.length ? ' Sin hueco (quedan sin cita): ' + r.sin_hueco.length + '.' : '') : '';
@@ -3100,12 +3221,17 @@ function detalleDefensa(D) {
   }
   caja.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { texto: D.alumno.nombre }), el('span', { clase: 'suave', texto: ' · ' + D.alumno.grupo + ' · ' + D.defensa.nombre }),
     el('br', {}), el('span', { clase: 'suave', texto: c ? 'Cita ' + c.inicio + (c.fin ? '-' + c.fin : '') + ' · ' + (ESTADO_HOY[c.estado] || c.estado) + (c.empezada ? ' · empezó ' + c.empezada.slice(11) : '') + (c.retos_hechos ? ' · retos terminados ' + c.retos_hechos.slice(11) : '') : 'Sin cita' })]));
-  var resumen = [];
-  if (D.nota_defensa !== '') resumen.push('Defensa ' + D.nota_defensa + '/10' + (D.media_retos !== null || D.media_estrellas !== null
+  var resumen = [], K = D.confirma;
+  /* Cálculo «confirma»: la práctica, confirmada o a la mitad por el oral y el escrito */
+  if (K) { resumen.push(K.resumen); resumen.push('Factor ' + K.factor + (K.provisional ? ' (provisional: falta validar el escrito)' : '')); D.factor = K.factor; }
+  else if (D.defensa.calculo === 'confirma') resumen.push('La nota sale al cerrar la cita: la práctica, confirmada por el oral y el escrito');
+  else if (D.nota_defensa !== '') resumen.push('Defensa ' + D.nota_defensa + '/10' + (D.media_retos !== null || D.media_estrellas !== null
     ? ' (retos ' + (D.media_retos === null ? '—' : coma(D.media_retos)) + ' × ' + Math.round(D.defensa.peso_retos * 100) + ' % · preguntas ' + (D.media_estrellas === null ? '—' : coma(D.media_estrellas) + '★') + ' × ' + Math.round(D.defensa.peso_preguntas * 100) + ' %)' : ''));
-  if (D.practica !== '') resumen.push('Práctica ' + D.practica);
-  if (D.factor !== '') resumen.push('Factor ' + D.factor);
-  if (D.nota !== '') resumen.push('Nota ' + D.nota);
+  if (!K && D.defensa.calculo !== 'confirma') {
+    if (D.practica !== '') resumen.push('Práctica ' + D.practica);
+    if (D.factor !== '') resumen.push('Factor ' + D.factor);
+    if (D.nota !== '') resumen.push('Nota ' + D.nota);
+  }
   caja.appendChild(el('p', { style: 'margin:4px 0' }, [el('b', { texto: resumen.length ? resumen.join(' · ') : 'Aún sin puntuar.' })]));
   if (D.comentario) caja.appendChild(el('p', { style: 'margin:4px 0', texto: '💬 ' + D.comentario }));
   if (!D.retos.length && !D.preguntas.length) caja.appendChild(el('p', { clase: 'suave', texto: 'No tiene retos ni preguntas guardados en esta defensa.' }));
@@ -3138,7 +3264,7 @@ function detalleDefensa(D) {
     caja.appendChild(eb);
   }
   if (D.criterios.length) caja.appendChild(el('div', { clase: 'bloque' }, [el('b', { texto: 'Nota por criterio' }),
-    el('ul', { style: 'margin:4px 0;padding-left:20px' }, D.criterios.map(function (n) { return el('li', { title: n.texto }, [el('b', { texto: n.criterio + ': ' + n.nota }), el('span', { clase: 'suave', texto: ' (práctica ' + n.practica + ' × ' + D.factor + ')' })]); }))]));
+    el('ul', { style: 'margin:4px 0;padding-left:20px' }, D.criterios.map(function (n) { return el('li', { title: n.texto }, [el('b', { texto: n.criterio + ': ' + n.nota }), el('span', { clase: 'suave', texto: ' (práctica ' + n.practica + ' × ' + D.factor + ')' + (n.provisional ? ' · provisional' : '') })]); }))]));
   return caja;
 }
 
@@ -3148,8 +3274,10 @@ function seccionNotasDefensa(d) {
   function cargar() { srv('resultadosDefensa', d.def_id).then(pintarN); }
   function pintarN(R) {
     vaciar(cuerpo);
-    var suelo = coma(R.defensa.suelo);
-    cuerpo.appendChild(el('p', { clase: 'suave', texto: 'Nota de cada criterio = práctica de sus retos ligados × (' + suelo + ' + ' + coma(r2(1 - R.defensa.suelo)) + ' × defensa/10), con el suelo de la fórmula «' + R.defensa.formula + '». Se calcula al terminar cada defensa, al marcar «No presentado» y al publicar; se guarda en NOTAS sin enviar nada a Classroom ni a Séneca.' }));
+    var suelo = coma(R.defensa.suelo), confirma = R.defensa.calculo === 'confirma';
+    cuerpo.appendChild(el('p', { clase: 'suave', texto: confirma
+      ? 'Nota de cada criterio = práctica de sus retos ligados. El oral (si lo hubo) y el escrito solo confirman: si falla alguno (oral con media por debajo de 2,5 estrellas; escrito validado con menos de 5 o sin enviar), se queda en la mitad, una sola vez. «No presentado»: la mitad. Con el escrito sin validar, la nota es provisional. Se calcula al cerrar cada cita, al validar el escrito, al marcar «No presentado» y al publicar; se guarda en NOTAS sin enviar nada a Classroom ni a Séneca.'
+      : 'Nota de cada criterio = práctica de sus retos ligados × (' + suelo + ' + ' + coma(r2(1 - R.defensa.suelo)) + ' × defensa/10), con el suelo de la fórmula «' + R.defensa.formula + '». Se calcula al terminar cada defensa, al marcar «No presentado» y al publicar; se guarda en NOTAS sin enviar nada a Classroom ni a Séneca.' }));
     var sin = R.criterios.filter(function (c) { return !c.retos; });
     if (!R.criterios.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Ningún reto de los labs de esta defensa tiene criterios: lígalos en «Criterios de evaluación de cada reto».' }));
     if (sin.length) cuerpo.appendChild(el('p', { clase: 'aviso-def', texto: 'Sin retos en estos labs (no dan nota): ' + sin.map(function (c) { return c.criterio; }).join(', ') + '.' }));
@@ -3169,15 +3297,16 @@ function seccionNotasDefensa(d) {
       } }) : null;
       b.appendChild(el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: g.nombre + ' · ' + cerradas + ' de ' + g.alumnos.length + ' con la defensa cerrada' }),
         el('span', { clase: 'pildora ' + (g.publicado ? 'rol-fuerte' : 'original'), texto: g.publicado ? 'Publicado ' + fechaCorta(g.publicado) : 'Sin publicar: no lo ven' }), pub, retirar]));
-      var cab = [el('th', { texto: 'Alumno' }), el('th', { texto: 'Defensa' }), el('th', { texto: 'Factor' })].concat(crit.map(function (c) { return el('th', { title: c.texto, texto: c.criterio }); }));
+      var cab = [el('th', { texto: 'Alumno' }), el('th', { texto: confirma ? 'Oral y escrito' : 'Defensa' }), el('th', { texto: 'Factor' })].concat(crit.map(function (c) { return el('th', { title: c.texto, texto: c.criterio }); }));
       var tb = el('tbody', {});
       g.alumnos.forEach(function (a) {
         var fila = [el('td', {}, [a.nombre, a.ficticio ? el('small', { clase: 'suave', texto: ' (prueba)' }) : null]),
-          el('td', { texto: a.cerrada ? (a.estado === 'ausente' ? 'No presentado (0)' : a.nota_defensa) : (a.cita ? 'Sin cerrar' : 'Sin cita') }),
+          el('td', { texto: a.cerrada ? (a.estado === 'ausente' ? (confirma ? 'No presentado → mitad' : 'No presentado (0)') : a.nota_defensa) : (a.cita ? 'Sin cerrar' : 'Sin cita') }),
           el('td', { texto: a.factor })];
         crit.forEach(function (c) {
           var n = a.notas.filter(function (x) { return x.criterio === c.criterio; })[0];
-          fila.push(el('td', { title: n ? 'Práctica ' + n.practica + ' × ' + a.factor : '' }, n ? [el('b', { texto: n.nota }), el('small', { clase: 'suave', style: 'display:block', texto: 'práct. ' + n.practica })] : ['—']));
+          fila.push(el('td', { title: n ? 'Práctica ' + n.practica + ' × ' + a.factor + (n.provisional ? ' (provisional: falta validar el escrito)' : '') : '' },
+            n ? [el('b', { texto: n.nota }), el('small', { clase: 'suave', style: 'display:block', texto: 'práct. ' + n.practica + (n.provisional ? ' · provisional' : '') })] : ['—']));
         });
         if (a.comentario) fila[0].appendChild(el('small', { clase: 'suave', style: 'display:block', texto: '💬 ' + a.comentario }));
         var celdaDet = el('td', { colspan: String(fila.length) }), filaDet = el('tr', { style: 'display:none' }, [celdaDet]);

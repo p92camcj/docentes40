@@ -1,4 +1,60 @@
-# Defensas: retos gemelos
+# Defensas
+
+## Recorrido completo de una defensa
+
+Retos → escrito → exportar, corregir e importar → validar → oral → nota. Es el orden de cada alumno, con una salvedad:
+**el oral se hace en clase**, en cuanto termina los retos, mientras que corregir y validar el escrito se hace después (al
+final del día). Hasta entonces su nota es provisional.
+
+**Antes**: en «Defensas», crear la defensa con «Nota:» en **«confirma»** (las creadas antes siguen con el cálculo antiguo,
+en el que el escrito no cuenta), generar las propuestas y abrir las reservas o asignar las citas de oficio.
+
+| Paso | Cuándo | Quién y dónde | Qué pasa |
+|---|---|---|---|
+| 1. Retos | En clase | El docente pulsa «▶ Iniciar» en «Defensas de hoy»; el alumno abre el lab desde «🎓 Defensa» | Resuelve sus retos (gemelos) en pantalla completa. Al terminarlos todos, la cita pasa a «retos terminados» |
+| 2. Escrito | En clase, justo después | Alumno, en su tarjeta «🎓 Defensa» | 3 preguntas de teoría, sin apuntes. Se envía **una sola vez** |
+| 3. Exportar | Al acabar el día | Docente: «Defensas» → «📝 Cuestionarios escritos: corrección» → «⬇ Exportar escritos sin corregir» | JSON anónimo (un código por escrito) |
+| 4. Corregir | Después | Una sesión de Claude o tarea de Dukas, con [`corregir-escritos.md`](../herramientas/corregir-escritos.md) | Puntos y motivo por pregunta y nota propuesta |
+| 5. Importar | Después | Docente, misma tarjeta → «⬆ Importar correcciones» | Se guarda como **propuesta**, que no cuenta |
+| 6. Validar | Después | Docente: «Defensas de hoy» → «📝 Escritos por validar» → «✓ Validar» | Solo cuenta la nota validada |
+| 7. Oral | En clase, a la vez que otros hacen retos o escrito | Docente: «Defensas de hoy» → «🎤 Cola del oral» | Solo **2 al azar por franja** (el número se puede cambiar) **más los marcados «🔎 Dudo»**; 2 preguntas con 0-5 estrellas |
+| 8. Nota | Al cerrar la cita y al validar | El aula sola; se ve al pulsar «📣 Publicar resultados» | Práctica de los retos; la mitad si falla el oral o el escrito |
+
+**Antes de cerrar una cita, comprueba que el alumno ha enviado el escrito.** Con la cita cerrada ya no puede enviarlo, y
+en el cálculo «confirma» un escrito sin enviar deja la nota en la mitad. Cierran la cita «■ Terminar y guardar» (también
+el de la ficha del oral), «■ Terminar», «■ Cerrar las … en curso» y el desplegable de estado. La ficha del oral no dice
+si ya lo ha enviado: pregúntaselo o mira «📝 Escritos por validar» (↻ Actualizar). Además, el alumno solo ve su defensa
+durante la duración más el margen desde que empezó: los retos y el escrito tienen que caber en ese tiempo.
+
+- **Quien no pasa por el oral** se queda en «retos terminados» hasta que se cierra su cita; la nota se calcula entonces.
+- **La nota** («confirma»): práctica de sus retos. El oral falla con menos de 2,5 estrellas de media y el escrito con
+  menos de 5 o sin enviar; si falla alguno, × 0,5, una sola vez. Detalle en
+  [«Nota por criterio y publicación»](#nota-por-criterio-y-publicación-de-los-resultados).
+
+## Erratas de los bancos de preguntas
+
+Las preguntas orales y escritas, sus respuestas de referencia y sus criterios se corrigen **en el código**, no en el
+aula:
+
+| Lab | Archivo | Prueba de `probar.js` |
+|---|---|---|
+| Terminal Linux | [`src/BancoPreguntasLinux.gs`](../src/BancoPreguntasLinux.gs) | 41 |
+| Python básico | [`src/BancoPreguntasPython.gs`](../src/BancoPreguntasPython.gs) | 46 |
+| Von Neumann | [`src/BancoPreguntasVonNeumann.gs`](../src/BancoPreguntasVonNeumann.gs) | 47 |
+
+Las preguntas «¿Y si…?» de reserva están en `PREGUNTAS_YSI` (`src/DefensasPropuesta.gs`) y sus respuestas, en
+`RESPUESTAS_YSI` (`src/DefensasGuia.gs`).
+
+Después: añadir la versión en `Versiones.gs`, pasar `node herramientas/probar.js` y desplegar. Si la prueba 69 falla
+porque el texto cambiado está en el ejemplo de `herramientas/ejemplo-escritos/`, sigue el final de
+`corregir-escritos.md`.
+
+- **Respuesta y criterios** se pueden cambiar cuando quieras: se leen al puntuar y al exportar.
+- **El texto de una pregunta**, mejor cuando no haya defensas a medias. Las ya repartidas conservan el texto antiguo y
+  dejan de encontrar el banco: la oral se queda sin guía y la escrita se exporta sin respuesta ni criterios. Antes de
+  desplegar, exporta los escritos pendientes (pasos 3 a 5).
+
+## Retos gemelos
 
 Un **reto gemelo** pide lo mismo que el original (el mismo concepto y las mismas órdenes o estructuras), pero con
 otros datos y otra salida esperada, y tiene su propia comprobación automática. Así, en la defensa, el alumno no puede
@@ -233,9 +289,8 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
    plegada. La nota se puede editar (viene con la nota propuesta, o vacía si no hay; admite «7,5») y «✓ Validar»
    (`validarEscrito({ def_id, alu_id, nota })`, 0-10, solo escritos enviados) la guarda en `DEF_ESCRITO.nota_validada`;
    en los validados, «💾 Cambiar la nota». **Solo cuenta la nota validada**: `notaEscritoValidada_(fila)` devuelve
-   esa nota o `null`, nunca la propuesta. Un escrito validado ya no se exporta ni admite propuestas. Hoy la nota del
-   escrito todavía no entra en la nota de la defensa (lo hará la tarea «Calcular la nota de la defensa», con
-   `notaEscritoValidada_`). Prueba 70 y el final de `escrito-chromium.js` (validar con el teclado y cambiar la nota).
+   esa nota o `null`, nunca la propuesta. Un escrito validado ya no se exporta ni admite propuestas. En las defensas
+   «confirma», el escrito confirma la nota o la deja en la mitad (ver «Nota por criterio», abajo). Prueba 70 y el final de `escrito-chromium.js` (validar con el teclado y cambiar la nota).
 
 ## Panel «Defensas de hoy» (defensa en directo)
 
@@ -295,12 +350,32 @@ si cambian las franjas y en la configuración se edita el nombre sin la fecha.
      simulado).
 
 Nota de la defensa = 10 × (peso_retos × media de los retos + peso_preguntas × media de estrellas / 5), en
-`DEF_ALUMNO.nota_defensa`. La nota final sigue siendo práctica × (suelo + (1 − suelo) × validación), con esa misma
-validación.
+`DEF_ALUMNO.nota_defensa`. En las defensas con el cálculo antiguo, la nota final es práctica × (suelo + (1 − suelo) ×
+validación), con esa misma validación; en las «confirma», las estrellas solo confirman (ver abajo).
 
 ## Nota por criterio y publicación de los resultados
 
 `src/DefensasNotas.gs`, tarjeta «Notas por criterio y publicación» de la pestaña «Defensas».
+
+**Dos cálculos** (aula 1.62.0.98), según `DEFENSAS.calculo` (columna nueva al final; en la configuración de la
+defensa, «Nota:»):
+
+- **«confirma»** (lo que sale al crear una defensa nueva): la nota de cada criterio es la **práctica** de sus retos
+  (abajo). El oral (si lo hubo) y el escrito **no suman: solo confirman**.
+  - El oral falla si la media de sus estrellas es menor que la mitad (< 2,5 de 5). Sin estrellas, no hubo oral.
+  - El escrito falla si su nota validada (`notaEscritoValidada_`) es menor de 5, o si la cita se cerró sin enviarlo.
+  - Si falla alguno, la nota es práctica × 0,5, **una sola vez** aunque fallen los dos. «No presentado»: × 0,5.
+  - **Provisional** mientras el escrito está enviado y sin validar (y nada ha fallado): `provisional: true` en el
+    `detalle` de NOTAS; en «Mis notas» cuenta en la previsible, no en la validada (`notaDefensaProvisional_`).
+  - La defensa se cierra con la cita «hecha» aunque no tenga `nota_defensa` (quien no pasa por el oral). Se recalcula al
+    cerrar la cita (a mano, «■ Terminar» o «Cerrar las … en curso»), al validar el escrito, al reabrirla (se vacía) y al
+    publicar. Los pesos y la fórmula no se usan (se ocultan en la configuración).
+- **«antigua»** (vacío: todas las ya creadas): como siempre, lo de abajo. Cambiar el cálculo en la configuración
+  rehace las notas guardadas de la defensa (las de quien no tiene la defensa cerrada con ese cálculo quedan vacías).
+
+Prueba 76 (todos los casos) y prueba 33 (defensa antigua, con la columna vacía).
+
+Cálculo antiguo:
 
 - **Cálculo**, para cada criterio de la defensa (los que tiene algún reto de sus labs):
   - práctica = 10 × media aritmética de sus retos ligados de esos labs (1 superado, 1 − coste con la pista 2, 0 sin

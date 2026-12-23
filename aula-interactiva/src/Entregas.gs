@@ -8,8 +8,11 @@
  */
 /** Labs que admiten capturas: los que llevan «capturas: true» en CATALOGO (Config.gs); un lab nuevo no necesita más código. */
 function conCapturas_(rec) { return !!(CATALOGO[rec] && CATALOGO[rec].capturas); }
-/** Cómo se entrega el lab fuera de los retos: 'capturas', 'reflexion' o '' (para el panel y la página del alumno). */
-function tipoEntrega_(rec) { return esReflexion_(rec) ? 'reflexion' : conCapturas_(rec) ? 'capturas' : ''; }
+/** Cómo se entrega el lab fuera de los retos: 'capturas', 'reflexion', 'escrita' (lab propio) o '' (para el panel y la página del alumno). */
+function tipoEntrega_(rec) {
+  if (esIdLabPropio_(rec)) { var l = labDe_(rec); return l && l.tipo === 'escrita' ? 'escrita' : ''; }
+  return esReflexion_(rec) ? 'reflexion' : conCapturas_(rec) ? 'capturas' : '';
+}
 var MAX_CAPTURAS_ENTREGA = 10;
 
 function carpetaEntregas_() {
@@ -66,7 +69,7 @@ function aulaEnviarEntrega(d) {
 
 /**
  * Entregas para el panel del docente, las pendientes primero. Cada una lleva su grupo (grupo_id, grupo) y su tipo
- * («capturas» o «reflexion»): el panel las agrupa por grupo de Classroom y, dentro, por recurso de origen.
+ * («capturas», «reflexion» o «escrita»): el panel las agrupa por grupo de Classroom y, dentro, por recurso de origen.
  */
 function entregasLista() {
   exigirDocente_();
@@ -75,12 +78,12 @@ function entregasLista() {
   leer_('PROGRESO').forEach(function (a) { prog[a.alu_id + '|' + a.rec_id] = a; });
   return leer_('ENTREGAS').map(function (x) {
     var al = alumnado[x.alu_id], g = grupos[x.grupo_id], p = prog[x.alu_id + '|' + x.rec_id];
-    var cfg = CATALOGO[x.rec_id] || {}, refl = esReflexion_(x.rec_id);
-    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || x.rec_id, total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
+    var cfg = labDe_(x.rec_id) || {}, refl = esReflexion_(x.rec_id), escrita = esIdLabPropio_(x.rec_id) ? escritaParaDocente_(p) : null;
+    return { alu_id: x.alu_id, rec_id: x.rec_id, recurso: cfg.titulo || tituloRecurso_(x.rec_id), total: cfg.medallas ? 0 : cfg.retos || 0, medallas: cfg.medallas || null,
       alumno: x.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : x.alu_id), grupo_id: x.grupo_id || '', grupo: g ? g.nombre : '',
-      tipo: refl ? 'reflexion' : 'capturas',
+      tipo: refl ? 'reflexion' : escrita ? 'escrita' : 'capturas',
       fecha: x.fecha, texto: x.texto, estado: x.estado || 'pendiente', nota: x.nota, retos: x.retos,
-      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: refl ? reflexionParaDocente_(p) : null,
+      retos_app: p ? Number(p.retos) || 0 : 0, reflexion: refl ? reflexionParaDocente_(p) : null, escrita: escrita,
       capturas_id: x.capturas.split(',').filter(String),
       capturas: x.capturas.split(',').filter(String).map(function (f) { return 'https:' + '/' + '/drive.google.com/file/d/' + f + '/view'; }) };
   }).sort(function (a, b) { return (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || (a.fecha < b.fecha ? 1 : -1); });
@@ -116,7 +119,7 @@ function entregaCaptura(fileId, grande) {
 function completarEntrega(d) {
   exigirDocente_();
   d = d || {};
-  var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = CATALOGO[rec];
+  var alu = idSeguro_(d.alu_id), rec = idSeguro_(d.rec_id), cfg = labDe_(rec);
   if (!cfg || !tipoEntrega_(rec)) throw new Error('Laboratorio no válido.');
   var porRetos = cfg.retos && !cfg.medallas;
   if (!porRetos && String(d.nota == null ? '' : d.nota).trim() === '') throw new Error('Escribe la nota.');

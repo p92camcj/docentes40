@@ -120,7 +120,8 @@ function entorno() {
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
       createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos).replace('<?!= avisos ?>', t.avisos)) }; return t; },
-      createHtmlOutputFromFile: n => salida('<html><head><title>x</title></head><body>' + n + '</body></html>'),
+      /* LabPropio.html está en src (es del aula); los R_* se copian al desplegar y aquí basta su nombre */
+      createHtmlOutputFromFile: n => salida(n === 'LabPropio' ? fs.readFileSync(path.join(SRC, n + '.html'), 'utf8') : '<html><head><title>x</title></head><body>' + n + '</body></html>'),
       createHtmlOutput: h => salida(h)
     },
     ContentService: { createTextOutput: t => ({ texto: t }) },
@@ -1365,6 +1366,9 @@ function ronda() {
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.carla, rec_id: 'linux', datos_json: lx(16) });
     f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL.dani, rec_id: 'linux', datos_json: lx(8) });
     const id = h.guardarDefensa({ nombre: 'Defensa TIC', grupos: ['G1'], retos_lab: { linux: 1, python: 1 } }).def_id;
+    /* Defensa antigua: creada antes de la columna «calculo» (vacía en la hoja) → sigue con práctica × factor */
+    f('DEFENSAS', ['def_id'], { def_id: id, calculo: '' });
+    igual(h.defensa_(id).calculo, 'antigua');
     ['ana', 'bea', 'carla', 'dani'].forEach((n, i) => h.guardarCitaDefensa({ def_id: id, alu_id: AL[n], inicio: new Date(Date.parse('2026-12-10T08:00:00Z') + i * 15 * 60000).toISOString() }));
     const defender = (n, retos, res, est, com) => {
       h.estadoCitaDefensa(id, AL[n], 'en_curso');
@@ -1425,6 +1429,129 @@ function ronda() {
     ["'resultadosDefensa'", "'publicarResultadosDefensa'", 'datos.resultados_defensa', 'function tarjetaResultadoDefensa(']
       .forEach(t => { if (script.indexOf(t) < 0) throw new Error('la interfaz no usa ' + t); });
   });
+  prueba('76. Nota de la defensa «confirma»: la de los retos; el oral (< 2,5★) o el escrito (< 5 o sin enviar) la rebajan a la mitad una sola vez; provisional sin validar; ausente; cambiar el cálculo', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    h.ahoraMs_ = () => Date.parse('2026-12-10T07:55:00Z');
+    f('GRUPOS', ['grupo_id'], { grupo_id: 'G1', nombre: 'TIC', es_taller: 'no' });
+    const N = ['ana', 'bea', 'carla', 'dani', 'eva', 'fran', 'gema', 'hugo', 'ines', 'juan', 'kike', 'luis'];
+    const AL = {};
+    N.forEach((n, i) => { AL[n] = 'A-AAA' + String.fromCharCode(65 + i) + '1'; f('ALUMNADO', ['alu_id'], { alu_id: AL[n], grupo_id: 'G1', correo: n + '@g.educaand.es', nombre: n, activo: 'sí' }); });
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la terminal' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', recursos: 'linux' });
+    /* Todos con 12 retos de Linux: práctica (8/8 + 4/8) / 2 = 7,5; la mitad, 3,75 → 3,8 */
+    N.forEach(n => f('PROGRESO', ['alu_id', 'rec_id'], { alu_id: AL[n], rec_id: 'linux', datos_json: JSON.stringify({ hechos: [...Array(12).keys()] }) }));
+    /* Una defensa nueva sale con «confirma» */
+    const id = h.guardarDefensa({ nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 } }).def_id;
+    igual([h.defensa_(id).calculo, h.leer_('DEFENSAS').filter(x => x.def_id === id)[0].calculo], ['confirma', 'confirma']);
+    falla(() => h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'otro' }), 'Cálculo de la nota no válido');
+    N.forEach((n, i) => h.guardarCitaDefensa({ def_id: id, alu_id: AL[n], inicio: new Date(Date.parse('2026-12-10T08:00:00Z') + i * 15 * 60000).toISOString() }));
+    const escrito = (n, enviado) => f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL[n], preguntas: '[]', respuestas: enviado ? '["x"]' : '', salidas: '0', enviado: enviado ? '2026-12-10T09:00:00.000Z' : '' });
+    const validar = (n, nota) => h.validarEscrito({ def_id: id, alu_id: AL[n], nota });
+    /* Con oral: la ficha guarda las estrellas de sus 2 preguntas. Sin oral: el docente cierra la cita sin puntuar */
+    const oral = (n, est) => { h.estadoCitaDefensa(id, AL[n], 'en_curso'); return h.terminarDefensa({ def_id: id, alu_id: AL[n], retos: ['linux:0'], resultado_retos: [1], preguntas: ['P1', 'P2'], estrellas: est, comentario: '' }); };
+    const sinOral = n => { h.estadoCitaDefensa(id, AL[n], 'en_curso'); h.estadoCitaDefensa(id, AL[n], 'hecha'); };
+    const notas = n => h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id && x.nota !== '').map(x => x.nota);
+    const det = n => JSON.parse(h.leer_('NOTAS').filter(x => x.alu_id === AL[n] && x.def_id === id)[0].detalle);
+
+    /* Ana: sin oral, escrito 7 (validado antes de cerrar) → confirmada */
+    escrito('ana', true); validar('ana', 7); sinOral('ana');
+    /* Bea: oral 4★ y escrito 8 → confirmada */
+    escrito('bea', true); oral('bea', [4, 4]); validar('bea', 8);
+    /* Carla: oral justo en la mitad (2,5★) y escrito 6 → no falla */
+    escrito('carla', true); oral('carla', [2, 3]); validar('carla', 6);
+    /* Dani: oral 2★ (por debajo de la mitad) y escrito 9 → mitad */
+    escrito('dani', true); oral('dani', [2, 2]); validar('dani', 9);
+    /* Eva: sin oral, escrito 4,5 → mitad */
+    escrito('eva', true); sinOral('eva'); validar('eva', '4,5');
+    /* Fran: fallan los dos → la mitad una sola vez (no la cuarta parte) */
+    escrito('fran', true); oral('fran', [1, 1]); validar('fran', 2);
+    /* Gema: escrito justo 5 → confirmada */
+    escrito('gema', true); sinOral('gema'); validar('gema', 5);
+    /* Hugo: escrito enviado sin validar → provisional (7,5); al validar 3 → mitad y ya no es provisional */
+    escrito('hugo', true); sinOral('hugo');
+    igual([notas('hugo'), det('hugo').provisional, det('hugo').escrito_estado], [['7,5'], true, 'pendiente']);
+    /* Ines: el oral ya falló y el escrito está sin validar → mitad y no provisional (el escrito ya no la cambia) */
+    escrito('ines', true); oral('ines', [0, 1]);
+    igual([notas('ines'), det('ines').provisional], [['3,8'], false]);
+    /* Juan: cerró la cita sin enviar el escrito → falla el escrito */
+    escrito('juan', false); sinOral('juan');
+    /* Kike: no se presentó → mitad. Luis: en curso → sin nota */
+    h.estadoCitaDefensa(id, AL.kike, 'ausente');
+    h.estadoCitaDefensa(id, AL.luis, 'en_curso');
+
+    igual(N.map(n => [n, notas(n)]), [['ana', ['7,5']], ['bea', ['7,5']], ['carla', ['7,5']], ['dani', ['3,8']], ['eva', ['3,8']], ['fran', ['3,8']],
+      ['gema', ['7,5']], ['hugo', ['7,5']], ['ines', ['3,8']], ['juan', ['3,8']], ['kike', ['3,8']], ['luis', []]]);
+    igual(det('fran'), { calculo: 'confirma', practica: 7.5, retos: 16, factor: 0.5, oral: 1, escrito: 2, escrito_estado: 'validado', falla_oral: true, falla_escrito: true, provisional: false });
+    igual(det('carla'), { calculo: 'confirma', practica: 7.5, retos: 16, factor: 1, oral: 2.5, escrito: 6, escrito_estado: 'validado', falla_oral: false, falla_escrito: false, provisional: false });
+    igual([det('juan').escrito_estado, det('juan').falla_escrito, det('kike').escrito_estado], ['sin_enviar', true, 'ausente']);
+    const fa = h.leer_('NOTAS').filter(x => x.alu_id === AL.ana && x.def_id === id)[0];
+    igual([fa.calculada, fa.enviada_classroom, fa.enviada_seneca], ['sí', 'no', 'no']);
+
+    /* Provisional: cuenta en la previsible, no en la validada; al validar, deja de serlo y se rehace la nota */
+    let c1 = h.notasCriteriosAlumno_(AL.hugo).criterios[0];
+    igual([c1.nota, c1.nota_validada, c1.aportaciones.filter(a => a.origen === 'defensa').map(a => a.provisional)], [7.5, null, [true]]);
+    validar('hugo', 3);
+    igual([notas('hugo'), det('hugo').provisional], [['3,8'], false]);
+    c1 = h.notasCriteriosAlumno_(AL.hugo).criterios[0];
+    igual([c1.nota, c1.nota_validada], [3.8, 3.8]);
+    escrito('luis', true);
+    validar('luis', 2);
+    igual(notas('luis'), [], 'validar el escrito con la cita en curso no da nota');
+
+    /* Cerrar en bloque las citas en curso también calcula: Luis, escrito 2 → mitad */
+    igual(h.cerrarDefensasEnCurso().cerradas, 1);
+    igual(notas('luis'), ['3,8']);
+    /* Reabrir una cita «confirma» le quita la nota hasta que se vuelva a cerrar */
+    h.estadoCitaDefensa(id, AL.gema, 'en_curso');
+    igual(notas('gema'), []);
+    h.estadoCitaDefensa(id, AL.gema, 'hecha');
+    igual(notas('gema'), ['7,5']);
+
+    /* Panel del docente: resumen del oral y el escrito, factor y provisional */
+    escrito('ines', true);
+    let R = h.resultadosDefensa(id);
+    igual(R.defensa.calculo, 'confirma');
+    const fila = n => R.grupos[0].alumnos.filter(a => a.alu_id === AL[n])[0];
+    igual([fila('fran').nota_defensa, fila('fran').factor, fila('ana').nota_defensa, fila('kike').nota_defensa, fila('juan').nota_defensa, fila('ines').nota_defensa],
+      ['Oral 1★ ✗ · Escrito 2 ✗ → mitad', '0,5', 'Sin oral · Escrito 7 ✓ → confirmada', 'No presentado → mitad', 'Sin oral · Escrito sin enviar ✗ → mitad', 'Oral 0,5★ ✗ · Escrito sin validar → mitad']);
+    /* Alumnado: tras publicar, su cálculo paso a paso */
+    igual(h.publicarResultadosDefensa(id, 'G1').calculados, 12);
+    e.activo = 'dani@g.educaand.es';
+    let V = h.aulaResultadosDefensa()[0];
+    igual([V.pasos.calculo, V.pasos.oral, V.pasos.falla_oral, V.pasos.escrito, V.pasos.rebaja, V.pasos.factor, V.criterios.map(c => [c.criterio, c.practica, c.nota, c.provisional])],
+      ['confirma', '2 de 5 estrellas', true, '9 sobre 10', true, '0,5', [['C.1.', '7,5', '3,8', false]]]);
+    e.activo = DOCENTE;
+    /* Un escrito provisional, visto por el alumno */
+    f('DEF_ESCRITO', ['def_id', 'alu_id'], { def_id: id, alu_id: AL.ana, nota_validada: '' });
+    h.publicarResultadosDefensa(id, 'G1');
+    e.activo = 'ana@g.educaand.es';
+    V = h.aulaResultadosDefensa()[0];
+    igual([V.pasos.provisional, V.pasos.escrito, V.pasos.factor, V.criterios[0].nota, V.criterios[0].provisional], [true, 'sin validar todavía', '1', '7,5', true]);
+    e.activo = DOCENTE;
+    /* Detalle del docente: la confirmación */
+    igual(h.detalleDefensaAlumno(id, AL.dani).confirma.resumen, 'Oral 2★ ✗ · Escrito 9 ✓ → mitad');
+    igual(h.detalleDefensaAlumno(id, AL.dani).defensa.calculo, 'confirma');
+
+    /* Cambiar el cálculo a «antigua» rehace las notas: con nota de la defensa, práctica × factor; sin ella, vacías */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'antigua' });
+    igual([notas('bea'), notas('fran'), notas('kike'), notas('ana')], [['7,2'], ['6,3'], ['3,8'], []],
+      'bea: validación 0,6 × 1 + 0,4 × 4/5 = 0,92 → factor 0,96 → 7,2; fran: 0,68 → 0,84 → 6,3; kike ausente: suelo 0,5; ana sin nota de la defensa: vacía');
+    /* Y volver a «confirma» las deja como estaban */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 }, calculo: 'confirma' });
+    igual([notas('bea'), notas('fran'), notas('ana')], [['7,5'], ['3,8'], ['7,5']]);
+    /* Guardar la defensa sin indicar el cálculo no lo cambia */
+    h.guardarDefensa({ def_id: id, nombre: 'Defensa nueva', grupos: ['G1'], retos_lab: { linux: 1 } });
+    igual(h.defensa_(id).calculo, 'confirma');
+    igual(e.sinBloqueo, []);
+    /* La interfaz: selector del cálculo y tarjeta del alumno */
+    const pag = h.doGet({ parameter: {} }).html, script = pag.split('<script>')[1].split('</script>')[0];
+    new Function(script);
+    ['function tarjetaResultadoConfirma(', "calculo: E.calculo", 'La de los retos; el oral y el escrito solo confirman'].forEach(t => { if (script.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('34. Recorrido completo en el Taller con el alumno ficticio: crear, proponer, reservar, de oficio, iniciar, resolver un gemelo, puntuar, publicar y ver el desglose', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
@@ -1447,7 +1574,7 @@ function ronda() {
 
     /* 1. Crear la defensa: Taller, Linux (retos 1 y 6), hoy de 9:00 a 10:00, citas de 10 min con 2 de margen, reservas abiertas */
     const id = h.guardarDefensa({ nombre: 'Defensa del Taller', grupos: ['GT'], retos_lab: { linux: 1 }, retos_elegidos: ['linux:0', 'linux:5'],
-      duracion: 10, margen: 2, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }], publicada: true }).def_id;
+      duracion: 10, margen: 2, franjas: [{ fecha: '2026-12-10', inicio: '09:00', fin: '10:00' }], publicada: true, calculo: 'antigua' }).def_id;
     const d = h.defensasDatos().defensas.filter(x => x.def_id === id)[0];
     igual([d.huecos, d.publicada, d.formula_id, d.peso_retos, d.peso_preguntas], [5, true, 'suave', 0.6, 0.4]);
 
@@ -4095,7 +4222,7 @@ function ronda() {
     h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['binario', 'linux'] });
     const esc2 = e.escrituras.SESIONES;
     const p = copiar([{ act: 'A1', n: 2 }, { act: 'A1', n: 3 }]);
-    igual(p, { confirmar: true, abiertas: [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }] });
+    igual([p.confirmar, p.abiertas], [true, [{ ses_id: 'sda-prog:1-A1-S2', titulo: 'Repaso', grupos: ['Taller'], quita: ['python'], anade: ['binario'] }]]);
     igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc2, 'python,linux', 'python,linux'], 'sin confirmar no cambia nada');
     igual(copiar([{ act: 'A1', n: 3 }]).copiadas, 1, 'la cerrada no pide confirmar');
     igual(copiar([{ act: 'A1', n: 2 }], true).copiadas, 1);
@@ -4148,7 +4275,7 @@ function ronda() {
     /* Desmarcar: se quita de las no marcadas; una abierta en un grupo pide confirmar y sin confirmar no guarda nada */
     const soloT1 = { lab: 'python', sesiones: [{ sda_id: 'sda-prog:0', act: 'A1', n: 1 }] };
     r = h.asignarLabSesiones(soloT1);
-    igual(r, { confirmar: true, abiertas: [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }] });
+    igual([r.confirmar, r.abiertas], [true, [{ ses_id: S1, titulo: 'Bits', grupos: ['Taller'], quita: ['python'], anade: [] }]]);
     igual([e.escrituras.SESIONES, labsDe()[1][2], labsDe()[2][2]], [esc, 'python,linux', 'linux,python'], 'sin confirmar no cambia nada');
     r = h.asignarLabSesiones(Object.assign({ confirmar: true }, soloT1));
     igual([r.cambiadas, labsDe().map(x => x[2]), lab(r, 'python').usos.map(u => u.ses_id)], [2, ['vonneumann,python', 'linux', 'linux'], [T1]]);
@@ -4165,6 +4292,74 @@ function ronda() {
     e.activo = 'ana@g.educaand.es';
     falla(() => h.labsSesiones());
     falla(() => h.asignarLabSesiones({ lab: 'linux', sesiones: [] }));
+    e.activo = DOCENTE;
+  });
+  prueba('76. Impacto de quitar o añadir un lab: grupos que dejan de verlo, alumnado con progreso (no se borra) y criterios que sus retos dejan de heredar o heredan; pide confirmar al quitar uno usado, sin escribir nada', () => {
+    const { ctx: h, est: e } = entorno();
+    e.archivos = est.archivos;
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    h.doGet({ parameter: {} });
+    h.anadirGrupo('777', 'TIC I');
+    const G = h.leer_('GRUPOS')[0].grupo_id, nombreG = h.leer_('GRUPOS')[0].nombre;
+    h.importarSdA('sda-prog', 1);
+    igual(h.FUNCIONES_GLOBALES.indexOf('impactoLabsSesiones') >= 0, true);
+    const S1 = 'sda-prog:1-A1-S1', S2 = 'sda-prog:1-A1-S2', C = 'TICO.1.2.1.';
+    const textoC = h.leer_('CRITERIOS').filter(c => c.codigo === C)[0].texto;
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 1, titulo: 'Bits', recursos: ['linux', 'python'] });
+    h.guardarSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, titulo: 'Repaso', recursos: ['linux'] });
+    h.abrirSesion(G, S1);
+    /* Ana hace un reto de Linux (progreso); Luis no ha abierto nada */
+    e.activo = 'ana@g.educaand.es';
+    h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0] }]);
+    e.activo = DOCENTE;
+    const imp = (sesiones) => h.impactoLabsSesiones({ sesiones: sesiones.map(s => Object.assign({ sda_id: 'sda-prog:1', act: 'A1' }, s)) });
+    /* Quitar Linux de la sesión abierta: el grupo deja de verlo, 1 alumna con progreso; sigue en la sesión 2, así que no pierde criterios */
+    let r = imp([{ n: 1, recursos: ['python'] }]);
+    igual(r, { sesiones: [{ ses_id: S1, titulo: 'Bits', abierta_en: [nombreG], quita: ['linux'], anade: [] }],
+      labs: [{ lab: 'linux', titulo: h.CATALOGO.linux.titulo, quita_de: ['Bits'], anade_a: [], deja_de_verlo: [nombreG], empieza_a_verlo: [],
+        alumnos_con_progreso: 1, pierde: [], gana: [] }], confirmar: true });
+    /* Si Linux también está en otra sesión abierta del grupo, el grupo no deja de verlo */
+    h.abrirSesion(G, S2);
+    igual(imp([{ n: 1, recursos: ['python'] }]).labs[0].deja_de_verlo, [], 'lo sigue viendo por la sesión 2');
+    h.cerrarSesion(G, S2);
+    /* Quitarlo de las dos: sus retos dejan de heredar el criterio; el reto marcado a mano no cambia */
+    h.guardarRetosCriteriosTareas({ rec_id: 'linux', reto: 0, criterios: [C] });
+    r = imp([{ n: 1, recursos: ['python'] }, { n: 2, recursos: [] }]);
+    igual([r.labs[0].quita_de, r.labs[0].pierde, r.labs[0].alumnos_con_progreso], [['Bits', 'Repaso'], [{ codigo: C, texto: textoC, retos: h.CATALOGO.linux.retos - 1 }], 1]);
+    /* Sesión cerrada (ya abierta antes en el grupo) con progreso: también pide confirmar (la sesión 2 también se abrió) */
+    h.cerrarSesion(G, S1);
+    r = imp([{ n: 1, recursos: ['python'] }]);
+    igual([r.sesiones[0].abierta_en, r.labs[0].deja_de_verlo, r.labs[0].alumnos_con_progreso, r.confirmar], [[], [], 1, true]);
+    r = imp([{ n: 2, recursos: [] }]);
+    igual([r.labs[0].alumnos_con_progreso, r.confirmar], [1, true]);
+    /* Añadir: los criterios que heredan sus retos (lab sin retos: 0 retos) y que no pide confirmar en una sesión cerrada */
+    r = imp([{ n: 2, recursos: ['linux', 'vonneumann', 'talentland'] }]);
+    igual([r.confirmar, r.labs.map(l => [l.lab, l.anade_a, l.gana, l.alumnos_con_progreso])], [false, [
+      ['vonneumann', ['Repaso'], [{ codigo: C, texto: textoC, retos: h.CATALOGO.vonneumann.retos }], null],
+      ['talentland', ['Repaso'], [{ codigo: C, texto: textoC, retos: 0 }], null]]]);
+    /* Sin cambios (mismo orden), nada; cambiar solo el orden en una sesión abierta pide confirmar como antes */
+    igual(imp([{ n: 1, recursos: ['linux', 'python'] }]), { sesiones: [], labs: [], confirmar: false });
+    h.abrirSesion(G, S1);
+    igual(imp([{ n: 1, recursos: ['python', 'linux'] }]), { sesiones: [{ ses_id: S1, titulo: 'Bits', abierta_en: [nombreG], quita: [], anade: [] }], labs: [], confirmar: true });
+    h.cerrarSesion(G, S1);
+    /* Solo lee: no escribe en ninguna hoja */
+    const antes = JSON.stringify(e.escrituras);
+    imp([{ n: 1, recursos: ['python'] }, { n: 2, recursos: ['vonneumann'] }]);
+    igual([JSON.stringify(e.escrituras), h.panelDatos().sesiones.map(s => s.recursos.join())], [antes, ['linux,python', 'linux']]);
+    /* Asignar (vista por lab) usa lo mismo: quitar Linux de la sesión cerrada con progreso pide confirmar y no guarda */
+    let esc = e.escrituras.SESIONES;
+    r = h.asignarLabSesiones({ lab: 'linux', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] });
+    igual([r.confirmar, r.abiertas, r.impacto.labs[0].alumnos_con_progreso, e.escrituras.SESIONES], [true, [], 1, esc]);
+    /* Copiar: quitar Python (sin progreso de nadie) de la sesión cerrada no pide confirmar y se guarda con su impacto */
+    r = h.copiarLabsSesion({ sda_id: 'sda-prog:1', act: 'A1', n: 2, destinos: [{ act: 'A1', n: 1 }] });
+    igual([r.confirmar, r.copiadas, r.impacto.labs.map(l => [l.lab, l.quita_de, l.alumnos_con_progreso, l.pierde.length])], [undefined, 1, [['python', ['Bits'], 0, 1]]]);
+    /* Al añadir, el resultado guardado dice qué criterios heredan sus retos */
+    r = h.asignarLabSesiones({ lab: 'vonneumann', sesiones: [{ sda_id: 'sda-prog:1', act: 'A1', n: 2 }] });
+    igual([r.cambiadas, r.impacto.labs[0].gana.map(c => [c.codigo, c.retos])], [1, [[C, h.CATALOGO.vonneumann.retos]]]);
+    /* Errores y permisos */
+    falla(() => imp([{ act: 'A9', n: 1, recursos: [] }]), 'Actividad desconocida');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => imp([{ n: 1, recursos: [] }]), 'Solo para el docente');
     e.activo = DOCENTE;
   });
   prueba('69. Corregir escritos (herramientas/corregir-escritos.md): 3 escritos inventados, el ejemplo exportado coincide, las correcciones pasan el validador y se importan sin rechazos', () => {
@@ -4562,6 +4757,219 @@ function ronda() {
     igual([ok({ comparar: 'contiene', salida: 'Está  bien' }, 'ESTA bien\n'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'impar'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'par')], [true, false, true], 'contiene:');
     igual([ok({ comparar: 'exacta', salida: '3\n6' }, '3  \n6\n\n'), ok({ comparar: 'exacta', salida: '3\n6' }, '3 6'), ok({ comparar: 'exacta', salida: 'Hola' }, 'hola')], [true, false, false], 'exacta:');
   });
+  prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    const enlace = { tipo: 'enlace', titulo: 'Simulador de redes', config: { url: 'https://example.org/redes?x=1#a', instrucciones: 'Ábrelo y\nprueba.' } };
+    const escrita = { tipo: 'escrita', titulo: 'Resumen del vídeo', descripcion: 'Resumen de media página.', config: { enunciado: 'Explica qué hace <p> en HTML.', min_palabras: 50 } };
+    const test = { tipo: 'test', titulo: 'Test de HTML', config: { preguntas: [{ enunciado: '¿Qué hace <b>?', opciones: ['Negrita', 'Cursiva'], correcta: 0, explicacion: 'De bold.' }] } };
+    const con = (o, config) => Object.assign({}, o, { config: Object.assign({}, o.config, config) });
+    /* Validación por tipo: errores en claro, todos a la vez, y sin escribir nada */
+    const escrituras = JSON.stringify(e.escrituras);
+    const mal = (o, ...textos) => { const r = h.guardarLabPropio(o); igual([r.ok, r.lab], [false, null], JSON.stringify(o)); textos.forEach(t => { if (!r.errores.some(x => x.indexOf(t) === 0)) throw new Error('falta «' + t + '» en ' + JSON.stringify(r.errores)); }); };
+    mal(undefined, 'Título: falta', 'Tipo: debe ser');
+    mal({ tipo: 'constructor', titulo: 'Raro', config: {} }, 'Tipo: ');
+    mal({ tipo: 'enlace', titulo: 'x', descripcion: 'y'.repeat(101) }, 'Título: demasiado corto', 'Descripción: más de 100', 'Configuración: falta');
+    ['http://example.org', 'javascript:alert(1)', 'https://', 'https://localhost/x', 'https://ana:clave@example.org', 'https://example.org/a b', 'https://example.org/"x', 'example.org'].forEach(url => mal(con(enlace, { url }), 'Enlace: '));
+    mal(con(enlace, { html: '<b>' }), 'Configuración: campo no permitido «html»');
+    mal(con(escrita, { enunciado: ' ', min_palabras: 2.5 }), 'Enunciado: ', 'Mínimo de palabras: ');
+    ['x', -1, 1001].forEach(n => mal(con(escrita, { min_palabras: n }), 'Mínimo de palabras: '));
+    mal(con(test, { preguntas: [] }), 'Preguntas: de 1 a 50');
+    mal(con(test, { preguntas: [test.config.preguntas[0], { enunciado: '', opciones: ['a', 'a'], correcta: 2 }, null] }), 'Pregunta 2 › enunciado: falta', 'Pregunta 2 › opciones: hay dos iguales', 'Pregunta 2 › correcta: ', 'Pregunta 3: ');
+    mal(con(test, { preguntas: [{ enunciado: 'a', opciones: ['a'], correcta: '0' }] }), 'Pregunta 1 › opciones: de 2 a 6', 'Pregunta 1 › correcta: ');
+    mal(con(test, { preguntas: Array.from({ length: 50 }, () => ({ enunciado: 'p'.repeat(1000), opciones: ['a', 'b'], correcta: 1 })) }), 'Configuración: ocupa demasiado');
+    igual(JSON.stringify(e.escrituras), escrituras, 'con errores no escribe:');
+    /* Guardar: id con prefijo que ningún lab del código puede tener; la configuración, saneada en su celda */
+    const [E, W, T] = [enlace, escrita, test].map(o => h.guardarLabPropio(o).lab);
+    [E, W, T].forEach(l => { if (!/^LP-[A-Z0-9]{8}$/.test(l.id)) throw new Error('id ' + l.id); });
+    igual([E, T].map(l => [l.titulo, l.descripcion, l.retos, l.version, l.entrega, l.propio]),
+      [['Simulador de redes', 'Enlace a una página de otra web.', 0, '', '', 'enlace'], ['Test de HTML', 'Preguntas tipo test.', 0, '', '', 'test']]);
+    Object.keys(h.CATALOGO).forEach(k => { if (!/^[a-z]+$/.test(k) || h.esIdLabPropio_(k)) throw new Error('id del código que podría chocar: ' + k); });
+    const config = id => JSON.parse(h.buscarFila_('LABS_PROPIOS', ['id'], { id }).config_json);
+    igual([config(E.id), config(W.id).enunciado, config(T.id).preguntas[0]], [enlace.config, escrita.config.enunciado, test.config.preguntas[0]]);
+    h.olvidarLecturas_();
+    if (h.leer_('LABS_PROPIOS').some(x => 'config_json' in x)) throw new Error('leer_ no debe traer config_json');
+    /* Si el azar repite un id, se saca otro */
+    const azar = h.aleatorio_; let veces = 0;
+    h.aleatorio_ = n => (n === 8 && ++veces === 1 ? E.id.slice(3) : azar(n));
+    const otro = h.guardarLabPropio(enlace).lab.id;
+    h.aleatorio_ = azar;
+    igual([veces, otro !== E.id, h.leer_('LABS_PROPIOS').length], [2, true, 4]);
+    igual(h.borrarLabPropio(otro), { id: otro, borrado: true });
+    /* Cambiar uno: mismo id y fecha de creación; el tipo no cambia */
+    const creado = h.leer_('LABS_PROPIOS')[0].creado;
+    igual(h.guardarLabPropio(Object.assign({}, enlace, { id: E.id, titulo: '=Redes' })).lab.id, E.id);
+    igual(h.leer_('LABS_PROPIOS').map(x => [x.id, x.titulo]), [[E.id, "'=Redes"], [W.id, escrita.titulo], [T.id, test.titulo]]);
+    igual(h.leer_('LABS_PROPIOS')[0].creado, creado);
+    h.guardarLabPropio(Object.assign({}, enlace, { id: E.id }));
+    falla(() => h.guardarLabPropio(Object.assign({}, escrita, { id: E.id })), 'no se puede cambiar');
+    falla(() => h.guardarLabPropio(Object.assign({}, enlace, { id: 'LP-NOEXISTE' })), 'no existe');
+    falla(() => h.guardarLabPropio(Object.assign({}, enlace, { id: 'linux' })), 'no existe');
+    /* Catálogo: los del código primero y sin cambios; CATALOGO no se toca */
+    const delCodigo = Object.keys(h.CATALOGO);
+    igual(Object.keys(h.catalogo_()), delCodigo.concat([E.id, W.id, T.id]));
+    igual(h.panelDatos().catalogo.map(c => [c.id, c.propio]), delCodigo.map(k => [k, '']).concat([[E.id, 'enlace'], [W.id, 'escrita'], [T.id, 'test']]));
+    igual(Object.keys(h.CATALOGO), delCodigo);
+    igual([h.labDe_('constructor'), h.labDe_('LP-NOEXISTE'), h.labDe_(''), h.labDe_(null), h.labDe_('linux') === h.CATALOGO.linux], [null, null, null, null, true]);
+    /* Sesiones: se guardan, copian, asignan y miden como los demás */
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I'); h.anadirGrupo('777', 'TIC I');
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '3', criterios: 'C.1.' });
+    f('CRITERIOS', ['codigo'], { codigo: 'C.1.', texto: 'Usa la red' });
+    h.olvidarHoja_('ACTIVIDADES', true);
+    const ses = n => h.panelDatos().sesiones.filter(s => s.n === String(n)).map(s => s.recursos)[0];
+    h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Una', recursos: [E.id, 'linux', 'LP-NOEXISTE', 'constructor'] });
+    igual(ses(1), [E.id, 'linux']);
+    igual(h.copiarLabsSesion({ sda_id: 'S', act: 'A1', n: 1, destinos: [{ act: 'A1', n: 2 }] }).copiadas, 1);
+    igual(ses(2), [E.id, 'linux']);
+    igual(h.asignarLabSesiones({ lab: W.id, sesiones: [{ sda_id: 'S', act: 'A1', n: 2 }] }).cambiadas, 1);
+    igual(ses(2), [E.id, 'linux', W.id]);
+    falla(() => h.asignarLabSesiones({ lab: 'LP-NOEXISTE', sesiones: [] }), 'Lab desconocido');
+    igual(h.labsSesiones().labs.filter(l => l.id === E.id).map(l => [l.titulo, l.retos, l.usos.map(u => u.n)]), [['Simulador de redes', 0, ['1', '2']]]);
+    const imp = h.impactoLabsSesiones({ sesiones: [{ sda_id: 'S', act: 'A1', n: 3, recursos: [T.id] }] });
+    igual(imp.labs.map(l => [l.lab, l.titulo, l.gana]), [[T.id, 'Test de HTML', [{ codigo: 'C.1.', texto: 'Usa la red', retos: 0 }]]]);
+    /* Alumnado: sale en su sesión abierta con su título, sin versión; se comprueba el acceso (su página, en la prueba 78) */
+    h.abrirSesion('G777', 'S-A1-S1');
+    igual(h.labsDelGrupo('G777'), { labs: ['linux', E.id], criterios: { [E.id]: ['C.1.'], linux: ['C.1.'] } });
+    igual(h.progresoGrupo('G777').length, 1);
+    e.activo = 'ana@g.educaand.es';
+    igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.titulo, r.total, r.version, r.entrega, r.telemetria]).slice(0, 1), [[E.id, 'Simulador de redes', 0, '', '', false]]);
+    const pagina = r => h.doGet({ parameter: { r } }).texto;
+    if (pagina(W.id).indexOf('no está abierto en tu grupo') < 0) throw new Error('sin abrir: ' + pagina(W.id));
+    igual(pagina('LP-NOEXISTE'), 'Ese laboratorio no existe.');
+    falla(() => h.aulaRecurso(E.id, 'aulaGuardar', [{ hechos: [0] }]), 'no válida');
+    falla(() => h.aulaGuardarLocal(W.id, {}), 'no está abierto');
+    h.aulaGuardarLocal(E.id, { ['lab-propio-' + E.id + '-borrador']: 'hola', 'linux-terminal-x': 'y' });
+    igual(JSON.parse(h.progresoDe_(h.alumnoActual_().alu_id, E.id).local_json), { ['lab-propio-' + E.id + '-borrador']: 'hola' });
+    /* Solo el docente crea y borra */
+    ['guardarLabPropio', 'borrarLabPropio'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta ' + n); });
+    falla(() => h.guardarLabPropio(enlace), 'Solo para el docente');
+    falla(() => h.borrarLabPropio(T.id), 'Solo para el docente');
+    /* Lecturas: la hoja, una vez con la caché vacía y ninguna después; sin labs propios en sus sesiones, nunca */
+    e.cache = {}; e.lecturas = {};
+    h.alumnoDatos();
+    igual(e.lecturas.LABS_PROPIOS, 1);
+    e.lecturas = {}; h.alumnoDatos(); h.alumnoDatos();
+    igual(e.lecturas.LABS_PROPIOS || 0, 0, 'de la caché:');
+    e.activo = DOCENTE;
+    /* Borrar: no si está en una sesión, aunque esté cerrada; al quitarlo de todas, sí */
+    falla(() => h.borrarLabPropio(E.id), 'asignado a 2 sesiones («Una», «A1 · sesión 2»)');
+    h.cerrarSesion('G777', 'S-A1-S1');
+    h.asignarLabSesiones({ lab: E.id, sesiones: [{ sda_id: 'S', act: 'A1', n: 1 }], confirmar: true });
+    falla(() => h.borrarLabPropio(E.id), 'asignado a 1 sesión («Una»)');
+    h.asignarLabSesiones({ lab: E.id, sesiones: [], confirmar: true });
+    h.borrarLabPropio(E.id);
+    igual(h.panelDatos().catalogo.map(c => c.id), delCodigo.concat([W.id, T.id]));
+    igual(h.tituloRecurso_(E.id), 'Lab borrado');
+    falla(() => h.borrarLabPropio(E.id), 'no existe');
+    falla(() => h.borrarLabPropio('linux'), 'Solo se pueden borrar los labs propios');
+    h.guardarSesion({ sda_id: 'S', act: 'A1', n: 3, titulo: 'Tres', recursos: [E.id, T.id] });
+    igual(ses(3), [T.id], 'uno borrado ya no entra:');
+    igual(h.aulaVersiones().length, Object.keys(h.VERSIONES).length);
+  });
+  prueba('78. Página de los labs propios: enlace con «Hecho» en PROGRESO; tarea escrita con mínimo de palabras en PROGRESO y ENTREGAS, y el docente la lee y pone la nota', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es'];
+    h.anadirGrupo('551655425723', 'TIC I'); h.anadirGrupo('777', 'TIC I');
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA', criterios: '' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: 'C.1.' });
+    h.olvidarHoja_('ACTIVIDADES', true);
+    const crear = o => { const r = h.guardarLabPropio(o); if (!r.ok) throw new Error(r.errores.join()); return r.lab; };
+    const E = crear({ tipo: 'enlace', titulo: 'Simulador </scr' + 'ipt>', config: { url: 'https://example.org/redes', instrucciones: 'Ábrelo.' } });
+    const cfgW = { enunciado: 'Lee el <b>texto</b> y contesta.', preguntas: ['¿Qué es una red?', '¿Y un router?'], min_palabras: 3 };
+    const W = crear({ tipo: 'escrita', titulo: 'Redes', config: cfgW });
+    const U = crear({ tipo: 'escrita', titulo: 'Resumen', config: { enunciado: 'Resume el vídeo.' } });
+    const T = crear({ tipo: 'test', titulo: 'Test', config: { preguntas: [{ enunciado: '¿a?', opciones: ['a', 'b'], correcta: 1, explicacion: 'SECRETO' }] } });
+    igual([E, W, U, T].map(l => l.entrega), ['', 'escrita', 'escrita', '']);
+    /* Preguntas de la tarea escrita: validadas; entre todas, un mínimo que quepa */
+    const errores = c => h.guardarLabPropio({ tipo: 'escrita', titulo: 'Mala', config: Object.assign({ enunciado: 'x' }, c) }).errores.join(' | ');
+    if (!/^Pregunta 2: falta/.test(errores({ preguntas: ['a', ''] }))) throw new Error(errores({ preguntas: ['a', ''] }));
+    if (!/^Preguntas: de 0 a 10/.test(errores({ preguntas: Array(11).fill('a') }))) throw new Error('11 preguntas');
+    if (!/como mucho 3000 palabras/.test(errores({ preguntas: Array(4).fill('a'), min_palabras: 1000 }))) throw new Error('mínimo total');
+    const s1 = h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'Una', recursos: [E.id, W.id, T.id, 'linux'] });
+    const ANA = 'ana@g.educaand.es', como2 = c => { e.activo = c; };
+    const usar = (id, metodo, ...a) => h.aulaRecurso(id, metodo, a);
+    como2(ANA);
+    falla(() => usar(E.id, 'hechoLab', {}), 'no está abierto');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['a b c', 'a b c'] }), 'no está abierto');
+    como2(DOCENTE); h.abrirSesion('G777', s1); como2(ANA);
+    const ana = h.alumnoActual_().alu_id;
+    const ficha = id => { const html = h.doGet({ parameter: { r: id } }).html, m =/var AULA = (\{.*\});\n/.exec(html); return JSON.parse(m[1]).lab; };
+    /* La página: la genérica, con sus datos escapados (sin cerrar el script) y sin capturas */
+    const pag = h.doGet({ parameter: { r: E.id } }).html;
+    if (pag.indexOf('function pintarEnlace') < 0) throw new Error('no es LabPropio.html');
+    if (pag.split('<script>').slice(1).some(x => /\/\/|innerHTML/.test(x.split('</script>')[0]))) throw new Error('doble barra o innerHTML en un script');
+    igual(ficha(E.id), { id: E.id, tipo: 'enlace', titulo: 'Simulador </scr' + 'ipt>', descripcion: E.descripcion, config: { url: 'https://example.org/redes', instrucciones: 'Ábrelo.' }, hecho: '' });
+    /* El test sigue sin página y sus respuestas no salen */
+    const test = h.doGet({ parameter: { r: T.id } });
+    if (test.html || test.texto.indexOf('todavía no se puede abrir') < 0 || JSON.stringify(test).indexOf('SECRETO') >= 0) throw new Error('test: ' + JSON.stringify(test));
+    /* Cada acción, solo en su tipo de lab */
+    [[E.id, 'guardarEscrita'], [W.id, 'hechoLab'], [T.id, 'hechoLab'], ['linux', 'hechoLab'], ['linux', 'guardarEscrita'], [E.id, 'aulaGuardar'], [W.id, 'guardarReflexion'], [E.id, 'aulaEstado']]
+      .forEach(x => falla(() => usar(x[0], x[1], { hechos: [0], respuestas: ['a b c', 'a b c'] }), 'no válida'));
+    igual(h.leer_('PROGRESO').length, 0);
+    /* Enlace: «Hecho» se guarda una vez, no deja entrega y conserva la copia del navegador */
+    h.aulaGuardarLocal(E.id, { ['lab-propio-' + E.id + '-x']: '1' });
+    const hecho = usar(E.id, 'hechoLab', {}).hecho;
+    igual(usar(E.id, 'hechoLab', {}).hecho, hecho, 'repetir no cambia la fecha:');
+    igual([ficha(E.id).hecho, h.leer_('ENTREGAS').length, h.progresoDe_(ana, E.id).local_json.length > 2], [hecho, 0, true]);
+    /* Tarea escrita: mínimo por respuesta, todas contestadas; con error no se escribe nada */
+    const escrituras = JSON.stringify(e.escrituras);
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres', 'dos palabras'] }), 'al menos 3 palabras en la respuesta 2 (llevas 2)');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['  ', 'una dos tres'] }), 'Falta tu texto en la respuesta 1');
+    [undefined, {}, { respuestas: 'x' }, { respuestas: ['una dos tres'] }].forEach(x => falla(() => usar(W.id, 'guardarEscrita', x), 'ha cambiado las preguntas'));
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['a b ' + 'c'.repeat(10000), 'a b c'] }), 'como mucho 10000');
+    igual(JSON.stringify(e.escrituras), escrituras, 'con errores no escribe:');
+    const texto = '=Es un <b>conjunto</b>\nde equipos';
+    e.lecturas = {};
+    igual(usar(W.id, 'guardarEscrita', { respuestas: ['borrador de la primera', 'une varias redes'] }).estado, 'pendiente');
+    /* Lecturas: ENTREGAS y PROGRESO, solo índice y su fila; ninguna hoja más de lo que pide el acceso */
+    ['ENTREGAS', 'PROGRESO', 'LABS_PROPIOS'].forEach(n => { if ((e.lecturas[n] || 0) > 4) throw new Error('lecturas de ' + n + ': ' + e.lecturas[n]); });
+    usar(W.id, 'guardarEscrita', { respuestas: [texto, 'une varias redes'] });
+    igual(JSON.parse(h.progresoDe_(ana, W.id).datos_json).escrita.respuestas, [texto, 'une varias redes'], 'tal cual, sin apóstrofo:');
+    const ent = h.leer_('ENTREGAS');
+    igual(ent.map(x => [x.alu_id, x.grupo_id, x.rec_id, x.estado, x.capturas, x.texto]), [[ana, 'G777', W.id, 'pendiente', '', '8 palabras · Lee el <b>texto</b> y contesta.']]);
+    igual([ficha(W.id).estado, ficha(W.id).respuestas], ['pendiente', [texto, 'une varias redes']]);
+    igual(h.alumnoDatos().sesiones[0].recursos.map(r => [r.id, r.entrega, r.hecho]), [[E.id, '', 'hecho'], [W.id, 'escrita', 'entregada'], [T.id, '', ''], ['linux', '', '']]);
+    /* Otro alumno no ve nada de Ana */
+    como2('luis@g.educaand.es');
+    igual([ficha(W.id).respuestas, ficha(E.id).hecho], [[], '']);
+    falla(() => h.entregasLista(), 'Solo para el docente');
+    /* El docente la lee con sus preguntas (las de cuando se envió) y pone la nota */
+    como2(DOCENTE);
+    crear({ id: W.id, tipo: 'escrita', titulo: 'Redes', config: Object.assign({}, cfgW, { preguntas: ['Otra'] }) });
+    igual(h.panelDatos().entregas_pendientes, 1);
+    const x = h.entregasLista()[0];
+    igual([x.tipo, x.recurso, x.total, x.reflexion, x.escrita], ['escrita', 'Redes', 0, null, [{ pregunta: '¿Qué es una red?', respuesta: texto }, { pregunta: '¿Y un router?', respuesta: 'une varias redes' }]]);
+    igual(h.progresoGrupo('G777').map(a => [(a.recursos[E.id] || {}).hecho, (a.recursos[W.id] || {}).hecho]), [['hecho', 'entregada'], [undefined, undefined]]);
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '' }), 'Escribe la nota');
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '11' }), 'de 0 a 10');
+    falla(() => h.completarEntrega({ alu_id: ana, rec_id: E.id, nota: '5' }), 'no válido');
+    h.completarEntrega({ alu_id: ana, rec_id: W.id, nota: '7,5' });
+    igual([h.progresoDe_(ana, W.id).nota, JSON.parse(h.progresoDe_(ana, W.id).datos_json).escrita.respuestas[0], h.panelDatos().entregas_pendientes], ['7,5', texto, 0]);
+    /* La nota llega al criterio de la sesión como la de cualquier entrega; el enlace no pone nota */
+    igual(h.notasCriteriosAlumno_(ana).criterios.map(c => [c.criterio, c.nota, c.aportaciones.map(a => [a.origen, a.rec_id])]), [['C.1.', 7.5, [['entrega', W.id]]]]);
+    como2(ANA);
+    igual([ficha(W.id).estado, JSON.stringify(ficha(W.id)).indexOf('7,5')], ['completado', -1], 'corregida y sin la nota:');
+    falla(() => usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres'] }), 'ya ha corregido');
+    /* Reabierta, se puede volver a enviar (ahora con la única pregunta nueva) */
+    como2(DOCENTE); h.reabrirEntrega(ana, W.id); como2(ANA);
+    igual(usar(W.id, 'guardarEscrita', { respuestas: ['una dos tres'] }).estado, 'pendiente');
+    /* Sin preguntas ni mínimo: una respuesta al enunciado; el docente, como alumno ficticio del Taller */
+    como2(DOCENTE);
+    igual(h.aulaRecurso(U.id, 'guardarEscrita', [{ respuestas: ['Vale'] }]).estado, 'pendiente');
+    igual(h.entregasLista().filter(y => y.rec_id === U.id).map(y => [y.alumno, y.escrita, y.texto]), [['Docente (prueba)', [{ pregunta: '', respuesta: 'Vale' }], '1 palabra · Resume el vídeo.']]);
+    /* «Sin guardar»: se abre, sin nada de lo guardado */
+    const libre = JSON.parse(/var AULA = (\{.*\});\n/.exec(h.doGet({ parameter: { r: U.id, defensa: '1' } }).html)[1]);
+    igual([libre.defensa, libre.lab.respuestas], [true, []]);
+    /* Lab borrado: sus entregas se siguen leyendo */
+    h.borrarLabPropio(U.id);
+    igual(h.entregasLista().filter(y => y.rec_id === U.id).map(y => [y.tipo, y.recurso]), [['escrita', 'Lab borrado']]);
+    igual(e.sinBloqueo, []);
+  });
   prueba('72. Detalle de la defensa de un alumno: notas, retos con su puntuación y lo que hizo en el lab, preguntas con estrellas, escrito y criterios; solo docente y sin escribir', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
@@ -4733,7 +5141,7 @@ function ronda() {
     igual(h.terminarDefensa({ def_id: id, alu_id: AL[0], retos: ['linux:0', 'linux:1'], resultado_retos: [1, 0], preguntas: ['P1', 'P2'], estrellas: [4, 5], comentario: '' }).estado, 'hecha');
     igual(h.defensasHoy().citas.filter(c => c.alu_id === AL[0])[0].estado, 'hecha');
     /* El docente elige cuántos al azar por franja (por defecto 2): subir mete a los que esperan; bajar saca solo a quien aún espera */
-    igual(h.ESQUEMA.DEFENSAS.slice(-1), ['oral_por_franja']);
+    igual(h.ESQUEMA.DEFENSAS.slice(-2), ['oral_por_franja', 'calculo']);
     if (h.FUNCIONES_GLOBALES.indexOf('cambiarOralPorFranja') < 0) throw new Error('falta cambiarOralPorFranja en la lista blanca');
     igual(h.defensasHoy().defensas, [{ def_id: id, titulo: 'Defensa Omega (10 dic 2026)', oral_por_franja: 2 }]);
     const enSorteo = () => h.leer_('DEF_CITAS').filter(c => c.def_id === id && c.oral === 'sorteo').map(c => c.alu_id).sort();
