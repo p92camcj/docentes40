@@ -38,14 +38,17 @@ function telDias_(l) {
  *   { id: '<sesión>-<n>', retos: { <clave>: { inicio, dias: ['AAAA-MM-DD'], activo, teoria_veces, teoria_seg, teclas,
  *     pegados, pegado_car, textos: ['…'] } }, intentos: [{ n, reto: <clave>, ok, puntos?, respuesta?, fecha }] }
  * <clave>: el número del reto (0…) en Linux y von Neumann, su id en Python. Lo que no vale se descarta sin error.
+ * propios: { reto_id: true } de los retos propios que le salen en el lab (RetosPropios.gs); su clave es el reto_id
+ * («RP-…») y en TELEMETRIA e INTENTOS van con ese id en vez del índice.
  */
-function loteTelemetria_(rec, lote, ahora) {
+function loteTelemetria_(rec, lote, ahora, propios) {
   lote = lote && typeof lote === 'object' ? lote : {};
   var id = String(lote.id == null ? '' : lote.id);
   if (!/^[A-Za-z0-9]{4,40}-\d{1,9}$/.test(id)) throw new Error('Lote no válido.');
   var claves = clavesRetos_(rec), retos = {}, origen = lote.retos && typeof lote.retos === 'object' ? lote.retos : {};
+  var claveReto = function (k) { var c = claveReto_(rec, k); return c || (propios && propios.hasOwnProperty(String(k)) ? String(k) : ''); };
   Object.keys(origen).slice(0, 40).forEach(function (k) {
-    var c = claveReto_(rec, k), x = origen[k];
+    var c = claveReto(k), x = origen[k];
     if (!c || !x || typeof x !== 'object') return;
     retos[c] = {
       inicio: telFecha_(x.inicio, ahora), dias: telDias_(x.dias).slice(0, 7),
@@ -56,7 +59,7 @@ function loteTelemetria_(rec, lote, ahora) {
   });
   var intentos = (Array.isArray(lote.intentos) ? lote.intentos : []).slice(0, 100).map(function (x) {
     x = x && typeof x === 'object' ? x : {};
-    var c = claveReto_(rec, x.reto), p = Number(x.puntos);
+    var c = claveReto(x.reto), p = Number(x.puntos);
     if (!c) return null;
     return { n: telEntero_(x.n, 999999999), clave: c, indice: claves.indexOf(c), fecha: telFecha_(x.fecha, ahora),
       puntos: x.puntos !== null && x.puntos !== undefined && x.puntos !== '' && !isNaN(p) ? Math.max(0, Math.min(1, p)) : (x.ok ? 1 : 0),
@@ -116,18 +119,20 @@ function sumarTelemetria_(fila, parte, intentos, loteId, ahoraIso) {
 /** Lote limpio → filas de TELEMETRIA y de INTENTOS. Dentro de conBloqueo_. bloq: retos en modo práctica (no suman). */
 function guardarLoteTelemetria_(aluId, rec, l, bloq) {
   var ahoraIso = new Date(ahoraMs_()).toISOString(), claves = clavesRetos_(rec), porClave = {};
+  /* Columna «reto»: el índice de los retos del lab; el reto_id («RP-…») de los retos propios */
+  var retoFila = function (c) { var i = claves.indexOf(c); return i >= 0 ? String(i) : c; };
   Object.keys(l.retos).forEach(function (c) { porClave[c] = { parte: l.retos[c], intentos: [] }; });
   l.intentos.forEach(function (x) { (porClave[x.clave] = porClave[x.clave] || { parte: null, intentos: [] }).intentos.push(x); });
   var ignorados = Object.keys(porClave).filter(function (c) { return bloq.hasOwnProperty(c); });
   /* Solo las filas de estos retos (no toda la hoja: estamos dentro del bloqueo) */
-  var mias = {}, quiero = Object.keys(porClave).filter(function (c) { return !bloq.hasOwnProperty(c) && claves.indexOf(c) >= 0; })
-    .map(function (c) { return { alu_id: aluId, rec_id: rec, reto: String(claves.indexOf(c)) }; });
+  var mias = {}, quiero = Object.keys(porClave).filter(function (c) { return !bloq.hasOwnProperty(c); })
+    .map(function (c) { return { alu_id: aluId, rec_id: rec, reto: retoFila(c) }; });
   buscarFilas_('TELEMETRIA', ['alu_id', 'rec_id', 'reto'], quiero).forEach(function (f) { if (f) mias[f.reto] = f; });
   var filas = [], nuevosIntentos = [], duplicado = false;
   Object.keys(porClave).forEach(function (c) {
     if (bloq.hasOwnProperty(c)) return;
-    var i = claves.indexOf(c), x = porClave[c];
-    var fila = sumarTelemetria_(mias[String(i)] || filaTelemetriaVacia_(aluId, rec, i), x.parte, x.intentos, l.id, ahoraIso);
+    var i = retoFila(c), x = porClave[c];
+    var fila = sumarTelemetria_(mias[i] || filaTelemetriaVacia_(aluId, rec, i), x.parte, x.intentos, l.id, ahoraIso);
     if (!fila) { duplicado = true; return; }
     filas.push(fila);
     x.intentos.forEach(function (it) {
@@ -145,7 +150,11 @@ function aulaTelemetria(rec, lote, grupoId) {
   exigirAlumno_();
   rec = idSeguro_(rec);
   if (labsTelemetria_().indexOf(rec) < 0) throw new Error('Laboratorio desconocido.');
-  var yo = alumnoEn_(rec, grupoId), l = loteTelemetria_(rec, lote, ahoraMs_());
+  var yo = alumnoEn_(rec, grupoId);
+  /* Retos propios («RP-…»): solo si el lote trae alguno, se mira cuáles le salen en el lab (RetosPropios.gs) */
+  var conPropios = lote && typeof lote === 'object' && [].concat(Object.keys(lote.retos && typeof lote.retos === 'object' ? lote.retos : {}),
+    (Array.isArray(lote.intentos) ? lote.intentos : []).map(function (x) { return x && x.reto; })).some(function (k) { return RE_RETO_PROPIO_ID.test(String(k)); });
+  var l = loteTelemetria_(rec, lote, ahoraMs_(), conPropios ? idsRetosPropiosLab_(yo, rec) : null);
   var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec);
   return conBloqueo_(function () { return guardarLoteTelemetria_(yo.alu_id, rec, l, bloq); });
 }
@@ -175,7 +184,8 @@ function telemetriaAlumno(aluId, rec) {
   aluId = idSeguro_(aluId); rec = idSeguro_(rec);
   if (labsTelemetria_().indexOf(rec) < 0) throw new Error('Laboratorio desconocido.');
   var claves = clavesRetos_(rec), nombres = CATALOGO[rec].nombres || [];
-  return leer_('TELEMETRIA').filter(function (f) { return f.alu_id === aluId && f.rec_id === rec; }).map(function (f) {
+  /* Las filas de los retos propios (reto «RP-…») no van aquí: no son retos del lab */
+  return leer_('TELEMETRIA').filter(function (f) { return f.alu_id === aluId && f.rec_id === rec && /^\d+$/.test(String(f.reto)); }).map(function (f) {
     var i = Number(f.reto), dias = json_(f.dias, []), num = function (k) { return Number(f[k]) || 0; };
     return { reto: i, clave: claves[i] || '', titulo: nombres[i] || '', inicio: f.inicio, intentos: num('intentos'), pista1: f.pista1, pista2: f.pista2,
       teoria_veces: num('teoria_veces'), teoria_seg: num('teoria_seg'), teclas: num('teclas'), pegados: num('pegados'), pegado_car: num('pegado_car'),

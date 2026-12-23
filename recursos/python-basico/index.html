@@ -44,6 +44,9 @@ nav button[aria-selected="true"] { background: var(--acento); border-color: var(
 .reto-b .n { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sutil); font-weight: 700; font-size: .9rem; }
 .reto-b.hecho .n { background: var(--ok-b); color: #fff; }
 .reto-b small { display: block; color: var(--suave); }
+.reto-b.propio:not(.hecho) .n { background: #ede4f7; color: #5b3a8a; }
+.enunciado .md-reto ul { margin: 4px 0 8px; padding-left: 22px; }
+.propuesto { color: var(--suave); font-size: .88rem; margin: -4px 0 8px; }
 .enunciado p { margin: 4px 0 8px; }
 .ejemplo { background: var(--sutil); border-radius: 8px; padding: 8px 10px; font-family: var(--mono); font-size: .9rem; white-space: pre-wrap; margin: 6px 0 10px; }
 .ejemplo b { color: var(--acento); font-weight: 700; }
@@ -136,6 +139,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
     <button role="tab" data-vista="s1">Retos · Sesión 1</button>
     <button role="tab" data-vista="s2">Retos · Sesión 2</button>
     <button role="tab" data-vista="s3">Retos · Sesión 3</button>
+    <button role="tab" data-vista="propios" id="tab-propios" hidden>🧩 Mis retos</button>
     <button role="tab" data-vista="nota">Mi nota</button>
   </nav>
   <div class="tarjeta aviso-defensa" id="aviso-defensa" hidden>
@@ -1047,6 +1051,114 @@ function superados() { return RETOS.filter(r => hechos[r.id]).length; }
 /* Cada sesión tiene su nota sobre 10 con sus propios retos: una sesión nueva no cambia la nota de las anteriores */
 const SESIONES = [...new Set(RETOS.map(r => r.s))];
 function notaSesion(s) { const rs = RETOS.filter(r => r.s === s); return Math.round(rs.reduce((t, r) => t + valorReto(r.id), 0) / rs.length * 100) / 10; }
+/* ---------- Retos propios (formato «aula-reto-1», aula-interactiva/docs/RETOS-PROPIOS.md) ----------
+   El aula los da por el puente (retosPropiosPython): los aprobados para el grupo salen en su sesión con «Propuesto por
+   …» y los de práctica del alumno, en «🧩 Mis retos». Ninguno cuenta en la nota ni en las medallas (RETOS no cambia):
+   lo hecho, el código y las pistas van en su propia clave del navegador (y con ella, en la copia del aula). Las pruebas
+   declarativas se convierten aquí en { e, esp, ok } como las de RETOS_BASE y los textos se pintan con textContent
+   (markdown limitado: párrafos, listas con «- », `código` y **negrita**), nunca como HTML. */
+let PROPIOS = [];
+let propios = DEFENSA ? {} : leer('propios', {});
+if (!propios || typeof propios !== 'object' || Array.isArray(propios)) propios = {};
+const MAX_PROPIOS_GUARDADO = 12000, MAX_CODIGO_PROPIO = 1500;
+function guardarPropios() {
+  /* Que nunca llene la copia del aula: si ocupa demasiado, se olvida antes el código de los más antiguos */
+  let txt = JSON.stringify(propios);
+  while (txt.length > MAX_PROPIOS_GUARDADO) {
+    const viejo = Object.keys(propios).filter(k => propios[k].c != null).sort((a, b) => String(propios[a].t || '').localeCompare(String(propios[b].t || '')))[0];
+    if (!viejo) break;
+    delete propios[viejo].c; txt = JSON.stringify(propios);
+  }
+  guardar('propios', propios);
+}
+function normPropio(s) { return sinTildes(s).toLowerCase().replace(/\s+/g, ' ').trim(); }
+function lineasExactas(s) { const l = String(s).replace(/\r\n?/g, '\n').split('\n').map(x => x.replace(/[ \t]+$/, '')); while (l.length && l[l.length - 1] === '') l.pop(); return l; }
+/* Una prueba declarativa → { e, esp, ok } (contiene / exacta / numero, más no_contiene) */
+function pruebaPropia(p) {
+  const no = (p.no_contiene || []).map(normPropio).filter(Boolean);
+  const tol = typeof p.tolerancia === 'number' ? p.tolerancia : 0.011;
+  const base = p.comparar === 'numero' ? s => { const n = ultimo(s); return !isNaN(n) && Math.abs(n - Number(p.salida)) <= tol; }
+    : p.comparar === 'exacta' ? s => { const a = lineasExactas(s), b = lineasExactas(p.salida); return a.length === b.length && a.every((x, i) => x === b[i]); }
+    : s => normPropio(s).includes(normPropio(p.salida));
+  return { e: (p.entradas || []).map(String), esp: String(p.salida) + (no.length ? ' (y que no salga «' + p.no_contiene.join('», «') + '»)' : ''),
+    ok: s => base(s) && !no.some(t => normPropio(s).includes(t)) };
+}
+/* Lo que llega del aula → reto como los de RETOS_BASE (con propio: true) */
+function retoPropio(x) {
+  const r = x.reto, ses = x.tipo === 'sesion' ? (SESIONES.includes(+x.sesion) ? +x.sesion : SESIONES[SESIONES.length - 1]) : 'p';
+  return { id: String(x.reto_id), propio: true, tipo: x.tipo === 'sesion' ? 'sesion' : 'practica', s: ses, propuesto: String(x.propuesto || ''),
+    t: r.titulo, md: r.enunciado, ejTexto: r.ejemplo || '', ini: r.codigo_inicial || '', pista: r.pista, errores: r.errores_tipicos || [],
+    req: (r.req || []).filter(k => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)), pr: r.pruebas.map(pruebaPropia) };
+}
+function cargarPropios() {
+  if (!SRV) return Promise.resolve();
+  return llamar('retosPropiosPython').then(res => {
+    const lista = res && Array.isArray(res.retos) ? res.retos : [];
+    PROPIOS = lista.filter(x => x && x.reto && /^RP-[A-Z0-9]{4,12}$/.test(String(x.reto_id)) && Array.isArray(x.reto.pruebas)).map(retoPropio);
+    /* Lo de retos que ya no le salen se olvida */
+    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k)) delete propios[k]; });
+    guardarPropios();
+    $('tab-propios').hidden = !PROPIOS.some(r => r.s === 'p');
+    /* Si al entrar estaba en un reto propio (aún sin cargar), se vuelve a él */
+    guardarCodigoActual();
+    if (PROPIOS.some(r => r.id === ACTUAL0)) actual = ACTUAL0;
+    mostrar(VISTA0 === 'propios' && /^s\d$/.test(vista) ? 'propios' : vista);
+  }, () => {});
+}
+const VISTA0 = leer('vista', null), ACTUAL0 = leer('actual', null);
+function todosRetos() { return RETOS.concat(PROPIOS); }
+function estaHecho(r) { return r.propio ? !!(propios[r.id] && propios[r.id].h) : !!hechos[r.id]; }
+function numReto(r) { return r.propio ? '🧩' : String(RETOS.indexOf(r) + 1); }
+function codigoDe(r) { return r.propio ? (propios[r.id] && propios[r.id].c != null ? propios[r.id].c : r.ini) : (codigos[r.id] != null ? codigos[r.id] : r.ini); }
+function ponerCodigo(id, cod) {
+  if (PROPIOS.some(r => r.id === id)) { propios[id] = Object.assign({}, propios[id], { c: String(cod).slice(0, MAX_CODIGO_PROPIO), t: new Date().toISOString() }); guardarPropios(); }
+  else { codigos[id] = cod; guardar('codigos', codigos); }
+}
+/* Retos de una sesión (1, 2, 3) o de «Mis retos» ('p'): los del lab y, detrás, los propios */
+function retosDe(s) { return RETOS.filter(r => r.s === s && MIOS.includes(r.id)).concat(PROPIOS.filter(r => r.s === s)); }
+/* Markdown limitado → nodos (sin HTML) */
+function mdEnLinea(t) {
+  const nodos = [];
+  String(t).split(/(`[^`]*`)/).forEach(trozo => {
+    if (/^`[^`]*`$/.test(trozo)) { const c = document.createElement('code'); c.textContent = trozo.slice(1, -1); nodos.push(c); return; }
+    trozo.split(/(\*\*[\s\S]+?\*\*)/).forEach(s => {
+      if (/^\*\*[\s\S]+\*\*$/.test(s)) { const b = document.createElement('b'); b.textContent = s.slice(2, -2); nodos.push(b); }
+      else if (s) nodos.push(document.createTextNode(s));
+    });
+  });
+  return nodos;
+}
+function mdReto(texto) {
+  const caja = document.createElement('div'); caja.className = 'md-reto';
+  String(texto || '').split(/\n{2,}/).forEach(bloque => {
+    let lista = null, parrafo = null;
+    bloque.split('\n').forEach(l => {
+      if (/^\s*- /.test(l)) {
+        parrafo = null;
+        if (!lista) { lista = document.createElement('ul'); caja.appendChild(lista); }
+        const li = document.createElement('li'); li.append(...mdEnLinea(l.replace(/^\s*- /, ''))); lista.appendChild(li);
+      } else {
+        lista = null;
+        if (parrafo) parrafo.appendChild(document.createElement('br'));
+        else { parrafo = document.createElement('p'); caja.appendChild(parrafo); }
+        parrafo.append(...mdEnLinea(l));
+      }
+    });
+  });
+  return caja;
+}
+/* Ejemplo de consola: lo que escribe el usuario va entre {{ y }} y sale en color */
+function ejemploPropio(texto) {
+  const ej = document.createElement('div'); ej.className = 'ejemplo';
+  const et = document.createElement('span'); et.className = 'pista'; et.textContent = 'Ejemplo (en color, lo que escribe el usuario):'; ej.append(et, '\n');
+  String(texto).split(/(\{\{[^}]*\}\})/).forEach(s => {
+    if (/^\{\{[^}]*\}\}$/.test(s)) { const b = document.createElement('b'); b.textContent = s.slice(2, -2); ej.appendChild(b); }
+    else if (s) ej.appendChild(document.createTextNode(s));
+  });
+  return ej;
+}
+window.__retosPropios = { convertir: retoPropio, prueba: pruebaPropia };
+
 const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante'], [26, '📒', 'Maestro de los diccionarios']];
 
 function pintarCabecera() {
@@ -1070,17 +1182,20 @@ $('cambiar').addEventListener('click', abrirAlumno);
 
 /* ---------- Vistas ---------- */
 let vista = DEFENSA ? 's' + RETOS.find(r => r.id === MIOS[0]).s : leer('vista', 'practica');
+function esVistaRetos(v) { return /^s\d$/.test(v) || v === 'propios'; }
 function mostrar(v) {
+  /* «🧩 Mis retos» sin retos de práctica (aún sin cargar, o ya no hay): a la sesión 1 */
+  if (v === 'propios' && !PROPIOS.some(r => r.s === 'p')) v = 's1';
   vista = v; guardar('vista', v);
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
   $('v-practica').hidden = v !== 'practica';
   $('v-teoria').hidden = v !== 'teoria';
-  $('v-retos').hidden = !/^s\d$/.test(v);
+  $('v-retos').hidden = !esVistaRetos(v);
   $('v-nota').hidden = v !== 'nota';
-  if (/^s\d$/.test(v)) {
-    const s = +v.slice(1);
-    const r = RETOS.find(x => x.id === actual), deS = RETOS.filter(x => x.s === s && MIOS.includes(x.id));
-    if (!r || r.s !== s || !MIOS.includes(r.id)) actual = (deS.find(x => !hechos[x.id]) || deS[0] || RETOS.find(x => x.id === MIOS[0])).id;
+  if (esVistaRetos(v)) {
+    const s = v === 'propios' ? 'p' : +v.slice(1);
+    const r = retoActual(), deS = retosDe(s);
+    if (!r || r.s !== s || !(r.propio || MIOS.includes(r.id))) actual = (deS.find(x => !estaHecho(x)) || deS[0] || RETOS.find(x => x.id === MIOS[0])).id;
     pintarRetos(s);
   }
   if (v === 'nota') pintarNota();
@@ -1092,7 +1207,7 @@ function mostrar(v) {
 function tel() { return DEFENSA ? null : window.__aulaTel || null; }
 function telVista() {
   const t = tel(); if (!t) return;
-  if (/^s\d$/.test(vista)) { t.teoria(false); t.reto(actual); }
+  if (esVistaRetos(vista)) { t.teoria(false); t.reto(actual); }
   else if (vista === 'teoria') t.teoria(true);
   else { t.teoria(false); t.reto(null); }
 }
@@ -1100,39 +1215,53 @@ function telIntento(id, ok, cod, puntos) { const t = tel(); if (t) t.intento(id,
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.vista)));
 
 function pintarRetos(s) {
-  $('retos-titulo').textContent = { 1: 'Sesión 1: entrada, salida y condicionales', 2: 'Sesión 2: bucles for', 3: 'Sesión 3: while, listas y diccionarios' }[s];
-  const deS = RETOS.filter(r => r.s === s && MIOS.includes(r.id));
-  $('retos-sub').textContent = deS.filter(r => hechos[r.id]).length + ' de ' + deS.length + ' superados';
+  $('retos-titulo').textContent = { 1: 'Sesión 1: entrada, salida y condicionales', 2: 'Sesión 2: bucles for', 3: 'Sesión 3: while, listas y diccionarios', p: '🧩 Mis retos (para practicar)' }[s];
+  const deS = retosDe(s), delLab = deS.filter(r => !r.propio), prop = deS.filter(r => r.propio);
+  $('retos-sub').textContent = s === 'p'
+    ? prop.filter(estaHecho).length + ' de ' + prop.length + ' superados. Son los retos que has creado: sirven para practicar y no cuentan para la nota.'
+    : delLab.filter(estaHecho).length + ' de ' + delLab.length + ' superados' + (prop.length ? ' · y ' + prop.length + (prop.length === 1 ? ' reto propuesto, que aún no cuenta' : ' retos propuestos, que aún no cuentan') + ' para la nota' : '');
   const caja = $('lista-retos'); caja.textContent = '';
   deS.forEach(r => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'reto-b' + (hechos[r.id] ? ' hecho' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'reto-b' + (r.propio ? ' propio' : '') + (estaHecho(r) ? ' hecho' : '');
     if (r.id === actual) b.setAttribute('aria-current', 'true');
-    const n = document.createElement('span'); n.className = 'n'; n.textContent = hechos[r.id] ? '✓' : RETOS.indexOf(r) + 1;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = estaHecho(r) ? '✓' : numReto(r);
     const t = document.createElement('span'); t.textContent = r.t;
-    const sm = document.createElement('small'); sm.textContent = (hechos[r.id] ? 'Superado' : 'Pendiente') + (bloqueado(r.id) ? ' · 📌 entregado (práctica)' : ''); t.appendChild(sm);
+    const sm = document.createElement('small'); sm.textContent = (estaHecho(r) ? 'Superado' : 'Pendiente') + (bloqueado(r.id) ? ' · 📌 entregado (práctica)' : '') +
+      (r.propio && r.tipo === 'sesion' ? ' · Propuesto por ' + r.propuesto : ''); t.appendChild(sm);
     b.append(n, t); b.addEventListener('click', () => { guardarCodigoActual(); actual = r.id; guardar('actual', actual); pintarRetos(s); telVista(); });
     caja.appendChild(b);
   });
   pintarReto();
 }
-function retoActual() { return RETOS.find(r => r.id === actual); }
+function retoActual() { return todosRetos().find(r => r.id === actual); }
 /* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
 window.addEventListener('aula-tareas', () => { if (DEFENSA) return; guardarCodigoActual(); pintarCabecera(); mostrar(vista); });
 function pintarReto() {
   const r = retoActual(), en = $('enunciado'); en.textContent = '';
-  const h = document.createElement('h2'); h.textContent = (RETOS.indexOf(r) + 1) + '. ' + r.t; en.appendChild(h);
+  const h = document.createElement('h2'); h.textContent = numReto(r) + (r.propio ? ' ' : '. ') + r.t; en.appendChild(h);
   if (DEFENSA) { const d = document.createElement('p'); d.className = 'pista'; d.textContent = r.gemelo ? 'Defensa · reto gemelo' : 'Defensa · reto original (no tiene gemelo)'; en.appendChild(d); }
-  const p = document.createElement('p'); p.innerHTML = r.e; en.appendChild(p); /* texto fijo del recurso, no del alumno */
-  const ej = document.createElement('div'); ej.className = 'ejemplo'; ej.innerHTML = '<span class="pista">Ejemplo (en color, lo que escribe el usuario):</span>\n' + r.ej; en.appendChild(ej);
-  $('ed-reto').value = codigos[r.id] != null ? codigos[r.id] : r.ini;
+  if (r.propio) {
+    /* Reto propio: textos del JSON saneado por el aula, siempre con textContent */
+    const d = document.createElement('p'); d.className = 'propuesto';
+    d.textContent = r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ti: no cuenta para la nota';
+    en.append(d, mdReto(r.md));
+    if (r.ejTexto) en.appendChild(ejemploPropio(r.ejTexto));
+  } else {
+    const p = document.createElement('p'); p.innerHTML = r.e; en.appendChild(p); /* texto fijo del recurso, no del alumno */
+    const ej = document.createElement('div'); ej.className = 'ejemplo'; ej.innerHTML = '<span class="pista">Ejemplo (en color, lo que escribe el usuario):</span>\n' + r.ej; en.appendChild(ej);
+  }
+  $('ed-reto').value = codigoDe(r);
   $('pista').hidden = true; $('pista').textContent = '';
   $('sal-reto').textContent = ''; $('res-reto').textContent = '';
-  if (bloqueado(r.id)) mensaje('aviso', '📌 Este reto está en una tarea entregada: modo práctica. Puedes probarlo y comprobarlo, pero no cambia tu nota ni el código entregado.');
+  if (r.propio) { if (estaHecho(r)) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar a otro.'); }
+  else if (bloqueado(r.id)) mensaje('aviso', '📌 Este reto está en una tarea entregada: modo práctica. Puedes probarlo y comprobarlo, pero no cambia tu nota ni el código entregado.');
   else if (hechos[r.id]) mensaje('ok', '✓ Reto superado. Puedes mejorarlo o pasar al siguiente.');
 }
-function guardarCodigoActual() { if ($('v-retos').hidden) return; codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); }
-$('ed-reto').addEventListener('input', () => { codigos[actual] = $('ed-reto').value; guardar('codigos', codigos); });
+function guardarCodigoActual() { if ($('v-retos').hidden || !retoActual()) return; ponerCodigo(actual, $('ed-reto').value); }
+$('ed-reto').addEventListener('input', () => ponerCodigo(actual, $('ed-reto').value));
 function usarPista(id, n) {
+  /* Retos propios: la pista no resta ni va al servidor; solo se recuerda cuál se abrió */
+  if (PROPIOS.some(r => r.id === id)) { propios[id] = Object.assign({}, propios[id], { p: Math.max((propios[id] && propios[id].p) || 0, n) }); guardarPropios(); return; }
   if (bloqueado(id)) { pistasPractica[id] = Math.max(pistasPractica[id] || 0, n); return; }
   const a = pistas[id] || { n: 0, pen: false };
   if (a.n >= n) return;
@@ -1142,7 +1271,7 @@ function irATeoria(titulo) {
   const i = TEORIA.findIndex(d => d.t === titulo); if (i < 0) return;
   guardarCodigoActual();
   const r = retoActual(), v = $('volver-reto');
-  v.hidden = false; v.textContent = '← Volver al reto ' + (RETOS.indexOf(r) + 1) + ' (' + r.t + ')'; v.dataset.vista = 's' + r.s;
+  v.hidden = false; v.textContent = '← Volver al reto ' + numReto(r) + ' (' + r.t + ')'; v.dataset.vista = r.s === 'p' ? 'propios' : 's' + r.s;
   diapo = i; mostrar('teoria'); pintarDiapo(); window.scrollTo(0, 0);
 }
 $('volver-reto').addEventListener('click', () => { const v = $('volver-reto'); v.hidden = true; mostrar(v.dataset.vista || 's1'); });
@@ -1150,6 +1279,7 @@ function pintarPistas() {
   const r = retoActual(), c = $('pista'), pr = bloqueado(r.id), g = pistas[r.id] || { n: 0, pen: false };
   const u = pr ? { n: Math.max(g.n || 0, pistasPractica[r.id] || 0), pen: !!g.pen } : g;
   c.textContent = '';
+  if (r.propio) { pintarPistasPropio(r, c); return; }
   const p1 = PISTAS1[r.id] || ['Repasa la teoría de esta sesión.', []];
   const a = document.createElement('p'); const b1 = document.createElement('b'); b1.textContent = '💡 Pista 1 (no resta): '; a.append(b1, p1[0]); c.appendChild(a);
   if (p1[1].length) {
@@ -1178,11 +1308,27 @@ function pintarPistas() {
   });
   d2.appendChild(ver);
 }
+/* Retos propios: pista 1 = sus errores típicos; pista 2 = su pista. Ninguna resta (no cuentan para la nota) */
+function pintarPistasPropio(r, c) {
+  const a = document.createElement('p'); const b1 = document.createElement('b'); b1.textContent = '💡 Pista 1 (no resta): ';
+  a.append(b1, r.errores.length ? 'fíjate en los errores típicos de este reto.' : 'lee otra vez el enunciado y prueba con «▶ Probar yo» los datos del ejemplo.'); c.appendChild(a);
+  if (r.errores.length) {
+    const ul = document.createElement('ul');
+    r.errores.forEach(e => { const li = document.createElement('li'); li.appendChild(mdReto(e)); ul.appendChild(li); });
+    c.appendChild(ul);
+  }
+  const d2 = document.createElement('div'); d2.className = 'p2'; c.appendChild(d2);
+  const ver2 = () => { d2.textContent = ''; const b2 = document.createElement('b'); b2.textContent = '🔑 Pista 2 (tampoco resta):'; d2.append(b2, mdReto(r.pista)); };
+  if (propios[r.id] && propios[r.id].p >= 2) { ver2(); return; }
+  const ver = document.createElement('button'); ver.className = 'btn peq'; ver.textContent = '🔑 Ver la pista 2 (ayuda más)';
+  ver.addEventListener('click', () => { usarPista(r.id, 2); ver2(); });
+  d2.appendChild(ver);
+}
 $('ver-pista').addEventListener('click', () => {
   const c = $('pista'); c.hidden = !c.hidden;
   if (!c.hidden) { usarPista(actual, 1); pintarPistas(); }
 });
-$('reiniciar-reto').addEventListener('click', () => { const r = retoActual(); $('ed-reto').value = r.ini; codigos[r.id] = r.ini; guardar('codigos', codigos); });
+$('reiniciar-reto').addEventListener('click', () => { const r = retoActual(); $('ed-reto').value = r.ini; ponerCodigo(r.id, r.ini); });
 
 function mensaje(tipo, titulo, detalle) {
   const d = document.createElement('div'); d.className = 'resultado ' + tipo;
@@ -1210,6 +1356,14 @@ $('comprobar-reto').addEventListener('click', () => {
   telIntento(r.id, !fallo, cod, r.pr.length ? Math.round(pasadas / r.pr.length * 100) / 100 : (fallo ? 0 : 1));
   if (!fallo) {
     pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
+    if (r.propio) {
+      /* Reto propio: superado solo aquí (en su clave del navegador); no cambia la nota ni las medallas */
+      const nuevo = !estaHecho(r), ahora = new Date().toISOString();
+      propios[r.id] = Object.assign({}, propios[r.id], { h: (propios[r.id] && propios[r.id].h) || ahora, c: cod.slice(0, MAX_CODIGO_PROPIO), t: ahora }); guardarPropios();
+      pintarRetos(r.s); $('ed-reto').value = cod;
+      mensaje('ok', (nuevo ? '🎉 ¡Reto superado! ' : '✓ El reto sigue superado. ') + (r.tipo === 'sesion' ? 'Es un reto propuesto: aún no cuenta para la nota.' : 'Es un reto de práctica: no cuenta para la nota.'));
+      return;
+    }
     if (bloqueado(r.id)) { mensaje('ok', '✓ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota ni el código entregado.'); return; }
     const antes = superados(), nuevo = !hechos[r.id];
     hechos[r.id] = new Date().toISOString(); guardar('hechos', hechos); subirReto(r.id, cod);
@@ -1430,7 +1584,7 @@ if (DEFENSA) {
   });
 }
 pintarCabecera(); mostrar(vista);
-if (SRV) cargarDelServidor(); else if (!alumno) abrirAlumno();
+if (SRV) { cargarDelServidor(); cargarPropios(); } else if (!alumno) abrirAlumno();
 iniciarPython();
 </script>
 </body>

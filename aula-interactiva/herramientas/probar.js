@@ -4702,6 +4702,62 @@ function ronda() {
     const pag = h.doGet({ parameter: {} }).html;
     ['aulaGuardarRetoPropio', 'function vistaRetoPropio', 'Mis retos propios'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
   });
+  prueba('76. Retos propios en el lab de Python: por el puente, los suyos de práctica y los aprobados para su grupo en su sesión; sin nota ni autor; telemetría con su reto_id; las pruebas declarativas aprueban y suspenden', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const reto = (id, extra) => JSON.stringify(Object.assign(JSON.parse(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.python[0])), { id }, extra));
+    e.alumnos['775'] = ['ana@g.educaand.es', 'bea@g.educaand.es'];
+    h.anadirGrupo('775', 'TIC I');
+    ['ana@g.educaand.es', 'bea@g.educaand.es'].forEach(c => h.guardarBeta('crear-retos', c, true));
+    const filaAna = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0], ana = filaAna.alu_id, grupo = filaAna.grupo_id;
+    h.conBloqueo_(() => {
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python,linux' });
+      h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: grupo, ses_id: 'X-A1-S1', estado: 'abierta' });
+    });
+    const pedir = () => h.aulaRecurso('python', 'retosPropiosPython', [], grupo).retos;
+    const ver = () => pedir().map(x => [x.reto_id, x.tipo, x.sesion, x.propuesto]);
+    const doc = h.aulaGuardarRetoPropio(reto('py-doc')).guardado.reto_id;
+    e.activo = 'ana@g.educaand.es';
+    const a1 = h.aulaGuardarRetoPropio(reto('py-ana-uno')).guardado.reto_id, a2 = h.aulaGuardarRetoPropio(reto('py-ana-dos')).guardado.reto_id;
+    h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0]));
+    igual(ver().sort(), [[a1, 'practica', null, 'ti'], [a2, 'practica', null, 'ti']].sort(), 'los suyos de Python, no el de Linux ni el del docente:');
+    igual(h.aulaRecurso('linux', 'retosPropiosPython', [], grupo).retos, [], 'en Linux todavía no:');
+    e.activo = 'bea@g.educaand.es';
+    igual(ver(), [], 'los de práctica de otra alumna no salen:');
+    /* Aprobados: para su grupo, en su sesión (sin sesión válida, la última); los de otro grupo, no */
+    e.activo = DOCENTE;
+    const aprobar = (id, grupos, sesion) => h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id, estado: 'aprobado', grupos: JSON.stringify(grupos), sesion }));
+    aprobar(a1, [grupo], '2'); aprobar(doc, [grupo], ''); aprobar(a2, ['OTRO'], '1');
+    h.guardarBeta('crear-retos', 'bea@g.educaand.es', false);
+    e.activo = 'bea@g.educaand.es';
+    igual(ver().sort(), [[a1, 'sesion', 2, 'un compañero o una compañera'], [doc, 'sesion', 3, 'tu profesor']].sort(), 'aprobados, también sin ser beta:');
+    if (JSON.stringify(pedir()).indexOf(ana) >= 0) throw new Error('al alumnado le llega el seudónimo del autor');
+    /* Telemetría: vale la de un reto que le sale; la de uno que no, se descarta */
+    const parte = { inicio: '', dias: [], activo: 5, teclas: 7 };
+    const r = h.aulaTelemetria('python', { id: 'abcd-1', retos: { [a1]: parte, [a2]: parte, hola: parte }, intentos: [{ n: 1, reto: a1, ok: true, puntos: 1 }, { n: 2, reto: a2, ok: true }] }, grupo);
+    igual([r.retos, r.intentos], [2, 1]);
+    e.activo = DOCENTE;
+    const bea = h.leer_('ALUMNADO').filter(a => a.correo === 'bea@g.educaand.es')[0].alu_id;
+    igual(h.leer_('TELEMETRIA').filter(f => f.alu_id === bea).map(f => [f.reto, f.teclas]).sort(), [['0', '7'], [a1, '7']].sort());
+    igual(h.leer_('INTENTOS').filter(f => f.alu_id === bea).map(f => f.rec_id), ['python:' + a1]);
+    igual(h.telemetriaAlumno(bea, 'python').map(x => x.clave), ['hola'], 'la vista por retos del lab no los mezcla:');
+    igual(h.progresoDe_(bea, 'python') || null, null, 'no toca PROGRESO:');
+    /* Una fila estropeada a mano no llega al lab */
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: doc, json: '{"lab":"python","enunciado":"<img src=x>"}' }));
+    e.activo = 'bea@g.educaand.es';
+    igual(ver().map(x => x[0]), [a1]);
+    e.activo = DOCENTE;
+    /* Conversión de las pruebas en { e, esp, ok }, con el código de la página del lab */
+    const lab = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'index.html'), 'utf8');
+    const trozo = (a, b) => { const i = lab.indexOf(a), j = lab.indexOf(b, i); if (i < 0 || j < 0) throw new Error('no encuentro ' + a); return lab.slice(i, j); };
+    const cx = vm.createContext({});
+    vm.runInContext(trozo('function sinTildes', '/* ---------- Retos ----------') + trozo('function normPropio', '/* Lo que llega del aula') + '\nthis.prueba = pruebaPropia;', cx);
+    const ok = (p, s) => cx.prueba(p).ok(s);
+    igual([ok({ entradas: ['6'], comparar: 'numero', salida: 12 }, 'Suma: 12\n'), ok({ entradas: ['6'], comparar: 'numero', salida: 12 }, 'Suma: 6\n'), ok({ comparar: 'numero', salida: 0 }, ''),
+      ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30'), ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30.01')], [true, false, false, true, false], 'numero:');
+    igual([ok({ comparar: 'contiene', salida: 'Está  bien' }, 'ESTA bien\n'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'impar'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'par')], [true, false, true], 'contiene:');
+    igual([ok({ comparar: 'exacta', salida: '3\n6' }, '3  \n6\n\n'), ok({ comparar: 'exacta', salida: '3\n6' }, '3 6'), ok({ comparar: 'exacta', salida: 'Hola' }, 'hola')], [true, false, false], 'exacta:');
+  });
   prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
