@@ -186,7 +186,7 @@ function impactoLabs_(difs, sesiones, contarProgreso) {
   if (!labs.length) return { sesiones: salidaSes, labs: [], confirmar: salidaSes.some(function (s) { return s.abierta_en.length; }) };
   /* Criterios de antes y de después: reto a reto con los finales (lo marcado a mano manda); labs sin retos, los de sus sesiones */
   leer_('CRITERIOS').forEach(function (c) { if (!textoCrit.hasOwnProperty(c.codigo)) textoCrit[c.codigo] = c.texto; });
-  var conRetos = labsConPistas_(), mapaAntes = mapaRetosCriterios_(sesiones), mapaDespues = mapaRetosCriterios_(despues);
+  var conRetos = labsConRetos_(), mapaAntes = mapaRetosCriterios_(sesiones), mapaDespues = mapaRetosCriterios_(despues);
   var autoAntes = criteriosAutoLabs_(sesiones, true), autoDespues = criteriosAutoLabs_(despues, true);
   var diferencia = function (lab) {
     var cuenta = { pierde: {}, gana: {} }, orden = { pierde: [], gana: [] };
@@ -252,7 +252,7 @@ function impactoLabsSesiones(o) {
 /**
  * Cuadro «Labs» de «SdA y sesiones»: por cada lab del catálogo, en qué SdA, actividad y sesión se usa (en el orden de
  * las SdA, sus actividades y el número de sesión) y en qué grupos está abierta cada una. Las sesiones de una actividad
- * que ya no está en ACTIVIDADES no salen (no se ven en el panel). { labs: [{ id, titulo, retos, usos: [...], abierto }] }
+ * que ya no está en ACTIVIDADES no salen (no se ven en el panel). { labs: [{ id, titulo, retos, propio, usos: [...], abierto }] }
  */
 function labsSesiones() {
   exigirDocente_();
@@ -277,7 +277,7 @@ function resumenLabs_() {
       return { ses_id: s.ses_id, sda_id: s.sda_id, sda: tituloSda[s.sda_id] || s.sda_id, act: s.act, act_titulo: tituloAct[s.sda_id + '|' + s.act] || '',
         n: String(s.n), titulo: s.titulo, abierta_en: abiertaEn };
     });
-    return { id: id, titulo: cat[id].titulo, retos: cat[id].retos || 0, usos: usos,
+    return { id: id, titulo: cat[id].titulo, retos: cat[id].retos || 0, propio: cat[id].propio ? cat[id].tipo : '', usos: usos,
       abierto: usos.some(function (u) { return u.abierta_en.length > 0; }) };
   });
 }
@@ -363,7 +363,7 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0], cfg = labDe_(r);
           return { id: r, titulo: cfg ? cfg.titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0,
+            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0, propio: cfg && cfg.propio ? cfg.tipo : '',
             hecho: cfg && cfg.propio && p ? hechoEnLabPropio_(json_(p.datos_json, {})) : '' };
         }) });
     });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<!-- Página genérica de los labs propios del docente (enlace y tarea escrita), servida con ?r=LP-…. Los datos llegan del
+<!-- Página genérica de los labs propios del docente (enlace, tarea escrita y test), servida con ?r=LP-…. Los datos llegan del
      puente en window.__aulaLab (fichaLabPropio_, LabsPropios.gs). Todo el texto del docente y del alumno se pinta con
      textContent. En el script, ni innerHTML ni dobles barras (Apps Script las toma por comentario). -->
 <meta charset="utf-8">
@@ -26,6 +26,15 @@
   label { display:block; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:8px; }
   textarea { font:inherit; width:100%; min-height:160px; padding:10px; border:1px solid var(--linea); border-radius:8px; background:var(--fondo); color:var(--texto); resize:vertical; }
   textarea.falta { border-color:var(--mal); }
+  fieldset { border:1px solid var(--linea); min-width:0; }
+  legend { float:left; width:100%; padding:0; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere; }
+  legend + * { clear:both; }
+  .opcion { display:flex; align-items:center; gap:10px; min-height:44px; margin:6px 0 0; padding:6px 10px; font-weight:400; border:1px solid var(--linea); border-radius:8px; cursor:pointer; }
+  .opcion span { min-width:0; }
+  .opcion input { flex:none; width:20px; height:20px; margin:0; accent-color:var(--acento); }
+  fieldset.falta { border-color:var(--mal); }
+  .resultado { font-weight:600; margin:8px 0 0; color:var(--mal); }
+  .resultado.ok { color:var(--ok); }
   .cuenta { font-size:14px; color:var(--suave); margin:4px 0 0; }
   .cuenta.ok { color:var(--ok); font-weight:600; }
   #mensaje { min-height:24px; margin:10px 0 0; }
@@ -60,7 +69,7 @@
     google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { ko(e && e.message ? e.message : 'No se ha podido guardar. Inténtalo otra vez.'); })[metodo](datos);
   }
 
-  if (L.tipo === 'enlace') pintarEnlace(); else pintarEscrita();
+  if (L.tipo === 'enlace') pintarEnlace(); else if (L.tipo === 'test') pintarTest(); else pintarEscrita();
 
   function pintarEnlace() {
     var t = el('div', 'tarjeta');
@@ -81,6 +90,63 @@
       llamar('hechoLab', {}, function (r) { L.hecho = r.hecho; pintar(); }, function (e) { b.disabled = false; b.textContent = 'Hecho'; decir(e, true); });
     });
     t.appendChild(b); t.appendChild(mensaje); raiz.appendChild(t);
+    pintar();
+  }
+
+  /* Test: lo corrige el servidor; aquí nunca llegan las soluciones, solo cuántas acierta y, al terminar y si el docente lo autoriza, cuáles */
+  function pintarTest() {
+    var T = L.test, cajas = [];
+    if (C.instrucciones) { var t = el('div', 'tarjeta'); t.appendChild(el('p', 'texto', C.instrucciones)); raiz.appendChild(t); }
+    function marcadas(k) { return k.ops.map(function (o, j) { return o.checked ? j : -1; }).filter(function (j) { return j >= 0; }); }
+    function respuestas() { return cajas.map(marcadas); }
+    function marcar(lista) { cajas.forEach(function (k, i) { k.ops.forEach(function (o, j) { o.checked = !!(lista && lista[i] && lista[i].indexOf(j) >= 0); }); }); }
+    function leerBorrador() { try { var b = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); return b && b.huella === L.huella && Array.isArray(b.respuestas) ? b.respuestas : null; } catch (e) { return null; } }
+    function guardarBorrador() { try { localStorage.setItem(BORRADOR, JSON.stringify({ huella: L.huella, respuestas: respuestas() })); } catch (e) {} }
+    function borrarBorrador() { try { localStorage.removeItem(BORRADOR); } catch (e) {} }
+    function aciertos(n) { return n + ' de ' + T.total + (T.total === 1 ? ' acierto' : ' aciertos'); }
+    var f = el('form', ''); f.noValidate = true;
+    C.preguntas.forEach(function (p, i) {
+      var caja = el('fieldset', 'tarjeta'), k = { caja: caja, ops: [], res: el('p', 'resultado') };
+      caja.id = 'p' + i;
+      caja.appendChild(el('legend', '', (i + 1) + '. ' + p.enunciado));
+      caja.appendChild(el('p', 'suave', p.tipo === 'varias' ? 'Marca todas las correctas (puede haber más de una).' : 'Marca una.'));
+      p.opciones.forEach(function (o, j) {
+        var r = el('label', 'opcion'), m = el('input', '');
+        m.type = p.tipo === 'varias' ? 'checkbox' : 'radio'; m.name = 'p' + i; m.id = 'p' + i + 'o' + j;
+        m.addEventListener('change', function () { caja.classList.remove('falta'); guardarBorrador(); });
+        k.ops.push(m); r.appendChild(m); r.appendChild(el('span', 'texto', o)); caja.appendChild(r);
+      });
+      k.res.hidden = true; caja.appendChild(k.res);
+      cajas.push(k); f.appendChild(caja);
+    });
+    var cual = el('p', 'suave'); cual.id = 'intento';
+    var b = el('button', 'boton principal', ''); b.type = 'submit'; b.id = 'enviar';
+    f.appendChild(cual); f.appendChild(b); f.appendChild(mensaje); raiz.appendChild(f);
+    function bloquear(si) { cajas.forEach(function (k) { k.ops.forEach(function (o) { o.disabled = si; }); }); }
+    function pintar() {
+      var quedan = T.max - T.usados;
+      if (T.fin) ponerEstado('✓ Test terminado: ' + aciertos(T.mejor), 'Es tu mejor intento. ' + (T.detalle.bien ? 'Debajo ves qué preguntas tienes bien y cuáles no.' : 'Cuando tu profesor lo autorice, aquí verás qué preguntas tienes bien y cuáles no.'), true);
+      else if (T.usados) ponerEstado('Has tenido ' + aciertos(T.ultimo), (T.usados > 1 ? 'Tu mejor intento: ' + aciertos(T.mejor) + '. ' : '') + (T.max ? 'Te ' + (quedan === 1 ? 'queda 1 intento' : 'quedan ' + quedan + ' intentos') + ': repasa, cambia lo que creas y vuelve a enviarlo. Cuenta el mejor.' : 'Como docente puedes repetirlo sin límite.'), false);
+      cual.textContent = T.max ? 'Intento ' + (T.usados + 1) + ' de ' + T.max + (T.max > 1 ? '. Cuenta el mejor.' : '.') : 'Prueba del docente: intentos sin límite.';
+      cual.hidden = T.fin; b.hidden = T.fin; b.disabled = sinGuardar; b.textContent = T.usados ? 'Enviar otro intento' : 'Enviar y corregir';
+      bloquear(T.fin);
+      if (!T.fin) return;
+      marcar(T.detalle.respuestas);
+      if (!T.detalle.bien) return;
+      cajas.forEach(function (k, i) { var bien = T.detalle.bien[i]; k.res.hidden = false; k.res.textContent = bien ? '✓ Bien' : '✗ Mal'; k.res.className = 'resultado' + (bien ? ' ok' : ''); });
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (b.disabled || b.hidden) return;
+      var r = respuestas(), faltan = cajas.filter(function (k, i) { k.caja.classList.toggle('falta', !r[i].length); return !r[i].length; });
+      if (faltan.length) { decir(faltan.length === 1 ? 'Te falta una pregunta por contestar.' : 'Te faltan ' + faltan.length + ' preguntas por contestar.', true); faltan[0].ops[0].focus(); return; }
+      if (T.max && T.usados && JSON.stringify(r) === JSON.stringify(T.ultimas)) { decir('No has cambiado nada desde tu último intento: cambia alguna respuesta antes de enviarlo.', true); return; }
+      b.disabled = true; b.textContent = 'Corrigiendo…'; decir(''); bloquear(true);
+      llamar('guardarTest', { intento: T.usados + 1, huella: L.huella, respuestas: r }, function (x) {
+        T = x; borrarBorrador(); pintar(); window.scrollTo(0, 0);
+      }, function (e) { pintar(); decir(e, true); });
+    });
+    marcar((!sinGuardar && !T.fin && leerBorrador()) || T.ultimas);
     pintar();
   }
 

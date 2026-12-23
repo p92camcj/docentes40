@@ -33,6 +33,7 @@ var COSTE_PISTA_INICIAL = 0.25;
  * sesiones: cuántos retos tiene cada sesión del lab, en orden (la nota provisional va por sesión; RetosCriterios.gs).
  * Desde diciembre de 2026, cada sesión nueva tiene 10 retos. Los retos nuevos van siempre al final (las claves «lab:índice»
  * de criterios, costes, tareas y defensas no se mueven).
+ * pedido: número (o lista) de la issue «lab a medida» con la que se pidió; con él, la sesión deja de enseñarlo como pedido (Github.gs).
  * Aquí solo están los labs del código; los que crea el docente (LABS_PROPIOS) se unen en catalogo_ y labDe_ (LabsPropios.gs).
  * Las claves, en minúsculas y sin guiones.
  */
@@ -65,6 +66,6 @@ var METODOS_RECURSO = {
   estadoPython: 'estadoPython', guardarAlumnoPython: 'alumnoPython', guardarRetoPython: 'retoPython', usarPistaPython: 'pista', aulaPista: 'pista',
   retosPropiosPython: 'retosPropios',
   estadoReflexion: 'estadoReflexion', guardarReflexion: 'guardarReflexion',
-  /* Labs propios del docente: enlace y tarea escrita (accionLabPropio_, LabsPropios.gs) */
-  hechoLab: 'hechoLab', guardarEscrita: 'guardarEscrita'
+  /* Labs propios del docente: enlace, tarea escrita y test (accionLabPropio_, LabsPropios.gs) */
+  hechoLab: 'hechoLab', guardarEscrita: 'guardarEscrita', guardarTest: 'guardarTest'
 };

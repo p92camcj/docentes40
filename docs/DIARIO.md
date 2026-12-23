@@ -2452,3 +2452,168 @@ aula-interactiva/LEEME.md                          |  14 +-
  13 files changed, 874 insertions(+), 36 deletions(-)
 ```
 </details>
+
+## 2026-12-22 18:28 · Hacer el lab propio tipo test con corrección automática
+
+- Hecho por: Dukas (tarea tb95767d6c559, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Cambio aplicado: en un test, el alumno solo ve cuántas acierta. Cuáles tiene bien y mal no lo ve hasta que el profesor lo autoriza. Está en el commit `e8c8982`, dentro de la misma versión del aula (**1.65.0.103**), sin desplegar y sin probar en el aula real.
+>
+> **Cómo queda**
+> - **Alumno:** al terminar ve «2 de 3 aciertos» y un aviso de que verá cuáles cuando su profesor lo autorice. Mientras tanto, esa información ni siquiera se envía a su navegador. La respuesta correcta y la explicación no las ve nunca.
+> - **Docente:** en «Progreso», dentro de los resultados de cada test, hay un botón «Dejar ver cuáles tienen bien». Se autoriza por test y por grupo, de entrada está desactivado y se puede retirar. El cuadro recuerda esperar a que lo hayan hecho también los demás grupos.
+> - **Otra vía cerrada:** con las notas publicadas, «Mis notas por criterio» podía decir «pregunta 1: 10» y revelar los aciertos. Ahora de un test solo salen el título y la nota.
+>
+> **Cómo lo comprobé**
+> - **`probar.js`:** 180/180. La prueba 79 cubre ahora que sin autorización no se envía, que autorizar a otro grupo no sirve, que se puede retirar y que solo puede hacerlo el docente.
+> - **`labs-propios-chromium.js`:** 36/36 en Chrome a 360 px, con el servidor simulado.
+> - **`sesiones-chromium.js`:** 67/67.
+>
+> **Decidido por mi cuenta:** que la autorización sea por test y grupo, y que «Mis notas por criterio» no diga de qué preguntas sale la nota de un test.
+>
+> **Pendiente**
+> - Crear los test desde el selector, que es la sig…
+
+**Decisiones**
+- ¿Qué tipos de pregunta admite el test y cómo puntúan? → A Opción única, varias correctas y verdadero/falso; cada pregunta vale lo mismo, bien o mal entera, y fallar no resta (decidió Julio)
+- ¿Cuántos intentos tiene el alumno y cuál cuenta? → A Los que ponga el docente en cada test (de 1 a 10, 2 por defecto) y cuenta el mejor (decidió Julio)
+- ¿Qué ve el alumno al enviar el test? → A, pero solo ve cuáles tiene bien y mal cuando el profesor lo autorice, sino otros compañeros pueden tener información extra antes de hacer el examen (decidió Julio)
+- ¿Dónde ve el docente los resultados por pregunta del test? → A En «Progreso», un cuadro plegable por cada test del grupo, debajo de la tabla (decidió Julio)
+- ¿Cómo entra un test en los criterios y las notas? → Cada pregunta es un reto «LP-…:índice» y criterios y notas recorren labsConRetos_ (labs con retos del código más los test). Pistas, tareas de Classroom, defensas y telemetría siguen solo con los labs… (decidió Claude)
+- ¿Cuándo empieza a contar un test en la nota? → Desde el primer intento enviado, aunque no acierte ninguna (0). Un borrador sin enviar no cuenta (decidió Claude)
+- ¿Qué pasa si el docente cambia un test que ya se ha hecho? → Puede corregir textos, soluciones e intentos y se vuelve a corregir a todos; no puede añadir, quitar ni mover preguntas u opciones. Sus propias pruebas no lo impiden: se vacían (decidió Claude)
+- ¿Se puede enviar un test con preguntas en blanco? → No: avisa de cuáles faltan y no gasta intento. Repetir el mismo envío tampoco gasta otro (decidió Claude)
+- ¿Tiene límite de intentos el docente cuando prueba un test? → No; se guardan sus últimos 10 (decidió Claude)
+- ¿Qué dice la página del test sobre la nota? → Solo los aciertos («2 de 3 aciertos»); la nota se ve en el aula (decidió Claude)
+- ¿Cómo autoriza el docente a ver cuáles tienen bien y mal en un test? → Por test y grupo, con un botón en los resultados del test («Progreso»). De entrada nadie lo ve, y se puede retirar (decidió Claude)
+- ¿Qué dice «Mis notas por criterio» de un test? → El título del test y la nota, sin decir de qué preguntas sale (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/src/Hojas.gs                      |   6 +-
+ aula-interactiva/src/Interfaz.html                 |  66 ++++-
+ aula-interactiva/src/LabPropio.html                |  70 +++++-
+ aula-interactiva/src/LabsPropios.gs                | 273 ++++++++++++++++++---
+ aula-interactiva/src/NotasCriterio.gs              |  22 +-
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/Pistas.gs                     |   6 +-
+ aula-interactiva/src/Recursos.gs                   |   4 +-
+ aula-interactiva/src/RetosCriterios.gs             |  22 +-
+ aula-interactiva/src/RetosPropios.gs               |   2 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Tareas.gs                     |  28 ++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   8 +-
+ 18 files changed, 667 insertions(+), 102 deletions(-)
+```
+</details>
+
+## 2026-12-22 21:56 · Crear un lab sencillo desde el selector y dejarlo ya asignado
+
+- Hecho por: Dukas (tarea t829f1f94c7de, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya puedes crear un lab desde «+ Añadir lab» → «✚ Crear lab nuevo» y queda asignado a esa sesión en un solo paso. Está en el commit `687e770` (aula **1.66.0.104**), sin desplegar y sin probar en el aula real. **Qué hace** - **Crear:** hay un formulario corto para enlace, tarea escrita o test. El de test tiene editor de preguntas con una correcta, varias correctas o verdadero/falso. - **Todo o nada:** el lab se crea y se pone al final de la sesión en la misma llamada. Si falta un dato o la sesión no existe, no se crea nada; los errores salen en el formulario y no se pierde lo escrito. - **Edita…
+
+**Decisiones**
+- Si creas un lab nuevo desde una sesión que ya está abierta en un grupo, ¿qué pasa? → A El formulario avisa de que la sesión está abierta y en qué grupos; al pulsar «Crear y añadir a la sesión», el alumnado ya lo ve (decidió Julio)
+- ¿Cómo se crea y asigna el lab en un solo paso? → guardarLabPropio admite «asignar» y lo hace todo en la misma llamada y el mismo bloqueo; si la sesión no existe o algún dato no vale, no crea nada (decidió Claude)
+- ¿De dónde lee el formulario un lab para editarlo? → Una función nueva solo para el docente, labPropio(id), con la configuración entera y cuántos alumnos han hecho el test (decidió Claude)
+- ¿Qué deja cambiar el formulario en un test que ya tiene respuestas? → Avisa antes y deja corregir textos, soluciones e intentos; no enseña los botones de añadir o quitar preguntas y opciones ni deja cambiar el tipo (decidió Claude)
+- ¿Qué pasa con «Borrar» si el lab está en alguna sesión? → El botón sale desactivado y al pasar por encima dice que hay que quitarlo antes de sus sesiones; si no está en ninguna, pregunta antes de borrar (decidió Claude)
+- ¿Dónde se comprueba el recorrido en Chromium? → En labs-propios-chromium.js, ampliado, en vez de otro script (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   6 +-
+ .../herramientas/labs-propios-chromium.js          | 133 ++++++++++-
+ aula-interactiva/herramientas/probar.js            |  50 +++-
+ aula-interactiva/src/Interfaz.html                 | 255 ++++++++++++++++++++-
+ aula-interactiva/src/LabsPropios.gs                |  31 ++-
+ aula-interactiva/src/Panel.gs                      |   4 +-
+ aula-interactiva/src/Sesiones.gs                   |   4 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   4 +-
+ 9 files changed, 463 insertions(+), 27 deletions(-)
+```
+</details>
+
+## 2026-12-22 22:03 · Añadir «Pedir un lab a medida», solo para el docente, que abre un issue
+
+- Hecho por: Dukas (tarea t2b00852df06e, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> Ya puedes pedir un lab a medida desde «+ Añadir lab» → «🛠 Pedir un lab a medida». Está en el commit `c1f682d` (aula **1.67.0.105**), sin desplegar y probado solo con GitHub simulado: no he creado ninguna issue real. **Qué hace** - **Formulario:** pide qué debe practicar el alumnado, el curso (viene puesto de la SdA), retos de ejemplo y fecha deseada. La SdA y la sesión de destino son las de la fila desde la que lo abres. - **Issue:** se crea en GitHub con la etiqueta «lab a medida». El repositorio es público, así que los nombres del alumnado y los correos se tapan como en los avisos, y el pa…
+
+**Decisiones**
+- ¿Cuándo deja una sesión de enseñar un lab a medida como «pedido»? → A Cuando el lab ya está desplegado (el lab lleva apuntado el número de su petición) o cuando tú lo quitas con ✕; después lo añades tú a la sesión (decidió Julio)
+- ¿Dónde se guarda el pedido? → En una columna nueva al final de SESIONES («pedidos»), sin hoja nueva (decidió Claude)
+- ¿Cómo se elige la sesión de destino? → Es la sesión desde la que se abre «+ Añadir lab»; el curso viene puesto de la SdA y se puede cambiar (decidió Claude)
+- ¿Qué pasa si el docente escribe un nombre de alumno? → Se tapa como en los avisos ([nombre], [correo]) y el panel avisa para revisar la issue; el formulario recuerda que GitHub es público (decidió Claude)
+- ¿Y si el envío falla a medias o se repite? → Cada formulario lleva un identificador: al repetir se pone al día la misma issue en vez de crear otra (decidió Claude)
+- ¿Qué campos son obligatorios? → Qué debe practicar y el curso; los retos de ejemplo y la fecha son opcionales, y la fecha no puede haber pasado (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+capturas-tmp/17-pedir.png                          | Bin 0 -> 75055 bytes
+ capturas-tmp/18-pedido.png                         | Bin 0 -> 75972 bytes
+ capturas-tmp/2-enlace-hecho.png                    | Bin 0 -> 78220 bytes
+ capturas-tmp/3-escrita.png                         | Bin 0 -> 76088 bytes
+ capturas-tmp/4-escrita-entregada.png               | Bin 0 -> 94131 bytes
+ capturas-tmp/5-docente.png                         | Bin 0 -> 60638 bytes
+ capturas-tmp/6-escrita-corregida.png               | Bin 0 -> 92468 bytes
+ capturas-tmp/7-test.png                            | Bin 0 -> 94740 bytes
+ capturas-tmp/8-test-intento.png                    | Bin 0 -> 102879 bytes
+ capturas-tmp/9-test-terminado.png                  | Bin 0 -> 104765 bytes
+ docs/MAPA.md                                       |   7 +-
+ editar-tmp.js                                      |  47 ++++++++++
+ form-tmp.txt                                       |  38 ++++++++
+ pedidos-tmp.gs                                     |  92 ++++++++++++++++++
+ 33 files changed, 482 insertions(+), 16 deletions(-)
+```
+</details>
+
+## 2026-12-22 22:11 · Probar el recorrido completo y dejarlo listo para desplegar
+
+- Hecho por: Dukas (tarea t44da18cd0bde, urgente) · Hito: Mejora de la asignación de sesiones de una SdA a laboratorios nuevos. (para el 2026-12-17)
+
+> El recorrido completo de sesiones y labs funciona de principio a fin en el simulador, y el aula **1.67.1.106** está lista para desplegar. **Falta el visto bueno de Julio para `node desplegar.js`; no he desplegado nada.** No apareció ningún fallo en la app, así que no he cambiado su código, solo la versión (commit `bf53576`).
+>
+> **Qué hice**
+> - **Recorrido del docente:**
+>   - añadir y quitar sesión, y crear un enlace, una tarea escrita y un test;
+>   - asignarlos a otras dos sesiones, reordenarlos con ↑ y ↓ y copiarlos a una sesión abierta;
+>   - quitar con aviso un lab con progreso y pedir uno a medida.
+> - **Recorrido del alumno:** ve los labs en el orden nuevo y sin el pedido, hace el test, entrega la tarea escrita y marca «Hecho». La tarea le llega al docente para corregir.
+> - **Qué faltaba por probar:** reordenar no se comprobaba en Chromium. Añadir y quitar sesión, copiar y quitar con aviso solo se probaban allí contra un servidor de imitación; ahora usan el código real del servidor sobre hojas simuladas.
+> - **Documentación:** el LEEME explica ↑ y ↓ y trae el recorrido para repetirlo a mano en el Taller. También puse al día el mapa.
+>
+> **Cómo lo comprobé**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js` | 184/184 |
+> | `labs-propios-chromium.js --parte=recorrido` (nueva) | 18/18 |
+> | `labs-propios-chromium.js --parte=labs` | 63/63 |
+> | `sesiones-chromium.js` | 67/67 |
+>
+> Todo es simulado: no se ha probado en el aula real ni con GitHub de verdad.
+>
+> **Decisiones mías**
+> - Amplié el script de C…
+
+**Decisiones**
+- ¿Dónde se prueba el recorrido completo en Chromium? → En labs-propios-chromium.js, ampliado, en vez de otro script (decidió Claude)
+- ¿Qué versión lleva el repaso? → Aula 1.67.1.106 (corrección): no cambia nada en pantalla (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   6 +-
+ .../herramientas/labs-propios-chromium.js          | 167 ++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   2 +-
+ 4 files changed, 154 insertions(+), 24 deletions(-)
+```
+</details>

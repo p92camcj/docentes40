@@ -10,6 +10,7 @@
  *                 en ese lab y la sesión ya está empezada (él o su grupo superó algún reto de ella; sesionesEmpezadas_):
  *                 10 × media del valor de esos retos (1 superado, 1 − coste con la pista 2, 0 sin hacer; RetosCriterios.gs).
  *                 Así una sesión nueva del lab no cambia la nota de las anteriores: solo añade la suya.
+ *                 Un test propio (LabsPropios.gs) cuenta aquí igual: cada pregunta es un reto, con su mejor intento.
  *   - entrega:    la nota de una entrega completada (ENTREGAS) de un lab sin retos (binario, reflexión). La de un lab con
  *                 retos no se suma aparte: completarEntrega ya da sus retos por superados y cuentan como «lab».
  *   - validacion: la nota de cada validación (VALIDACIONES) de una evaluación sobre un lab; las de práctica a mano no
@@ -66,7 +67,7 @@ function criteriosRetosNotas_() {
 
 /** Criterios de un lab: los de sus retos (si tiene) o los de sus sesiones. */
 function criteriosDeLab_(rec, deRetos, porSesiones) {
-  if (labsConPistas_().indexOf(rec) < 0) return (porSesiones[rec] || []).slice();
+  if (labsConRetos_().indexOf(rec) < 0) return (porSesiones[rec] || []).slice();
   var l = [];
   retosDeLab_(rec).forEach(function (k) { (deRetos[k] || []).forEach(function (c) { if (l.indexOf(c) < 0) l.push(c); }); });
   return l;
@@ -87,13 +88,15 @@ function baseEmpezadas_() {
     (gruposDe[a.alu_id] = gruposDe[a.alu_id] || []).push(a.grupo_id);
     (miembros[a.grupo_id] = miembros[a.grupo_id] || []).push(a.alu_id);
   });
-  prog.forEach(function (p) { if (labs.indexOf(p.rec_id) >= 0) (filasDe[p.alu_id] = filasDe[p.alu_id] || []).push(p); });
+  prog.forEach(function (p) { if (labs.indexOf(p.rec_id) >= 0 || (esIdLabPropio_(p.rec_id) && filaCuenta_(p))) (filasDe[p.alu_id] = filasDe[p.alu_id] || []).push(p); });
   /* Lo de cada alumno y cada grupo se calcula la primera vez que se pide (solo se lee el JSON de quien hace falta) */
   var porAlu = {}, porGrupo = {};
   var deAlu = function (alu) {
     if (porAlu[alu]) return porAlu[alu];
     var m = {};
     (filasDe[alu] || []).forEach(function (p) {
+      /* Un test (una sola sesión) cuenta desde el primer intento, aunque no acierte ninguna */
+      if (esIdLabPropio_(p.rec_id)) { m[p.rec_id] = { 0: true }; return; }
       var d = json_(p.datos_json, {}) || {}, cfg = CATALOGO[p.rec_id], claves = clavesRetos_(p.rec_id);
       tramosSesiones_(p.rec_id).forEach(function (t, s) {
         for (var i = t.de; i < t.a; i++) if (superado_(d, cfg, claves[i])) { (m[p.rec_id] = m[p.rec_id] || {})[s] = true; return; }
@@ -150,10 +153,10 @@ function notasCriteriosAlumno_(aluId) {
 
   /* Labs, sesión a sesión: en cada sesión empezada (por él o por su grupo), la media de los retos ligados a cada criterio */
   var empezadas = sesionesEmpezadas_(aluId, grupos);
-  labsConPistas_().forEach(function (rec) {
+  labsConRetos_().forEach(function (rec) {
     var fila = progreso.filter(function (p) { return p.rec_id === rec; })[0];
-    if (!fila) return;
-    var cfg = CATALOGO[rec], varias = tramosSesiones_(rec).length > 1;
+    if (!fila || !filaCuenta_(fila)) return;
+    var cfg = labDe_(rec), varias = tramosSesiones_(rec).length > 1, unReto = cfg.propio ? 'pregunta' : 'reto';
     sesionesDeLab_(rec).forEach(function (retos, s) {
       if (!(empezadas[rec] && empezadas[rec][s])) return;
       var porCrit = {}, ordenC = [];
@@ -167,10 +170,10 @@ function notasCriteriosAlumno_(aluId) {
         var ks = porCrit[c], suma = ks.reduce(function (t, k) { return t + valorReto_(k, progreso, costes); }, 0);
         var nums = ks.map(function (k) { return Number(k.split(':')[1]) + 1; });
         var nombre = tituloRecurso_(rec) + (varias ? ' · sesión ' + (s + 1) : '') + ' · ' + (ks.length === retos.length && ks.length > 1
-          ? 'sus ' + ks.length + ' retos'
+          ? 'sus ' + ks.length + ' ' + unReto + 's'
           : nums.length === 1
-          ? 'reto ' + nums[0] + ((cfg.nombres || [])[nums[0] - 1] ? ' «' + cfg.nombres[nums[0] - 1] + '»' : '')
-          : 'retos ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1]);
+          ? unReto + ' ' + nums[0] + ((cfg.nombres || [])[nums[0] - 1] ? ' «' + cfg.nombres[nums[0] - 1] + '»' : '')
+          : unReto + 's ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1]);
         anadir(c, { origen: 'lab', rec_id: rec, nombre: nombre, nota: redondeo1_(suma / ks.length * 10), fecha: fila.actualizado });
       });
     });
@@ -659,6 +662,7 @@ function criterioParaAlumno_(c) {
   return { criterio: c.criterio, texto: t, nota: c.nota, nota_texto: c.nota_texto, cuentan: c.cuentan, calculo: c.calculo,
     validadas: c.validadas, nota_validada_texto: c.nota_validada_texto, calculo_validada: c.calculo_validada,
     aportaciones: c.aportaciones.map(function (a) {
-      return { origen: a.origen, origen_texto: a.origen_texto, nombre: a.nombre, nota_texto: coma_(a.nota), sustituida: a.sustituida };
+      /* De un test, sin decir qué preguntas: sería una forma de saber cuáles tiene bien sin que el docente lo autorice */
+      return { origen: a.origen, origen_texto: a.origen_texto, nombre: a.origen === 'lab' && esIdLabPropio_(a.rec_id) ? tituloRecurso_(a.rec_id) : a.nombre, nota_texto: coma_(a.nota), sustituida: a.sustituida };
     }) };
 }

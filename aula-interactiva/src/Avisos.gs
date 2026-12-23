@@ -93,7 +93,7 @@ function avisosLista() {
     return { aviso_id: a.aviso_id, fecha: a.fecha, tipo: a.tipo, estado: estadoAviso_(a.estado), texto: a.texto,
       alumno: a.alu_id === 'DOCENTE' ? 'Docente (prueba)' : (al ? al.nombre : a.alu_id), grupo: g ? g.nombre : '',
       rec_id: rec, recurso: tituloRecurso_(a.rec_id), entorno: a.entorno, version: a.version || '',
-      issue: parseInt(a.issue, 10) ? 'https:' + '/' + '/github.com/' + (PropertiesService.getScriptProperties().getProperty('GITHUB_REPO') || REPO_AVISOS) + '/issues/' + parseInt(a.issue, 10) : '',
+      issue: parseInt(a.issue, 10) ? urlIssue_(parseInt(a.issue, 10)) : '',
       versiones: VERSIONES[rec].historial.map(function (x) { return x.v; }).reverse(),
       respuestas: json_(a.respuestas, []), respuesta_alumno: a.respuesta_alumno === 'sí',
       pasos: json_(a.pasos, []),
