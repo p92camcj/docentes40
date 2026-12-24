@@ -136,6 +136,11 @@ function entorno() {
         if (!a || op.method !== 'patch' || op.headers.Authorization !== 'Bearer TOKEN') return { getResponseCode: () => 404, getContentText: () => '' };
         a.contenido = op.payload; est.subidasDrive++; return { getResponseCode: () => 200, getContentText: () => '{}' };
       }
+      /* API de Claude (Tutor.gs): est.claude(cuerpo, op) devuelve { http, cuerpo } o lanza, como UrlFetchApp */
+      if (url === 'https://api.anthropic.com/v1/messages') {
+        const x = est.claude(JSON.parse(op.payload), op);
+        return { getResponseCode: () => x.http, getContentText: () => typeof x.cuerpo === 'string' ? x.cuerpo : JSON.stringify(x.cuerpo) };
+      }
       const gh = est.gh, m = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+(\/[^?]*)(\?.*)?$/.exec(url), ruta = m[1], met = op.method;
       const cuerpo = op.payload ? JSON.parse(op.payload) : null; gh.llamadas.push(met + ' ' + ruta);
       const r = (c, o) => ({ getResponseCode: () => c, getContentText: () => o === undefined ? '' : JSON.stringify(o) });
@@ -5840,7 +5845,7 @@ function ronda() {
     igual([cuota(A1), cuota('TOTAL'), mensajes().length], [['1', '0.005', 0], ['1', '0.005', 0], 1]);
     /* Cerrar dos veces la misma reserva no cambia nada */
     como(ANA); const s = h.reservarPreguntaTutor_();
-    igual([cuota(A1), cuota('TOTAL')], [['1', '0.005', 1], ['1', '0.025', 0]], 'reservada:');
+    igual([cuota(A1), cuota('TOTAL')], [['1', '0.005', 1], ['1', '0.025', 1]], 'reservada:');
     igual([h.cerrarReservaTutor_(s, 0, null), h.cerrarReservaTutor_(s, 0, null), cuota(A1), cuota('TOTAL')], [true, false, ['1', '0.005', 0], ['1', '0.005', 0]]);
     /* Una ejecución cortada: su reserva cuenta 10 minutos y después vuelve la pregunta */
     como(ANA); h.reservarPreguntaTutor_();
@@ -5904,6 +5909,96 @@ function ronda() {
     igual([e.tomas, e.lecturas], [2, { ALUMNADO: 1, AJUSTES: 2, TUTOR_CUOTA: 6, TUTOR_MENSAJES: 1 }], 'bloqueos y lecturas:');
     if (e.celdasLeidas > 2000) throw new Error('ha leído de más: ' + e.celdasLeidas);
     igual('pregunta' in mensajes()[0], false, 'leer_ no trae los textos:');
+    e.activo = DOCENTE;
+  });
+  /* API de Claude simulada: responde lo que diga api.sale y guarda lo que le llega en vistas */
+  const conClaude = () => {
+    const t = conTutor(), { h, e, como } = t, CLAVE = 'CLAVE-INVENTADA-PARA-PROBAR', vistas = [], api = { sale: null };
+    como(DOCENTE); h.guardarAjuste_('tutor_activo', 'sí');
+    e.props.ANTHROPIC_API_KEY = CLAVE;
+    const bien = (texto, extra) => ({ http: 200, cuerpo: Object.assign({ id: 'msg_1', stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: texto }], usage: { input_tokens: 3000, output_tokens: 800 } }, extra) });
+    const mal = (http, type, message, details) => ({ http, cuerpo: { type: 'error', error: { type, message: message || 'x', details }, request_id: 'req_1' } });
+    e.claude = (cuerpo, op) => { if (e.bloqueos) throw new Error('IA dentro del bloqueo'); vistas.push({ cuerpo, op }); return typeof api.sale === 'function' ? api.sale() : api.sale; };
+    const pregunta = (c, d) => { como(c); return h.preguntarClaudeTutor_(Object.assign({ lab: 'python', reto: 'suma', pregunta: '¿Por qué no suma?', sistema: 'Eres un profesor.' }, d)); };
+    /* El código del error que sale; ni el error ni lo anotado llevan nunca la clave */
+    const error = (c, d) => { try { pregunta(c, d); } catch (x) { if ((x.message + x.stack + e.props.TUTOR_ULTIMO_FALLO).indexOf(CLAVE) >= 0) throw new Error('la clave sale en el error'); return x.codigo || x.message; } return 'sin error'; };
+    return Object.assign(t, { CLAVE, vistas, api, bien, mal, pregunta, error });
+  };
+  prueba('90. Profesor particular, API de Claude: llamada, coste en euros, modelo y cambio en ajustes, nada que identifique al alumno y límite de tokens', () => {
+    const { h, e, ANA, ids, cuota, como, CLAVE, vistas, api, bien, pregunta, error } = conClaude();
+    const A = ids(ANA)[0];
+    api.sale = bien('Mira el bucle.');
+    const r = pregunta(ANA, { pregunta: 'Soy Nombre Ana (ana@g.educaand.es) ¿por qué no suma?', historial: [{ role: 'user', content: 'Hola, soy ana' }, { role: 'assistant', content: 'Hola' }] });
+    igual([r.respuesta, r.quedan, r.guardada, vistas.length], ['Mira el bucle.', 19, true, 1]);
+    const v = vistas[0];
+    igual(v.cuerpo, { model: 'claude-haiku-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'Hola, soy [nombre]' }, { role: 'assistant', content: 'Hola' }, { role: 'user', content: 'Soy [nombre] [nombre] ([correo]) ¿por qué no suma?' }], system: 'Eres un profesor.' });
+    igual([v.op.method, v.op.headers['x-api-key'], v.op.headers['anthropic-version'], v.op.timeoutSeconds, v.op.muteHttpExceptions], ['post', CLAVE, '2023-06-01', 60, true]);
+    if (v.op.payload.indexOf(A) >= 0 || v.op.payload.indexOf(CLAVE) >= 0) throw new Error('la llamada lleva el seudónimo o la clave en el cuerpo');
+    /* (3000 × 0,10 + 800 × 0,50) / 1.000.000 = 0,0007 $; × 1,2 = 0,00084 € */
+    igual([cuota(A), cuota('TOTAL')], [['1', '0.00084', 0], ['1', '0.00084', 0]]);
+    const m = h.buscarFila_('TUTOR_MENSAJES', ['mensaje_id'], { mensaje_id: r.mensaje_id });
+    igual([m.tokens_entrada, m.tokens_salida, m.coste, m.respuesta], ['3000', '800', '0.00084', 'Mira el bucle.']);
+    /* Otro cambio y otro modelo: (3000 × 2 + 800 × 10) / 1.000.000 = 0,014 $ */
+    como(DOCENTE);
+    falla(() => h.guardarAjuste_('tutor_modelo', 'otro'), 'claude-haiku-5-5');
+    ['0', '3.1', 'x'].forEach(x => falla(() => h.guardarAjuste_('tutor_euros_dolar', x), 'Número no válido'));
+    h.guardarAjuste_('tutor_modelo', 'claude-sonnet-5-6'); h.guardarAjuste_('tutor_euros_dolar', '1');
+    pregunta(ANA);
+    igual([vistas[1].cuerpo.model, cuota('TOTAL')], ['claude-sonnet-5-6', ['2', '0.01484', 0]]);
+    como(DOCENTE); h.guardarAjuste_('tutor_modelo', 'claude-haiku-5-5'); h.guardarAjuste_('tutor_euros_dolar', '1,2');
+    /* Lo que se aparta mientras contesta es lo máximo que puede costar */
+    const cfg = h.configClaudeTutor_(), p = h.peticionClaude_(cfg, 'ñ', [{ role: 'user', content: 'a€😀' }]);
+    igual(p.maximo, h.costeClaude_(cfg, 2 + 1 + 3 + 6 + 1000, 3000));
+    let apartado = 0;
+    api.sale = () => { apartado = Number(cuota('TOTAL')[1]); return bien('Vale.'); };
+    pregunta(ANA);
+    if (!(apartado > 0.01484 + 0.0018)) throw new Error('aparta de menos: ' + apartado);
+    /* Demasiado largo: ni llama ni gasta pregunta. Respuesta cortada: se dice */
+    const n = vistas.length;
+    igual([error(ANA, { sistema: 'ñ'.repeat(30001) }), vistas.length, cuota(A)[0]], ['largo', n, '3']);
+    igual(pregunta(ANA, { sistema: 'x'.repeat(59000) }).guardada, true);
+    api.sale = bien('Primero', { stop_reason: 'max_tokens' });
+    if (!/^Primero[^]*se ha cortado/.test(pregunta(ANA).respuesta)) throw new Error('no avisa de que se ha cortado');
+    falla(() => h.conBloqueo_(() => h.preguntarClaudeTutor_({ pregunta: 'x' })), 'dentro del bloqueo');
+    falla(() => h.conBloqueo_(() => h.claudeTutor_(cfg, p)), 'dentro del bloqueo');
+    if (e.props.TUTOR_ULTIMO_FALLO) throw new Error('anota un fallo que no es de la API');
+    e.activo = DOCENTE;
+  });
+  prueba('91. Profesor particular, API de Claude: sin clave, sin saldo, saturada, lenta, rechazo o respuesta rara: error en claro sin la clave, la pregunta vuelve y se cuenta lo gastado; 5 a la vez', () => {
+    const { h, e, ANA, BEA, ids, cuota, mensajes, como, reloj, CLAVE, vistas, api, bien, mal, pregunta, error } = conClaude();
+    const A = ids(ANA)[0], ultimo = () => e.props.TUTOR_ULTIMO_FALLO.split(' · ').slice(-4).join(' · ');
+    delete e.props.ANTHROPIC_API_KEY;
+    igual([error(ANA), vistas.length], ['sin_clave', 0]);
+    e.props.ANTHROPIC_API_KEY = CLAVE;
+    /* No se cobra nada */
+    [[mal(401, 'authentication_error', 'invalid x-api-key ' + CLAVE), 'clave'], [mal(403, 'permission_error'), 'clave'], [mal(404, 'not_found_error'), 'clave'],
+      [mal(402, 'billing_error'), 'saldo'], [mal(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'), 'saldo'],
+      [mal(400, 'invalid_request_error', 'You have reached your specified API usage limits.'), 'saldo'], [mal(429, 'rate_limit_error', 'x', { error_code: 'enforced_spend_limit_reached' }), 'saldo'],
+      [mal(529, 'overloaded_error'), 'saturado'], [mal(400, 'invalid_request_error', 'messages: vacío'), 'fallo'],
+      [mal(500, 'api_error'), 'fallo'], [{ http: 502, cuerpo: '<html>' }, 'fallo'], [mal(429, 'rate_limit_error'), 'saturado']
+    ].forEach(([sale, codigo]) => { api.sale = sale; igual(error(ANA), codigo, 'HTTP ' + sale.http + ':'); });
+    igual(ultimo(), 'saturado · HTTP 429 · rate_limit_error · req_1');
+    igual([cuota(A), cuota('TOTAL'), mensajes().length], [['0', '0', 0], ['0', '0', 0], 0], 'ni preguntas ni gasto:');
+    igual(vistas.length, 12, 'una llamada por pregunta, sin reintentos:');
+    /* Rechazo o sin texto: la pregunta vuelve, lo gastado se cuenta */
+    api.sale = bien('', { stop_reason: 'refusal', content: [] }); igual([error(ANA), cuota(A)], ['rechazo', ['0', '0.00084', 0]]);
+    api.sale = bien('', { stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] }); igual([error(ANA), cuota(A)], ['fallo', ['0', '0.00168', 0]]);
+    /* Tarda o se corta: no se sabe si se ha cobrado, así que se cuenta el máximo */
+    const gasto = () => Number(cuota(A)[1]);
+    [[() => { throw new Error('Timeout: https://api.anthropic.com ' + CLAVE); }, 'lento'], [mal(504, 'timeout_error'), 'lento'], [mal(500, 'timeout_error'), 'lento'],
+      [() => { throw new Error('Address unavailable ' + CLAVE); }, 'fallo'], [{ http: 200, cuerpo: 'no es JSON' }, 'fallo']
+    ].forEach(([sale, codigo]) => { const antes = gasto(); api.sale = sale; igual(error(ANA), codigo); if (!(gasto() > antes + 0.0018)) throw new Error('no cuenta el máximo: ' + codigo); });
+    igual([cuota(A)[0], cuota(A)[2], mensajes().length], ['0', 0, 0]);
+    /* Saturación propia: 5 a la vez entre todos; la sexta no llama y no cuenta; al cerrarse una, o a los 2 minutos, hay hueco */
+    como(ANA); const cinco = [1, 2, 3, 4, 5].map(() => h.reservarPreguntaTutor_()), n = vistas.length;
+    api.sale = bien('Hola');
+    igual([error(BEA), vistas.length, cuota(ids(BEA)[0])], ['saturado', n, null]);
+    h.cerrarReservaTutor_(cinco[0], 0, null);
+    igual(pregunta(BEA).quedan, 19);
+    como(ANA); h.reservarPreguntaTutor_();
+    igual(error(BEA), 'saturado');
+    reloj('2027-01-06T10:02:01Z');
+    igual([pregunta(BEA).quedan, cuota('TOTAL')[2]], [18, 0]);
     e.activo = DOCENTE;
   });
 }

@@ -153,20 +153,64 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto y conversaciones (sin IA ni pantallas todavía)
+## Profesor particular: cuota, gasto, conversaciones y API de Claude (sin instrucciones ni pantallas todavía)
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
 - `datos`: `{ lab?, reto?, pregunta, coste_previsto? }`. `fn` devuelve `{ respuesta, tokens_entrada, tokens_salida, coste }` (**coste en euros**). Si falla habiendo gastado, lo dice en `error.coste`: la pregunta se devuelve, el gasto se cuenta. `coste_previsto` (0,02 € si no se da) tiene que ser lo **máximo** que puede costar la pregunta: es lo que evita pasarse del tope con varias a la vez.
-- **Ajustes** (AJUSTES; `guardarAjuste_` los valida): `tutor_activo` («no» al principio; apagado, no funciona para nadie, tampoco para el docente), `tutor_preguntas_semana` (20) y `tutor_tope_semana` (2 € entre todos).
+- **Ajustes** (AJUSTES; `guardarAjuste_` los valida): `tutor_activo` («no» al principio; apagado, no funciona para nadie, tampoco para el docente), `tutor_preguntas_semana` (20), `tutor_tope_semana` (2 € entre todos), `tutor_modelo` (`claude-haiku-5-5`) y `tutor_euros_dolar` (1,2).
 - **Quién**: función en pruebas `tutor` (`exigirBeta_`). El docente tiene la misma cuota y su gasto también cuenta en el tope.
 - **Por persona**: quien está en varios grupos tiene un seudónimo en cada uno; se suman todos, también los de grupos que ha dejado.
 - **Semana**: de lunes a domingo, en hora de Madrid; se guarda como la fecha de su lunes. Una pregunta cuenta en la semana en que se hizo.
-- **TUTOR_CUOTA**: una fila por seudónimo y semana, y otra `TOTAL` por semana, para no sumar la hoja dentro del bloqueo. El coste de `TOTAL` incluye lo apartado para las preguntas en marcha.
+- **TUTOR_CUOTA**: una fila por seudónimo y semana, y otra `TOTAL` por semana, para no sumar la hoja dentro del bloqueo. El coste de `TOTAL` incluye lo apartado para las preguntas en marcha, y sus `reservas` son las llamadas en marcha de todos.
 - Si la ejecución se corta, la reserva caduca a los 10 minutos y la pregunta vuelve, pero su coste previsto se queda en `TOTAL` (no se sabe si la IA llegó a cobrar).
 - **TUTOR_MENSAJES**: con seudónimo, pero el texto es libre y el alumno puede escribir en él datos personales: no copiarlo a GitHub ni a ningún otro sitio.
 
-Pruebas 88 y 89.
+**Llamada a la API de Claude** (aula 1.71.3.113). `preguntarClaudeTutor_({ lab?, reto?, pregunta, sistema, historial? })` lo hace todo: calcula el coste máximo, pasa por `conPreguntaTutor_` y llama con `claudeTutor_` (`UrlFetchApp`, sin reintentos y nunca dentro de `conBloqueo_`).
+
+- **Clave**: solo en la propiedad del script `ANTHROPIC_API_KEY` (editor de Apps Script → Configuración del proyecto → Propiedades del script). Nunca en git, en las hojas, en los registros ni en los errores.
+- **Modelo** (`tutor_modelo`): `claude-haiku-5-5` o `claude-sonnet-5-6`. Para añadir otro, su precio en `PRECIOS_TUTOR`; sin precio no se admite.
+- **Límites**: 60.000 bytes de entrada (instrucciones, historial y pregunta), 3.000 tokens de salida contando lo que piensa el modelo, 60 s de espera y **5 preguntas a la vez entre todos**: la webapp se ejecuta con la cuenta del docente y [Google permite 30 ejecuciones a la vez por cuenta](https://developers.google.com/apps-script/guides/services/quotas).
+- **Qué sale del aula**: las instrucciones, el historial y la pregunta. No va el seudónimo ni quién pregunta, y los correos y los nombres del alumnado se tapan (`tapar_`, como en los avisos de GitHub). Lo demás que escriba el alumno (un apodo, un teléfono) sí sale.
+- **Errores**: `error.codigo` es `sin_clave`, `clave`, `saldo`, `saturado`, `lento`, `rechazo`, `largo` o `fallo`, y `error.message` se puede enseñar tal cual. La pregunta siempre se devuelve. Si no se sabe si se ha cobrado (tardó o se cortó), se cuenta el coste máximo. El último fallo, solo con códigos, en la propiedad `TUTOR_ULTIMO_FALLO`.
+
+**Precios** (consultados el 24-12-2026 en [la página oficial](https://platform.claude.com/docs/en/about-claude/pricing); dólares por millón de tokens, sin impuestos). Si cambian, `PRECIOS_TUTOR` se cambia a mano.
+
+| Modelo | Entrada | Salida |
+|---|---|---|
+| Haiku 5.5, hasta 100.000 tokens de entrada | 0,10 | 0,50 |
+| Haiku 5.5, con más (el límite de entrada no deja llegar) | 0,50 | 2,50 |
+| Sonnet 5.6 | 2 | 10 |
+
+**Cambio**: cada dólar se cuenta como 1,2 €. El 24-12-2026 el BCE daba 1 € = 1,0695 $ (0,94 € por dólar); con un 21 % de IVA serían 1,13 €, y el resto es margen.
+
+**Coste estimado por pregunta** (cálculo, no medido: aún no hay instrucciones ni se ha llamado a la API real):
+
+| Pregunta | Tokens de entrada + salida | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|---|
+| Normal | 3.000 + 800 | 0,0008 € | 0,017 € |
+| La más cara posible | 61.000 + 3.000 | 0,009 € | 0,18 € |
+
+Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, dentro del tope de 2 €. Con Sonnet, ese tope da para unas 120 preguntas normales.
+
+**Condiciones de uso con menores** (Anthropic, consultadas el 24-12-2026). Se permite, con requisitos: la [política de uso](https://www.anthropic.com/legal/aup) remite a la [guía para organizaciones con menores](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors).
+
+| Qué piden o dicen | Cómo está |
+|---|---|
+| Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | **Pendiente**: tarjeta del alumno |
+| Que solo entre quien debe | Cuenta del centro, grupo y función en pruebas que habilita el docente |
+| Filtrar contenido inadecuado | **Pendiente**: instrucciones de la IA |
+| Vigilar y poder avisar de problemas | Conversaciones guardadas; **pendiente** verlas en el panel |
+| Orientar al alumnado sobre un uso seguro y responsable | **Pendiente**: tarjeta del alumno |
+| Cumplir la ley de protección de datos y de menores y decirlo en un sitio público | **Pendiente: Julio y el centro** |
+| Una persona cualificada revisa las notas de exámenes que decidan un título o una admisión | No aplica: la IA no pone notas |
+
+- **Datos**: Anthropic [no entrena con lo que se manda por la API](https://www.anthropic.com/legal/commercial-terms) y [lo borra a los 30 días](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), salvo lo que marque como contrario a su política (hasta 2 años) u obligue la ley. El contrato de encargo de tratamiento (DPA) va incluido en los términos comerciales.
+- **Dónde**: [solo se puede elegir Estados Unidos o cualquier sitio](https://platform.claude.com/docs/en/manage-claude/data-residency); no hay opción de quedarse en la Unión Europea.
+- **Antes de encenderlo con alumnado**, el centro tiene que confirmar si se puede usar este servicio, con qué base legal, qué hay que informar a las familias y si hace falta autorización. Aquí no está resuelto.
+- En la consola de Anthropic conviene poner además un límite de gasto mensual: si se alcanza, el aula lo dice como «sin saldo».
+
+Pruebas 88 a 91 (la API, simulada).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

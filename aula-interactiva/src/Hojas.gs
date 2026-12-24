@@ -130,7 +130,7 @@ var ESQUEMA = {
   /*
    * Consumo del profesor particular: una fila por seudónimo y semana, y otra por semana con alu_id TOTAL (todos juntos).
    * usadas: preguntas contestadas; coste: euros (en TOTAL, con lo apartado para las preguntas en marcha); reservas: JSON
-   * [{ id, ms, coste }] de las preguntas en marcha.
+   * [{ id, ms, coste }] de las preguntas en marcha (en TOTAL, las de todos, sin coste: limitan cuántas van a la vez).
    */
   TUTOR_CUOTA: ['alu_id', 'semana', 'usadas', 'coste', 'reservas', 'actualizado']
 };

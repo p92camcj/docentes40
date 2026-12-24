@@ -1,21 +1,31 @@
 /**
- * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo y conversaciones. Sin IA ni pantallas todavía.
+ * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones y llamada a la API de Claude. Sin
+ * instrucciones para la IA ni pantallas todavía.
  *
- * Quien llame a la IA lo hace siempre con conPreguntaTutor_(datos, fn), en tres pasos:
- *   1. Reserva (bloqueo corto): interruptor, función en pruebas «tutor», preguntas de la semana y tope de gasto de todos.
+ * Para preguntar, preguntarClaudeTutor_(datos) (al final). Por dentro va siempre con conPreguntaTutor_(datos, fn), en tres pasos:
+ *   1. Reserva (bloqueo corto): interruptor, función en pruebas «tutor», preguntas de la semana, tope de gasto de todos
+ *      y cuántas están contestándose a la vez.
  *   2. fn llama a la IA fuera del bloqueo.
  *   3. Confirma (guarda el mensaje y cambia el coste previsto por el real) o, si fn falla, devuelve la pregunta.
  *
  * TUTOR_CUOTA tiene una fila por seudónimo y semana y otra por semana con alu_id = TOTAL_TUTOR (la suma de todos), para
  * no recorrer la hoja dentro del bloqueo. Quien está en varios grupos tiene un seudónimo en cada uno: su cuota es la suma
- * de todos ellos. La semana es la fecha de su lunes (AAAA-MM-DD), en hora local.
- * Los ajustes están en AJUSTES: tutor_activo, tutor_preguntas_semana y tutor_tope_semana (euros). Tareas.gs.
+ * de todos ellos. En TOTAL, reservas son las llamadas en marcha de todos. La semana es la fecha de su lunes (AAAA-MM-DD),
+ * en hora local.
+ * Los ajustes están en AJUSTES: tutor_activo, tutor_preguntas_semana, tutor_tope_semana (euros), tutor_modelo y
+ * tutor_euros_dolar. Tareas.gs. La clave de la API, solo en la propiedad del script ANTHROPIC_API_KEY.
  */
 var TOTAL_TUTOR = 'TOTAL';
 /** Euros que se apartan por pregunta mientras contesta la IA, si quien llama no da una previsión mejor. */
 var COSTE_PREVISTO_TUTOR = 0.02;
 /** Una reserva sin cerrar (la ejecución se cortó) deja de contar a los 10 min; una ejecución dura como mucho 6. */
 var RESERVA_TUTOR_MS = 10 * 60 * 1000;
+/**
+ * Preguntas contestándose a la vez entre todos. La webapp se ejecuta entera con la cuenta del docente y Google permite 30
+ * ejecuciones a la vez por cuenta: si la IA las ocupara, el aula se pararía. Una llamada que no se cerró deja libre su
+ * hueco a los 2 min (la IA tiene ESPERA_CLAUDE_S segundos para contestar).
+ */
+var MAX_A_LA_VEZ_TUTOR = 5, HUECO_TUTOR_MS = 2 * 60 * 1000;
 var MAX_PREGUNTA_TUTOR = 2000, MAX_RESPUESTA_TUTOR = 20000;
 var CLAVES_CUOTA_TUTOR = ['alu_id', 'semana'];
 
@@ -81,11 +91,14 @@ function reservarPreguntaTutor_(costePrevisto) {
     if (c.usadas >= a.preguntas) throw new Error('Ya has usado tus ' + a.preguntas + ' preguntas de esta semana. El lunes tendrás más.');
     /* Lo apartado por otras preguntas en marcha ya está en el gasto: el tope no se pasa aunque lleguen varias a la vez */
     if (eurosTutor_(c.gasto + previsto, 0) > a.tope) throw new Error('El profesor particular ha llegado a su límite de esta semana para toda la clase. Vuelve a estar el lunes.');
+    var enMarcha = reservasTutor_(c.total).filter(function (r) { return ms - r.ms < HUECO_TUTOR_MS; });
+    if (enMarcha.length >= MAX_A_LA_VEZ_TUTOR) throw errorTutor_('saturado');
     var mia = c.mias[ids.indexOf(yo.alu_id)], id = 'TM-' + aleatorio_(10), ahora = new Date(ms).toISOString();
     guardarFilas_('TUTOR_CUOTA', CLAVES_CUOTA_TUTOR, [
       { alu_id: yo.alu_id, semana: semana, usadas: tokensTutor_(mia && mia.usadas), coste: eurosTutor_(mia && mia.coste, 0),
         reservas: JSON.stringify(reservasVivasTutor_(mia, ms).concat([{ id: id, ms: ms, coste: previsto }])), actualizado: ahora },
-      { alu_id: TOTAL_TUTOR, semana: semana, usadas: tokensTutor_(c.total && c.total.usadas), coste: eurosTutor_(c.gasto + previsto, 0), actualizado: ahora }
+      { alu_id: TOTAL_TUTOR, semana: semana, usadas: tokensTutor_(c.total && c.total.usadas), coste: eurosTutor_(c.gasto + previsto, 0),
+        reservas: JSON.stringify(enMarcha.concat([{ id: id, ms: ms }])), actualizado: ahora }
     ]);
     return { id: id, alu_id: yo.alu_id, semana: semana, quedan: a.preguntas - c.usadas - 1 };
   });
@@ -106,7 +119,7 @@ function cerrarReservaTutor_(reserva, coste, mensaje) {
       { alu_id: reserva.alu_id, semana: reserva.semana, usadas: tokensTutor_(mia.usadas) + suma, coste: eurosTutor_(eurosTutor_(mia.coste, 0) + real, 0),
         reservas: JSON.stringify(todas.filter(function (x) { return x !== r; })), actualizado: ahora },
       { alu_id: TOTAL_TUTOR, semana: reserva.semana, usadas: tokensTutor_(c.total && c.total.usadas) + suma,
-        coste: eurosTutor_(c.gasto - r.coste + real, 0), actualizado: ahora }
+        coste: eurosTutor_(c.gasto - r.coste + real, 0), reservas: JSON.stringify(reservasTutor_(c.total).filter(function (x) { return x.id !== reserva.id; })), actualizado: ahora }
     ]);
     if (mensaje) guardarFila_('TUTOR_MENSAJES', ['mensaje_id'], Object.assign({}, mensaje, { mensaje_id: reserva.id, alu_id: reserva.alu_id, semana: reserva.semana, fecha: ahora, coste: real }));
     return true;
@@ -144,4 +157,140 @@ function conPreguntaTutor_(d, fn) {
   /* La respuesta ya está pagada: se entrega aunque no se pueda guardar (el coste previsto sigue contando en el total) */
   try { guardada = cerrarReservaTutor_(reserva, r.coste, mensaje); } catch (x) { Logger.log('Tutor: respuesta sin guardar · ' + (x && x.message || x)); }
   return { mensaje_id: reserva.id, respuesta: String(r.respuesta), quedan: reserva.quedan, guardada: guardada };
+}
+
+/* ---------- API de Claude (Anthropic) ---------- */
+/*
+ * Precios, condiciones de uso con menores y coste por pregunta: LEEME.md, «Profesor particular». La clave no sale de
+ * configClaudeTutor_ y la cabecera de la llamada: ni en errores, ni en registros, ni en hojas.
+ */
+var URL_CLAUDE = 'https://api.anthropic.com/v1/messages', VERSION_CLAUDE = '2023-06-01';
+/**
+ * Dólares por millón de tokens (platform.claude.com, 24-12-2026). Haiku 5.5 cuesta 5 veces más si se le mandan más de
+ * 100.000 tokens: MAX_ENTRADA_CLAUDE no deja llegar.
+ */
+var PRECIOS_TUTOR = {
+  'claude-haiku-5-5': { entrada: 0.10, salida: 0.50 },
+  'claude-sonnet-5-6': { entrada: 2, salida: 10 }
+};
+/** Bytes que se mandan como mucho (instrucciones, conversación y pregunta). Un token es al menos un byte: son también los tokens máximos. */
+var MAX_ENTRADA_CLAUDE = 60000;
+/** Lo que añade la API al texto (marcas de cada mensaje), con holgura. */
+var TOKENS_EXTRA_CLAUDE = 1000;
+/** Tokens de la respuesta como mucho, con lo que el modelo piensa antes de contestar (también se cobra). */
+var MAX_SALIDA_CLAUDE = 3000;
+var ESPERA_CLAUDE_S = 60;
+
+/** Lo que ve quien pregunta en cada fallo. El detalle técnico, sin textos ni clave, en la propiedad TUTOR_ULTIMO_FALLO. */
+var ERRORES_TUTOR = {
+  sin_clave: 'El profesor particular todavía no está conectado: falta la clave. Díselo a tu profesor o profesora.',
+  clave: 'El profesor particular no puede conectarse: la clave o el modelo no valen. Díselo a tu profesor o profesora.',
+  saldo: 'El profesor particular se ha quedado sin saldo. Díselo a tu profesor o profesora.',
+  saturado: 'Hay demasiadas preguntas a la vez. Espera un minuto y vuelve a intentarlo: esta no te ha contado.',
+  lento: 'El profesor particular está tardando demasiado. Vuelve a intentarlo dentro de un rato: esta pregunta no te ha contado.',
+  rechazo: 'El profesor particular no puede contestar a eso. Prueba a preguntarlo de otra forma.',
+  largo: 'La conversación es demasiado larga. Empieza una nueva.',
+  fallo: 'El profesor particular no funciona ahora mismo. Vuelve a intentarlo dentro de un rato: esta pregunta no te ha contado.'
+};
+/** Error en claro con su código (una clave de ERRORES_TUTOR) y, si se ha gastado o puede haberse gastado algo, su coste en euros. */
+function errorTutor_(codigo, coste) {
+  var e = new Error(ERRORES_TUTOR[codigo]);
+  e.codigo = codigo;
+  e.coste = coste || 0;
+  return e;
+}
+
+/** { clave ('' si falta), modelo, precio, cambio }. No guardarlo ni registrarlo: lleva la clave. */
+function configClaudeTutor_() {
+  var a = ajustes_(['tutor_modelo', 'tutor_euros_dolar']);
+  return { clave: String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') || '').trim(),
+    modelo: a.tutor_modelo, precio: PRECIOS_TUTOR[a.tutor_modelo], cambio: Number(a.tutor_euros_dolar) };
+}
+
+/** Euros que cuestan esos tokens con el modelo y el cambio de cfg. */
+function costeClaude_(cfg, entrada, salida) {
+  return eurosTutor_((entrada * cfg.precio.entrada + salida * cfg.precio.salida) / 1e6 * cfg.cambio, 0);
+}
+
+/** Bytes de un texto en UTF-8 (un emoji cuenta 6 en vez de 4: nunca de menos). */
+function bytesTutor_(t) { return String(t).replace(/[\u0080-\u07ff]/g, 'xx').replace(/[\u0800-\uffff]/g, 'xxx').length; }
+
+/** Cuerpo de la llamada y lo máximo que puede costar: { cuerpo, maximo (euros) }. Lanza un error si es demasiado largo. */
+function peticionClaude_(cfg, sistema, mensajes) {
+  var bytes = mensajes.reduce(function (n, m) { return n + bytesTutor_(m.content); }, bytesTutor_(sistema || ''));
+  if (bytes > MAX_ENTRADA_CLAUDE) throw errorTutor_('largo');
+  var cuerpo = { model: cfg.modelo, max_tokens: MAX_SALIDA_CLAUDE, messages: mensajes };
+  if (sistema) cuerpo.system = String(sistema);
+  return { cuerpo: cuerpo, maximo: costeClaude_(cfg, bytes + TOKENS_EXTRA_CLAUDE, MAX_SALIDA_CLAUDE) };
+}
+
+/** Qué ha pasado, según el código HTTP y el error que devuelve la API. */
+function codigoErrorClaude_(http, error) {
+  var tipo = error.type, detalle = error.details && error.details.error_code;
+  /* Sin saldo: 402, el límite mensual (429 con su código) o el límite puesto en la consola y los créditos agotados (400) */
+  if (http === 402 || detalle === 'enforced_spend_limit_reached' || (http === 400 && /credit balance|API usage limits/i.test(error.message || ''))) return 'saldo';
+  if (http === 401 || http === 403 || http === 404) return 'clave';
+  if (http === 504 || tipo === 'timeout_error') return 'lento';
+  if (http === 429 || http === 529) return 'saturado';
+  return 'fallo';
+}
+
+/** Deja anotado el último fallo para el docente: solo códigos, nunca el mensaje de la API ni lo que se preguntó. */
+function anotarFalloClaude_(codigo, http, tipo, peticion) {
+  var limpio = function (v) { return String(v || '-').replace(/[^\w-]/g, '').slice(0, 60); };
+  var linea = [ahora_(), codigo, 'HTTP ' + limpio(http), limpio(tipo), limpio(peticion)].join(' · ');
+  try { PropertiesService.getScriptProperties().setProperty('TUTOR_ULTIMO_FALLO', linea); } catch (e) { Logger.log('Tutor: ' + linea); }
+}
+
+/**
+ * Una llamada a la API, sin reintentos. p: lo que da peticionClaude_. Devuelve { respuesta, tokens_entrada, tokens_salida,
+ * coste (euros) }; si falla, lanza errorTutor_ con lo gastado. Si no se sabe si se ha cobrado (se cortó o tardó), cuenta el máximo.
+ */
+function claudeTutor_(cfg, p) {
+  if (bloqueoTomado_) throw new Error('La IA no se llama dentro del bloqueo.');
+  var falla = function (codigo, coste, http, tipo, peticion) { anotarFalloClaude_(codigo, http, tipo, peticion); return errorTutor_(codigo, coste); };
+  if (!cfg.clave) throw falla('sin_clave', 0);
+  var http, o;
+  try {
+    var r = UrlFetchApp.fetch(URL_CLAUDE, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, timeoutSeconds: ESPERA_CLAUDE_S,
+      headers: { 'x-api-key': cfg.clave, 'anthropic-version': VERSION_CLAUDE }, payload: JSON.stringify(p.cuerpo) });
+    http = r.getResponseCode();
+    o = json_(r.getContentText(), null) || {};
+  } catch (e) {
+    /* El texto del error de Google no se enseña ni se guarda: puede llevar partes de la llamada */
+    throw falla(/time|tiempo/i.test(e && e.message || '') ? 'lento' : 'fallo', p.maximo, http, 'sin_respuesta');
+  }
+  if (http !== 200) {
+    var error = o.error || {}, codigo = codigoErrorClaude_(http, error);
+    throw falla(codigo, codigo === 'lento' ? p.maximo : 0, http, (error.details && error.details.error_code) || error.type, o.request_id);
+  }
+  var u = o.usage, entrada = 0, salida = 0, coste = p.maximo;
+  if (u) {
+    /* No se usa la caché de la API; si algún día llegan esos tokens, se cuentan al precio normal */
+    entrada = tokensTutor_(u.input_tokens) + tokensTutor_(u.cache_creation_input_tokens) + tokensTutor_(u.cache_read_input_tokens);
+    salida = tokensTutor_(u.output_tokens);
+    coste = costeClaude_(cfg, entrada, salida);
+  }
+  if (o.stop_reason === 'refusal') throw falla('rechazo', coste, http, 'refusal', o.id);
+  /* El primer bloque puede ser lo que ha pensado, sin texto */
+  var texto = (Array.isArray(o.content) ? o.content : []).filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
+  if (!texto) throw falla('fallo', coste, http, 'sin_texto_' + o.stop_reason, o.id);
+  if (o.stop_reason === 'max_tokens') texto += '\n\n(La respuesta era muy larga y se ha cortado aquí.)';
+  return { respuesta: texto, tokens_entrada: entrada, tokens_salida: salida, coste: coste };
+}
+
+/**
+ * Una pregunta a Claude de principio a fin (cuota, llamada y conversación guardada). d: { lab?, reto?, pregunta, sistema
+ * (instrucciones, sin datos del alumnado), historial?: [{ role: 'user' | 'assistant', content }] (lo anterior, en orden) }.
+ * Devuelve lo de conPreguntaTutor_. A la API no va quién pregunta, y los correos y los nombres del alumnado que haya en la
+ * pregunta o en el historial van tapados, como en los avisos de GitHub; en la hoja, la pregunta se guarda como se escribió.
+ */
+function preguntarClaudeTutor_(d) {
+  d = d || {};
+  var cfg = configClaudeTutor_(), palabras = palabrasNombres_();
+  var mensajes = (d.historial || []).concat([{ role: 'user', content: d.pregunta }]).map(function (m) {
+    return { role: m.role === 'assistant' ? 'assistant' : 'user', content: tapar_(m.content, palabras) };
+  });
+  var p = peticionClaude_(cfg, d.sistema, mensajes);
+  return conPreguntaTutor_({ lab: d.lab, reto: d.reto, pregunta: d.pregunta, coste_previsto: p.maximo }, function () { return claudeTutor_(cfg, p); });
 }
