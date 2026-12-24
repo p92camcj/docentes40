@@ -2896,3 +2896,49 @@ aula-interactiva/LEEME.md               |  52 +++++++++-
  8 files changed, 321 insertions(+), 23 deletions(-)
 ```
 </details>
+
+## 2026-12-24 21:26 · Extraer la teoría y los enunciados de los labs como material del asistente
+
+- Hecho por: Dukas (tarea td63de2ada1d8) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El profesor particular ya puede consultar la teoría y los enunciados de Linux, von Neumann, binario y Python, sin las soluciones de los retos. Es la versión 1.71.4.114 del aula (commit `97c73ec`), sin desplegar. No se ve nada nuevo en pantalla ni se llama a la IA.
+>
+> **Qué hay**
+> - **Material automático:** `desplegar.js` saca la teoría y los enunciados de las páginas de los labs y los guarda en `src/R_material.html`, que no va a git. Si cambias un lab, el material cambia en el siguiente despliegue. Lo hace `herramientas/material-labs.js`.
+> - **Consulta (`materialLab_`, en `Tutor.gs`):**
+>   - Con un reto, devuelve su enunciado y los apartados de teoría que recomienda su pista 1.
+>   - Sin reto, devuelve la teoría del lab o de una sesión.
+>   - El máximo es de 24.000 caracteres; hoy cabe entero cualquier lab.
+> - **Qué no lleva:** pistas, soluciones, retos gemelos ni preguntas de defensa.
+>
+> **Comprobación:** `probar.js` da 210/210 en dos rondas. Las pruebas nuevas son la 92 y la 93:
+> - Están los cuatro labs completos.
+> - No aparece ninguna pista, solución, gemelo ni pregunta de defensa. Hay una excepción: «¿Para qué sirve un bucle?», que también es el título de una diapositiva de Python.
+> - Ningún ejemplo de Linux resuelve un reto, probado en su simulador.
+> - Cambiar un lab cambia su material y solo el suyo.
+>
+> La lectura del archivo dentro de Apps Script solo está probada con el simulador.
+>
+> **Decisiones mías**
+> - **Ejemplos que son casi una solución:** algunos ejemplos de la teoría resuelven un…
+
+**Decisiones**
+- ¿Qué se hace con los ejemplos de la teoría que son, o casi, la solución de un reto (p. ej. «Suma hasta n»)? → La IA recibe la explicación, pero no ese código: en su lugar se le dice de qué reto es solución (decidió Claude)
+- ¿Dónde se guarda el material de los labs? → En src/R_material.html, que se genera al desplegar y no está en git (decidió Claude)
+- ¿Qué recibe la IA cuando se pregunta por un reto, y con qué tamaño máximo? → Su enunciado y los apartados de teoría que recomienda su pista 1, sin el texto de la pista; como mucho 24.000 caracteres (decidió Claude)
+- ¿Qué pasa si un lab cambia y no se puede sacar su material? → El despliegue se para antes de subir nada y dice qué falta (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                      |  16 ++-
+ aula-interactiva/desplegar.js                  |  19 ++-
+ aula-interactiva/docs/HISTORIA.md              |   8 +-
+ aula-interactiva/herramientas/material-labs.js | 183 +++++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js        | 110 ++++++++++++++-
+ aula-interactiva/src/Tutor.gs                  |  52 ++++++-
+ aula-interactiva/src/Versiones.gs              |   3 +-
+ docs/MAPA.md                                   |   5 +-
+ 8 files changed, 379 insertions(+), 17 deletions(-)
+```
+</details>
