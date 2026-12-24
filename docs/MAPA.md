@@ -98,7 +98,9 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - RETOS_CRITERIOS — criterios marcados a mano por reto (manda sobre lo automático) — escribe `Tareas.gs`; lee `criteriosFinalesLab_`
 - TAREAS — tareas de Classroom creadas desde el aula (retos, plazo, estado, devolución) — escriben `TareasClassroom.gs`, `TareasCierre.gs`, `DevolucionClassroom.gs`; leen bloqueo, análisis, informes
 - HISTORIAL_ENTREGAS — cambios de cada entrega (solo se añaden filas), nota congelada, prórrogas — escriben `EntregasClassroom.gs`, `TareasBloqueo.gs`, `TareasCierre.gs`; leen bloqueo, notas, informes
-- AJUSTES — `hora_cierre`, `hora_informe`, `umbrales_analisis` — escriben `Tareas.gs`, `Analisis.gs`
+- AJUSTES — `hora_cierre`, `hora_informe`, `umbrales_analisis` y los del profesor particular (`tutor_activo`, `tutor_preguntas_semana`, `tutor_tope_semana`; aún sin pantalla) — escriben `Tareas.gs`, `Analisis.gs`; leen `ajuste_`/`ajustes_`
+- TUTOR_MENSAJES — conversaciones del profesor particular (seudónimo, lab, reto, fecha, semana, tokens, coste en euros, pregunta y respuesta; `leer_` no trae los dos textos) — escribe `Tutor.gs`; aún no la lee ninguna pantalla
+- TUTOR_CUOTA — preguntas usadas, coste y reservas en marcha por seudónimo y semana, y una fila `TOTAL` por semana — escribe y lee `Tutor.gs`
 - TELEMETRIA — cómo trabaja cada alumno cada reto (tiempo, pistas, teclas, pegado) — escribe `Telemetria.gs` (lotes de los labs); leen `Analisis.gs` y el docente
 - ANALISIS — indicadores e indicios por alumno, tarea y reto, `oral_pedida` — escriben `Analisis.gs`, `Validacion.gs`; leen informe técnico e informe del alumno (sin indicios)
 - INFORMES_PDF — PDF del informe de cada alumno y tarea y si está compartido — escribe `InformePdf.gs`
@@ -151,6 +153,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Crear tareas de Classroom (`tareasPanel`, `crearTareaClassroom`) — `TareasClassroom.gs`
 - Retos bloqueados por tarea entregada — `TareasBloqueo.gs`; cierre por plazo y prórrogas (`prorrogaTarea`) — `TareasCierre.gs`
 - Telemetría (`aulaTelemetria`, `telemetriaAlumno`) — `Telemetria.gs`
+- Profesor particular: cuota semanal por persona, tope de gasto y conversaciones (`conPreguntaTutor_` envuelve la llamada a la IA; `cuotaTutor_`), función en pruebas `tutor`, sin IA ni globales todavía — `Tutor.gs`
 - Indicadores e informe técnico (`analisisTarea`, `umbralesAnalisis`, `guardarUmbralesAnalisis`) — `Analisis.gs`
 - Informe formativo del alumno (`aulaInformesTareas`, `publicarInformesTarea`) — `InformeAlumno.gs`; PDF (`pdfsInformesTarea`) — `InformePdf.gs`
 - Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`

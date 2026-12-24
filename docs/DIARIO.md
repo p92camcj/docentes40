@@ -2807,3 +2807,49 @@ aula-interactiva/LEEME.md                          |   5 +-
  7 files changed, 292 insertions(+), 9 deletions(-)
 ```
 </details>
+
+## 2026-12-24 21:12 · Guardar cuota semanal, consumo y conversaciones del profesor particular
+
+- Hecho por: Dukas (tarea t3b59504fb293) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> La base del profesor particular está hecha: cuota semanal, tope de gasto y conversaciones guardadas, sin IA ni pantallas. Es la versión 1.71.2.112 del aula (commit `26cbc3a`), sin desplegar.
+>
+> **Qué hay**
+> - **Preguntas (`src/Tutor.gs`)**: la función `conPreguntaTutor_` reserva la pregunta con un bloqueo corto y llama a la IA fuera de él. Después guarda la conversación con su coste o, si la IA falla, devuelve la pregunta.
+> - **Hojas**: `TUTOR_MENSAJES` guarda las conversaciones con seudónimo. `TUTOR_CUOTA` tiene una fila por seudónimo y semana, más una fila `TOTAL` por semana.
+> - **Ajustes en `AJUSTES`**: 20 preguntas por persona y semana, 2 € por semana entre todos e interruptor general apagado. Todavía no se pueden cambiar desde el panel.
+> - **Beta testers**: la función `tutor` ya sale en la tarjeta «🧪 Alumnado beta tester», marcada como «En preparación».
+> - **Documentación**: `LEEME.md`, `HISTORIA.md` y el mapa están al día.
+>
+> **Comprobación**: `probar.js` da 202/202 en dos rondas. Las pruebas nuevas, 88 y 89, cubren:
+> - cuota agotada y cambio de semana el lunes a las 00:00 de Madrid;
+> - tope global y dos envíos a la vez;
+> - fallo de la IA y número de lecturas por hoja.
+>
+> Todo es con Apps Script simulado; no se ha probado en el aula real.
+>
+> **Decisiones mías**
+> - **Cuota por persona**: el aula da un seudónimo distinto en cada grupo, así que se suman todos los del alumno, también los de grupos que ha dejado.
+> - **Tope de gasto**: cada pregunta aparta 0,02 € antes de llamar a la IA, y l…
+
+**Decisiones**
+- ¿Cómo se cuenta «por persona» si el alumno tiene un seudónimo distinto en cada grupo? → La cuota suma todos sus seudónimos, también los de grupos que ha dejado (decidió Claude)
+- ¿Cómo se evita pasar del tope de 2 € con varias preguntas a la vez? → Cada pregunta aparta antes un coste previsto (0,02 € si no se indica otro) y luego se cambia por el real (decidió Claude)
+- ¿Qué pasa si la ejecución se corta a medias? → La pregunta vuelve al alumno a los 10 minutos; el coste previsto sigue contando en el tope (decidió Claude)
+- ¿El docente tiene cuota? → Sí, la misma que el alumnado, y su gasto cuenta en el tope; el interruptor también le afecta (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  15 ++++
+ aula-interactiva/docs/HISTORIA.md       |   6 +-
+ aula-interactiva/herramientas/probar.js | 120 +++++++++++++++++++++++++-
+ aula-interactiva/src/Beta.gs            |   3 +-
+ aula-interactiva/src/Hojas.gs           |  17 +++-
+ aula-interactiva/src/Tareas.gs          |  41 +++++++--
+ aula-interactiva/src/Tutor.gs           | 147 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   5 +-
+ 9 files changed, 339 insertions(+), 18 deletions(-)
+```
+</details>
