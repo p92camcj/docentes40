@@ -17,7 +17,8 @@ node herramientas/escrito-chromium.js  # cuestionario escrito de la defensa en C
 node herramientas/pantalla-defensa-chromium.js   # lab de la defensa en curso en Chrome: pantalla completa, salidas, marco y temporizador
 node herramientas/validar-correcciones.js <exportado.json> <correcciones.json>   # comprueba las correcciones de los escritos antes de importarlas (herramientas/corregir-escritos.md)
 node herramientas/sesiones-chromium.js # panel «SdA y sesiones» en Chrome sin interfaz: añadir y quitar labs de una sesión, título, «+ Sesión», «Copiar labs a…», cuadro «Labs» con «Asignar a sesiones…» y recargar
-node herramientas/crear-reto-chromium.js   # «🧩 Crear un reto con IA» en Chrome sin interfaz (docente y alumno)
+node herramientas/crear-reto-chromium.js   # «🧩 Crear un reto con IA» y «Retos propios» en Chrome sin interfaz (docente y alumno). Con --parte=recorrido, el recorrido completo de un reto en un Taller inventado (necesita red para Pyodide)
+node herramientas/retos-propios-chromium.js [--lab=linux]   # resolver retos propios en el lab de Python (con red) o de Linux
 node herramientas/labs-propios-chromium.js  # página de los labs propios (enlace, tarea escrita y test) en Chrome sin interfaz, tamaño móvil, su corrección y los resultados del test; crearlos, asignarlos, editarlos y borrarlos desde el panel, y pedir un lab a medida; y el recorrido completo docente → alumno. Con --parte=labs y --parte=recorrido, cada mitad por separado (se pueden lanzar a la vez)
 node herramientas/oral-chromium.js     # «Defensas de hoy» → «🎤 Cola del oral» en Chrome sin interfaz: sorteo, «🔎 Dudo», ficha compacta y terminar
 node herramientas/prompt-reto.js python "petición"   # el prompt para la IA; con --validar respuesta.json, si lo devuelto pasa el validador
@@ -149,6 +150,8 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 **Resolverlos en el lab de Python** (Python 1.17.0.30, aula 1.68.0.107): el lab los pide por el puente (`retosPropiosPython` → `retosPropiosLab_`). Los aprobados para el grupo salen en su sesión con «Propuesto por …» y los suyos de práctica en la pestaña «🧩 Mis retos», que no cuentan para la nota. Telemetría con su `reto_id`. Detalles en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#resolverlos-en-el-lab-de-python). Prueba 76 y `node herramientas/retos-propios-chromium.js` (Chrome con Pyodide; necesita red).
 
 **Resolverlos en el lab de Linux** (Linux 1.10.1.18, aula 1.71.0.110): igual, por `aulaRetosPropios`, pero de momento **no cuentan para la nota** ni se pueden marcar «Evaluable» (`LAB_PROPIOS_EN_NOTA`). `retoPropio` convierte la preparación y las comprobaciones en `preparar(st)` y `comprobar(st)`; `window.__retosPropios.probar(x, órdenes?)` pasa la misma autoprueba que «🧪 Probar los gemelos» (`autoprueba`). Detalles en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#resolverlos-en-el-lab-de-linux). Pruebas 82, 85 y 86 (la copia del navegador cabe siempre en `MAX_LOCAL`) y `retos-propios-chromium.js --lab=linux` (sin red).
+
+**Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 
