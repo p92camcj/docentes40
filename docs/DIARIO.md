@@ -2667,3 +2667,41 @@ aula-interactiva/LEEME.md                          |   4 +-
  13 files changed, 437 insertions(+), 52 deletions(-)
 ```
 </details>
+
+## 2026-12-24 02:15 · Contar los retos evaluables en la nota de la sesión sin bajar notas ya hechas
+
+- Hecho por: Dukas (tarea t38a30bad61b3) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> Los retos aprobados como evaluables ya cuentan como un reto más en la nota de su sesión del lab de Python, sin bajar notas ya hechas. Está en el commit `e0251d7` (aula 1.70.0.109, Python 1.18.0.32), sin publicar. **Qué se hizo** - **Quién queda fuera:** a quien ya había terminado la sesión, o tenía entregada o cerrada por plazo una tarea con retos de ella, le sale como «para practicar» y su nota no cambia. - **Cambios posteriores:** si marcas «Evaluable», cambias la sesión o añades un grupo más tarde, el reto cuenta desde ese día (columna nueva `cuenta_desde`). - **Criterios:** se ligan en la…
+
+**Decisiones**
+- Un reto evaluable que a un alumno no le cuenta, porque ya había terminado o entregado: ¿dónde le sale? → A En su sesión del lab, con «para practicar» y el motivo (decidió Julio)
+- Si apruebas un reto evaluable después de una defensa, ¿cambia la nota de esa defensa? → A No: solo cuentan los retos que ya contaban el día de la cita (decidió Julio)
+- ¿Dónde se guarda desde cuándo cuenta un reto evaluable? → Columna nueva RETOS_PROPIOS.cuenta_desde, con una fecha por grupo. Normalmente es la fecha de aprobación; si se marca «Evaluable», se cambia de sesión o se añade un grupo más tarde, es ese día. (decidió Claude)
+- ¿Qué es «haber entregado la tarea» de una sesión? → Tener entregada, anulada tarde o cerrada por plazo una tarea de su grupo con al menos un reto de esa sesión. (decidió Claude)
+- ¿Resta la pista 2 en un reto propio que cuenta? → Sí, lo mismo que en los demás retos del lab, y se avisa antes de abrirla. (decidió Claude)
+- ¿Qué criterios evalúa un reto propio si no se toca nada? → Los que heredan los demás retos del lab; se cambian en la misma pantalla. (decidió Claude)
+- ¿Entran los retos propios en las tareas de Classroom? → No: cuentan en la nota de la sesión del lab, no en la de la tarea. La pestaña «Tareas» lo avisa. (decidió Claude)
+- ¿Dónde se guarda que un alumno ha superado un reto propio aprobado? → En PROGRESO.datos_json.hechos, con su reto_id y la fecha, como los del lab. (decidió Claude)
+- ¿Cuentan ya los retos propios de Linux? → No, hasta que el lab de Linux los enseñe. (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/src/Tareas.gs                     |  25 +-
+ aula-interactiva/src/TareasClassroom.gs            |   5 +-
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ docs/MAPA.md                                       |  12 +-
+ recursos/python-basico/apps-script/Index.html      |  69 ++++--
+ recursos/python-basico/index.html                  |  69 ++++--
+ tmp-c1.js                                          | 271 +++++++++++++++++++++
+ tmp-c2.js                                          |  90 +++++++
+ tmp-c3.js                                          |  14 ++
+ tmp-c4.js                                          | 106 ++++++++
+ tmp-c5.js                                          |  50 ++++
+ tmp-c6.js                                          |  62 +++++
+ tmp-c7.js                                          |  10 +
+ tmp-propios.txt                                    | 117 +++++++++
+ 29 files changed, 1275 insertions(+), 152 deletions(-)
+```
+</details>
