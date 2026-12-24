@@ -153,11 +153,11 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs y notas y retos propios (sin instrucciones ni pantallas todavía)
+## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios y preguntas (sin pantallas todavía)
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
-- `datos`: `{ lab?, reto?, pregunta, coste_previsto? }`. `fn` devuelve `{ respuesta, tokens_entrada, tokens_salida, coste }` (**coste en euros**). Si falla habiendo gastado, lo dice en `error.coste`: la pregunta se devuelve, el gasto se cuenta. `coste_previsto` (0,02 € si no se da) tiene que ser lo **máximo** que puede costar la pregunta: es lo que evita pasarse del tope con varias a la vez.
+- `datos`: `{ lab?, reto?, pregunta, pegado?, coste_previsto? }`. `fn` devuelve `{ respuesta, tokens_entrada, tokens_salida, coste }` (**coste en euros**). Si falla habiendo gastado, lo dice en `error.coste`: la pregunta se devuelve, el gasto se cuenta. `coste_previsto` (0,02 € si no se da) tiene que ser lo **máximo** que puede costar la pregunta: es lo que evita pasarse del tope con varias a la vez.
 - **Ajustes** (AJUSTES; `guardarAjuste_` los valida): `tutor_activo` («no» al principio; apagado, no funciona para nadie, tampoco para el docente), `tutor_preguntas_semana` (20), `tutor_tope_semana` (2 € entre todos), `tutor_modelo` (`claude-haiku-5-5`) y `tutor_euros_dolar` (1,2).
 - **Quién**: función en pruebas `tutor` (`exigirBeta_`). El docente tiene la misma cuota y su gasto también cuenta en el tope.
 - **Por persona**: quien está en varios grupos tiene un seudónimo en cada uno; se suman todos, también los de grupos que ha dejado.
@@ -166,12 +166,12 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 - Si la ejecución se corta, la reserva caduca a los 10 minutos y la pregunta vuelve, pero su coste previsto se queda en `TOTAL` (no se sabe si la IA llegó a cobrar).
 - **TUTOR_MENSAJES**: con seudónimo, pero el texto es libre y el alumno puede escribir en él datos personales: no copiarlo a GitHub ni a ningún otro sitio.
 
-**Llamada a la API de Claude** (aula 1.71.3.113). `preguntarClaudeTutor_({ lab?, reto?, pregunta, sistema, historial? })` lo hace todo: calcula el coste máximo, pasa por `conPreguntaTutor_` y llama con `claudeTutor_` (`UrlFetchApp`, sin reintentos y nunca dentro de `conBloqueo_`).
+**Llamada a la API de Claude** (aula 1.71.3.113). `preguntarClaudeTutor_({ lab?, reto?, pregunta, pegado?, contenido?, sistema, historial? })` lo hace todo: calcula el coste máximo, pasa por `conPreguntaTutor_` y llama con `claudeTutor_` (`UrlFetchApp`, sin reintentos y nunca dentro de `conBloqueo_`).
 
 - **Clave**: solo en la propiedad del script `ANTHROPIC_API_KEY` (editor de Apps Script → Configuración del proyecto → Propiedades del script). Nunca en git, en las hojas, en los registros ni en los errores.
 - **Modelo** (`tutor_modelo`): `claude-haiku-5-5` o `claude-sonnet-5-6`. Para añadir otro, su precio en `PRECIOS_TUTOR`; sin precio no se admite.
 - **Límites**: 60.000 bytes de entrada (instrucciones, historial y pregunta), 3.000 tokens de salida contando lo que piensa el modelo, 60 s de espera y **5 preguntas a la vez entre todos**: la webapp se ejecuta con la cuenta del docente y [Google permite 30 ejecuciones a la vez por cuenta](https://developers.google.com/apps-script/guides/services/quotas).
-- **Qué sale del aula**: las instrucciones, el historial y la pregunta. No va el seudónimo ni quién pregunta, y los correos y los nombres del alumnado se tapan (`tapar_`, como en los avisos de GitHub). Lo demás que escriba el alumno (un apodo, un teléfono) sí sale.
+- **Qué sale del aula**: las instrucciones, el historial y la pregunta. No va el seudónimo ni quién pregunta, y los correos y los nombres del alumnado se tapan (`tapar_`, como en los avisos de GitHub; desde la 1.71.6.116, con tildes o sin ellas). Lo demás que escriba el alumno (un apodo, un teléfono) sí sale.
 - **Errores**: `error.codigo` es `sin_clave`, `clave`, `saldo`, `saturado`, `lento`, `rechazo`, `largo` o `fallo`, y `error.message` se puede enseñar tal cual. La pregunta siempre se devuelve. Si no se sabe si se ha cobrado (tardó o se cortó), se cuenta el coste máximo. El último fallo, solo con códigos, en la propiedad `TUTOR_ULTIMO_FALLO`.
 
 **Precios** (consultados el 24-12-2026 en [la página oficial](https://platform.claude.com/docs/en/about-claude/pricing); dólares por millón de tokens, sin impuestos). Si cambian, `PRECIOS_TUTOR` se cambia a mano.
@@ -184,7 +184,7 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Cambio**: cada dólar se cuenta como 1,2 €. El 24-12-2026 el BCE daba 1 € = 1,0695 $ (0,94 € por dólar); con un 21 % de IVA serían 1,13 €, y el resto es margen.
 
-**Coste estimado por pregunta** (cálculo, no medido: aún no hay instrucciones ni se ha llamado a la API real):
+**Coste estimado por pregunta** (cálculo, no medido: aún no se ha llamado a la API real). Las instrucciones ocupan unos 2.900 caracteres y el material de un reto, entre 1.000 y 3.400; sin elegir reto va el lab entero (Python, 21.400) y la pregunta puede costar unas dos veces lo de la fila «Normal»:
 
 | Pregunta | Tokens de entrada + salida | Haiku 5.5 | Sonnet 5.6 |
 |---|---|---|---|
@@ -199,7 +199,7 @@ Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, 
 |---|---|
 | Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | **Pendiente**: tarjeta del alumno |
 | Que solo entre quien debe | Cuenta del centro, grupo y función en pruebas que habilita el docente |
-| Filtrar contenido inadecuado | **Pendiente**: instrucciones de la IA |
+| Filtrar contenido inadecuado | En las instrucciones de la IA (`INSTRUCCIONES_TUTOR`); falta probarlo con la API real |
 | Vigilar y poder avisar de problemas | Conversaciones guardadas; **pendiente** verlas en el panel |
 | Orientar al alumnado sobre un uso seguro y responsable | **Pendiente**: tarjeta del alumno |
 | Cumplir la ley de protección de datos y de menores y decirlo en un sitio público | **Pendiente: Julio y el centro** |
@@ -233,6 +233,18 @@ Pruebas 92 y 93.
 - No recalcula nada: usa `notasAlumno_`, `valorRetoDatos_`, `notasSesionesDatos_`, `informesAlumno_` y `resultadosDefensaAlumno_`.
 
 Pruebas 94 y 95.
+
+**Preguntar** (aula 1.71.6.116). `aulaTutorPreguntar(d)` (`Tutor.gs`; global, función en pruebas `tutor`) es la única entrada para el alumnado. `d`: `{ pregunta (2.000 caracteres), pegado? (código, órdenes o error; 4.000), lab?, reto?, grupo?, anteriores?, es_duda? }`; lo demás que llegue se ignora.
+
+- **Devuelve** `{ tipo: 'respuesta', mensaje_id, respuesta, quedan, guardada }` o `{ tipo: 'notas', texto, consulta }`. Los errores se pueden enseñar tal cual. Pintar la respuesta siempre con `textContent`.
+- **Reglas**: `INSTRUCCIONES_TUTOR`, fijas. Español claro, guiar con ejemplos distintos, nunca la solución de un reto (tampoco si está superado), decir lo que no sabe y remitir a «Avisar al profesor». Detrás va solo el material del aula. Son instrucciones a un modelo: reducen mucho que dé una solución, no lo garantizan. **Antes de encenderlo hay que probarlo con la API real.**
+- **Lo que escribe el alumno** va en su mensaje, entre `<pregunta>` y `<pegado>`, y no puede cerrar esas marcas (`marcadoTutor_`). Un reto propuesto (`RP-…`) puede haberlo escrito un alumno: su título y su enunciado van también ahí, en `<ficha>`, sin pista ni pruebas.
+- **Conversación**: el navegador manda en `anteriores` los `mensaje_id` de lo que hay en pantalla y el servidor lee los textos de TUTOR_MENSAJES: solo los suyos y como mucho 4. Conversación nueva = lista vacía. Si no cabe todo, se quita lo más antiguo.
+- **Lab**: tiene que estar abierto en su grupo. Sin lab, solo dudas generales de informática. La reflexión y los labs propios no tienen material: la IA lo sabe y no contesta sus preguntas.
+- **Notas**: si pregunta por sus notas o los retos que lleva (`preguntaPorNotas_`, solo frases claras), se devuelve `aulaMisNotasYRetos()` sin IA y sin gastar pregunta, también con el profesor particular apagado. Si era una duda, se repite con `es_duda: true`. Si una se escapa, la IA no tiene sus notas y le dice que escriba «¿Qué notas tengo?».
+- **Defensa en curso** (`defensaImpideTutor_`): no contesta nada, en ninguno de sus grupos. Bloquea hasta que el docente la cierra, aunque se acabe el tiempo (puede faltar el oral); si se queda abierta por olvido, solo ese día.
+
+Pruebas 96 y 97 (la API, simulada).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

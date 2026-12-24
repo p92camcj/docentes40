@@ -2987,3 +2987,48 @@ aula-interactiva/LEEME.md               | 12 ++++-
  8 files changed, 200 insertions(+), 11 deletions(-)
 ```
 </details>
+
+## 2026-12-24 21:39 · Responder dudas de teoría y práctica con las reglas del profesor
+
+- Hecho por: Dukas (tarea ta06326a1d9b3) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El profesor particular ya puede contestar dudas con las reglas del profesor, mediante la función global `aulaTutorPreguntar` (`Tutor.gs`). Es la versión 1.71.6.116 del aula (commit `3ee73aa`), sin desplegar y sin pantalla todavía. Solo está probada con la API simulada: **nadie ha visto aún cómo contesta la IA real**.
+>
+> **Qué hace**
+> - **Reglas fijas:** español claro, guiar con ejemplos distintos y no dar nunca la solución de un reto, aunque esté superado. Si no sabe algo, lo dice y remite a «Avisar al profesor». También rechaza contenido inadecuado para menores.
+> - **Qué se envía:** las reglas, la teoría y el enunciado del lab, hasta 4 preguntas anteriores del propio alumno, la pregunta y lo que pegue. No va quién pregunta, y los nombres y correos van tapados.
+> - **Notas:** si pregunta por ellas, el aula enseña su consulta sin llamar a la IA ni gastar pregunta.
+> - **Defensa en curso:** no contesta nada, en ninguno de sus grupos.
+>
+> **Comprobación:** `probar.js` da 218/218 en dos rondas. Las pruebas nuevas son la 96 y la 97:
+> - El contenido exacto de lo que se envía.
+> - Que un texto malicioso del alumno no cambia las instrucciones ni se sale de sus marcas.
+> - El bloqueo con defensa, la cuota y las notas sin IA.
+>
+> **Decisiones mías**
+> - **Duración del bloqueo:** dura hasta que el docente cierra la defensa, aunque se acabe el tiempo, porque puede faltar el oral. Si se queda abierta por olvido, solo bloquea ese día.
+> - **Preguntas por notas:** el servidor solo reconoce frases claras, porque …
+
+**Decisiones**
+- ¿Hasta cuándo bloquea una defensa en curso al profesor particular? → Hasta que el docente la cierra, aunque se acabe el tiempo; si se queda abierta por olvido, solo ese día (decidió Claude)
+- ¿Cómo se sabe que el alumno pregunta por sus notas? → El servidor reconoce frases claras y enseña la consulta sin IA ni gasto; si era una duda, se puede repetir como duda (decidió Claude)
+- ¿Qué parte de la conversación se manda a la IA? → Las 4 últimas preguntas con su respuesta, leídas de la hoja por su id; solo las del propio alumno (decidió Claude)
+- ¿Sobre qué labs se puede preguntar? → Los abiertos en su grupo; sin elegir lab, solo dudas generales de informática (decidió Claude)
+- ¿Cuánto se puede pegar? → 4.000 caracteres, aparte de los 2.000 de la pregunta (decidió Claude)
+- ¿Qué pasa si el alumno escribe un nombre sin tilde («Garcia» por «García»)? → tapar_ lo tapa igual, también en los avisos que van a GitHub (decidió Claude)
+- ¿Qué recibe la IA de un reto propuesto? → Solo su título y su enunciado, dentro del mensaje y no en las instrucciones (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  24 +++--
+ aula-interactiva/docs/HISTORIA.md       |   2 +-
+ aula-interactiva/herramientas/probar.js | 132 ++++++++++++++++++++++++
+ aula-interactiva/src/Github.gs          |   8 +-
+ aula-interactiva/src/Panel.gs           |   2 +
+ aula-interactiva/src/Tutor.gs           | 176 +++++++++++++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   4 +-
+ 8 files changed, 326 insertions(+), 25 deletions(-)
+```
+</details>

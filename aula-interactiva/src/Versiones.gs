@@ -125,7 +125,8 @@ var VERSIONES = {
     { v: '1.71.2.112', fecha: '2026-12-24', cambios: 'El aula se prepara para «Mi profesor particular» (aún no se ve nada nuevo).' },
     { v: '1.71.3.113', fecha: '2026-12-24', cambios: 'Otro paso para «Mi profesor particular»: el aula ya sabe hablar con la IA (sigue apagado y no se ve nada nuevo).' },
     { v: '1.71.4.114', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar la teoría y los enunciados de los labs, sin las soluciones (sigue apagado y no se ve nada nuevo).' },
-    { v: '1.71.5.115', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar tus retos y, si están publicadas, tus notas (aún no se ve nada nuevo).' }
+    { v: '1.71.5.115', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar tus retos y, si están publicadas, tus notas (aún no se ve nada nuevo).' },
+    { v: '1.71.6.116', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya sabe contestar dudas de los labs con las reglas de tu profesor: te guía sin darte la solución (sigue apagado y no se ve nada nuevo).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

@@ -27,6 +27,8 @@ var FUNCIONES_GLOBALES = [
   'resultadosTest', 'autorizarAciertosTest',
   /* «Mi profesor particular»: las notas publicadas y los retos de quien está conectado, sin IA (alumnado, Tutor.gs) */
   'aulaMisNotasYRetos',
+  /* preguntarle una duda: instrucciones, material del lab, cuota y API de Claude (alumnado, Tutor.gs) */
+  'aulaTutorPreguntar',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */
