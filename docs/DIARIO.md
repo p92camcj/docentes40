@@ -2853,3 +2853,46 @@ aula-interactiva/LEEME.md               |  15 ++++
  9 files changed, 339 insertions(+), 18 deletions(-)
 ```
 </details>
+
+## 2026-12-24 21:19 · Conectar el servidor del aula con la API de Claude y calcular el coste
+
+- Hecho por: Dukas (tarea t9dda26a7c75d) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El servidor del aula ya sabe preguntar a la API de Claude y calcular lo que cuesta cada pregunta en euros. Solo está probado con la API simulada: no hay clave puesta ni se ha llamado a la real. Sigue apagado y sin nada visible; es la versión 1.71.3.113 del aula (commit `10f3214`), sin desplegar.
+>
+> **Qué hay (`Tutor.gs`)**
+> - **Pregunta completa:** `preguntarClaudeTutor_` reserva la pregunta, llama a la API fuera del bloqueo, y guarda la conversación con su coste.
+> - **Clave:** solo se lee de la propiedad del script `ANTHROPIC_API_KEY`. No aparece en errores ni registros.
+> - **Errores claros:** falta la clave o no vale, no hay saldo, hay demasiadas preguntas a la vez, tarda, o la IA no quiere contestar. En todos se devuelve la pregunta al alumno.
+> - **Ajustes nuevos:** `tutor_modelo` (Haiku 5.5) y `tutor_euros_dolar` (1,2).
+>
+> **Coste estimado con Haiku 5.5:** unos 0,0008 € por pregunta normal y 0,009 € como máximo. Cien alumnos gastando sus 20 preguntas serían 1,70 € a la semana, dentro del tope de 2 €. Es un cálculo con los precios oficiales de hoy, no una medida.
+>
+> **Comprobación:** `probar.js` da 206/206 en dos rondas. Las pruebas nuevas, 90 y 91, cubren éxito, errores, saturación y coste. En la 88 cambié un valor esperado, porque la fila `TOTAL` ahora apunta también las llamadas en marcha.
+>
+> **Decisiones mías**
+> - **Cambio:** 1,2 € por dólar, que cubre el cambio de hoy (0,94 €), un 21 % de IVA y un margen.
+> - **Simultáneas:** como mucho 5 preguntas a la vez entre todos, para que la…
+
+**Decisiones**
+- ¿Qué cambio de dólar a euro se usa? → 1,2 € por dólar, en el ajuste tutor_euros_dolar (decidió Claude)
+- ¿Cuántas preguntas puede contestar la IA a la vez? → 5 entre todos; la sexta recibe un aviso y no gasta pregunta (decidió Claude)
+- ¿Qué límite de tamaño y de espera tiene cada pregunta? → 60.000 bytes de entrada, 3.000 tokens de salida, 60 segundos y sin reintentos automáticos (decidió Claude)
+- ¿Qué datos del alumnado se mandan a la API? → Ni seudónimo ni quién pregunta; los correos y los nombres del alumnado que haya en el texto van tapados (decidió Claude)
+- ¿Qué se cuenta si la IA tarda demasiado o se corta? → La pregunta se devuelve y el coste máximo cuenta en el tope semanal (decidió Claude)
+- ¿Qué modelos admite el ajuste? → Haiku 5.5 (por defecto) y Sonnet 5.6 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  52 +++++++++-
+ aula-interactiva/docs/HISTORIA.md       |   2 +-
+ aula-interactiva/herramientas/probar.js |  97 ++++++++++++++++++-
+ aula-interactiva/src/Hojas.gs           |   2 +-
+ aula-interactiva/src/Tareas.gs          |  17 +++-
+ aula-interactiva/src/Tutor.gs           | 163 ++++++++++++++++++++++++++++++--
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   8 +-
+ 8 files changed, 321 insertions(+), 23 deletions(-)
+```
+</details>
