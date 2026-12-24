@@ -67,44 +67,46 @@ function valorRetoDatos_(d, rec, k, c) {
 /**
  * Nota provisional de un lab, sesión a sesión: cada sesión del lab (CATALOGO[rec].sesiones) tiene su propia nota sobre 10
  * con sus retos (cada uno vale 1, o 1 - coste si se hizo con la pista 2). Añadir una sesión nueva no cambia las anteriores.
- * Devuelve [nota de la sesión 1, de la 2, …] (un decimal).
+ * Devuelve [nota de la sesión 1, de la 2, …] (un decimal). propios (propiosQueCuentan_, RetosPropios.gs): los retos propios
+ * evaluables que le cuentan a ese alumno, uno más en su sesión.
  */
-function notasSesionesDatos_(d, rec, c) {
+function notasSesionesDatos_(d, rec, c, propios) {
   var cfg = CATALOGO[rec]; if (!cfg || !cfg.retos) return [];
   c = c || costesPistas_();
   var claves = clavesRetos_(rec);
-  return tramosSesiones_(rec).map(function (t) {
-    var puntos = 0;
-    for (var i = t.de; i < t.a; i++) puntos += valorRetoDatos_(d, rec, claves[i], c);
-    return Math.round(puntos / (t.a - t.de) * 100) / 10;
+  return tramosSesiones_(rec).map(function (t, s) {
+    var ks = claves.slice(t.de, t.a).concat(idsPropiosSesion_(propios, s));
+    var puntos = ks.reduce(function (x, k) { return x + valorRetoDatos_(d, rec, k, c); }, 0);
+    return Math.round(puntos / ks.length * 100) / 10;
   });
 }
 /**
  * Texto de la nota para PROGRESO.nota y el panel: «7,5» si el lab tiene una sola sesión; si tiene varias,
  * «S1 8 · S2 6,3 · S3 0», hasta la última sesión en la que ha superado algún reto (al menos la 1).
  */
-function notaRetos_(d, rec, c) {
-  var n = notasSesionesDatos_(d, rec, c);
+function notaRetos_(d, rec, c, propios) {
+  var n = notasSesionesDatos_(d, rec, c, propios);
   if (!n.length) return '';
   if (n.length === 1) return coma_(n[0]);
   var claves = clavesRetos_(rec), cfg = CATALOGO[rec], ultima = 0;
   tramosSesiones_(rec).forEach(function (t, s) {
-    for (var i = t.de; i < t.a; i++) if (superado_(d || {}, cfg, claves[i])) { ultima = s; return; }
+    if (claves.slice(t.de, t.a).concat(idsPropiosSesion_(propios, s)).some(function (k) { return superado_(d || {}, cfg, k); })) ultima = s;
   });
   return n.slice(0, ultima + 1).map(function (x, s) { return 'S' + (s + 1) + ' ' + coma_(x); }).join(' · ');
 }
 /**
  * Nota de un lab de un alumno (0-10, un decimal): la media de sus sesiones empezadas (él o su grupo; NotasCriterio.gs),
- * cada una con su nota. Un lab sin retos usa PROGRESO.nota. 0 si no hay nada.
+ * cada una con su nota. Un lab sin retos usa PROGRESO.nota. 0 si no hay nada. hasta: ver propiosQueCuentan_.
  */
-function notaLabAlumno_(aluId, rec) {
+function notaLabAlumno_(aluId, rec, hasta) {
   var p = progresoDe_(aluId, rec);
   if (!p) return 0;
   if (!CATALOGO[rec] || !CATALOGO[rec].retos || labsConPistas_().indexOf(rec) < 0) {
     var n = p.nota !== '' ? Number(String(p.nota).replace(',', '.')) : 0;
     return isNaN(n) ? 0 : n;
   }
-  var notas = notasSesionesDatos_(json_(p.datos_json, {}) || {}, rec), emp = sesionesEmpezadas_(aluId)[rec] || {};
+  var d = json_(p.datos_json, {}) || {};
+  var notas = notasSesionesDatos_(d, rec, null, propiosQueCuentan_(aluId, rec, d, null, hasta)), emp = sesionesEmpezadas_(aluId)[rec] || {};
   var cuentan = notas.filter(function (x, s) { return emp[s]; });
   return cuentan.length ? redondeo1_(cuentan.reduce(function (t, x) { return t + x; }, 0) / cuentan.length) : 0;
 }
@@ -150,20 +152,25 @@ function guardarCostesPistas(d) {
     if (p.length !== 2 || labs.indexOf(p[0]) < 0 || claveReto_(p[0], p[1]) !== p[1]) throw new Error('Reto desconocido.');
     if (d.retos[k] === null || d.retos[k] === '') delete c.retos[k]; else c.retos[k] = costeValido_(d.retos[k]);
   });
+  var ctx = contextoPropios_();
   var n = conBloqueo_(function () {
     PropertiesService.getScriptProperties().setProperty(PROP_COSTES, JSON.stringify(c));
-    return recalcularNotas_(c);
+    return recalcularNotas_(c, ctx);
   });
   return { notas: n, costes: costesPistas_() };
 }
-/** Vuelve a calcular la nota de cada alumno en los labs con pistas (dentro del bloqueo). */
-function recalcularNotas_(c) {
-  var labs = labsConPistas_(), n = 0;
+/**
+ * Vuelve a calcular la nota de cada alumno en los labs con pistas, o solo en `rec` (dentro del bloqueo; ctx =
+ * contextoPropios_() calculado antes). Guarda en lote las que cambian y devuelve cuántas.
+ */
+function recalcularNotas_(c, ctx, rec) {
+  var labs = rec ? [rec] : labsConPistas_(), filas = [];
   leer_('PROGRESO').forEach(function (p) {
     if (labs.indexOf(p.rec_id) < 0) return;
     var d = json_(p.datos_json, {}) || {};
-    var nota = notaRetos_(d, p.rec_id, c);
-    if (nota !== p.nota) { guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: p.alu_id, rec_id: p.rec_id, nota: nota }); n++; }
+    var nota = notaRetos_(d, p.rec_id, c, propiosQueCuentan_(p.alu_id, p.rec_id, d, ctx));
+    if (nota !== p.nota) filas.push({ alu_id: p.alu_id, rec_id: p.rec_id, nota: nota });
   });
-  return n;
+  guardarFilas_('PROGRESO', ['alu_id', 'rec_id'], filas);
+  return filas.length;
 }

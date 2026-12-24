@@ -90,7 +90,7 @@ function baseEmpezadas_() {
   });
   prog.forEach(function (p) { if (labs.indexOf(p.rec_id) >= 0 || (esIdLabPropio_(p.rec_id) && filaCuenta_(p))) (filasDe[p.alu_id] = filasDe[p.alu_id] || []).push(p); });
   /* Lo de cada alumno y cada grupo se calcula la primera vez que se pide (solo se lee el JSON de quien hace falta) */
-  var porAlu = {}, porGrupo = {};
+  var porAlu = {}, porGrupo = {}, propios = contextoPropios_();
   var deAlu = function (alu) {
     if (porAlu[alu]) return porAlu[alu];
     var m = {};
@@ -101,6 +101,10 @@ function baseEmpezadas_() {
       tramosSesiones_(p.rec_id).forEach(function (t, s) {
         for (var i = t.de; i < t.a; i++) if (superado_(d, cfg, claves[i])) { (m[p.rec_id] = m[p.rec_id] || {})[s] = true; return; }
       });
+      /* También la empieza un reto propio evaluable que le cuenta (RetosPropios.gs) */
+      propiosQueCuentan_(alu, p.rec_id, d, propios).porSesion.forEach(function (l, s) {
+        if (l.some(function (x) { return superado_(d, cfg, x.reto_id); })) (m[p.rec_id] = m[p.rec_id] || {})[s] = true;
+      });
     });
     return (porAlu[alu] = m);
   };
@@ -110,7 +114,7 @@ function baseEmpezadas_() {
     (miembros[g] || []).forEach(function (alu) { juntarSesiones_(m, deAlu(alu)); });
     return (porGrupo[g] = m);
   };
-  EMPEZADAS_ = { ref: ref, refA: refA, gruposDe: gruposDe, deAlu: deAlu, deGrupo: deGrupo };
+  EMPEZADAS_ = { ref: ref, refA: refA, gruposDe: gruposDe, deAlu: deAlu, deGrupo: deGrupo, propios: propios };
   return EMPEZADAS_;
 }
 function juntarSesiones_(r, m) {
@@ -157,7 +161,10 @@ function notasCriteriosAlumno_(aluId) {
     var fila = progreso.filter(function (p) { return p.rec_id === rec; })[0];
     if (!fila || !filaCuenta_(fila)) return;
     var cfg = labDe_(rec), varias = tramosSesiones_(rec).length > 1, unReto = cfg.propio ? 'pregunta' : 'reto';
-    sesionesDeLab_(rec).forEach(function (retos, s) {
+    /* Los retos propios evaluables que le cuentan son retos más de su sesión (RetosPropios.gs) */
+    var propios = propiosQueCuentan_(aluId, rec, json_(fila.datos_json, {})).porSesion;
+    sesionesDeLab_(rec).forEach(function (delLab, s) {
+      var tituloDe = {}, retos = delLab.concat((propios[s] || []).map(function (x) { tituloDe[rec + ':' + x.reto_id] = x.titulo; return rec + ':' + x.reto_id; }));
       if (!(empezadas[rec] && empezadas[rec][s])) return;
       var porCrit = {}, ordenC = [];
       retos.forEach(function (k) {
@@ -168,12 +175,14 @@ function notasCriteriosAlumno_(aluId) {
       });
       ordenC.forEach(function (c) {
         var ks = porCrit[c], suma = ks.reduce(function (t, k) { return t + valorReto_(k, progreso, costes); }, 0);
-        var nums = ks.map(function (k) { return Number(k.split(':')[1]) + 1; });
-        var nombre = tituloRecurso_(rec) + (varias ? ' · sesión ' + (s + 1) : '') + ' · ' + (ks.length === retos.length && ks.length > 1
-          ? 'sus ' + ks.length + ' ' + unReto + 's'
+        var nums = ks.filter(function (k) { return !tituloDe[k]; }).map(function (k) { return Number(k.split(':')[1]) + 1; });
+        var suyos = ks.filter(function (k) { return tituloDe[k]; }).map(function (k) { return '«' + tituloDe[k] + '»'; });
+        var nombre = tituloRecurso_(rec) + (varias ? ' · sesión ' + (s + 1) : '') + ' · ' + (!nums.length ? '' : nums.length === delLab.length && nums.length > 1
+          ? 'sus ' + nums.length + ' ' + unReto + 's'
           : nums.length === 1
           ? unReto + ' ' + nums[0] + ((cfg.nombres || [])[nums[0] - 1] ? ' «' + cfg.nombres[nums[0] - 1] + '»' : '')
-          : unReto + 's ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1]);
+          : unReto + 's ' + nums.slice(0, -1).join(', ') + ' y ' + nums[nums.length - 1]) +
+          (suyos.length ? (nums.length ? ' y ' : '') + (suyos.length > 1 ? 'los retos propuestos ' : 'el reto propuesto ') + suyos.join(', ') : '');
         anadir(c, { origen: 'lab', rec_id: rec, nombre: nombre, nota: redondeo1_(suma / ks.length * 10), fecha: fila.actualizado });
       });
     });

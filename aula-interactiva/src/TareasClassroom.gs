@@ -5,6 +5,7 @@
  * reto pesa lo mismo en la media de cada criterio) y una fecha de entrega por defecto (plazoPorDefecto_) que puede
  * cambiar. Al publicar se crea el courseWork (fecha en UTC, enlace al lab e instrucciones) y se guarda en TAREAS.
  * Un lab puede tener varias tareas en un grupo, pero un reto solo puede estar en una de ellas.
+ * Los retos propios (RetosPropios.gs) no entran en las tareas: los evaluables cuentan en la nota de su sesión del lab.
  * Necesita el permiso classroom.coursework.students (appsscript.json).
  */
 
@@ -120,7 +121,7 @@ function enlaceLabTarea_(rec, grupoId) {
 /**
  * Panel docente: lo necesario para crear una tarea. Sin grupo o sin lab, el primero.
  * { grupos, labs, grupo_id, lab, retos: [{ reto, n, titulo, criterios, ocupado }], opciones, vencimiento (local),
- *   tareas (del grupo) }. «ocupado» es el tarea_id que ya tiene ese reto en el grupo ('' si está libre).
+ *   tareas (del grupo), propuestos: [{ titulo, sesion }] (retos propios evaluables del grupo en el lab, solo para avisar) }. «ocupado» es el tarea_id que ya tiene ese reto en el grupo ('' si está libre).
  */
 function tareasPanel(grupoId, recId) {
   exigirDocente_();
@@ -141,6 +142,8 @@ function tareasPanel(grupoId, recId) {
   }
   r.opciones = opcionesCriteriosLab_(rec).map(function (o) { return { codigo: o.codigo, texto: o.texto }; });
   r.tareas = tareasDeGrupo_(g.grupo_id);
+  r.propuestos = evaluablesLab_(rec).filter(function (x) { return x.desde.hasOwnProperty(g.grupo_id); })
+    .map(function (x) { return { titulo: x.titulo, sesion: x.sesion + 1 }; });
   /* Prórrogas de cada tarea y alumnado del grupo para darlas (TareasCierre.gs) */
   var hist = r.tareas.length ? leer_('HISTORIAL_ENTREGAS') : [], alumnado = leer_('ALUMNADO'), nombres = {}, filasT = {};
   alumnado.forEach(function (a) { nombres[a.alu_id] = a.nombre || a.alu_id; });

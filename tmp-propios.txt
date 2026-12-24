@@ -1,0 +1,117 @@
+
+/* ---------- Los evaluables en la nota de la sesión ---------- */
+
+/*
+ * Un reto aprobado como evaluable cuenta como un reto más de su sesión del lab: en la nota por sesión (notasSesionesDatos_,
+ * Pistas.gs), en los criterios (clave «python:RP-…» en el mapa reto → criterios) y en la práctica de las defensas. Lo hecho
+ * va en PROGRESO.datos_json (hechos y pistas, con el reto_id como clave), igual que los retos del lab, así que vale lo
+ * mismo (valorRetoDatos_, con el coste de la pista 2).
+ *
+ * No baja notas ya hechas (decisión de Julio): a quien, cuando el reto empezó a contar en su grupo, ya había terminado los
+ * retos de esa sesión o ya había entregado (o se le había cerrado por plazo) una tarea con retos de ella, no le cuenta
+ * nunca: le sale como práctica. Empieza a contar al aprobarlo como evaluable o, si se marca «Evaluable», se cambia de
+ * sesión o se añade el grupo más tarde, ese día (RETOS_PROPIOS.cuenta_desde).
+ * Solo en los labs de LAB_RETOS_PROPIOS, que además guardan la fecha de cada reto superado (hace falta para saber qué
+ * estaba hecho antes; uno que guarde solo la lista, como Linux, tendrá que guardarla).
+ */
+
+/** { grupo_id: ISO } desde cuándo cuenta un reto evaluable en cada uno de sus grupos ({} si no cuenta). */
+function fechasCuenta_(f) {
+  var r = {}, m = json_(f.cuenta_desde, {}) || {};
+  if (f.estado !== ESTADO_RP_APROBADO || f.evaluable !== 'sí') return r;
+  gruposRetoPropio_(f).forEach(function (g) { r[g] = m[g] || f.aprobado; });
+  return r;
+}
+
+/** Retos propios evaluables de un lab (lectura ligera y en caché): [{ reto_id, titulo, sesion (desde 0), desde: { grupo: ms } }]. */
+function evaluablesLab_(rec) {
+  if (!LAB_RETOS_PROPIOS[rec]) return [];
+  var nSes = tramosSesiones_(rec).length;
+  return leer_('RETOS_PROPIOS').filter(function (f) {
+    return f.lab === LAB_RETOS_PROPIOS[rec] && f.estado === ESTADO_RP_APROBADO && f.evaluable === 'sí' && RE_RETO_PROPIO_ID.test(String(f.reto_id));
+  }).map(function (f) {
+    var fechas = fechasCuenta_(f), desde = {};
+    Object.keys(fechas).forEach(function (g) { var t = new Date(fechas[g]).getTime(); if (!isNaN(t)) desde[g] = t; });
+    return { reto_id: f.reto_id, titulo: f.titulo, sesion: sesionRetoPropio_(f.sesion, nSes) - 1, desde: desde };
+  });
+}
+
+/**
+ * Lo que hace falta para saber qué evaluables cuentan a cada alumno, una vez por petición. Sin ningún evaluable solo lee
+ * RETOS_PROPIOS (en caché). Se calcula antes del bloqueo y dentro se usa el ya calculado.
+ */
+var PROPIOS_NOTA_ = null;
+function contextoPropios_() {
+  var ref = function (n) { return (LECTURAS_GUARDADAS_ && LECTURAS_GUARDADAS_[n]) || LEIDAS_[n]; };
+  if (PROPIOS_NOTA_ && PROPIOS_NOTA_.refs.every(function (x) { return x.ref && ref(x.hoja) === x.ref; })) return PROPIOS_NOTA_;
+  var ctx = { labs: {}, gruposDe: {}, tareas: [], hist: {}, refs: [] }, leidas = ['RETOS_PROPIOS'];
+  Object.keys(LAB_RETOS_PROPIOS).forEach(function (rec) { var l = evaluablesLab_(rec); if (l.length) ctx.labs[rec] = l; });
+  if (Object.keys(ctx.labs).length) {
+    leidas = leidas.concat(['ALUMNADO', 'GRUPOS', 'TAREAS', 'HISTORIAL_ENTREGAS']);
+    leer_('ALUMNADO').forEach(function (a) { (ctx.gruposDe[a.alu_id] = ctx.gruposDe[a.alu_id] || []).push(a.grupo_id); });
+    ctx.gruposDe.DOCENTE = leer_('GRUPOS').filter(function (g) { return g.es_taller === 'sí'; }).map(function (g) { return g.grupo_id; });
+    ctx.tareas = leer_('TAREAS').filter(function (t) { return t.tarea_id && ctx.labs[t.rec_id] && (t.estado === 'abierta' || t.estado === 'cerrada'); });
+    leer_('HISTORIAL_ENTREGAS').forEach(function (f) { var k = f.alu_id + '|' + f.tarea_id; (ctx.hist[k] = ctx.hist[k] || []).push(f); });
+  }
+  ctx.refs = leidas.map(function (n) { return { hoja: n, ref: ref(n) }; });
+  PROPIOS_NOTA_ = ctx;
+  return ctx;
+}
+
+/** ¿Tenía el alumno, en el instante `ms`, entregada o cerrada una tarea de sus grupos con algún reto del tramo [de, a)? */
+function tareaEntregadaEn_(aluId, rec, tramo, ms, ctx) {
+  var grupos = ctx.gruposDe[aluId] || [];
+  return ctx.tareas.some(function (t) {
+    if (t.rec_id !== rec || grupos.indexOf(t.grupo_id) < 0) return false;
+    if (!retosDeTarea_(t).some(function (i) { return i >= tramo.de && i < tramo.a; })) return false;
+    var filas = (ctx.hist[aluId + '|' + t.tarea_id] || []).filter(function (f) { return !(new Date(f.fecha).getTime() > ms); });
+    return ENTREGAS_CONGELADAS.indexOf(estadoEntregaTarea_(t, filas, ms).estado) >= 0;
+  });
+}
+
+/**
+ * Retos propios evaluables de un alumno en un lab (d = su PROGRESO.datos_json):
+ *   porSesion: [[{ reto_id, titulo }], …] los que le cuentan en cada sesión del lab ([] si el lab no tiene ninguno)
+ *   practica: { reto_id: true } los que no le cuentan porque ya había terminado o entregado
+ * hasta (ISO, opcional): sin los que empezaron a contar después (la práctica de una defensa ya pasada no cambia).
+ */
+function propiosQueCuentan_(aluId, rec, d, ctx, hasta) {
+  var r = { porSesion: [], practica: {} };
+  if (!LAB_RETOS_PROPIOS[rec]) return r;
+  ctx = ctx || contextoPropios_();
+  if (!ctx.labs[rec]) return r;
+  var tramos = tramosSesiones_(rec), claves = clavesRetos_(rec), limite = hasta ? new Date(hasta).getTime() : NaN;
+  var hechos = d && d.hechos && !Array.isArray(d.hechos) ? d.hechos : {}, grupos = ctx.gruposDe[aluId] || [];
+  /* Hecho en ese instante; una marca sin fecha legible vale como hecha antes (nunca baja la nota) */
+  var hechoEn = function (k, ms) { return !!hechos[k] && !(new Date(hechos[k]).getTime() > ms); };
+  r.porSesion = tramos.map(function () { return []; });
+  ctx.labs[rec].map(function (x) {
+    var fechas = grupos.filter(function (g) { return x.desde.hasOwnProperty(g); }).map(function (g) { return x.desde[g]; });
+    return { x: x, desde: fechas.length ? Math.min.apply(null, fechas) : NaN };
+  }).filter(function (e) { return !isNaN(e.desde) && !(e.desde > limite); })
+    .sort(function (a, b) { return a.desde - b.desde || String(a.x.reto_id).localeCompare(String(b.x.reto_id)); })
+    .forEach(function (e) {
+      var s = e.x.sesion, t = tramos[s];
+      /* «Terminado»: los del lab y los evaluables que ya le contaban */
+      var terminada = claves.slice(t.de, t.a).concat(idsPropiosSesion_(r, s)).every(function (k) { return hechoEn(k, e.desde); });
+      if (terminada || tareaEntregadaEn_(aluId, rec, t, e.desde, ctx)) r.practica[e.x.reto_id] = true;
+      else r.porSesion[s].push({ reto_id: e.x.reto_id, titulo: e.x.titulo });
+    });
+  return r;
+}
+
+/** Los reto_id que cuentan en la sesión s (desde 0) o, sin s, en todo el lab (p = propiosQueCuentan_, o nada). */
+function idsPropiosSesion_(p, s) {
+  if (!p) return [];
+  var l = s === undefined ? [].concat.apply([], p.porSesion) : p.porSesion[s] || [];
+  return l.map(function (x) { return x.reto_id; });
+}
+/** ¿Es la clave de un reto propio («python:RP-…») en el mapa reto → criterios? */
+function esClavePropia_(k) { return RE_RETO_PROPIO_ID.test(String(k).split(':')[1] || ''); }
+
+/** Vuelve a guardar la nota de un lab de todo el alumnado al aprobar, cambiar o retirar un evaluable (fuera del bloqueo). */
+function recalcularNotasPropios_(rec) {
+  if (!LAB_RETOS_PROPIOS[rec]) return 0;
+  var ctx = contextoPropios_();
+  return conBloqueo_(function () { return recalcularNotas_(costesPistas_(), ctx, rec); });
+}

@@ -1336,7 +1336,7 @@ function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
   volver.addEventListener('click', function () { enviar({ rec_id: lab, reto: r.reto, automatico: true }); });
   pintarEstado();
   return el('div', { clase: 'bloque' }, [
-    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.propio ? '🧩 ' + r.titulo + ' (reto propuesto, sesión ' + r.sesion + ')' : r.n + '. ' + r.titulo }), estado, volver]),
     el('div', {}, marcas)
   ]);
 }
@@ -1766,6 +1766,7 @@ function pintarTareasDatos(caja, T) {
     el('h3', { texto: 'Nueva tarea de Classroom' }),
     el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selG, el('span', { texto: 'Lab:' }), selL]),
     el('p', { clase: 'suave', texto: 'Un lab puede tener varias tareas en un grupo, pero cada reto solo entra en una. ' + (libres ? libres + ' retos libres.' : 'Todos los retos de este lab ya están en alguna tarea de este grupo.') }),
+    T.propuestos && T.propuestos.length ? el('p', { clase: 'suave', texto: '🧩 Los retos propuestos evaluables no van en la tarea: cuentan en la nota de su sesión del lab (' + T.propuestos.map(function (x) { return '«' + x.titulo + '», sesión ' + x.sesion; }).join('; ') + ').' }) : null,
     T.lab_abierto ? null : el('p', { clase: 'aviso-def', texto: 'Este lab no está abierto en ninguna sesión de este grupo: el alumnado no podrá entrar por el enlace de la tarea hasta que lo abras en «Abrir sesiones».' }),
     el('div', {}, marcas),
     derivados,
@@ -2039,7 +2040,7 @@ function pintarProgreso(v) {
       tabla.appendChild(el('tr', {}, [tdn].concat(cat.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
-        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.propuestos ? '🧩 ' + r.propuestos.hechos + ' de ' + r.propuestos.total + (r.propuestos.total === 1 ? ' propuesto' : ' propuestos') : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
         var td = el('td', { texto: t || '—' });
         /* Orden: media de las notas que salen (nota, capturas, validada); si no hay, los retos hechos */
@@ -2404,7 +2405,7 @@ function filaRetoPropio(x, P, cargar) {
       lab.en_lab ? el('a', { clase: 'boton', title: 'Se abre el lab en este reto. Lo que hagas no cuenta para nadie', href: urlRecurso(x.lab, taller ? taller.grupo_id : '') + '&probar=' + encodeURIComponent(x.reto_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: '▶ Probar' }) : null,
       el('button', { clase: aprobado ? '' : 'principal', texto: aprobado ? 'Cambiar…' : 'Aprobar…', onclick: function () { abrir('aprobar'); } }),
       aprobado ? el('button', { texto: 'Retirar', onclick: function () {
-        if (!confirm('¿Retirar el reto «' + x.titulo + '»? Dejará de salirle al alumnado, que perderá lo que haya hecho en él. Vuelve a ser un reto de práctica de su autor.')) return;
+        if (!confirm('¿Retirar el reto «' + x.titulo + '»? Dejará de salirle al alumnado, que perderá lo que haya hecho en él' + (x.evaluable ? ', y dejará de contar en su nota' : '') + '. Vuelve a ser un reto de práctica de su autor.')) return;
         srv('retirarRetoPropio', x.reto_id).then(function () { aviso('Reto retirado.'); cargar(); });
       } }) : x.mio ? el('button', { texto: 'Borrar', onclick: function () {
         if (!confirm('¿Borrar el reto «' + x.titulo + '»? No se puede deshacer.')) return;
@@ -2444,7 +2445,7 @@ function formularioAprobarReto(x, P, visto, cargar) {
     lab.en_lab ? null : el('p', { clase: 'suave', style: 'margin:4px 0', texto: '⚠️ El lab «' + lab.titulo + '» todavía no enseña retos propios: puedes aprobarlo ya, y les saldrá cuando lo haga.' }),
     el('div', { clase: 'fila', style: 'margin:6px 0' }, [el('strong', { texto: 'Sesión de «' + lab.titulo + '»' }), sesion]),
     el('label', { clase: 'recurso', style: 'margin:4px 0' }, [evaluable, 'Evaluable']),
-    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'De momento «Evaluable» solo queda anotado: los retos propios aún no cambian ninguna nota.' }),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Si es evaluable, cuenta como un reto más en la nota de esa sesión (con la pista 2 vale menos, como los demás). A quien ya haya terminado la sesión o entregado su tarea le sale como práctica y su nota no cambia. Evalúa los criterios del lab; se cambian en «SdA y sesiones», con los de los demás retos.' }),
     guardar]);
 }
 /* ---------- Alumnado beta tester (Beta.gs): quién prueba cada función nueva antes que el resto ---------- */
