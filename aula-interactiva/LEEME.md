@@ -22,7 +22,7 @@ node herramientas/retos-propios-chromium.js [--lab=linux]   # resolver retos pro
 node herramientas/labs-propios-chromium.js  # página de los labs propios (enlace, tarea escrita y test) en Chrome sin interfaz, tamaño móvil, su corrección y los resultados del test; crearlos, asignarlos, editarlos y borrarlos desde el panel, y pedir un lab a medida; y el recorrido completo docente → alumno. Con --parte=labs y --parte=recorrido, cada mitad por separado (se pueden lanzar a la vez)
 node herramientas/oral-chromium.js     # «Defensas de hoy» → «🎤 Cola del oral» en Chrome sin interfaz: sorteo, «🔎 Dudo», ficha compacta y terminar
 node herramientas/prompt-reto.js python "petición"   # el prompt para la IA; con --validar respuesta.json, si lo devuelto pasa el validador
-node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
+node desplegar.js                      # copia los recursos, saca su teoría y enunciados (R_material.html), push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
 
@@ -153,7 +153,7 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto, conversaciones y API de Claude (sin instrucciones ni pantallas todavía)
+## Profesor particular: cuota, gasto, conversaciones, API de Claude y material de los labs (sin instrucciones ni pantallas todavía)
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
@@ -211,6 +211,18 @@ Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, 
 - En la consola de Anthropic conviene poner además un límite de gasto mensual: si se alcanza, el aula lo dice como «sin saldo».
 
 Pruebas 88 a 91 (la API, simulada).
+
+**Material de los labs** (aula 1.71.4.114). `materialLab_({ lab, reto?, sesion?, max? })` (`Tutor.gs`) devuelve en texto la teoría y los enunciados que necesita la IA:
+
+- Con `reto` (índice desde 0 o, en Python, su id): su enunciado y los apartados de teoría que recomienda su pista 1. Sin él: los títulos de los retos y la teoría, entera o de una `sesion`.
+- `max`: 24.000 caracteres si no se dice otro; hoy cabe entero cualquier lab (Python, el mayor, unos 20.000). Lo que no cabe se queda fuera por apartados enteros y se dice cuáles.
+- `null` si el lab no tiene material (la reflexión y los labs propios). **No mira si el alumno tiene abierto el lab**: lo tiene que hacer quien la llame.
+- **De dónde sale**: `desplegar.js` lo saca de las páginas de `recursos/` con `herramientas/material-labs.js` y lo deja en `src/R_material.html` (no está en git, como los demás `R_*.html`). No hay que mantenerlo a mano: al cambiar un lab, cambia en el siguiente despliegue. Para verlo: `node herramientas/material-labs.js python`.
+- **Qué no lleva**: pistas (ni el texto de la 1), soluciones, pruebas ocultas, retos gemelos ni bancos de preguntas.
+- **Ejemplos de la teoría que son, o casi, la solución de un reto** (en Python, «Suma hasta n» o «Cuenta vocales»): va la explicación, y en lugar del código se dice de qué reto es solución. En Linux se detectan solos (la orden está en la pista 2). En Python están en la lista `EJEMPLOS_QUE_RESUELVEN` de `material-labs.js`: **al añadir a Python una diapositiva o un reto, mira si hay que apuntarlo**.
+- Si un lab cambia de forma y algo no se encuentra (una constante o un título de apartado), `desplegar.js` se para antes de subir nada y dice qué falta.
+
+Pruebas 92 y 93.
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

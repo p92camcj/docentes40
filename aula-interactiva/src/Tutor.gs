@@ -1,8 +1,8 @@
 /**
- * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones y llamada a la API de Claude. Sin
- * instrucciones para la IA ni pantallas todavía.
+ * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones, llamada a la API de Claude y
+ * material de los labs (materialLab_, al final). Sin instrucciones para la IA ni pantallas todavía.
  *
- * Para preguntar, preguntarClaudeTutor_(datos) (al final). Por dentro va siempre con conPreguntaTutor_(datos, fn), en tres pasos:
+ * Para preguntar, preguntarClaudeTutor_(datos). Por dentro va siempre con conPreguntaTutor_(datos, fn), en tres pasos:
  *   1. Reserva (bloqueo corto): interruptor, función en pruebas «tutor», preguntas de la semana, tope de gasto de todos
  *      y cuántas están contestándose a la vez.
  *   2. fn llama a la IA fuera del bloqueo.
@@ -293,4 +293,50 @@ function preguntarClaudeTutor_(d) {
   });
   var p = peticionClaude_(cfg, d.sistema, mensajes);
   return conPreguntaTutor_({ lab: d.lab, reto: d.reto, pregunta: d.pregunta, coste_previsto: p.maximo }, function () { return claudeTutor_(cfg, p); });
+}
+
+/* ---------- Material de los labs ---------- */
+/**
+ * Caracteres de materialLab_ si no se pide otro máximo: cabe la teoría entera de cualquier lab de hoy (la de Python, unos
+ * 20.000) y deja sitio para las instrucciones y la conversación en MAX_ENTRADA_CLAUDE.
+ */
+var MAX_MATERIAL_TUTOR = 24000;
+
+/**
+ * Teoría y enunciados de un lab, en texto, para dárselos a la IA. d: { lab, reto? (índice desde 0 o, en Python, su id),
+ * sesion? (del lab; solo sin reto), max? (caracteres; 1.000 como poco) }.
+ *   - Con reto: su enunciado y los apartados de la teoría que recomienda su pista 1.
+ *   - Sin reto: los títulos de los retos y la teoría, entera o de esa sesión.
+ * Un apartado que no cabe no se corta: se queda fuera y se dice su título. Devuelve null si el lab no tiene material (la
+ * reflexión, los labs propios). No mira si el alumno tiene abierto el lab: eso, quien la llama.
+ *
+ * Sale de R_material.html, que genera desplegar.js a partir de las páginas de los labs (herramientas/material-labs.js): no
+ * lleva soluciones, pistas, retos gemelos ni preguntas de las defensas.
+ */
+function materialLab_(d) {
+  var lab = String(d.lab), cfg = CATALOGO.hasOwnProperty(lab) ? CATALOGO[lab] : null;
+  if (!cfg || !cfg.retos) return null;
+  var todo = JSON.parse(HtmlService.createTemplateFromFile('R_material').getRawContent());
+  if (!todo.hasOwnProperty(lab)) return null;
+  var m = todo[lab], max = Math.max(1000, Number(d.max) || MAX_MATERIAL_TUTOR), cabeza, apartados;
+  if (d.reto !== undefined && d.reto !== null && d.reto !== '') {
+    var id = String(d.reto), i = (cfg.ids || []).indexOf(id);
+    if (i < 0 && /^\d+$/.test(id)) i = Number(id);
+    var r = m.retos[i];
+    if (!r) throw new Error('Ese reto no existe.');
+    cabeza = 'Lab «' + cfg.titulo + '», reto ' + (i + 1) + ': ' + r.t + '\n' + r.x;
+    apartados = r.teoria.map(function (n) { return m.teoria[n]; });
+  } else {
+    var deSesion = function (a) { return !d.sesion || a.s === Number(d.sesion); };
+    cabeza = 'Lab «' + cfg.titulo + '»' + (d.sesion ? ', sesión ' + Number(d.sesion) : '') + '. Retos:\n' +
+      m.retos.map(function (x, n) { return deSesion(x) ? (n + 1) + '. ' + x.t : ''; }).filter(Boolean).join('\n');
+    apartados = m.teoria.filter(deSesion);
+  }
+  /* aviso: sitio para decir qué se ha quedado fuera */
+  var aviso = 300, texto = cabeza.slice(0, max - aviso), fuera = [];
+  apartados.forEach(function (a) {
+    var t = '\n\n## ' + a.t + '\n' + a.x;
+    if (texto.length + t.length <= max - aviso) texto += t; else fuera.push('«' + a.t + '»');
+  });
+  return texto + (fuera.length ? ('\n\n(No cabe la teoría de: ' + fuera.join(', ')).slice(0, aviso - 2) + '.)' : '');
 }

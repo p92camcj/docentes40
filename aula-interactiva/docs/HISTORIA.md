@@ -126,7 +126,7 @@ de la raíz y en `Versiones.gs`.)
 
 ## 3. Estado actual (a 2026-12-04)
 
-> Esta sección es una foto del 4 de diciembre. A 2026-12-24 el código va por: **aula 1.71.3.113**, **Linux 1.10.1.18** y
+> Esta sección es una foto del 4 de diciembre. A 2026-12-24 el código va por: **aula 1.71.4.114**, **Linux 1.10.1.18** y
 > **Python 1.18.0.32** (las versiones al día, siempre en `src/Versiones.gs`).
 
 Versiones en `src/Versiones.gs`: **aula 1.8.2.14**, **Linux 1.4.0.7**, **von Neumann 1.1.1.3**,
@@ -165,11 +165,11 @@ notificaciones de versiones y sincronización con issues de GitHub.
 
 ## 5. Cómo se publica y se prueba
 
-- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 101 pruebas en dos rondas,
-  202/202 a 2026-12-24; la 34 es el recorrido completo de una defensa en el Taller, la 60 el de una tarea de
+- **Pruebas**: `node aula-interactiva/herramientas/probar.js` (simula Apps Script en Node; 105 pruebas en dos rondas,
+  210/210 a 2026-12-24; la 34 es el recorrido completo de una defensa en el Taller, la 60 el de una tarea de
   Classroom, de crearla a devolverla, y la 87 el de un reto propio, de pedirlo a que cuente en la nota). Para Labs con interfaz, el diario cita además pruebas a mano en Chromium.
 - **Publicar**: solo Julio, en su PC: `cd aula-interactiva && node desplegar.js`. Copia las páginas de los Labs de
-  `recursos/` a `src/R_*.html`, hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID
+  `recursos/` a `src/R_*.html`, saca de ellas la teoría y los enunciados (`src/R_material.html`), hace `clasp --user educaand push --force` y despliega siempre sobre el mismo ID
   (guardado en `despliegue.local.json`, que no está en el repositorio), así que la URL no cambia.
 - Cada cambio publicado añade una versión al final de su historial en `src/Versiones.gs`; los `avisos: [...]` de esa
   versión pasan solos a «Resuelto» tras desplegar y la issue se cierra en la siguiente sincronización.

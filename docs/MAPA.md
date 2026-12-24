@@ -106,6 +106,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - INFORMES_PDF — PDF del informe de cada alumno y tarea y si está compartido — escribe `InformePdf.gs`
 - Carpeta de Drive «Informes del alumnado (PDF)» — los PDF — escribe `InformePdf.gs`
 - Propiedades del script — `ID_LIBRO`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY` (clave de la API de Claude, la pone Julio), `TUTOR_ULTIMO_FALLO` (último fallo de la API, solo códigos), `GH_ISSUE_<aviso>` y resultados `*_ULTIMA` de cada disparador — escriben los disparadores
+- `src/R_material.html` (fuera de git, se genera al desplegar) — teoría y enunciados de Linux, von Neumann, binario y Python en JSON — escribe `desplegar.js` con `herramientas/material-labs.js`; lee `materialLab_` (`Tutor.gs`)
 - Datos en código: `CATALOGO` de labs (`Config.gs`), versiones (`Versiones.gs`), currículo generado (`Curriculo.gs`, de `herramientas/generar-curriculo.js`), bancos de preguntas (`BancoPreguntasLinux/Python/VonNeumann.gs`)
 
 ### Labs y versiones sueltas
@@ -153,12 +154,12 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Crear tareas de Classroom (`tareasPanel`, `crearTareaClassroom`) — `TareasClassroom.gs`
 - Retos bloqueados por tarea entregada — `TareasBloqueo.gs`; cierre por plazo y prórrogas (`prorrogaTarea`) — `TareasCierre.gs`
 - Telemetría (`aulaTelemetria`, `telemetriaAlumno`) — `Telemetria.gs`
-- Profesor particular: cuota semanal por persona, tope de gasto y conversaciones (`conPreguntaTutor_` envuelve la llamada a la IA; `cuotaTutor_`) y llamada a la API de Claude con su coste en euros (`preguntarClaudeTutor_`, `claudeTutor_`), función en pruebas `tutor`, sin instrucciones ni globales todavía — `Tutor.gs`
+- Profesor particular: cuota semanal por persona, tope de gasto y conversaciones (`conPreguntaTutor_` envuelve la llamada a la IA; `cuotaTutor_`) y llamada a la API de Claude con su coste en euros (`preguntarClaudeTutor_`, `claudeTutor_`), teoría y enunciados de un lab o reto para la IA, sin soluciones (`materialLab_`), función en pruebas `tutor`, sin instrucciones ni globales todavía — `Tutor.gs`
 - Indicadores e informe técnico (`analisisTarea`, `umbralesAnalisis`, `guardarUmbralesAnalisis`) — `Analisis.gs`
 - Informe formativo del alumno (`aulaInformesTareas`, `publicarInformesTarea`) — `InformeAlumno.gs`; PDF (`pdfsInformesTarea`) — `InformePdf.gs`
 - Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`
 - Disparadores: `actualizarAlumnadoDiario` (diario, 7 h, `Grupos.gs`), `sincronizarAvisos` (cada hora, `Github.gs`), `sincronizarEntregas` (cada 15 min, `EntregasClassroom.gs`), `cerrarTareasVencidas` (cada hora, `TareasCierre.gs`), `devolverInformesPendientes` (cada hora, `DevolucionClassroom.gs`); se crean solos al abrir el docente la URL
-- Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), labs propios y recorrido completo de sesiones y labs, docente y alumno, en Chromium (`labs-propios-chromium.js`), retos propios y su recorrido completo, de pedirlos a que cuenten en la nota (`crear-reto-chromium.js`, `retos-propios-chromium.js`), currículo (`generar-curriculo.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
+- Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), labs propios y recorrido completo de sesiones y labs, docente y alumno, en Chromium (`labs-propios-chromium.js`), retos propios y su recorrido completo, de pedirlos a que cuenten en la nota (`crear-reto-chromium.js`, `retos-propios-chromium.js`), currículo (`generar-curriculo.js`), material de los labs para el profesor particular (`material-labs.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
 - Corrección de los cuestionarios escritos fuera del aula por una sesión de Claude o Dukas: procedimiento y validador del JSON de importación (ejemplo con 3 escritos inventados en `ejemplo-escritos/`) — `aula-interactiva/herramientas/corregir-escritos.md`, `validar-correcciones.js`
 - Prueba aparte de la API de Classroom en el Taller (no se despliega con el aula) — `aula-interactiva/pruebas-classroom/`
 - Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`)
