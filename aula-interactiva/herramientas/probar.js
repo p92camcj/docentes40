@@ -5028,6 +5028,37 @@ function ronda() {
     igual(como(BEA, () => h.aulaRecurso('linux', 'aulaRetosPropios', [id], g1).retos[0].tipo), 'sesion', 'el alumnado no puede pedir probar:');
     if (h.doGet({ parameter: {} }).html.indexOf('no cuentan para la nota: le saldrá al grupo') < 0) throw new Error('el panel no lo avisa');
   });
+  prueba('86. La copia del lab de Linux cabe siempre en el aula: con los 16 retos abiertos, la práctica llena y 70 retos propios; lo superado y el reto abierto no se pierden', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const cx = vm.createContext({ window: {}, location: { hash: '' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(html.indexOf("'use strict';"), html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'))) +
+      '\nObject.assign(window, { nuevo: estadoNuevo, linea: ejecutarLinea, RETOS, progresoQueCabe, practicaQueCabe, propiosQueCaben });', cx);
+    const W = cx.window, s = v => JSON.stringify(v), P = 'linux-terminal-';
+    const abrir = ordenes => { const o = {}; W.RETOS.forEach((r, i) => { const st = W.nuevo(); if (r.preparar) r.preparar(st); ordenes(i).forEach(l => W.linea(st, l)); o[i] = st; }); return o; };
+    const sube = (prog, prac, prop) => { h.aulaGuardarLocal('linux', Object.assign({ [P + 'progreso']: s(prog), [P + 'propios']: s(prop) }, prac ? { [P + 'practica']: s(prac) } : {},
+      { [P + 'pistas']: s(Object.fromEntries(W.RETOS.map((r, i) => [i, { n: 2, pen: true }]))), [P + 'alumno']: s({ nombre: 'N'.repeat(40), grupo: 'G'.repeat(12) }), [P + 'cuenta']: s('c'.repeat(80)), [P + 'vista']: '"propios"', [P + 'reto']: '"RP-AAAAAAAAAAAA"', [P + 'tema']: '"dark"', [P + 'colorTerm']: '"monokai"', [P + 'diapo']: '30' }));
+      return JSON.parse(h.progresoDe_('DOCENTE', 'linux').local_json); };
+    /* El fallo: solo con abrir los 16 retos, sin recortar, el aula la rechazaba */
+    falla(() => sube({ hechos: [], estados: abrir(() => []) }, W.nuevo(), {}), 'demasiado');
+    const raro = 'echo "a\\b \"c\"" >> n.txt', uso = {}; for (let i = 0; i < 16; i++) uso[i] = i + 1;
+    const prog = { hechos: [0, 1, 2, 3, 4, 5, 6, 7], estados: abrir(i => i === 9 ? [] : Array(30).fill(raro)) };
+    const prac = W.nuevo(); for (let i = 0; i < 300; i++) W.linea(prac, 'ls -la ' + i);
+    const prop = {}; for (let i = 0; i < 70; i++) prop['RP-' + String(i).padStart(12, 'A')] = { h: '2026-12-24T19:03:02.757Z', p: 2, t: '2026-12-24T19:03:' + String(i % 60).padStart(2, '0') + '.757Z', o: Array(20).fill(raro) };
+    const antes = Object.keys(prog.estados).length, c = W.progresoQueCabe(prog, 8, uso), l = sube(c, W.practicaQueCabe(prac), W.propiosQueCaben(prop));
+    const g = JSON.parse(l[P + 'progreso']), p = JSON.parse(l[P + 'propios']), quedan = Object.keys(g.estados).map(Number);
+    igual([g.hechos.length, Object.keys(prog.estados).length], [8, antes], 'lo superado sigue y lo abierto en la página no se toca:');
+    igual([Object.keys(p).length, Object.values(p).every(x => x.h && x.p === 2)], [70, true], 'los propios superados y su pista:');
+    igual(JSON.parse(l[P + 'practica']).hist.slice(-1), ['ls -la 299'], 'la práctica, con sus últimas órdenes:');
+    if (quedan.indexOf(8) < 0) throw new Error('se ha quitado el reto abierto: ' + quedan);
+    if (quedan.some(n => n < 8 || n === 9)) throw new Error('quedan superados o sin tocar y se ha quitado otro: ' + quedan);
+    igual([g.estados[8].hist.length, quedan.slice(-1)], [30, [15]], 'el abierto, entero, y el último usado:');
+    /* Si cabe todo, no se quita nada; una práctica que no cabe ni recortada no se guarda */
+    igual(Object.keys(W.progresoQueCabe({ hechos: [0], estados: { 0: W.nuevo(), 1: W.nuevo() } }, 1, {}).estados), ['0', '1']);
+    W.linea(prac, 'echo ' + 'x'.repeat(9000) + ' > grande.txt'); W.linea(prac, 'ls');
+    igual(W.practicaQueCabe(prac), null);
+  });
   prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });

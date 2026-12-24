@@ -139,7 +139,8 @@ var VERSIONES = {
     { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' },
     { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] },
     { v: '1.9.2.16', fecha: '2026-12-14', cambios: '«Mi nota» enseña la nota de cada sesión por separado (cada una sobre 10 con sus 8 retos).' },
-    { v: '1.10.0.17', fecha: '2026-12-24', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven en la terminal igual que los demás y aún no cuentan para la nota.' }
+    { v: '1.10.0.17', fecha: '2026-12-24', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven en la terminal igual que los demás y aún no cuentan para la nota.' },
+    { v: '1.10.1.18', fecha: '2026-12-24', cambios: 'Arreglado: con muchos retos abiertos, el aula podía dejar de guardar cómo tenías la terminal. Ahora cabe siempre; de los retos superados se guarda que lo están, pero la terminal puede empezar de nuevo.' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },

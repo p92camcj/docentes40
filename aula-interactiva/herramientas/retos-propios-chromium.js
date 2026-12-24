@@ -275,6 +275,16 @@ async function escenaLinux(p, comprobar) {
   await cargados();
   comprobar('al recargar: misma pestaña y reto, con lo que había hecho', await js('vistaTel === "propios" && retoActual === "RP-PRACT001" && estaHecho(retoActual) && lineasDe(texto(estadoReto(retoActual), H("clase/ordenadas.txt"))).join() === "3,5,8,10"'),
     await js('[vistaTel, retoActual, localStorage.getItem("linux-terminal-propios")]'));
+  /* Con los 16 retos abiertos y la práctica llena, la copia sigue cabiendo en el aula y lo superado vuelve al recargar */
+  await js('(function () { for (var i = 0; i < 16; i++) { abrirReto(i); termReto.enviar("echo hola > uno.txt"); } for (var j = 0; j < 40; j++) termPractica.enviar("echo " + "x".repeat(300) + " > f" + j + ".txt"); abrirReto("RP-PRACT001"); })()');
+  await esperar(3500);
+  const llena = (await js('window.__llamadas')).filter(l => l.fn === 'aulaGuardarLocal').pop().args[1], cabe = JSON.stringify(llena).length;
+  comprobar('con todo abierto, la copia cabe en el aula', cabe <= p.ctx.MAX_LOCAL && await js('Object.keys(progreso.estados).length') === 16, cabe);
+  p.restaurar(llena);
+  await js('window.__vieja = 1; location.reload()'); await esperar(500);
+  for (let i = 0; i < 50 && !(await js('!window.__vieja && document.readyState === "complete"').catch(() => false)); i++) await esperar(100);
+  await cargados();
+  comprobar('y al recargar siguen superados los tres propios y el del lab', await js('["RP-PRACT001", "RP-PRACT002", "RP-APROB003"].every(estaHecho) && progreso.hechos.length === 1 && practica.hist.length > 0'), await js('[Object.keys(propios), progreso.hechos, Object.keys(progreso.estados), practica.hist.length]'));
   /* «▶ Probar» del panel: el aula manda la copia con ese reto abierto, sin nada más (navegador nuevo) */
   p.restaurar(p.ctx.localParaProbar_('linux', 'linux-terminal-', {}, 'RP-PRACT002'));
   await js('window.__vieja = 1; location.reload()'); await esperar(500);

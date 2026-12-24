@@ -1344,6 +1344,35 @@ let PROPIOS = [];
 function esPropio(n) { return typeof n === 'string'; }
 function retoDe(n) { return esPropio(n) ? PROPIOS.find(r => r.id === n) : RETOS[n]; }
 /* ==========================================================================
+   LO QUE SE GUARDA TIENE QUE CABER
+   El aula copia las claves «linux-terminal-*» y rechaza la copia entera si pasa de 45000 caracteres (MAX_LOCAL): se perdería
+   todo, también los retos propios superados. Cada disco simulado ocupa unos 2600 (el del laberinto, 8800), así que cada
+   parte tiene su tope, contado como lo cuenta el aula (JSON dentro de JSON). El resto de claves no llega a 2000.
+   ========================================================================== */
+const TOPE = { progreso: 22000, practica: 9000, propios: 6000 };
+function pesa(v) { return JSON.stringify(JSON.stringify(v)).length; }
+/* Sobran primero los discos de retos superados o sin ninguna orden; luego, los que hace más que no se abren (uso: { índice:
+   turno }); el del reto abierto, el último. Solo se quitan de lo guardado: con la página abierta siguen como estaban */
+function progresoQueCabe(p, actual, uso) {
+  const c = Object.assign({}, p, { estados: Object.assign({}, p.estados) });
+  const vale = n => +n === actual ? 2 : p.hechos.includes(+n) || !(c.estados[n].hist || []).length ? 0 : 1;
+  const orden = Object.keys(c.estados).sort((a, b) => vale(a) - vale(b) || (uso[a] || 0) - (uso[b] || 0));
+  while (orden.length && pesa(c) > TOPE.progreso) delete c.estados[orden.shift()];
+  return c;
+}
+/* La práctica libre: si no cabe, sin las órdenes antiguas; si aun así no cabe, null (se queda guardada la última que cupo) */
+function practicaQueCabe(st) {
+  if (pesa(st) <= TOPE.practica) return st;
+  const c = Object.assign({}, st, { hist: (st.hist || []).slice(-30) });
+  return pesa(c) <= TOPE.practica ? c : null;
+}
+/* Retos propios: se olvidan antes las órdenes de los más antiguos; lo superado, nunca */
+function propiosQueCaben(ps) {
+  const con = Object.keys(ps).filter(k => ps[k].o).sort((a, b) => String(ps[a].t || '').localeCompare(String(ps[b].t || '')));
+  while (con.length && pesa(ps) > TOPE.propios) delete ps[con.shift()].o;
+  return ps;
+}
+/* ==========================================================================
    TEORÍA (modo presentación). Los ejemplos se ejecutan de verdad en el simulador.
    d: { s: sesión, t: título, p: párrafos, sx: partes de la sintaxis, op: opciones, ej: órdenes de ejemplo, prep: órdenes previas que no se ven, ojo: aviso }
    ========================================================================== */
@@ -1572,7 +1601,16 @@ const MEDALLAS = [
    ========================================================================== */
 function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(ALMACEN + k)); return v === null ? def : v; } catch (e) { return def; } }
 /* En el modo defensa no se guarda nada: ni en el navegador ni (a través del aula) en el servidor */
-function guardar(k, v) { if (DEFENSA) return; try { localStorage.setItem(ALMACEN + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+function guardar(k, v) {
+  if (DEFENSA) return;
+  if (k === 'progreso') v = progresoQueCabe(v, retoActual, usoReto);
+  try {
+    if (k === 'practica' && !(v = practicaQueCabe(v))) { const antes = leer(k, null); if (antes && pesa(antes) > TOPE.practica) localStorage.removeItem(ALMACEN + k); return; }
+    localStorage.setItem(ALMACEN + k, JSON.stringify(v));
+  } catch (e) { /* sin almacenamiento */ }
+}
+/* En qué turno se abrió cada reto por última vez desde que se cargó la página */
+const usoReto = {}; let turnoReto = 0;
 let alumno = leer('alumno', null);
 let progreso = DEFENSA ? { hechos: [], estados: {} } : leer('progreso', { hechos: [], estados: {} });
 if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
@@ -1580,6 +1618,9 @@ let practica = (DEFENSA ? null : leer('practica', null)) || estadoNuevo();
 /* Con qué reto y vista se quedó: si era un reto propio, se vuelve a él al llegar los suyos (cargarPropios) */
 const RETO0 = DEFENSA ? null : leer('reto', 0), VISTA0 = leer('vista', 'teoria');
 let retoActual = DEFENSA ? MIOS[0] : esPropio(RETO0) ? 0 : RETO0;
+/* Lo guardado antes de que hubiera topes puede no caber */
+if (pesa(progreso) > TOPE.progreso) guardar('progreso', progreso);
+if (pesa(practica) > TOPE.practica) guardar('practica', practica);
 /* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
 let pistas = DEFENSA ? {} : leer('pistas', {});
 /* Tarea de Classroom entregada (lo dice el aula): sus retos quedan en modo práctica, sin nota y sin guardar nada */
@@ -1607,15 +1648,10 @@ function fmt(n) { return String(n).replace('.', ','); }
    guarda el disco simulado (ocupa mucho para la copia del aula): al volver, se prepara el reto y se repiten las órdenes. */
 let propios = DEFENSA ? {} : leer('propios', {});
 if (!propios || typeof propios !== 'object' || Array.isArray(propios)) propios = {};
-const MAX_PROPIOS_GUARDADO = 4000, MAX_ORDENES_PROPIO = 1500;
+const MAX_ORDENES_PROPIO = 1500;
 /* Por reto_id, mientras la página está abierta: { st: estado de la terminal, o: todas sus órdenes } */
 const abiertosPropios = {};
-function guardarPropios() {
-  /* Que nunca llene la copia del aula: si ocupa demasiado, se olvidan antes las órdenes de los más antiguos */
-  const con = Object.keys(propios).filter(k => propios[k].o).sort((a, b) => String(propios[a].t || '').localeCompare(String(propios[b].t || '')));
-  while (con.length && JSON.stringify(propios).length > MAX_PROPIOS_GUARDADO) delete propios[con.shift()].o;
-  guardar('propios', propios);
-}
+function guardarPropios() { guardar('propios', propiosQueCaben(propios)); }
 function anotarPropio(id, x) { propios[id] = Object.assign({}, propios[id], x, { t: new Date().toISOString() }); guardarPropios(); }
 function anotarOrden(id, orden) {
   const e = abiertosPropios[id]; e.o.push(orden);
@@ -1769,7 +1805,7 @@ function pintarCabeceraReto() {
 /* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
 window.addEventListener('aula-tareas', () => { if (!DEFENSA) { pintarCabeceraReto(); pintarMapa(); } });
 function abrirReto(n) {
-  retoActual = n; guardar('reto', n); const r = retoDe(n), lista = recorrido();
+  retoActual = n; usoReto[n] = ++turnoReto; guardar('reto', n); const r = retoDe(n), lista = recorrido();
   pintarCabeceraReto();
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';

@@ -111,9 +111,12 @@ Ninguno cuenta para la nota (arriba) y lo superado se queda en el navegador y en
   `órdenes`, usa las del `ejemplo` (lo que va entre `{{` y `}}`). Si el ejemplo no resuelve el reto entero, dirá que no pasa.
 - Se guarda en `linux-terminal-propios`: superado, pista abierta y las órdenes escritas (no el disco simulado, que ocupa
   mucho para `PROGRESO.local_json`). Al volver, se prepara el reto y se repiten; con más de 1500 caracteres de órdenes, se
-  empieza de nuevo. Todo junto, hasta 4000 caracteres: antes se olvidan las órdenes de los más antiguos.
+  empieza de nuevo. Todo junto, hasta 6000 caracteres: antes se olvidan las órdenes de los más antiguos.
+- **La copia cabe siempre** en `MAX_LOCAL` (45000; si no, el aula la rechaza entera). Solo abrir los 16 retos del lab ya la
+  llenaba, así que cada parte tiene su tope (`TOPE`): `progresoQueCabe` quita los discos de retos superados o sin tocar y
+  luego los más antiguos, `practicaQueCabe` recorta el historial y `propiosQueCaben`, las órdenes. Lo superado no se quita.
 
-Pruebas 82 y 85 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
+Pruebas 82, 85 y 86 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
 
 ## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
 
