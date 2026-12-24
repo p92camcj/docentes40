@@ -153,7 +153,7 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto, conversaciones, API de Claude y material de los labs (sin instrucciones ni pantallas todavía)
+## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs y notas y retos propios (sin instrucciones ni pantallas todavía)
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
@@ -223,6 +223,16 @@ Pruebas 88 a 91 (la API, simulada).
 - Si un lab cambia de forma y algo no se encuentra (una constante o un título de apartado), `desplegar.js` se para antes de subir nada y dice qué falta.
 
 Pruebas 92 y 93.
+
+**Notas y retos de quien entra, sin IA** (aula 1.71.5.115). `aulaMisNotasYRetos()` (`Tutor.gs`; global, función en pruebas `tutor`) solo lee: no gasta cuota, no manda nada a la IA y funciona con el profesor particular apagado. Sin parámetros: siempre la cuenta conectada.
+
+- Una entrada por grupo (materia): `{ grupo_id, grupo, labs, publicadas, aviso, notas, informes, defensas }`.
+- `labs`, **siempre**: los de las sesiones abiertas alguna vez en el grupo y los que ya ha empezado, reto a reto (superado, valor y si fue con la pista 2), con los retos propuestos que le salen. De un test, cuántas acierta, no cuáles.
+- `notas` (materia, competencias y criterios con su texto entero) y la nota de cada sesión de un lab, **solo si el grupo las tiene publicadas** (`alumnos_ven_notas`); si no, `notas` es `null` y `aviso` lo dice.
+- `informes` y `defensas` se publican aparte y van como en su portada, **aunque las notas del grupo no estén publicadas** (llevan sus propias notas por criterio).
+- No recalcula nada: usa `notasAlumno_`, `valorRetoDatos_`, `notasSesionesDatos_`, `informesAlumno_` y `resultadosDefensaAlumno_`.
+
+Pruebas 94 y 95.
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

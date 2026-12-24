@@ -1,6 +1,7 @@
 /**
- * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones, llamada a la API de Claude y
- * material de los labs (materialLab_, al final). Sin instrucciones para la IA ni pantallas todavía.
+ * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones, llamada a la API de Claude,
+ * material de los labs (materialLab_) y, sin IA, las notas y los retos de quien entra (aulaMisNotasYRetos, al final). Sin
+ * instrucciones para la IA ni pantallas todavía.
  *
  * Para preguntar, preguntarClaudeTutor_(datos). Por dentro va siempre con conPreguntaTutor_(datos, fn), en tres pasos:
  *   1. Reserva (bloqueo corto): interruptor, función en pruebas «tutor», preguntas de la semana, tope de gasto de todos
@@ -339,4 +340,83 @@ function materialLab_(d) {
     if (texto.length + t.length <= max - aviso) texto += t; else fuera.push('«' + a.t + '»');
   });
   return texto + (fuera.length ? ('\n\n(No cabe la teoría de: ' + fuera.join(', ')).slice(0, aviso - 2) + '.)' : '');
+}
+
+/* ---------- Notas y retos de quien pregunta (sin IA) ---------- */
+/**
+ * Global: cómo va quien está conectado, para «Mi profesor particular». Solo lee: ni gasta cuota ni llama a la IA, así que
+ * también funciona con el profesor particular apagado. No admite parámetros: siempre la cuenta conectada, nunca un alu_id.
+ *
+ * No calcula nada por su cuenta: junta notasAlumno_, los valores de Pistas.gs, informesAlumno_ y resultadosDefensaAlumno_,
+ * una entrada por grupo (materia), sin mezclarlas:
+ * [{ grupo_id, grupo, labs: [labEstadoTutor_], publicadas, aviso ('' si están publicadas), notas (la entrada de notasAlumno_
+ *    con el texto entero de cada criterio, o null), informes: [los devueltos], defensas: [las publicadas] }]
+ *
+ * labs va siempre. Las notas de la materia, de los criterios y de cada sesión de un lab, solo si el grupo las tiene
+ * publicadas (GRUPOS.alumnos_ven_notas). Los informes y las defensas se publican aparte: van como los ve en su portada.
+ */
+function aulaMisNotasYRetos() {
+  var yo = exigirAlumno_();
+  exigirBeta_('tutor');
+  return conLecturaGuardada_(function () {
+    var filas = (yo.docente ? [yo] : alumnosActuales_()).filter(function (f) { return f.grupo_id; });
+    var notas = notasAlumno_(yo), informes = informesAlumno_(yo), defensas = resultadosDefensaAlumno_(yo);
+    var grupos = leer_('GRUPOS'), sesiones = leer_('SESIONES'), aperturas = leer_('APERTURAS'), progreso = leer_('PROGRESO'), entregas = leer_('ENTREGAS');
+    var costes = costesPistas_(), textos = {};
+    leer_('CRITERIOS').forEach(function (c) { if (c.codigo && !textos[c.codigo]) textos[c.codigo] = c.texto; });
+    var conTexto = function (c) { return Object.assign({}, c, { texto: textos[c.criterio] || '' }); };
+    return filas.map(function (f) {
+      var delGrupo = function (x) { return x.grupo_id === f.grupo_id; }, suyo = function (x) { return x.alu_id === f.alu_id; };
+      var g = grupos.filter(delGrupo)[0], n = notas.filter(delGrupo)[0] || null, inf = informes.filter(delGrupo)[0];
+      var mio = progreso.filter(suyo), misEntregas = entregas.filter(suyo), nombre = g ? g.nombre : '';
+      /* Los labs de las sesiones abiertas alguna vez en el grupo y los que ya ha empezado */
+      var abiertas = {}, labs = [];
+      aperturas.filter(delGrupo).forEach(function (a) { abiertas[a.ses_id] = true; });
+      sesiones.forEach(function (s) { if (abiertas[s.ses_id]) labs = labs.concat(listaCodigos_(s.recursos)); });
+      labs = labs.concat(mio.map(function (p) { return p.rec_id; })).filter(function (rec, i, l) { return l.indexOf(rec) === i && labDe_(rec); });
+      /* Sesiones de los labs que cuentan, con los mismos grupos que notasCriteriosAlumno_ */
+      var empezadas = n ? sesionesEmpezadas_(f.alu_id, filas.filter(suyo).map(function (x) { return x.grupo_id; })) : {};
+      var quien = { alu_id: f.alu_id, grupo_id: f.grupo_id, docente: yo.docente };
+      return { grupo_id: f.grupo_id, grupo: nombre,
+        labs: labs.map(function (rec) {
+          var deLab = function (x) { return x.rec_id === rec; };
+          return labEstadoTutor_(quien, rec, mio.filter(deLab)[0], misEntregas.filter(deLab)[0], costes, n ? empezadas[rec] || {} : null);
+        }),
+        publicadas: !!n, aviso: n ? '' : 'Las notas de «' + nombre + '» todavía no están publicadas.',
+        notas: n && Object.assign({}, n, { competencias: n.competencias.map(function (c) { return Object.assign({}, c, { criterios: c.criterios.map(conTexto) }); }),
+          sin_competencia: n.sin_competencia.map(conTexto) }),
+        informes: inf ? inf.informes : [], defensas: defensas.filter(delGrupo) };
+    });
+  });
+}
+
+/**
+ * Cómo lleva un lab: { lab, titulo, superados, total, hecho (labs propios: 'hecho' | 'entregada' | 'test' | ''), entrega (''
+ * | 'pendiente' | 'completado'), sesiones, propuestos }.
+ *   sesiones: [{ sesion, nota, retos: [{ numero, titulo, superado, valor, texto }] }]; nota, '' si empezadas es null (sin
+ *     publicar) o la sesión aún no cuenta. Vacío en los labs propios: de un test se dice cuántas acierta, nunca cuáles.
+ *   propuestos: los retos propios que le salen en el lab: [{ titulo, sesion (null: de práctica), cuenta, superado (null: el
+ *     aula no lo sabe, solo su navegador), valor ('' si no cuenta) }].
+ * p y entrega: sus filas de PROGRESO y ENTREGAS, si las hay.
+ */
+function labEstadoTutor_(quien, rec, p, entrega, costes, empezadas) {
+  var cfg = labDe_(rec), d = json_(p && p.datos_json, {}) || {}, conRetos = labsConPistas_().indexOf(rec) >= 0;
+  var r = { lab: rec, titulo: tituloRecurso_(rec), superados: conRetos ? retosDe_(d, cfg) : cfg.retos && p ? Number(p.retos) || 0 : 0, total: cfg.retos || 0,
+    hecho: cfg.propio ? hechoEnLabPropio_(d) : '', entrega: entrega ? entrega.estado || 'pendiente' : '', sesiones: [], propuestos: [] };
+  if (!conRetos) return r;
+  var valor = function (k) { return redondeoNota_(valorRetoDatos_(d, rec, k, costes), 2); };
+  var propios = propiosQueCuentan_(quien.alu_id, rec, d), cuentan = idsPropiosSesion_(propios);
+  var notas = p && empezadas ? notasSesionesDatos_(d, rec, costes, propios) : [], claves = clavesRetos_(rec);
+  r.sesiones = tramosSesiones_(rec).map(function (t, s) {
+    return { sesion: s + 1, nota: notas.length && empezadas[s] ? coma_(notas[s]) : '', retos: claves.slice(t.de, t.a).map(function (k, i) {
+      var v = valor(k);
+      return { numero: t.de + i + 1, titulo: nombreReto_(rec, t.de + i), superado: superado_(d, cfg, k), valor: coma_(v), texto: textoValor_(v) };
+    }) };
+  });
+  r.propuestos = filasRetosPropiosLab_(quien, rec).map(function (x) {
+    var id = x.fila.reto_id, cuenta = cuentan.indexOf(id) >= 0;
+    return { titulo: x.fila.titulo, sesion: x.sesion, cuenta: cuenta,
+      superado: x.tipo === 'sesion' && LAB_PROPIOS_EN_NOTA[rec] ? superado_(d, cfg, id) : null, valor: cuenta ? coma_(valor(id)) : '' };
+  });
+  return r;
 }

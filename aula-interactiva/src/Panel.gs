@@ -25,6 +25,8 @@ var FUNCIONES_GLOBALES = [
   'pedirLabAMedida', 'quitarPedidoLab',
   /* resultados de un test por pregunta y alumno, y dejar que un grupo vea cuáles tiene bien (docente, LabsPropios.gs) */
   'resultadosTest', 'autorizarAciertosTest',
+  /* «Mi profesor particular»: las notas publicadas y los retos de quien está conectado, sin IA (alumnado, Tutor.gs) */
+  'aulaMisNotasYRetos',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */
