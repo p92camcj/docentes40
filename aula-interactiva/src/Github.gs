@@ -86,11 +86,15 @@ function asegurarEtiquetas_(cfg) {
   p.setProperty('GH_ETIQUETAS', huella);
 }
 
-/** Tapa los nombres del alumnado (palabras de 3 letras o más, salvo partículas) y los correos. */
+/** Una palabra (ya escapada) como expresión que la encuentra con tildes o sin ellas: «garcia» y «García». La ñ no cambia. */
+function sinTildesRe_(w) {
+  return ['aáà', 'eéè', 'iíìï', 'oóò', 'uúùü'].reduce(function (t, v) { return t.replace(new RegExp('[' + v + ']', 'gi'), '[' + v + ']'); }, w);
+}
+/** Tapa los nombres del alumnado (palabras de 3 letras o más, salvo partículas; con tildes o sin ellas) y los correos. */
 function tapar_(texto, palabras) {
   var t = String(texto || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[correo]');
   if (!palabras.length) return t;
-  var re = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + palabras.join('|') + ')(?=$|[^A-Za-zÀ-ÿ])', 'gi');
+  var re = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + palabras.map(sinTildesRe_).join('|') + ')(?=$|[^A-Za-zÀ-ÿ])', 'gi');
   return t.replace(re, '$1[nombre]');
 }
 /** Partículas de los nombres («María del Mar»): solas no identifican y taparlas estropea el texto. */
