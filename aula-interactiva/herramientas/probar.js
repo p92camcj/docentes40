@@ -6109,6 +6109,102 @@ function ronda() {
     /* Sin material */
     igual(['talentland', 'LP-ABCDEFGH', 'nada', 'constructor'].map(k => h.materialLab_({ lab: k })), [null, null, null, null]);
   });
+  prueba('94. Profesor particular, notas y retos sin IA: los retos siempre; las notas, solo de los grupos que las tienen publicadas; cada materia aparte y solo lo de la cuenta conectada', () => {
+    const { h, e, ANA, BEA, como, ids } = conTutor(), f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    igual(h.FUNCIONES_GLOBALES.indexOf('aulaMisNotasYRetos') >= 0, true);
+    e.claude = () => { throw new Error('ha llamado a la IA'); };
+    h.olvidarLecturas_();
+    const [A1, A2] = ids(ANA), B = ids(BEA)[0], g1 = h.leer_('ALUMNADO').filter(a => a.alu_id === A1)[0].grupo_id, g2 = h.leer_('ALUMNADO').filter(a => a.alu_id === A2)[0].grupo_id;
+    const largo = 'Identificar los componentes de un ordenador y explicar la función de cada uno de ellos en el procesamiento de la información con ejemplos';
+    f('GRUPOS', ['grupo_id'], [{ grupo_id: g1, nombre: 'TIC I', es_taller: 'no' }, { grupo_id: g2, nombre: 'CDyPC I', es_taller: 'no' }]);
+    f('SDA', ['sda_id'], [{ sda_id: 'S' }, { sda_id: 'C' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: 'TICO.1.1' }, { sda_id: 'C', act: 'A1', criterios: 'CDPC.2.1' }]);
+    /* El test se crea como los demás: Ana acierta una de dos y no se dice cuál */
+    const test = h.guardarLabPropio({ tipo: 'test', titulo: 'Test de redes', config: { preguntas: [{ enunciado: 'P1', opciones: ['a', 'b'], correcta: 0 }, { enunciado: 'P2', opciones: ['a', 'b'], correcta: 1 }] } }).lab.id;
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', n: '1', recursos: 'python,' + test }, { ses_id: 'C1', sda_id: 'C', act: 'A1', n: '1', recursos: 'linux,talentland' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: g1, ses_id: 'S1', estado: 'abierta' }, { grupo_id: g2, ses_id: 'C1', estado: 'cerrada' }]);
+    f('CRITERIOS', ['codigo'], [{ codigo: 'TICO.1.1', ce: '1', texto: largo }, { codigo: 'CDPC.2.1', ce: '2', texto: 'Crear contenidos' }]);
+    /* Ana: en TIC, 3 retos de Python (uno con la pista 2); en CDyPC, 1 de Linux y la reflexión sin corregir. Bea: 5 de Python */
+    const k = h.CATALOGO.python.ids, hechos = n => { const o = {}; k.slice(0, n).forEach(x => { o[x] = '2026-12-01T10:00:00.000Z'; }); return o; };
+    const datosA = { hechos: hechos(3), pistas: { [k[1]]: { n: 2, pen: true } } };
+    f('PROGRESO', ['alu_id', 'rec_id'], [{ alu_id: A1, rec_id: 'python', retos: '3', datos_json: JSON.stringify(datosA) }, { alu_id: A1, rec_id: test, retos: '1', nota: '5', datos_json: JSON.stringify({ test: { usados: 1, intentos: [{ respuestas: [[0], [0]] }] }, hechos: [0] }) },
+      { alu_id: A2, rec_id: 'linux', retos: '1', datos_json: JSON.stringify({ hechos: [0] }) }, { alu_id: B, rec_id: 'python', retos: '5', datos_json: JSON.stringify({ hechos: hechos(5) }) }]);
+    f('ENTREGAS', ['alu_id', 'rec_id'], [{ alu_id: A2, rec_id: 'talentland', estado: 'pendiente' }]);
+    const mia = (c, ...a) => { como(c); try { return h.aulaMisNotasYRetos(...a); } finally { como(DOCENTE); } };
+    const lab = (g, id) => g.labs.filter(x => x.lab === id)[0];
+
+    /* Sin publicar en ningún grupo: los retos salen, las notas no y se dice */
+    let r = mia(ANA);
+    igual(r.map(g => [g.grupo_id, g.grupo, g.labs.map(l => [l.lab, l.superados, l.total, l.hecho, l.entrega])]), [
+      [g1, 'TIC I', [['python', 3, 26, '', ''], [test, 1, 2, 'test', '']]], [g2, 'CDyPC I', [['linux', 1, 16, '', ''], ['talentland', 0, 0, '', 'pendiente']]]]);
+    igual(r.map(g => [g.publicadas, g.notas, g.aviso, g.informes, g.defensas]), [[false, null, 'Las notas de «TIC I» todavía no están publicadas.', [], []], [false, null, 'Las notas de «CDyPC I» todavía no están publicadas.', [], []]]);
+    let py = lab(r[0], 'python');
+    const coste = h.coma_(h.valorRetoDatos_(datosA, 'python', k[1]));
+    igual(py.sesiones.map(s => [s.sesion, s.nota, s.retos.length]), [[1, '', 8], [2, '', 8], [3, '', 10]]);
+    igual(py.sesiones[0].retos.slice(1, 4).map(x => [x.numero, x.superado, x.valor, x.texto]), [[2, true, coste, 'superado con la pista 2 (' + coste + ')'], [3, true, '1', 'superado (1)'], [4, false, '0', 'sin superar (0)']]);
+    igual([py.sesiones[1].retos[0].numero, py.sesiones[0].retos[2].titulo], [9, h.nombreReto_('python', 2)]);
+    igual(lab(r[0], test).sesiones, [], 'de un test, sin decir cuáles:');
+
+    /* Publicada solo TIC: las mismas notas que en su portada, con el texto entero del criterio; CDyPC sigue sin nota */
+    como(DOCENTE); h.cambiarGrupo(g1, { alumnos_ven_notas: true });
+    r = mia(ANA);
+    igual(r.map(g => [g.publicadas, g.aviso === '', !!g.notas]), [[true, true, true], [false, false, false]]);
+    como(ANA); const portada = h.alumnoDatos().notas; como(DOCENTE);
+    const crit = r[0].notas.competencias[0].criterios[0];
+    igual([r[0].notas.nota_texto, crit.criterio, crit.nota_texto, crit.aportaciones, crit.texto], [portada[0].nota_texto, 'TICO.1.1', portada[0].competencias[0].criterios[0].nota_texto, portada[0].competencias[0].criterios[0].aportaciones, largo]);
+    igual(lab(r[0], 'python').sesiones.map(s => s.nota), [h.coma_(h.notasSesionesDatos_(datosA, 'python')[0]), '', ''], 'solo la sesión empezada:');
+    igual(lab(r[1], 'linux').sesiones.map(s => s.nota), ['', ''], 'CDyPC, sin nota:');
+    /* Las dos publicadas: cada materia con lo suyo; al retirarlas, dejan de salir */
+    como(DOCENTE); h.cambiarGrupo(g2, { alumnos_ven_notas: true });
+    igual(mia(ANA).map(g => g.notas.competencias.map(c => c.criterios.map(x => x.criterio))), [[['TICO.1.1']], [['CDPC.2.1']]]);
+    como(DOCENTE); h.cambiarGrupo(g1, { alumnos_ven_notas: false });
+    igual(mia(ANA).map(g => g.publicadas), [false, true]);
+
+    /* Solo lo suyo: lo que llegue como parámetro se ignora y no sale ningún seudónimo */
+    const txt = JSON.stringify(mia(ANA));
+    [[B], [{ alu_id: B, grupo_id: g1 }], [BEA, g1]].forEach(a => igual(JSON.stringify(mia(ANA, ...a)), txt, 'no se puede pedir lo de otro:'));
+    igual([A1, A2, B, BEA].filter(x => txt.indexOf(x) >= 0), []);
+    igual([h.aulaMisNotasYRetos.length, mia(BEA).map(g => [g.grupo_id, lab(g, 'python').superados])], [0, [[g1, 5]]]);
+    falla(() => mia('nadie@g.educaand.es'), 'No estás en ningún grupo');
+    como(DOCENTE); h.guardarBeta('tutor', BEA, false);
+    falla(() => mia(BEA), 'está en pruebas');
+
+    /* Un reto propuesto evaluable cuenta en su sesión; uno de práctica de otra persona no sale */
+    como(DOCENTE);
+    const reto = id => JSON.stringify(Object.assign(JSON.parse(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.python[0])), { id, titulo: 'Propuesto ' + id }));
+    const rp = h.aulaGuardarRetoPropio(reto('uno')).guardado.reto_id; h.aulaGuardarRetoPropio(reto('dos'));
+    h.aprobarRetoPropio(rp, { grupos: [g1], sesion: 1, evaluable: true, visto: h.aulaRetoPropio(rp).resumen.actualizado });
+    h.cambiarGrupo(g1, { alumnos_ven_notas: true });
+    py = lab(mia(ANA)[0], 'python');
+    igual([py.propuestos, py.total], [[{ titulo: 'Propuesto uno', sesion: 1, cuenta: true, superado: false, valor: '0' }], 26]);
+    como(ANA); igual(py.sesiones[0].nota, h.coma_(h.notasSesionesDatos_(datosA, 'python', null, h.propiosQueCuentan_(A1, 'python', datosA))[0])); como(DOCENTE);
+
+    /* Sin gastar cuota ni escribir, con el profesor particular apagado, y cada hoja una sola vez */
+    igual(h.ajustesTutor_().activo, false);
+    como(ANA); e.lecturas = {}; e.escrituras = {}; e.tomas = 0;
+    h.aulaMisNotasYRetos();
+    /* PROGRESO se lee en dos tramos de columnas (sin local_json): es una lectura */
+    igual([Object.keys(e.lecturas).filter(x => e.lecturas[x] > (x === 'PROGRESO' ? 2 : 1)), e.escrituras, e.tomas], [[], {}, 0], 'lecturas repetidas, escrituras y bloqueos:');
+    igual(['TUTOR_CUOTA', 'TUTOR_MENSAJES'].filter(x => e.lecturas[x]), []);
+    /* El docente, como alumno del Taller (aquí no hay): sin error */
+    como(DOCENTE); if (!Array.isArray(h.aulaMisNotasYRetos())) throw new Error('el docente');
+  });
+  prueba('95. Profesor particular, notas y retos sin IA: el informe devuelto y la defensa publicada salen en su materia y solo a su alumno', () => {
+    const { h, ANA, BEA, como, ids } = conTutor(), f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const [A1, A2] = ids(ANA), alus = h.leer_('ALUMNADO'), g1 = alus.filter(a => a.alu_id === A1)[0].grupo_id, g2 = alus.filter(a => a.alu_id === A2)[0].grupo_id;
+    const mia = c => { como(c); try { return h.aulaMisNotasYRetos(); } finally { como(DOCENTE); } };
+    f('TAREAS', ['tarea_id'], [{ tarea_id: 'T1', grupo_id: g2, rec_id: 'linux', retos: '[0,1]', titulo: 'Tarea de Linux', estado: 'abierta', vencimiento: '2098-12-20T22:59:00.000Z' }]);
+    f('HISTORIAL_ENTREGAS', ['alu_id', 'tarea_id', 'estado', 'fecha'], [{ alu_id: A2, tarea_id: 'T1', estado: 'TURNED_IN', fecha: '2026-12-01T10:00:00.000Z', origen: 'classroom', nota: '5', detalle: '{"0":1,"1":0}' }]);
+    f('DEFENSAS', ['def_id'], [{ def_id: 'D1', nombre: 'Defensa', grupos: g1, retos_lab: '{"linux":1}', resultados_publicados: '{}' }]);
+    f('DEF_CITAS', ['def_id', 'alu_id'], [{ def_id: 'D1', alu_id: A1, estado: 'hecha' }]);
+    f('DEF_ALUMNO', ['def_id', 'alu_id'], [{ def_id: 'D1', alu_id: A1, nota_defensa: '8' }]);
+    f('NOTAS', ['alu_id', 'def_id', 'criterio'], [{ alu_id: A1, def_id: 'D1', criterio: 'TICO.1.1', nota: '8', calculada: 'sí' }]);
+    igual(mia(ANA).map(g => [g.informes.length, g.defensas.length]), [[0, 0], [0, 0]], 'antes de devolver y publicar:');
+    f('TAREAS', ['tarea_id'], [{ tarea_id: 'T1', devuelta: '2026-12-10T10:00:00.000Z' }]);
+    f('DEFENSAS', ['def_id'], [{ def_id: 'D1', resultados_publicados: JSON.stringify({ [g1]: '2026-12-10T10:00:00.000Z' }) }]);
+    igual(mia(ANA).map(g => [g.grupo_id, g.informes.map(x => x.titulo), g.defensas.map(x => x.def_id)]), [[g1, [], ['D1']], [g2, ['Tarea de Linux'], []]]);
+    igual(mia(BEA).map(g => [g.informes, g.defensas]), [[[], []]]);
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */

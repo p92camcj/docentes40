@@ -276,7 +276,7 @@ function publicarResultadosDefensa(defId, grupoId, publicar) {
 
 /**
  * Resultados publicados del que entra: solo de las defensas publicadas para su grupo y con su defensa cerrada.
- * Nada antes de publicar. [{ def_id, nombre, estado, comentario, pasos: { defensa, suelo, factor… }, criterios }]
+ * Nada antes de publicar. [{ def_id, grupo_id, nombre, estado, comentario, pasos: { defensa, suelo, factor… }, criterios }]
  */
 function resultadosDefensaAlumno_(yo) {
   var filasYo = yo.docente ? [{ alu_id: 'DOCENTE', grupo_id: yo.grupo_id }] : alumnosActuales_();
@@ -294,7 +294,7 @@ function resultadosDefensaAlumno_(yo) {
     var cierre = cierreDefensa_(d, f.alu_id, citas, filas, escritos), lista = cierre ? notasGuardadas_(notas, d, f.alu_id, textos) : [];
     if (!cierre || !lista.length) return;
     if (cierre.confirma) {
-      r.push({ def_id: d.def_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
+      r.push({ def_id: d.def_id, grupo_id: f.grupo_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
         pasos: pasosConfirma_(cierre.confirma), criterios: lista });
       return;
     }
@@ -302,7 +302,7 @@ function resultadosDefensaAlumno_(yo) {
     var det = json_((notas.filter(function (n) { return n.def_id === d.def_id && n.alu_id === f.alu_id && n.nota !== ''; })[0] || {}).detalle, {});
     var form = formulas.filter(function (x) { return x.formula_id === d.formula_id; })[0];
     var suelo = det.suelo != null ? Number(det.suelo) : form ? form.suelo : 0;
-    r.push({ def_id: d.def_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
+    r.push({ def_id: d.def_id, grupo_id: f.grupo_id, nombre: d.titulo, estado: cierre.estado, comentario: cierre.comentario,
       pasos: pasosFactor_(cierre.nota_defensa, suelo), criterios: lista });
   });
   return r;

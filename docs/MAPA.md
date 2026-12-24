@@ -154,7 +154,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Crear tareas de Classroom (`tareasPanel`, `crearTareaClassroom`) — `TareasClassroom.gs`
 - Retos bloqueados por tarea entregada — `TareasBloqueo.gs`; cierre por plazo y prórrogas (`prorrogaTarea`) — `TareasCierre.gs`
 - Telemetría (`aulaTelemetria`, `telemetriaAlumno`) — `Telemetria.gs`
-- Profesor particular: cuota semanal por persona, tope de gasto y conversaciones (`conPreguntaTutor_` envuelve la llamada a la IA; `cuotaTutor_`) y llamada a la API de Claude con su coste en euros (`preguntarClaudeTutor_`, `claudeTutor_`), teoría y enunciados de un lab o reto para la IA, sin soluciones (`materialLab_`), función en pruebas `tutor`, sin instrucciones ni globales todavía — `Tutor.gs`
+- Profesor particular: cuota semanal por persona, tope de gasto y conversaciones (`conPreguntaTutor_` envuelve la llamada a la IA; `cuotaTutor_`) y llamada a la API de Claude con su coste en euros (`preguntarClaudeTutor_`, `claudeTutor_`), teoría y enunciados de un lab o reto para la IA, sin soluciones (`materialLab_`), y, sin IA ni cuota, los retos de quien entra y sus notas si están publicadas, por materia (global `aulaMisNotasYRetos`; reutiliza los cálculos de `NotasCriterio.gs` y `Pistas.gs`), función en pruebas `tutor`, sin instrucciones ni pantalla todavía — `Tutor.gs`
 - Indicadores e informe técnico (`analisisTarea`, `umbralesAnalisis`, `guardarUmbralesAnalisis`) — `Analisis.gs`
 - Informe formativo del alumno (`aulaInformesTareas`, `publicarInformesTarea`) — `InformeAlumno.gs`; PDF (`pdfsInformesTarea`) — `InformePdf.gs`
 - Devolución en Classroom sin nota y anuncio — `DevolucionClassroom.gs`

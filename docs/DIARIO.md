@@ -2942,3 +2942,48 @@ aula-interactiva/LEEME.md                      |  16 ++-
  8 files changed, 379 insertions(+), 17 deletions(-)
 ```
 </details>
+
+## 2026-12-24 21:32 · Preparar la consulta de notas y retos propios del alumno, sin IA
+
+- Hecho por: Dukas (tarea tdbe0cc686600) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El alumno ya tiene una consulta de sus retos y sus notas, sin IA y sin gastar cuota: `aulaMisNotasYRetos()`, en `Tutor.gs`. Es la versión 1.71.5.115 del aula (commit `9ef628e`), sin desplegar y sin pantalla todavía.
+>
+> **Qué devuelve, separado por materia**
+> - **Retos, siempre:** cada lab reto a reto, con si está superado, cuánto vale y si fue con la pista 2. Incluye también los retos propuestos que le salen en el lab.
+> - **Notas, solo si el grupo las tiene publicadas:** la de la materia, la de cada competencia, la de cada criterio con su texto entero y la de cada sesión de lab. Si no lo están, lo dice: «Las notas de «TIC I» todavía no están publicadas.»
+> - **Informes devueltos y defensas publicadas:** los mismos que ya ve en su portada.
+>
+> Usa los cálculos que ya había, sin otra forma de calcular notas. No admite parámetros: siempre responde sobre la cuenta conectada.
+>
+> **Comprobación:** `probar.js` da 214/214 en dos rondas, con Apps Script simulado; no se ha probado en el aula real. Las pruebas nuevas, 94 y 95, cubren:
+> - notas publicadas, no publicadas y retiradas;
+> - una alumna en dos grupos;
+> - que pedir lo de otra persona no cambia nada;
+> - que no escribe, no llama a la IA y lee cada hoja una sola vez.
+>
+> **Decisiones mías**
+> - **Informes y defensas:** salen aunque el grupo no tenga publicadas las notas, porque tienen su propia publicación. Llevan dentro sus notas por criterio.
+> - **Nota de cada sesión de lab:** no sale sin publicar, aunque la pestaña «Mi nota» de Python ya la enseña …
+
+**Decisiones**
+- ¿Qué se enseña si el grupo no tiene las notas publicadas pero ya hay un informe devuelto o una defensa publicada? → El informe y la defensa salen igual, como en la portada del alumno, aunque llevan sus notas por criterio; la nota de la materia y la de los criterios no salen (decidió Claude)
+- ¿La nota de cada sesión de un lab sale sin publicar? → No: sin publicar solo salen los retos (superado o no, y su valor) (decidió Claude)
+- ¿Quién puede usar la consulta? → Quien tenga habilitada la función en pruebas «tutor», también con el profesor particular apagado (decidió Claude)
+- ¿Qué se dice de los test propios? → Cuántas preguntas acierta, nunca cuáles (decidió Claude)
+- ¿Cómo se sabe de qué materia es una defensa publicada? → resultadosDefensaAlumno_ devuelve ahora también grupo_id (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               | 12 ++++-
+ aula-interactiva/docs/HISTORIA.md       |  6 +--
+ aula-interactiva/herramientas/probar.js | 96 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/DefensasNotas.gs   |  6 +--
+ aula-interactiva/src/Panel.gs           |  2 +
+ aula-interactiva/src/Tutor.gs           | 84 ++++++++++++++++++++++++++++-
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ docs/MAPA.md                            |  2 +-
+ 8 files changed, 200 insertions(+), 11 deletions(-)
+```
+</details>
