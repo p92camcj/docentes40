@@ -2705,3 +2705,63 @@ aula-interactiva/src/Tareas.gs                     |  25 +-
  29 files changed, 1275 insertions(+), 152 deletions(-)
 ```
 </details>
+
+## 2026-12-24 20:09 · Cargar y resolver retos propios en el lab de Linux
+
+- Hecho por: Dukas (tarea tfc399ee7523b) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> El fallo del informe era cierto y está arreglado en el commit `cf39f83`, sin push ni despliegue.
+>
+> **El fallo:** lo medí con el simulador del lab. Con solo abrir los 16 retos, sin escribir nada, la copia ocupaba 52.763 caracteres, y el aula admite 45.000. El servidor la rechazaba entera y sin avisar al alumno, así que se perdía también lo superado en los retos propios. El problema ya existía antes de los retos propios. La nota del lab no corría peligro, porque se guarda aparte.
+>
+> **El arreglo (Linux 1.10.1.18):** cada parte de la copia tiene ahora un tope, y la suma cabe siempre. Si algo no cabe, se quita en este orden:
+> - **Retos del lab:** primero la terminal de los ya superados o sin tocar, y luego la de los que hace más que no se abren. El reto abierto es el último en quitarse.
+> - **Práctica libre:** se recortan las órdenes antiguas. Si ni así cabe, se conserva la última copia que cupo.
+> - **Retos propios:** se olvidan las órdenes de los más antiguos.
+>
+> Lo superado y las pistas no se quitan nunca. Si se quita la terminal de un reto, empieza de nuevo al volver a abrir el lab. Con la página abierta no cambia nada.
+>
+> **Cómo lo comprobé**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js` | 196/196 |
+> | `retos-propios-chromium.js --lab=linux` | 27/27 |
+> | `telemetria-chromium.js` | 37/37 |
+> | `crear-reto-chromium.js` | 37/37 |
+> | `pantalla-defensa-chromium.js` | 17, todo correcto |
+>
+> - **Prueba 86 (nueva):** reproduce el rechazo y comprueba que el servidor ya acepta la copia con los 16 ret…
+
+**Decisiones**
+- El lab de Linux está hecho, pero al juntarlo con lo último de main los retos evaluables de Linux bajarían notas. ¿Traes main a esta rama y cómo sigo? → A Traer main a la rama y permitirme «git merge main»; ajusto el lab a lo nuevo y, de momento, los retos propios de Linux no cuentan para la nota (el panel lo avisa al aprobarlos) (decidió Julio)
+- Tengo tu visto bueno para traer main (opción A), pero la sesión sigue bloqueando «git merge main». ¿Cómo lo desbloqueamos? → A Dukas (o tú) ejecuta «git merge main» en el worktree de esta tarea, deja los conflictos sin resolver si los hay y me reanuda: los resuelvo yo (decidió Julio)
+- ¿Dónde salen los retos de práctica en el lab de Linux? → En la pestaña «🧩 Mis retos», que solo aparece si hay alguno, igual que en Python (decidió Claude)
+- ¿Con qué solución se autocomprueba un reto propio, si el formato no lleva ninguna? → Con las órdenes que se le pasen o, si no, con las del ejemplo del propio reto (lo que va entre {{ y }}) (decidió Claude)
+- ¿Qué se guarda de lo hecho en un reto propio de Linux? → Si está superado, la pista abierta y las órdenes escritas (hasta 4000 caracteres entre todos), en linux-terminal-propios; al volver se repiten las órdenes (decidió Claude)
+- ¿Cómo se compara la salida de ls en una comprobación? → Vale en una fila (como se ve en la terminal) o un nombre por línea (como sale por una tubería) (decidió Claude)
+- ¿Cómo se comprueba req en Linux? → Después de las comprobaciones y solo si la orden u operador se ha escrito como tal, no entre comillas ni como argumento (decidió Claude)
+- ¿Cómo se avisa de que los retos propios de Linux no cuentan para la nota al aprobarlos? → La casilla «Evaluable» sale desactivada con un aviso, y el servidor lo guarda como no evaluable aunque llegue marcado (decidió Claude)
+- ¿Cómo se separa «el lab enseña retos propios» de «cuentan en la nota»? → Una lista aparte, LAB_PROPIOS_EN_NOTA (solo Python), que miran la nota, el Progreso, los criterios y las defensas (decidió Claude)
+- ¿Cómo se avisa de que los retos propios de Linux no cuentan para la nota al aprobarlos? → La casilla «Evaluable» sale desactivada con un aviso, y el servidor lo guarda como no evaluable aunque llegue marcado (decidió Claude)
+- ¿Cómo se separa «el lab enseña retos propios» de «cuentan en la nota»? → Una lista aparte, LAB_PROPIOS_EN_NOTA (solo Python), que miran la nota, el Progreso, los criterios y las defensas (decidió Claude)
+- ¿Qué se deja de guardar cuando la copia del lab de Linux no cabe en el aula? → Primero la terminal de los retos ya superados o sin tocar, luego la de los que hace más que no se abren. Lo superado, las pistas y el reto abierto no se quitan (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   2 +
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  32 +-
+ .../herramientas/crear-reto-chromium.js            |  11 +
+ aula-interactiva/herramientas/probar.js            | 131 +++++++-
+ .../herramientas/retos-propios-chromium.js         | 129 +++++++-
+ aula-interactiva/src/Config.gs                     |   2 +-
+ aula-interactiva/src/Interfaz.html                 |   7 +-
+ aula-interactiva/src/Recursos.gs                   |   2 +-
+ aula-interactiva/src/RetosPropios.gs               |  36 ++-
+ aula-interactiva/src/Versiones.gs                  |   7 +-
+ docs/MAPA.md                                       |   4 +-
+ recursos/linux-terminal/index.html                 | 331 +++++++++++++++++++--
+ 12 files changed, 623 insertions(+), 71 deletions(-)
+```
+</details>
