@@ -9,12 +9,16 @@
 /**
  * Ajustes y sus valores por defecto. hora_cierre: a qué hora vence una tarea; hora_informe: la del informe automático.
  * Profesor particular (Tutor.gs): tutor_activo, el interruptor general; tutor_preguntas_semana, por persona;
- * tutor_tope_semana, euros por semana entre todos.
+ * tutor_tope_semana, euros por semana entre todos; tutor_modelo, el modelo de Claude; tutor_euros_dolar, a cuántos euros
+ * se cuenta cada dólar que cobra la API (prudente: con el IVA y un margen; no se pone al día solo).
  */
-var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '15:00', tutor_activo: 'no', tutor_preguntas_semana: '20', tutor_tope_semana: '2' };
-/** Los que son números, con sus límites, y los que son sí o no; los demás son horas «HH:MM». */
-var AJUSTES_NUMERO = { tutor_preguntas_semana: { min: 0, max: 200, entero: true }, tutor_tope_semana: { min: 0, max: 50 } };
+var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '15:00', tutor_activo: 'no', tutor_preguntas_semana: '20', tutor_tope_semana: '2',
+  tutor_modelo: 'claude-haiku-5-5', tutor_euros_dolar: '1.2' };
+/** Los que son números, con sus límites, los que son sí o no y los de una lista; los demás son horas «HH:MM». */
+var AJUSTES_NUMERO = { tutor_preguntas_semana: { min: 0, max: 200, entero: true }, tutor_tope_semana: { min: 0, max: 50 }, tutor_euros_dolar: { min: 0.5, max: 3 } };
 var AJUSTES_SI_NO = { tutor_activo: true };
+/** Solo modelos con precio conocido: sin él no se podría contar el gasto. */
+var AJUSTES_LISTA = { tutor_modelo: function () { return Object.keys(PRECIOS_TUTOR); } };
 var RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 var ORIGENES_ENTREGA = ['classroom', 'aula', 'docente'];
 
@@ -37,6 +41,11 @@ function validarAjuste_(clave, valor) {
   if (AJUSTES_SI_NO[clave]) {
     if (!/^(sí|si|no)$/i.test(v)) throw new Error('Tiene que ser «sí» o «no»: ' + valor);
     return /^no$/i.test(v) ? 'no' : 'sí';
+  }
+  if (AJUSTES_LISTA[clave]) {
+    var valen = AJUSTES_LISTA[clave]();
+    if (valen.indexOf(v) < 0) throw new Error('Tiene que ser uno de estos: ' + valen.join(', ') + '.');
+    return v;
   }
   var l = AJUSTES_NUMERO[clave];
   if (l) {
