@@ -123,7 +123,8 @@ var VERSIONES = {
     { v: '1.71.0.110', fecha: '2026-12-24', cambios: 'Los retos propios de Linux también se pueden resolver en su lab: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión. De momento no cuentan para la nota.' },
     { v: '1.71.1.111', fecha: '2026-12-24', cambios: 'Repaso de los retos propios de principio a fin: crearlos con una IA, resolverlos, aprobarlos y su nota. No cambia nada en tu pantalla.' },
     { v: '1.71.2.112', fecha: '2026-12-24', cambios: 'El aula se prepara para «Mi profesor particular» (aún no se ve nada nuevo).' },
-    { v: '1.71.3.113', fecha: '2026-12-24', cambios: 'Otro paso para «Mi profesor particular»: el aula ya sabe hablar con la IA (sigue apagado y no se ve nada nuevo).' }
+    { v: '1.71.3.113', fecha: '2026-12-24', cambios: 'Otro paso para «Mi profesor particular»: el aula ya sabe hablar con la IA (sigue apagado y no se ve nada nuevo).' },
+    { v: '1.71.4.114', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar la teoría y los enunciados de los labs, sin las soluciones (sigue apagado y no se ve nada nuevo).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

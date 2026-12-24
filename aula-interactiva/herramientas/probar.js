@@ -9,6 +9,7 @@ const path = require('path');
 const vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src');
 const DOCENTE = 'julio@g.educaand.es';
+const MATERIAL = require('./material-labs.js');
 
 function entorno() {
   const est = { gh: { etiquetas: [], issues: [], idc: 100, llamadas: [] }, capturas: [], disparadores: [], activo: DOCENTE, props: {}, libros: {}, sig: 1, archivos: {}, alumnos: {},
@@ -119,7 +120,8 @@ function entorno() {
     } },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 1 },
-      createTemplateFromFile: n => { const t = { evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos).replace('<?!= avisos ?>', t.avisos)) }; return t; },
+      /* R_material (materialLab_) lo genera desplegar.js: aquí se saca de los labs del repositorio */
+      createTemplateFromFile: n => { const t = { getRawContent: () => { if (n !== 'R_material') throw new Error('no simulado: ' + n); return est.material || (est.material = MATERIAL.archivoMaterial(MATERIAL.construirMaterial())); }, evaluate: () => salida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8').replace('<?!= datos ?>', t.datos).replace('<?!= avisos ?>', t.avisos)) }; return t; },
       /* LabPropio.html está en src (es del aula); los R_* se copian al desplegar y aquí basta su nombre */
       createHtmlOutputFromFile: n => salida(n === 'LabPropio' ? fs.readFileSync(path.join(SRC, n + '.html'), 'utf8') : '<html><head><title>x</title></head><body>' + n + '</body></html>'),
       createHtmlOutput: h => salida(h)
@@ -6000,6 +6002,112 @@ function ronda() {
     reloj('2027-01-06T10:02:01Z');
     igual([pregunta(BEA).quedan, cuota('TOTAL')[2]], [18, 0]);
     e.activo = DOCENTE;
+  });
+
+  /* Material de los labs para el profesor particular (herramientas/material-labs.js y materialLab_) */
+  const leerPagina = lab => fs.readFileSync(path.join(MATERIAL.RECURSOS, MATERIAL.PAGINAS[lab]), 'utf8');
+  /* Se compara sin espacios, marcas de formato ni «~/», para que la presentación no esconda una coincidencia */
+  const pelado = t => String(t).replace(/<\/?(code|b|i|br)>|~\/|[\s`*]/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/−/g, '-').toLowerCase();
+  prueba('92. Material de los labs: los cuatro, con toda su teoría y sus enunciados, sin soluciones, pistas, gemelos ni bancos de preguntas; cambiar un lab lo cambia y desplegar.js lo genera', () => {
+    const { ctx: h } = entorno(), m = MATERIAL.construirMaterial(), labs = Object.keys(m);
+    const bancos = { linux: h.BANCO_PREGUNTAS_LINUX, vonneumann: h.BANCO_PREGUNTAS_VONNEUMANN, python: h.BANCO_PREGUNTAS_PYTHON };
+    const preguntas = k => bancos[k].reduce((l, x) => l.concat(x.oral, x.escrita), []);
+    igual(labs.map(k => [k, m[k].teoria.length, m[k].retos.length]), [['linux', 40, 16], ['vonneumann', 3, 10], ['binario', 6, 6], ['python', 32, 26]]);
+    labs.forEach(k => {
+      igual(m[k].retos.map(r => r.t), h.CATALOGO[k].nombres, 'retos de ' + k + ':');
+      igual(h.CATALOGO[k].sesiones.map((n, i) => m[k].retos.filter(r => r.s === i + 1).length), h.CATALOGO[k].sesiones, 'sesiones de ' + k + ':');
+      m[k].teoria.concat(m[k].retos).forEach(a => {
+        if (a.x.length < 25) throw new Error(k + ' · ' + a.t + ': casi vacío');
+        if (/<\/?(p|b|i|div|span|strong|code|td|li|br)\b|&(nbsp|lt|gt|amp|#\d+);|\$\{|undefined|=>|function/.test(a.t + a.x)) throw new Error(k + ' · ' + a.t + ': no es texto limpio');
+      });
+      m[k].retos.forEach(r => { if (!r.teoria.length || r.teoria.some(n => !m[k].teoria[n])) throw new Error(k + ' · ' + r.t + ': sin apartados'); });
+    });
+    /* Los bancos citan los apartados por su título exacto: están todos */
+    Object.keys(bancos).forEach(k => preguntas(k).forEach(p => { if (!m[k].teoria.some(a => a.t === p.apartado)) throw new Error(k + ': falta «' + p.apartado + '»'); }));
+
+    /* Nada de lo prohibido. Lo muy corto (hasta 12 letras) no se busca: coincide con palabras sueltas de la teoría */
+    const prohibido = {}, pon = (k, que, t) => { if (pelado(t).length > 12) prohibido[k].push([que, t]); };
+    Object.keys(bancos).forEach(k => {
+      prohibido[k] = [];
+      const html = leerPagina(k), p1 = MATERIAL.constante(html, 'PISTAS1');
+      MATERIAL.constante(html, k === 'vonneumann' ? 'RETOS' : 'RETOS_BASE').forEach(r => pon(k, 'pista 2', r.pista));
+      Object.keys(p1).forEach(i => pon(k, 'pista 1', p1[i][0]));
+      const ge = k === 'vonneumann' ? {} : MATERIAL.constante(html, 'GEMELOS');
+      Object.keys(ge).forEach(i => { pon(k, 'gemelo', ge[i].texto ? ge[i].texto.join('') : ge[i].e); pon(k, 'gemelo', ge[i].pista); });
+      h.SOLUCIONES_DEFENSA[k].forEach(s => { pon(k, 'solución', s); if (k === 'linux') s.split('\n').forEach(l => pon(k, 'solución', l)); });
+      /* De los bancos, las preguntas (sus respuestas citan la teoría palabra por palabra), salvo la que es el título de una diapositiva */
+      preguntas(k).filter(p => p.pregunta !== p.apartado).forEach(p => pon(k, 'pregunta', p.pregunta));
+      if (prohibido[k].length < 80) throw new Error(k + ': apenas hay qué buscar (' + prohibido[k].length + ')');
+    });
+    const colados = mat => Object.keys(prohibido).reduce((l, k) => {
+      const t = pelado(mat[k].teoria.concat(mat[k].retos).map(a => a.t + '|' + a.x).join('|'));
+      return l.concat(prohibido[k].filter(p => t.indexOf(pelado(p[1])) >= 0).map(p => k + ' · ' + p[0] + ': ' + p[1]));
+    }, []);
+    igual(colados(m), []);
+    const sucio = JSON.parse(JSON.stringify(m)); sucio.python.retos[2].x += '\nEl doble es n * 2. Sin int(…) Python lo trata como texto.';
+    igual(colados(sucio).length, 1, 'la búsqueda encuentra lo que se cuele:');
+    /* Binario no tiene pistas ni gemelos: sus respuestas son las palabras de los ejercicios */
+    const palabras = MATERIAL.constante(leerPagina('binario'), 'PALABRAS'), niveles = m.binario.retos.map(r => r.x).join(' ');
+    [3, 4, 5].forEach(n => palabras[n].forEach(w => { if (new RegExp('\\b' + w + '\\b').test(niveles)) throw new Error('binario: palabra de un ejercicio: ' + w); }));
+
+    /* Linux, ejecutado de verdad: ningún ejemplo de la teoría supera un reto */
+    const html = leerPagina('linux'), cx = vm.createContext({ window: {}, location: { hash: '' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(html.indexOf("'use strict';"), html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'))) + '\nObject.assign(window, { nuevo: estadoNuevo, linea: ejecutarLinea, RETOS });', cx);
+    const W = cx.window, supera = (r, ordenes) => { const st = W.nuevo(); if (r.preparar) r.preparar(st); ordenes.forEach(o => W.linea(st, o)); return r.comprobar(st).ok; };
+    igual(supera(W.RETOS[0], ['pwd', 'ls', 'cd Documentos', 'ls']), true, 'el simulador comprueba:');
+    m.linux.teoria.forEach(a => {
+      const o = a.x.split('\n').filter(l => l.indexOf('$ ') === 0).map(l => l.slice(2));
+      W.RETOS.forEach(r => { if (supera(r, o)) throw new Error('el ejemplo de «' + a.t + '» resuelve «' + r.titulo + '»'); });
+    });
+    const linux = m.linux.teoria.map(a => a.x).join('\n');
+    ['$ sort Documentos/ciudades.txt | head -n 3', '$ grep Linux Documentos/noticias.txt\n'].forEach(o => { if (linux.indexOf(o) >= 0) throw new Error('casi una solución en la teoría: ' + o); });
+    /* Python: el código de ejemplo que es la solución de un reto no va; su explicación, sí */
+    const py = m.python.teoria.map(a => a.x).join('\n'), labPy = leerPagina('python');
+    ['print("Hola, mundo")', 'print("El doble es", n * 2)', 'print("Reducida")', 'print(n, "x", i, "=", n * i)', 'print("La suma es", suma)', 'print("Media:", total / cuantas)', 'if letra in "aeiou":', 'print("FizzBuzz")', 'cuenta[c] += 1'].forEach(l => {
+      if (labPy.indexOf(l) < 0) throw new Error('ya no está en el lab: ' + l);
+      if (py.indexOf(l) >= 0) throw new Error('solución en la teoría: ' + l);
+    });
+    if (py.indexOf('es, o casi, la solución de «Suma hasta n»') < 0 || py.indexOf('Un acumulador va sumando valores') < 0) throw new Error('falta la explicación de los acumuladores');
+
+    /* Cambiar un lab cambia su material, y solo el suyo */
+    const paginas = {}; labs.forEach(k => { paginas[k] = leerPagina(k); });
+    [['linux', 'En Linux todo cuelga de una única carpeta raíz'], ['linux', 'Copia el archivo `receta.txt`'], ['python', 'es una caja con nombre donde guardamos un dato'], ['python', 'Pide un número entero y muestra su doble.'],
+      ['vonneumann', 'describió un ordenador que guarda'], ['vonneumann', 'Calcula a + b y guarda'], ['binario', 'colocamos cada bit debajo de su peso'], ['binario', 'para formar el número <span']].forEach(([k, antes]) => {
+      if (paginas[k].split(antes).length !== 2) throw new Error('no está una sola vez en ' + k + ': ' + antes);
+      const n = MATERIAL.construirMaterial(Object.assign({}, paginas, { [k]: paginas[k].replace(antes, 'TEXTO CAMBIADO <span'.slice(0, /<span$/.test(antes) ? 20 : 14)) }));
+      labs.forEach(x => igual(JSON.stringify(n[x]) !== JSON.stringify(m[x]), x === k, 'al cambiar ' + k + ', ' + x + ':'));
+      if (JSON.stringify(n[k]).indexOf('TEXTO CAMBIADO') < 0) throw new Error('no llega el cambio de ' + k);
+    });
+    /* Si un lab cambia de forma, error en vez de un material a medias */
+    falla(() => MATERIAL.construirMaterial(Object.assign({}, paginas, { linux: paginas.linux.replace('const TEORIA = [', 'const DIAPOS = [') })), 'no encuentro const TEORIA');
+    falla(() => MATERIAL.construirMaterial(Object.assign({}, paginas, { python: paginas.python.replace("t: 'Diccionarios'", "t: 'Los diccionarios'") })), 'el apartado «Diccionarios»');
+
+    /* desplegar.js: las páginas y el material, en la carpeta que se le da */
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'aula-'));
+    try {
+      require('../desplegar.js').copiarRecursos(dir);
+      igual(fs.readdirSync(dir).sort(), ['R_binario.html', 'R_linux.html', 'R_material.html', 'R_python.html', 'R_talentland.html', 'R_vonneumann.html']);
+      const t = fs.readFileSync(path.join(dir, 'R_material.html'), 'utf8');
+      igual([JSON.parse(t), /[<>&]/.test(t)], [m, false]);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+  prueba('93. materialLab_: solo lo del lab o el reto que se pide, con tamaño máximo', () => {
+    const { ctx: h } = entorno(), apartados = t => (t.match(/^## .+$/gm) || []).map(x => x.slice(3));
+    const doble = h.materialLab_({ lab: 'python', reto: 'doble' });
+    igual(apartados(doble), ['Entrada: input()', 'Convertir tipos: int(), float(), str()', 'Operadores aritméticos']);
+    igual(doble.indexOf('Lab «Python básico», reto 3: El doble\nPide un número entero y muestra su doble.'), 0);
+    igual([h.materialLab_({ lab: 'python', reto: 2 }), h.materialLab_({ lab: 'python', reto: '2' })], [doble, doble], 'por índice:');
+    igual(apartados(h.materialLab_({ lab: 'linux', reto: 0 })), ['pwd · ¿dónde estoy?', 'ls · ¿qué hay aquí?', 'cd · cambiar de carpeta'], 'el reto 0 no es «sin reto»:');
+    igual([apartados(h.materialLab_({ lab: 'vonneumann', reto: 9 })), apartados(h.materialLab_({ lab: 'binario', reto: 5 })).length], [['El ciclo de cada instrucción'], 3]);
+    ['nada', 26, -1, 'RP-ABC', 'constructor'].forEach(r => falla(() => h.materialLab_({ lab: 'python', reto: r }), 'Ese reto no existe'));
+    /* El lab entero, que hoy cabe siempre, o una sesión: con los títulos de sus retos */
+    [['linux', 40], ['vonneumann', 3], ['binario', 6], ['python', 32]].forEach(([k, n]) => { const t = h.materialLab_({ lab: k }); igual([apartados(t).length, t.length <= 24000, t.indexOf('No cabe')], [n, true, -1], k + ':'); });
+    const s2 = h.materialLab_({ lab: 'python', sesion: 2 });
+    igual([apartados(s2).length, apartados(s2)[0], s2.indexOf('\n9. Cuenta hasta 10') > 0, s2.indexOf('Hola, mundo')], [8, '¿Para qué sirve un bucle?', true, -1]);
+    /* Tamaño máximo: apartados enteros y, de los que no caben, el título */
+    [1, 1000, 3000, 9000].forEach(max => { const t = h.materialLab_({ lab: 'linux', max }); if (t.length > Math.max(1000, max) || !/\n\(No cabe la teoría de: «.*\.\)$/.test(t)) throw new Error(max + ': ' + t.length + ' · ' + t.slice(-80)); });
+    /* Sin material */
+    igual(['talentland', 'LP-ABCDEFGH', 'nada', 'constructor'].map(k => h.materialLab_({ lab: k })), [null, null, null, null]);
   });
 }
 
