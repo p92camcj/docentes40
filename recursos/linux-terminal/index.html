@@ -1775,7 +1775,7 @@ function abrirReto(n) {
   const t = $('reto-texto'); t.textContent = '';
   if (r.propio) {
     /* Textos del JSON saneado por el aula, siempre con textContent */
-    t.append(el('p', 'propuesto', r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ti: no cuenta para la nota'), mdReto(r.md));
+    t.append(el('p', 'propuesto', r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ' + (r.propuesto || 'ti') + ': no cuenta para la nota'), mdReto(r.md));
     if (r.ejemplo) t.appendChild(ejemploPropio(r.ejemplo));
   } else r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
   estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = lista.indexOf(n) <= 0; $('btn-sig').disabled = lista.indexOf(n) === lista.length - 1;
@@ -1995,7 +1995,7 @@ function cargarPropios() {
       alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo(); pistas = {}; guardar('pistas', pistas);
       propios = {}; Object.keys(abiertosPropios).forEach(k => { delete abiertosPropios[k]; }); guardarPropios();
       guardar('alumno', null); guardar('progreso', progreso); guardar('practica', practica); guardar('cuenta', r.correo);
-      abrirReto(0);
+      if (!esPropio(retoActual)) abrirReto(0); else abrirReto(retoActual);
     }
     if (r.nombre) { alumno = { nombre: r.nombre, grupo: r.grupo }; guardar('alumno', alumno); }
     (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });

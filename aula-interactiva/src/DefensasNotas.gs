@@ -3,7 +3,8 @@
  *
  *   práctica del criterio = con sus retos ligados de los labs de la defensa, 10 × media de las sesiones empezadas de
  *                           cada lab, y cada sesión, la media de sus retos (practicaPorSesiones_, RetosCriterios.gs; un
- *                           reto sin hacer cuenta 0; una sesión nueva no cambia lo que vale cada una de las anteriores)
+ *                           reto sin hacer cuenta 0; una sesión nueva no cambia lo que vale cada una de las anteriores).
+ *                           Los retos propios evaluables cuentan si ya contaban cuando fue su cita (propiosQueCuentan_)
  *
  * Dos cálculos, según DEFENSAS.calculo (defensaObjeto_.calculo):
  *
@@ -41,9 +42,17 @@ function contextoNotas_(d) {
   return { mapa: mapaRetosCriteriosFinal_(), costes: costesPistas_(), progreso: leer_('PROGRESO'), empezadas: baseEmpezadas_(), suelo: f.suelo, formula: f.nombre, textos: textos };
 }
 
+/** Fin de la cita de un alumno en una defensa (ISO) o ''. */
+function finCitaDefensa_(citas, defId, aluId) {
+  return (citas.filter(function (x) { return x.def_id === defId && x.alu_id === aluId; })[0] || {}).fin || '';
+}
+
 /** Criterios de la defensa con sus retos ligados de los labs de la defensa: [{ criterio, retos: ['linux:0', …] }]. */
 function criteriosDefensa_(d, mapa) {
-  var labs = Object.keys(d.retos_lab), retos = Object.keys(mapa).filter(function (k) { return labs.indexOf(k.split(':')[0]) >= 0; });
+  var labs = Object.keys(d.retos_lab), retos = Object.keys(mapa).filter(function (k) { 
+    /* Un reto propio, solo si cuenta en algún grupo de la defensa */
+    return labs.indexOf(k.split(':')[0]) >= 0 && (!mapa[k].grupos || mapa[k].grupos.some(function (g) { return d.grupos.indexOf(g) >= 0; }));
+  });
   var cods = [];
   retos.forEach(function (k) {
     var m = mapa[k];
@@ -103,19 +112,25 @@ function cierreDefensa_(d, aluId, citas, filas, escritos) {
 
 /**
  * Cálculo de un alumno: { defensa, suelo, factor, confirma?, criterios: [{ criterio, retos, practica, nota }] }
- * (nota null = sin retos). En «confirma», factor = 1 o 0,5 y suelo/defensa no cuentan.
+ * (nota null = sin retos). hasta: el fin de su cita (finCitaDefensa_). En «confirma», factor = 1 o 0,5 y suelo/defensa no cuentan.
  */
-function calculoNotasDefensa_(d, aluId, cierre, ctx) {
+function calculoNotasDefensa_(d, aluId, cierre, ctx, hasta) {
   var filas = ctx.progreso.filter(function (p) { return p.alu_id === aluId; });
   var empezadas = sesionesEmpezadas_(aluId, null, ctx.empezadas);
+  /* De los retos propios, los que le cuentan en esta defensa */
+  var propios = {}, ctxP = ctx.empezadas.propios;
+  filas.forEach(function (p) {
+    idsPropiosSesion_(propiosQueCuentan_(aluId, p.rec_id, json_(p.datos_json, {}), ctxP, hasta)).forEach(function (id) { propios[p.rec_id + ':' + id] = true; });
+  });
   var factor = cierre.confirma ? cierre.confirma.factor : ctx.suelo + (1 - ctx.suelo) * cierre.nota_defensa / 10;
   return {
     defensa: cierre.nota_defensa, suelo: ctx.suelo, factor: factor, confirma: cierre.confirma || null,
     criterios: criteriosDefensa_(d, ctx.mapa).map(function (c) {
-      if (!c.retos.length) return { criterio: c.criterio, retos: 0, practica: null, nota: null };
-      var practica = practicaPorSesiones_(c.retos, filas, ctx.costes, empezadas);
+      var retos = c.retos.filter(function (k) { return !esClavePropia_(k) || propios[k]; });
+      if (!retos.length) return { criterio: c.criterio, retos: 0, practica: null, nota: null };
+      var practica = practicaPorSesiones_(retos, filas, ctx.costes, empezadas, ctxP, hasta);
       if (practica === null) practica = 0;
-      return { criterio: c.criterio, retos: c.retos.length, practica: practica, nota: redondeo1_(practica * factor) };
+      return { criterio: c.criterio, retos: retos.length, practica: practica, nota: redondeo1_(practica * factor) };
     })
   };
 }
@@ -162,7 +177,7 @@ function recalcularNotasDefensa_(d, aluIds, limpiar) {
         });
         return;
       }
-      nuevas = nuevas.concat(filasNotasDefensa_(d, aluId, calculoNotasDefensa_(d, aluId, cierre, ctx), notas));
+      nuevas = nuevas.concat(filasNotasDefensa_(d, aluId, calculoNotasDefensa_(d, aluId, cierre, ctx, finCitaDefensa_(citas, d.def_id, aluId)), notas));
       n++;
     });
     guardarFilas_('NOTAS', ['alu_id', 'def_id', 'criterio'], nuevas);

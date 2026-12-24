@@ -7,10 +7,13 @@
  *
  * Sirve recursos/python-basico/index.html como lo sirve el aula (puente y recolector de telemetría delante) con un
  * google.script.run falso: «retosPropiosPython» devuelve dos retos de práctica (los ejemplos del prompt, pasados por
- * validarRetoPropio_) y uno aprobado para la sesión 2 con comparación «exacta». Comprueba que se ven como los demás
+ * validarRetoPropio_) y tres aprobados: en la sesión 2, uno evaluable que cuenta (comparación «exacta»); en la 1, uno
+ * evaluable que a este alumno no le cuenta y otro ya hecho en otro equipo que sí. Comprueba que se ven como los demás
  * (enunciado, ejemplo, pistas con los errores típicos), que cada uno se supera con su solución y falla sin ella (con el
- * código inicial y con un error típico), que no cambian la nota ni van a guardarRetoPython, y que la telemetría lleva su
- * reto_id. Con Linux, lo mismo con órdenes escritas en la terminal y, además, que al recargar sigue donde estaba. No despliega ni toca el libro. Sale con código 0 si todo cuadra.
+ * código inicial y con un error típico), que los de práctica no van al servidor y los aprobados sí, que en la nota de la
+ * sesión solo entran los que cuentan (con el coste de su pista 2) y que la telemetría lleva su reto_id. Con Linux,
+ * lo mismo con órdenes escritas en la terminal (ninguno cuenta para la nota) y, además, que al recargar sigue donde estaba
+ * y que «▶ Probar» abre el reto. No despliega ni toca el libro. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -46,6 +49,7 @@ const SOLUCIONES = {
     mala: 'n = int(input("n: "))\nsuma = 0\nfor i in range(n):\n    if i % 2 == 0:\n        suma = suma + i\nprint("Suma de pares:", suma)\n' },
   'py-par-impar': { buena: 'n = int(input("Número: "))\nif n % 2 == 0:\n    print("par")\nelse:\n    print("impar")\n',
     mala: 'n = int(input("Número: "))\nif n > 0:\n    print("par")\n' },
+  get 'py-exento'() { return this['py-tabla-del-tres']; },
   'py-tabla-del-tres': { buena: 'for i in range(1, 4):\n    print(i * 3)\n', mala: 'for i in range(1, 4):\n    print(i * 3, end=" ")\n' }
 };
 
@@ -56,7 +60,9 @@ function pagina(ctx, local) {
   const retos = [
     { reto_id: 'RP-PRACT001', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ctx.EJEMPLOS_RETO_PROPIO.python[0]) },
     { reto_id: 'RP-PRACT002', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ctx.EJEMPLOS_RETO_PROPIO.python[1]) },
-    { reto_id: 'RP-APROB003', tipo: 'sesion', sesion: 2, propuesto: 'un compañero o una compañera', reto: v(TABLA) }
+    { reto_id: 'RP-APROB003', tipo: 'sesion', sesion: 2, propuesto: 'un compañero o una compañera', nota: 'cuenta', hecho: '', reto: v(TABLA) },
+    { reto_id: 'RP-EXENT004', tipo: 'sesion', sesion: 1, propuesto: 'tu profesor', nota: 'practica', hecho: '', reto: v(Object.assign({}, TABLA, { id: 'py-exento', titulo: 'El exento' })) },
+    { reto_id: 'RP-HECHO005', tipo: 'sesion', sesion: 1, propuesto: 'tu profesor', nota: 'cuenta', hecho: '2026-12-20T10:00:00.000Z', reto: v(Object.assign({}, TABLA, { id: 'py-hecho', titulo: 'El ya hecho' })) }
   ];
   const respuestas = { estadoPython: { correo: 'prueba@x', alumno: { nombre: 'Prueba', grupo: 'Taller' }, codigos: {}, pistas: {}, hechos: {} },
     retosPropiosPython: { retos } };
@@ -118,7 +124,7 @@ async function escena(p, comprobar) {
   const clic = sel => js('document.querySelector(' + JSON.stringify(sel) + ').click()');
   const texto = sel => js('(document.querySelector(' + JSON.stringify(sel) + ') || {}).textContent || ""');
   /* Los retos llegan por el puente (aulaRecurso «retosPropiosPython») */
-  for (let i = 0; i < 50 && !(await js('PROPIOS.length === 3')); i++) await esperar(100);
+  for (let i = 0; i < 50 && !(await js('PROPIOS.length === 5')); i++) await esperar(100);
   const ll0 = await js('window.__llamadas');
   comprobar('pide los retos por el puente: aulaRecurso("python", "retosPropiosPython", …, "GPRUEBA")',
     ll0.some(l => l.fn === 'aulaRecurso' && l.args[0] === 'python' && l.args[1] === 'retosPropiosPython' && l.args[3] === 'GPRUEBA'));
@@ -133,7 +139,14 @@ async function escena(p, comprobar) {
   const lista2 = await js('Array.from(document.querySelectorAll("#lista-retos .reto-b")).map(b => b.textContent)');
   comprobar('sesión 2: 8 retos del lab y el aprobado al final, con «Propuesto por un compañero o una compañera»',
     lista2.length === 9 && /Los tres primeros del 3/.test(lista2[8]) && /Propuesto por un compañero o una compañera/.test(lista2[8]), lista2.slice(7));
-  comprobar('el subtítulo dice que el propuesto aún no cuenta', /1 reto propuesto, que aún no cuenta para la nota/.test(await texto('#retos-sub')), await texto('#retos-sub'));
+  comprobar('el subtítulo dice que el propuesto cuenta', /0 de 1 reto propuesto, que cuenta para la nota/.test(await texto('#retos-sub')), await texto('#retos-sub'));
+  /* Sesión 1: uno que no le cuenta (para practicar) y uno que le cuenta, ya hecho en otro equipo */
+  const nota = s => js('notaSesion(' + s + ')');
+  await clic('nav button[data-vista="s1"]'); await esperar(200);
+  const lista1 = await js('Array.from(document.querySelectorAll("#lista-retos .reto-b")).map(b => b.textContent)');
+  comprobar('sesión 1: el exento, «para practicar»; el hecho en otro equipo, superado', lista1.length === 10 && /El exento.*para practicar/.test(lista1[8]) && /✓El ya hechoSuperado/.test(lista1[9]) && !/practicar/.test(lista1[9]), lista1.slice(8));
+  comprobar('el subtítulo separa los que cuentan de los que no', /1 de 1 reto propuesto, que cuenta para la nota · 🧩 0 de 1 reto propuesto, que no cuenta para la nota/.test(await texto('#retos-sub')), await texto('#retos-sub'));
+  comprobar('nota de la sesión 1: 1 de 9 (los 8 del lab y el que cuenta)', (await nota(1)) === 1.1, await nota(1));
   /* «Mis retos»: los dos de práctica */
   await clic('#tab-propios'); await esperar(200);
   const listaP = await js('Array.from(document.querySelectorAll("#lista-retos .reto-b")).map(b => b.textContent)');
@@ -146,9 +159,9 @@ async function escena(p, comprobar) {
     await clic('#comprobar-reto'); await esperar(300);
     return js('(() => { const r = document.querySelector("#res-reto .resultado"); return r ? r.className.split(" ").pop() + " " + r.textContent : ""; })()');
   }
-  const RETOS_P = [['Suma de los pares', 'py-suma-pares', 's'], ['Par o impar', 'py-par-impar', 'p'], ['Los tres primeros del 3', 'py-tabla-del-tres', 's2']];
+  const RETOS_P = [['Suma de los pares', 'py-suma-pares', 's'], ['Par o impar', 'py-par-impar', 'p'], ['Los tres primeros del 3', 'py-tabla-del-tres', 's2'], ['El exento', 'py-exento', 's1']];
   for (const [titulo, id, vista] of RETOS_P) {
-    if (vista === 's2') { await clic('nav button[data-vista="s2"]'); await esperar(200); }
+    if (/^s\d$/.test(vista)) { await clic('nav button[data-vista="' + vista + '"]'); await esperar(200); }
     await abrirReto(titulo);
     const enun = await texto('#enunciado');
     if (id === 'py-suma-pares') {
@@ -164,7 +177,16 @@ async function escena(p, comprobar) {
       await clic('#pista .p2 button'); await esperar(100);
       comprobar('pista 2 con su pista y sin restar', /Pista 2 \(tampoco resta\)/.test(await texto('#pista')) && /range\(2, n \+ 1, 2\)/.test(await texto('#pista')));
     }
-    if (id === 'py-tabla-del-tres') comprobar('el aprobado dice «Propuesto por …» en el enunciado', /Propuesto por un compañero o una compañera · aún no cuenta para la nota/.test(enun), enun.slice(0, 90));
+    if (id === 'py-tabla-del-tres') {
+      comprobar('el que cuenta lo dice en el enunciado', /Propuesto por un compañero o una compañera · cuenta para la nota de esta sesión/.test(enun), enun.slice(0, 120));
+      await clic('#ver-pista'); await esperar(100);
+      comprobar('su pista 1, con los errores típicos', /Pista 1 \(no resta\)/.test(await texto('#pista')) && /una sola línea/.test(await texto('#pista')));
+      await clic('#pista .p2 button'); await esperar(100);
+      comprobar('su pista 2 avisa de lo que resta antes de abrirla', /este reto valdrá 0,75 en vez de 1/.test(await texto('#pista')), await texto('#pista .p2'));
+      await js('Array.from(document.querySelectorAll("#pista .p2 button")).find(b => /Sí, ver la pista 2/.test(b.textContent)).click()'); await esperar(100);
+      comprobar('y al abrirla enseña su pista', /range\(1, 4\)/.test(await texto('#pista .p2')) && /vale 0,75/.test(await texto('#pista .p2')), await texto('#pista .p2'));
+    }
+    if (id === 'py-exento') comprobar('el exento dice por qué no cuenta', /para practicar: cuando se aprobó ya habías terminado esta sesión o entregado su tarea, así que tu nota no cambia/.test(enun), enun.slice(0, 180));
     const ini = await js('document.getElementById("ed-reto").value');
     const r0 = await probar(ini);
     comprobar(titulo + ': falla sin la solución (código inicial)', /^mal /.test(r0) || /^aviso /.test(r0), r0.slice(0, 90));
@@ -174,7 +196,10 @@ async function escena(p, comprobar) {
     comprobar(titulo + ': se supera con su solución', /^ok .*Reto superado/.test(r2), r2.slice(0, 120));
     comprobar(titulo + ': sale ✓ en la lista', await js('(() => { const b = document.querySelector("#lista-retos .reto-b[aria-current=\\"true\\"]"); return !!b && b.classList.contains("hecho"); })()'));
   }
-  comprobar('la nota y el recuento del lab no cambian', (await texto('#nota-cab')) === notaAntes, [notaAntes, await texto('#nota-cab')]);
+  comprobar('nota: la sesión 2, 0,75 de 9 (con la pista 2); la 1 no cambia con el exento', (await nota(2)) === 0.8 && (await nota(1)) === 1.1, [await nota(1), await nota(2)]);
+  await clic('nav button[data-vista="nota"]'); await esperar(200);
+  comprobar('«Mi nota»: 1 de 9 retos en las sesiones 1 y 2, y los que cuentan en la tabla', /1 de 9 retos.*1 de 9 retos.*0 de 10 retos/.test(await texto('#nota-num')) && /🧩 Los tres primeros del 3/.test(await texto('#tabla-res')) && !/El exento/.test(await texto('#tabla-res')), await texto('#nota-num'));
+  comprobar('el recuento «n / 26» del lab no cambia', (await texto('#nota-cab')) === notaAntes, [notaAntes, await texto('#nota-cab')]);
   comprobar('lo superado y el código se guardan en «python-basico-propios»', await js('(() => { const o = JSON.parse(localStorage.getItem("python-basico-propios")); return !!(o["RP-PRACT001"].h && o["RP-PRACT002"].h && o["RP-APROB003"].h && /range\\(2, n \\+ 1, 2\\)/.test(o["RP-PRACT001"].c) && o["RP-PRACT001"].p === 2); })()'));
   /* Telemetría: intentos con el reto_id y nada de guardarRetoPython / usarPistaPython para ellos */
   await js('window.__aulaTel.enviar()'); await esperar(500);
@@ -185,8 +210,9 @@ async function escena(p, comprobar) {
   comprobar('telemetría (aulaTelemetria): 3 intentos por reto con su reto_id, el último superado',
     ['RP-PRACT001', 'RP-PRACT002', 'RP-APROB003'].every(id => JSON.stringify(de(id)) === '[false,false,true]'), ['RP-PRACT001', 'RP-PRACT002', 'RP-APROB003'].map(de));
   comprobar('el tiempo de cada reto va con su reto_id', ll.filter(l => l.fn === 'aulaTelemetria').some(l => Object.keys(l.args[1].retos).some(k => /^RP-/.test(k))));
-  comprobar('ni guardarRetoPython ni usarPistaPython para los retos propios',
-    !ll.some(l => l.fn === 'aulaRecurso' && /guardarRetoPython|usarPistaPython/.test(l.args[1]) && /^RP-/.test(String(l.args[2][0]))));
+  const alServidor = m => ll.filter(l => l.fn === 'aulaRecurso' && l.args[1] === m && /^RP-/.test(String(l.args[2][0]))).map(l => l.args[2].join(':')).sort();
+  comprobar('guardarRetoPython solo para los aprobados (sin el código)', JSON.stringify(alServidor('guardarRetoPython')) === '["RP-APROB003:","RP-EXENT004:"]', alServidor('guardarRetoPython'));
+  comprobar('usarPistaPython solo para el que cuenta', JSON.stringify(alServidor('usarPistaPython')) === '["RP-APROB003:1","RP-APROB003:2"]', alServidor('usarPistaPython'));
   comprobar('la copia del aula (aulaGuardarLocal) lleva «python-basico-propios»',
     ll.some(l => l.fn === 'aulaGuardarLocal' && l.args[1] && typeof l.args[1]['python-basico-propios'] === 'string'));
 }
@@ -249,6 +275,12 @@ async function escenaLinux(p, comprobar) {
   await cargados();
   comprobar('al recargar: misma pestaña y reto, con lo que había hecho', await js('vistaTel === "propios" && retoActual === "RP-PRACT001" && estaHecho(retoActual) && lineasDe(texto(estadoReto(retoActual), H("clase/ordenadas.txt"))).join() === "3,5,8,10"'),
     await js('[vistaTel, retoActual, localStorage.getItem("linux-terminal-propios")]'));
+  /* «▶ Probar» del panel: el aula manda la copia con ese reto abierto, sin nada más (navegador nuevo) */
+  p.restaurar(p.ctx.localParaProbar_('linux', 'linux-terminal-', {}, 'RP-PRACT002'));
+  await js('window.__vieja = 1; location.reload()'); await esperar(500);
+  for (let i = 0; i < 50 && !(await js('!window.__vieja && document.readyState === "complete"').catch(() => false)); i++) await esperar(100);
+  await cargados();
+  comprobar('«▶ Probar» abre ese reto en «Mis retos», sin empezar', await js('vistaTel === "propios" && retoActual === "RP-PRACT002" && estadoReto(retoActual).hist.length === 0'), await js('[vistaTel, retoActual]'));
 }
 
 async function main() {
@@ -267,6 +299,7 @@ async function main() {
     for (let i = 0; i < 50 && !lista; i++) { try { lista = await (await fetch('http://127.0.0.1:' + PUERTO_CDP + '/json/list')).json(); } catch (e) { await esperar(200); } }
     if (!lista) throw new Error('Chrome no responde en el puerto ' + PUERTO_CDP);
     const p = await abrir('http://127.0.0.1:' + servidor.address().port + '/lab');
+    p.ctx = ctx;
     p.restaurar = local => { html = pagina(ctx, local).html; };
     const comprobar = (nombre, ok, detalle) => { todos.push(!!ok); console.log((ok ? '✔ ' : '✘ ') + nombre + (detalle !== undefined ? ' → ' + JSON.stringify(detalle) : '')); };
     try { await (LINUX ? escenaLinux : escena)(p, comprobar); } catch (e) { comprobar('la sesión llega al final', false, String(e && e.message || e)); }

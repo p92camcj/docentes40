@@ -423,8 +423,11 @@ function progresoGrupo(grupoId) {
     prog.filter(function (p) { return p.alu_id === a.alu_id; }).forEach(function (p) {
       /* La nota de los labs con retos se calcula aquí con lo guardado (por sesiones, al día), sin esperar a que el alumno vuelva a guardar */
       var d = json_(p.datos_json, {}) || {};
-      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes) : (p.nota || ''),
+      var propios = propiosQueCuentan_(a.alu_id, p.rec_id, d), ids = idsPropiosSesion_(propios);
+      fila.recursos[p.rec_id] = { retos: Number(p.retos) || 0, nota: labs.indexOf(p.rec_id) >= 0 ? notaRetos_(d, p.rec_id, costes, propios) : (p.nota || ''),
         actualizado: p.actualizado, pistas: pistasPenalizadas_(d, p.rec_id) };
+      /* Retos propios evaluables que le cuentan (RetosPropios.gs) */
+      if (ids.length) fila.recursos[p.rec_id].propuestos = { hechos: ids.filter(function (id) { return superado_(d, CATALOGO[p.rec_id], id); }).length, total: ids.length };
       if (esIdLabPropio_(p.rec_id)) fila.recursos[p.rec_id].hecho = hechoEnLabPropio_(d);
     });
     /* Labs con medallas (binario): la nota de la entrega con capturas va aparte (en los criterios cuenta la mejor) */

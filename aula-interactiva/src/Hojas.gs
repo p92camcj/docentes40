@@ -107,10 +107,12 @@ var ESQUEMA = {
    * Retos propios de Python y Linux (RetosPropios.gs; formato en docs/RETOS-PROPIOS.md): una fila por autor, lab e id del
    * JSON (id_json). reto_id: RP-XXXXXXXX; autor: seudónimo A-XXXXX o DOCENTE (nunca correo ni nombre); rol: alumno | docente;
    * json: el reto ya saneado por validarRetoPropio_ (leer_ no lo trae: solo buscarFila_); estado: práctica (solo lo ve su
-   * autor) | aprobado; evaluable: sí | no; grupos: JSON [grupo_id] donde se aprueba; sesion: ses_id; aprobado: fecha ISO.
-   * json va al final para que leer_ lea el resto de columnas de una vez.
+   * autor) | aprobado; evaluable: sí | no; grupos: JSON [grupo_id] donde se aprueba; sesion: número de sesión
+   * del lab (no ses_id); aprobado: fecha ISO en que se aprobó. cuenta_desde: JSON { grupo_id: ISO }, desde cuándo cuenta en
+   * la nota de cada grupo si es evaluable ({} = no cuenta; vacía = nunca aprobado, o aprobado antes de tener la columna).
+   * json va al final para que leer_ lea el resto de columnas de una vez (en un libro ya creado, una columna nueva se añade detrás).
    */
-  RETOS_PROPIOS: ['reto_id', 'autor', 'rol', 'lab', 'id_json', 'titulo', 'estado', 'evaluable', 'grupos', 'sesion', 'aprobado', 'creado', 'actualizado', 'json'],
+  RETOS_PROPIOS: ['reto_id', 'autor', 'rol', 'lab', 'id_json', 'titulo', 'estado', 'evaluable', 'grupos', 'sesion', 'aprobado', 'creado', 'actualizado', 'cuenta_desde', 'json'],
   /*
    * Labs sencillos que crea el docente (LabsPropios.gs). id: LP-XXXXXXXX (va en SESIONES.recursos como los del código);
    * tipo: enlace | escrita | test; config_json: lo propio de cada tipo, ya saneado por validarConfigLab_ (en los test

@@ -194,11 +194,12 @@ function pintarAlumno(datos) {
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
 }
-/* ---------- «🧩 Crear un reto con IA» (alumnado en su portada, docente en «Labs»): el aula arma el prompt (aulaPromptReto,
+/* ---------- «🧩 Crear un reto con IA» (alumnado en su portada, docente en «Retos propios»): el aula arma el prompt (aulaPromptReto,
    RetosPropios.gs) y el usuario lo copia en la IA que quiera. El aula no llama a ninguna IA. ---------- */
 var LABS_RETO = [['python', 'Python', 'Por ejemplo: un programa que pida tres notas, diga la media y si aprueba o suspende.'],
   ['linux', 'Linux', 'Por ejemplo: buscar con grep las líneas de un registro que dicen ERROR y guardarlas en un archivo.']];
-function tarjetaCrearReto(labs) {
+/* alGuardar (docente): la lista de sus retos está en la misma pestaña, así que no se pinta «Mis retos propios» */
+function tarjetaCrearReto(labs, alGuardar) {
   var lab = labs[0];
   var t = el('div', { clase: 'tarjeta crear-reto' }, [el('h3', { texto: '🧩 Crear un reto con IA' }),
     el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Elige el lab y escribe qué reto quieres. El aula te prepara el texto exacto para pedírselo a una IA (Gemini, ChatGPT…): lo copias, lo pegas en la IA y te devuelve el reto en formato JSON. El aula no manda nada a ninguna IA.' })]);
@@ -225,14 +226,15 @@ function tarjetaCrearReto(labs) {
   t.appendChild(peticion);
   t.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [preparar]));
   t.appendChild(resultado);
+  if (alGuardar) { t.appendChild(cajaImportarReto(alGuardar, 'Retos de práctica')); return t; }
   var mis = el('div', {});
-  t.appendChild(cajaImportarReto(function () { cargarMisRetos(mis); }));
+  t.appendChild(cajaImportarReto(function () { cargarMisRetos(mis); }, 'Mis retos propios'));
   t.appendChild(mis);
   cargarMisRetos(mis);
   return t;
 }
 /* Pegar la respuesta de la IA: «Comprobar» enseña los errores en claro o la vista previa, y «Guardar» la deja en RETOS_PROPIOS */
-function cajaImportarReto(alGuardar) {
+function cajaImportarReto(alGuardar, lista) {
   var caja = el('div', { clase: 'importar-reto', style: 'margin-top:12px;border-top:1px solid var(--linea);padding-top:10px' });
   var pegado = el('textarea', { rows: '6', 'aria-label': 'JSON que te ha devuelto la IA', placeholder: '{ "formato": "aula-reto-1", … }', style: 'font:12px/1.4 ui-monospace,Consolas,monospace' });
   var salida = el('div', {});
@@ -247,11 +249,12 @@ function cajaImportarReto(alGuardar) {
       comprobar.disabled = guardar.disabled = false;
       pintarComprobacionReto(salida, r);
       guardar.style.display = r.ok && !r.guardado ? '' : 'none';
-      if (r.guardado) { aviso(r.guardado.sustituido ? 'Reto actualizado en «Mis retos propios».' : 'Reto guardado en «Mis retos propios».'); pegado.value = ''; alGuardar(); }
+      if (r.guardado) { aviso(r.guardado.sustituido ? 'Reto actualizado en «' + lista + '».' : 'Reto guardado en «' + lista + '».'); pegado.value = ''; alGuardar(); }
     }, function () { comprobar.disabled = guardar.disabled = false; });
   }
   caja.appendChild(el('h4', { style: 'margin:0 0 4px', texto: 'Pega aquí lo que te ha devuelto la IA' }));
-  caja.appendChild(el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Pega su respuesta tal cual (si trae ``` al principio y al final, se quitan solas). «Comprobar» te dice qué falla o te enseña cómo queda el reto. Al guardarlo es un reto de práctica: solo lo ves tú.' }));
+  caja.appendChild(el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Pega su respuesta tal cual (si trae ``` al principio y al final, se quitan solas). «Comprobar» te dice qué falla o te enseña cómo queda el reto. ' + (lista === 'Mis retos propios'
+    ? 'Al guardarlo es un reto de práctica: solo lo ves tú, y tu profesor, que puede aprobarlo para todo el grupo.' : 'Al guardarlo es un reto de práctica: apruébalo arriba para que le salga al alumnado.') }));
   caja.appendChild(pegado);
   caja.appendChild(el('div', { clase: 'fila', style: 'margin-top:6px' }, [comprobar, guardar]));
   caja.appendChild(salida);
@@ -752,7 +755,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['retos', 'Retos propios'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -777,6 +780,7 @@ function pintar() {
   else if (PESTANA === 'defensas') pintarDefensas(v);
   else if (PESTANA === 'pistas') pintarPistasCoste(v);
   else if (PESTANA === 'labs') pintarLabs(v);
+  else if (PESTANA === 'retos') pintarRetosPropios(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -1332,7 +1336,7 @@ function filaRetoCriteriosTareas(lab, r, codigos, nombres) {
   volver.addEventListener('click', function () { enviar({ rec_id: lab, reto: r.reto, automatico: true }); });
   pintarEstado();
   return el('div', { clase: 'bloque' }, [
-    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.n + '. ' + r.titulo }), estado, volver]),
+    el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: r.propio ? '🧩 ' + r.titulo + ' (reto propuesto, sesión ' + r.sesion + ')' : r.n + '. ' + r.titulo }), estado, volver]),
     el('div', {}, marcas)
   ]);
 }
@@ -1762,6 +1766,7 @@ function pintarTareasDatos(caja, T) {
     el('h3', { texto: 'Nueva tarea de Classroom' }),
     el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selG, el('span', { texto: 'Lab:' }), selL]),
     el('p', { clase: 'suave', texto: 'Un lab puede tener varias tareas en un grupo, pero cada reto solo entra en una. ' + (libres ? libres + ' retos libres.' : 'Todos los retos de este lab ya están en alguna tarea de este grupo.') }),
+    T.propuestos && T.propuestos.length ? el('p', { clase: 'suave', texto: '🧩 Los retos propuestos evaluables no van en la tarea: cuentan en la nota de su sesión del lab (' + T.propuestos.map(function (x) { return '«' + x.titulo + '», sesión ' + x.sesion; }).join('; ') + ').' }) : null,
     T.lab_abierto ? null : el('p', { clase: 'aviso-def', texto: 'Este lab no está abierto en ninguna sesión de este grupo: el alumnado no podrá entrar por el enlace de la tarea hasta que lo abras en «Abrir sesiones».' }),
     el('div', {}, marcas),
     derivados,
@@ -2035,7 +2040,7 @@ function pintarProgreso(v) {
       tabla.appendChild(el('tr', {}, [tdn].concat(cat.map(function (c) {
         var r = f.recursos[c.id];
         var val = f.validadas && f.validadas[c.id];
-        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
+        var t = r ? [c.retos ? r.retos + ' de ' + c.retos : '', r.propuestos ? '🧩 ' + r.propuestos.hechos + ' de ' + r.propuestos.total + (r.propuestos.total === 1 ? ' propuesto' : ' propuestos') : '', r.nota ? 'nota ' + r.nota : r.hecho === 'entregada' ? '✓ entregada' : r.hecho ? '✓ hecho' : '', r.captura ? '📷 nota por capturas ' + r.captura : '', r.pistas ? '🔑 ' + r.pistas + ' con pista 2' : ''].filter(String).join(' · ') : '';
         if (val) t = (t ? t + ' · ' : '') + 'validada ' + val.nota;
         var td = el('td', { texto: t || '—' });
         /* Orden: media de las notas que salen (nota, capturas, validada); si no hay, los retos hechos */
@@ -2348,8 +2353,101 @@ function pintarLabs(v) {
     ]));
   });
   v.appendChild(tar);
-  v.appendChild(tarjetaCrearReto(LABS_RETO.map(function (l) { return l[0]; })));
   v.appendChild(tarjetaBeta());
+}
+/* ---------- Retos propios (docente): revisar los de práctica, probarlos y aprobarlos para grupos y una sesión de su lab ---------- */
+function pintarRetosPropios(v) {
+  v.appendChild(el('p', { clase: 'suave', texto: 'Los retos que crea el alumnado y los tuyos empiezan como práctica: solo los ve su autor (y tú). Al aprobar uno, le sale a todo el grupo en la sesión del lab que elijas, con «Propuesto por …» y sin decir quién es.' }));
+  var caja = el('div', { clase: 'retos-propios' }, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
+  v.appendChild(caja);
+  function cargar() { return srv('retosPropiosPanel').then(function (P) { pintarListasRetosPropios(caja, P, cargar); }); }
+  v.appendChild(tarjetaCrearReto(LABS_RETO.map(function (l) { return l[0]; }), cargar));
+  cargar();
+}
+function pintarListasRetosPropios(caja, P, cargar) {
+  vaciar(caja);
+  function lista(clase, titulo, vacio, retos) {
+    var t = el('div', { clase: 'tarjeta ' + clase }, [el('h3', { texto: titulo + (retos.length ? ' · ' + retos.length : '') })]);
+    if (!retos.length) t.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: vacio }));
+    retos.forEach(function (x) { t.appendChild(filaRetoPropio(x, P, cargar)); });
+    caja.appendChild(t);
+  }
+  lista('retos-practica', '🧪 Retos de práctica', 'No hay ninguno sin aprobar.', P.retos.filter(function (x) { return x.estado !== 'aprobado'; }));
+  lista('retos-aprobados', '✔ Retos aprobados', 'Todavía no has aprobado ninguno.', P.retos.filter(function (x) { return x.estado === 'aprobado'; }));
+}
+function nombreGrupoReto(P, id) { var g = P.grupos.filter(function (x) { return x.grupo_id === id; })[0]; return g ? g.nombre + (g.es_taller ? ' (Taller)' : '') : 'grupo borrado'; }
+function filaRetoPropio(x, P, cargar) {
+  var lab = P.labs[x.lab], aprobado = x.estado === 'aprobado', autor = x.mio ? 'ti' : x.autor;
+  function fecha(f) { return f ? new Date(f).toLocaleDateString('es-ES') : ''; }
+  function nombres(ids) { return ids.map(function (g) { return nombreGrupoReto(P, g); }).join(', '); }
+  var detalle = aprobado
+    ? 'Propuesto por ' + autor + ' · aprobado el ' + fecha(x.aprobado) + ' · sesión ' + x.sesion + ' · ' + nombres(x.grupos) + ' · ' + (!lab.en_nota ? 'no cuenta para la nota' : x.evaluable ? 'evaluable' : 'no evaluable')
+    : 'De ' + autor + (x.autor_grupos.length ? ' (' + nombres(x.autor_grupos) + ')' : '') + ' · ' + fecha(x.actualizado);
+  var zona = el('div', {}), abierto = '';
+  /* «Ver» y «Aprobar…» traen el reto del servidor: se aprueba justo lo que se ha visto (visto = su «actualizado») */
+  function abrir(modo) {
+    vaciar(zona);
+    if (abierto === modo) { abierto = ''; return; }
+    abierto = modo;
+    srv('aulaRetoPropio', x.reto_id).then(function (r) {
+      if (abierto !== modo) return;
+      vaciar(zona);
+      if (r.reto) zona.appendChild(vistaRetoPropio(r.reto));
+      if (modo === 'aprobar') zona.appendChild(formularioAprobarReto(x, P, r.resumen.actualizado, cargar));
+    }, function () { abierto = ''; });
+  }
+  var taller = P.grupos.filter(function (g) { return g.es_taller; })[0];
+  return el('div', { clase: 'reto-propio', style: 'border-top:1px solid var(--linea);padding:8px 0', 'data-reto': x.reto_id }, [
+    el('div', { clase: 'fila' }, [
+      el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 ' + (x.lab === 'python' ? 'Python' : 'Linux') }), ' ' + x.titulo + ' ', el('small', { clase: 'suave', style: 'display:block', texto: detalle }),
+        aprobado && !lab.en_lab ? el('small', { clase: 'suave', style: 'display:block', texto: '⚠️ El lab «' + lab.titulo + '» todavía no enseña retos propios: les saldrá cuando lo haga.' }) : null]),
+      el('button', { texto: 'Ver', onclick: function () { abrir('ver'); } }),
+      lab.en_lab ? el('a', { clase: 'boton', title: 'Se abre el lab en este reto. Lo que hagas no cuenta para nadie', href: urlRecurso(x.lab, taller ? taller.grupo_id : '') + '&probar=' + encodeURIComponent(x.reto_id), target: enSite() ? '_blank' : '_top', rel: 'noopener', texto: '▶ Probar' }) : null,
+      el('button', { clase: aprobado ? '' : 'principal', texto: aprobado ? 'Cambiar…' : 'Aprobar…', onclick: function () { abrir('aprobar'); } }),
+      aprobado ? el('button', { texto: 'Retirar', onclick: function () {
+        if (!confirm('¿Retirar el reto «' + x.titulo + '»? Dejará de salirle al alumnado, que perderá lo que haya hecho en él' + (x.evaluable ? ', y dejará de contar en su nota' : '') + '. Vuelve a ser un reto de práctica de su autor.')) return;
+        srv('retirarRetoPropio', x.reto_id).then(function () { aviso('Reto retirado.'); cargar(); });
+      } }) : x.mio ? el('button', { texto: 'Borrar', onclick: function () {
+        if (!confirm('¿Borrar el reto «' + x.titulo + '»? No se puede deshacer.')) return;
+        srv('aulaBorrarRetoPropio', x.reto_id).then(function () { aviso('Reto borrado.'); cargar(); });
+      } }) : null
+    ]), zona]);
+}
+function formularioAprobarReto(x, P, visto, cargar) {
+  var lab = P.labs[x.lab], aprobado = x.estado === 'aprobado';
+  var marcados = aprobado ? x.grupos : x.autor_grupos, casillas = [];
+  var grupos = el('div', { clase: 'fila', style: 'margin:4px 0' }, P.grupos.map(function (g) {
+    var c = el('input', { type: 'checkbox', value: g.grupo_id });
+    c.checked = marcados.indexOf(g.grupo_id) >= 0;
+    casillas.push(c);
+    return el('label', { clase: 'recurso' }, [c, nombreGrupoReto(P, g.grupo_id) + (lab.abierto.indexOf(g.grupo_id) < 0 ? ' · lab sin abrir' : '')]);
+  }));
+  var desde = 1, sesion = el('select', { 'aria-label': 'Sesión del lab' }, [el('option', { value: '', texto: 'Elige la sesión…' })].concat(lab.sesiones.map(function (n, i) {
+    var o = el('option', { value: String(i + 1), texto: 'Sesión ' + (i + 1) + ' (retos ' + desde + ' a ' + (desde + n - 1) + ')' });
+    desde += n;
+    return o;
+  })));
+  sesion.value = aprobado ? String(x.sesion) : '';
+  var evaluable = el('input', { type: 'checkbox', 'aria-label': 'Evaluable' });
+  evaluable.checked = x.evaluable && lab.en_nota;
+  evaluable.disabled = !lab.en_nota;
+  var guardar = el('button', { clase: 'principal', texto: aprobado ? 'Guardar cambios' : '✔ Aprobar', onclick: function () {
+    var g = casillas.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+    if (!g.length) { aviso('Elige al menos un grupo.'); return; }
+    if (!sesion.value) { aviso('Elige la sesión del lab.'); return; }
+    var quitados = aprobado ? x.grupos.filter(function (id) { return g.indexOf(id) < 0; }) : [];
+    if (quitados.length && !confirm('Dejará de salirle a ' + quitados.map(function (id) { return nombreGrupoReto(P, id); }).join(', ') + ', que perderá lo que haya hecho en él. ¿Seguir?')) return;
+    guardar.disabled = true;
+    srv('aprobarRetoPropio', x.reto_id, { grupos: g, sesion: Number(sesion.value), evaluable: evaluable.checked, visto: visto })
+      .then(function () { aviso(aprobado ? 'Cambios guardados.' : 'Reto aprobado.'); cargar(); }, function () { guardar.disabled = false; });
+  } });
+  return el('div', { clase: 'aprobar-reto', style: 'border-left:3px solid var(--acento);padding:4px 0 4px 12px;margin:6px 0' }, [
+    el('strong', { texto: 'Grupos' }), grupos,
+    lab.en_lab ? null : el('p', { clase: 'suave', style: 'margin:4px 0', texto: '⚠️ El lab «' + lab.titulo + '» todavía no enseña retos propios: puedes aprobarlo ya, y les saldrá cuando lo haga.' }),
+    el('div', { clase: 'fila', style: 'margin:6px 0' }, [el('strong', { texto: 'Sesión de «' + lab.titulo + '»' }), sesion]),
+    el('label', { clase: 'recurso', style: 'margin:4px 0' }, [evaluable, 'Evaluable']),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: !lab.en_nota ? '⚠️ De momento, los retos propios de «' + lab.titulo + '» no cuentan para la nota: le saldrá al grupo en esa sesión, para practicar.' : 'Si es evaluable, cuenta como un reto más en la nota de esa sesión (con la pista 2 vale menos, como los demás). A quien ya haya terminado la sesión o entregado su tarea le sale como práctica y su nota no cambia. Evalúa los criterios del lab; se cambian en «SdA y sesiones», con los de los demás retos.' }),
+    guardar]);
 }
 /* ---------- Alumnado beta tester (Beta.gs): quién prueba cada función nueva antes que el resto ---------- */
 function tarjetaBeta() {

@@ -116,15 +116,17 @@ function retosCriteriosDe_(recId) {
 /**
  * Criterios finales de cada reto de un lab (una sola fuente para tareas, notas y defensas): los marcados a mano si el
  * reto tiene alguno (o la marca «ninguno»); si no, los automáticos (actividad o SdA de las sesiones que usan el lab,
- * con sus excepciones; mapaRetosCriterios_). { reto: { criterios: [códigos], auto: true|false } }.
+ * con sus excepciones; mapaRetosCriterios_). Además, los retos propios evaluables del lab, por su reto_id. { reto: { criterios: [códigos], auto: true|false } }.
  */
 function criteriosFinalesLab_(recId, mapa) {
   mapa = mapa || mapaRetosCriterios_();
   var m = retosCriteriosDe_(recId), r = {}, n = labDe_(recId).retos;
-  for (var i = 0; i < n; i++) {
+  var poner = function (i) {
     var aMano = m.hasOwnProperty(String(i)), auto = mapa[recId + ':' + i];
     r[i] = { criterios: aMano ? m[String(i)].slice() : (auto ? auto.criterios.slice() : []), auto: !aMano };
-  }
+  };
+  for (var i = 0; i < n; i++) poner(i);
+  evaluablesLab_(recId).forEach(function (x) { poner(x.reto_id); });
   return r;
 }
 /** Solo las listas: { reto: [códigos] }. */
@@ -197,11 +199,15 @@ function retosCriteriosTareas(recId) {
   var labs = labsCriterios_(), rec = recId ? labCriteriosSeguro_(recId) : labs[0].id, cfg = labDe_(rec), m = criteriosFinalesLab_(rec);
   var retos = [], nombres = cfg.propio ? enunciadosTest_(rec) : cfg.nombres || [];
   for (var i = 0; i < cfg.retos; i++) retos.push({ reto: i, n: i + 1, titulo: nombres[i] || 'Reto ' + (i + 1), criterios: m[i].criterios, auto: m[i].auto });
+  /* Los retos propios evaluables, detrás: su «reto» es el reto_id */
+  evaluablesLab_(rec).forEach(function (x) {
+    retos.push({ reto: x.reto_id, n: 0, titulo: x.titulo, propio: true, sesion: x.sesion + 1, criterios: m[x.reto_id].criterios, auto: m[x.reto_id].auto });
+  });
   return { labs: labs, lab: rec, titulo: tituloRecurso_(rec), opciones: opcionesCriteriosLab_(rec), retos: retos };
 }
 
 /**
- * Guarda los criterios o saberes de un reto: { rec_id, reto (índice desde 0), criterios: [códigos] } o
+ * Guarda los criterios o saberes de un reto: { rec_id, reto (índice desde 0, o el reto_id de un reto propio evaluable), criterios: [códigos] } o
  * { rec_id, reto, automatico: true } para volver a lo automático. Lo guardado sustituye a lo que tenía (también a lo
  * automático); una lista vacía se guarda como «ninguno». Cada código tiene que ser de la SdA de alguna sesión del lab
  * o estar ya en ese reto (marcado o automático). Devuelve { rec_id, reto, criterios, auto } tal como quedan.
@@ -210,8 +216,9 @@ function guardarRetosCriteriosTareas(d) {
   exigirDocente_();
   d = d || {};
   var rec = labCriteriosSeguro_(d.rec_id), t = String(d.reto == null ? '' : d.reto).trim();
-  if (!/^\d+$/.test(t) || Number(t) >= labDe_(rec).retos) throw new Error('Reto no válido.');
-  var reto = String(Number(t)), validos = opcionesCriteriosLab_(rec).map(function (o) { return o.codigo; });
+  var propio = evaluablesLab_(rec).some(function (x) { return x.reto_id === t; });
+  if (!propio && (!/^\d+$/.test(t) || Number(t) >= labDe_(rec).retos)) throw new Error('Reto no válido.');
+  var reto = propio ? t : String(Number(t)), validos = opcionesCriteriosLab_(rec).map(function (o) { return o.codigo; });
   var actuales = criteriosFinalesLab_(rec)[reto].criterios, lista = [];
   if (d.automatico === true) {
     conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, []); });
@@ -224,10 +231,10 @@ function guardarRetosCriteriosTareas(d) {
     });
     conBloqueo_(function () { reemplazarRetoCriterios_(rec, reto, lista.length ? lista : [NINGUNO_CRITERIO]); });
   }
-  /* Las notas por criterio de las tareas ya entregadas de este lab siguen al mapa nuevo (NotasCriterio.gs) */
-  recalcularNotasTareas_(alumnosConTareasDe_(rec));
+  /* Las notas por criterio de las tareas ya entregadas de este lab siguen al mapa nuevo (NotasCriterio.gs); los retos propios no van en tareas */
+  if (!propio) recalcularNotasTareas_(alumnosConTareasDe_(rec));
   var f = criteriosFinalesLab_(rec)[reto];
-  return { rec_id: rec, reto: Number(reto), criterios: f.criterios, auto: f.auto };
+  return { rec_id: rec, reto: propio ? reto : Number(reto), criterios: f.criterios, auto: f.auto };
 }
 
 /**

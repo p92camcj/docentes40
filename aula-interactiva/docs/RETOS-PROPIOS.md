@@ -15,13 +15,64 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
 - Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
 - En los labs: «Resolverlos en el lab de Python» y «Resolverlos en el lab de Linux» (abajo).
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): aprobarlos para grupos y sesiones y
-  contarlos en la nota.
+- Revisarlos y aprobarlos: pestaña «Retos propios» del panel (abajo).
+- En la nota: «Los evaluables en la nota de la sesión» (abajo).
+- Lo que aún no está: que los de Linux cuenten en la nota.
+
+## Revisar y aprobar (docente, pestaña «Retos propios»)
+
+Junto a «Labs». Lista los retos de práctica (de quién son, por seudónimo, con sus grupos) y los aprobados, y debajo va la
+tarjeta «🧩 Crear un reto con IA», con la que el docente importa los suyos. Los datos, de `retosPropiosPanel()` (sin el JSON).
+
+- **«Ver»**: la vista previa (`aulaRetoPropio`). **«▶ Probar»**: abre el lab con `?r=<lab>&probar=<reto_id>`; el puente pasa
+  el id al pedir los retos y `retosPropiosLab_` lo da el primero como práctica, sea de quien sea. Solo al docente: para el
+  alumnado se ignora. `localParaProbar_` deja el lab abierto en ese reto.
+- **«Aprobar…»** (`aprobarRetoPropio(reto_id, { grupos, sesion, evaluable, visto })`): uno o varios grupos (vienen marcados los
+  del autor), **una** sesión del lab del reto y si es evaluable. Guarda `estado: aprobado`, `grupos`, `sesion`, `evaluable` y la
+  fecha en `aprobado`; el autor ya está en `autor` y de ahí sale «Propuesto por …». Desde entonces le sale a todo el grupo.
+- `visto` es el `actualizado` del reto que se ha abierto: si el autor lo sustituye mientras tanto, no se aprueba sin volver a
+  verlo. El JSON pasa otra vez por `validarRetoPropio_`. Como mucho 40 aprobados por grupo y lab (los que enseña el lab).
+- **«Cambiar…»**: lo mismo sobre uno aprobado, sin cambiar la fecha. **«Retirar»** (`retirarRetoPropio`): vuelve a práctica.
+  Quien deja de verlo pierde lo que hubiera hecho en él (el lab olvida lo de los retos que ya no le salen), y el panel lo avisa.
+- Si es **evaluable**, cuenta en la nota de la sesión (apartado siguiente). Al aprobar, cambiar o retirar uno evaluable se
+  vuelven a guardar las notas del lab (`recalcularNotasPropios_`). Si su autor cambia uno que estuvo aprobado, tiene otro
+  `reto_id`: lo hecho en el anterior no vale en el nuevo.
+- Un lab que no está en `LAB_RETOS_PROPIOS` no enseña retos propios: se pueden aprobar, con un aviso, y no hay «▶ Probar».
+
+Prueba 83 de `probar.js` y `node herramientas/crear-reto-chromium.js` (revisar, probar en el lab de verdad, aprobar y retirar).
+
+## Los evaluables en la nota de la sesión
+
+**De momento, solo en Python** (`LAB_PROPIOS_EN_NOTA`; decisión de Julio, 24-12-2026). Los de Linux salen en su sesión para
+practicar: el panel lo avisa, no deja marcar «Evaluable» y el servidor los guarda como no evaluables. Para que cuenten, el
+lab de Linux tendría que guardar en `PROGRESO` la fecha de cada reto superado y los propios (hoy guarda una lista sin fechas).
+
+Un reto aprobado como evaluable es **un reto más de su sesión del lab**, con el mismo peso (1 superado, 1 − coste con la
+pista 2, 0 sin hacer): con 8 retos del lab y uno propio, la nota de esa sesión es sobre 9.
+
+- **No baja notas ya hechas** (decisión de Julio). No le cuenta a quien, cuando el reto empezó a contar en su grupo, ya tenía
+  hechos todos los retos de esa sesión (los del lab y los propios que ya le contaran) o ya había entregado, o se le había
+  cerrado por plazo, una tarea de Classroom con algún reto de ella. Le sale en su sesión como práctica y su nota no cambia, lo
+  haga o no.
+- **Desde cuándo cuenta**: `RETOS_PROPIOS.cuenta_desde`, JSON `{ grupo_id: fecha }`. Es la fecha de aprobación; si se marca
+  «Evaluable», se cambia de sesión o se añade un grupo más tarde, ese día.
+- Una sola función decide: `propiosQueCuentan_(alu_id, lab, datos, ctx, hasta)` (`src/RetosPropios.gs`), con los datos comunes
+  de `contextoPropios_` (una vez por petición; sin ningún evaluable no lee más hojas; se calcula antes del bloqueo). La usan la
+  nota por sesión (`notasSesionesDatos_`), Progreso, los criterios y las defensas.
+- **Criterios**: heredan los del lab como los demás y se cambian en la misma pantalla («SdA y sesiones» → «Criterios o saberes de
+  cada reto»), donde salen detrás de los del lab con 🧩. Su clave es `python:RP-…`.
+- **Progreso**: «7 de 26 · 🧩 1 de 2 propuestos · nota S1 7,8». El recuento de 26 y las medallas son solo de los retos del lab.
+- **Tareas de Classroom**: no entran en ellas ni cambian su nota; al crear una, la pestaña «Tareas» lo avisa.
+- **Defensas**: no se sortean, pero cuentan en la práctica si ya contaban el día de la cita (`hasta` = fin de la cita): una
+  defensa ya hecha no cambia al aprobar uno después.
+
+Prueba 84 de `probar.js`.
 
 ## Resolverlos en el lab de Python
 
 Al abrirse, el lab pide sus retos por el puente: `retosPropiosPython` → `aulaRecurso` → `retosPropiosLab_(yo, rec)`
-(`src/RetosPropios.gs`), que devuelve como mucho 40 `{ reto_id, tipo, sesion, propuesto, reto }`:
+(`src/RetosPropios.gs`), que devuelve como mucho 40 `{ reto_id, tipo, sesion, propuesto, reto, nota, hecho }` (`nota`: `cuenta`, `practica` si es
+evaluable pero ya había terminado o entregado, o `no`; `hecho`: la fecha en que lo superó, si es de una sesión):
 
 - **`sesion`**: los aprobados cuyo `grupos` incluye el grupo con el que se abrió el lab (el docente, todos los aprobados),
   sean o no beta tester. Salen detrás de los retos de su sesión con «Propuesto por …»: «ti», «tu profesor» o «un
@@ -30,10 +81,11 @@ Al abrirse, el lab pide sus retos por el puente: `retosPropiosPython` → `aulaR
 - **`practica`**: los suyos que no salgan en una sesión, en la pestaña «🧩 Mis retos» (solo con `crear-retos`).
 
 El JSON vuelve a pasar por `validarRetoPropio_` antes de salir. En la página, `retoPropio` y `pruebaPropia` lo convierten
-en un reto como los de `RETOS_BASE` (`pr: [{ e, esp, ok }]`), pero va en `PROPIOS`, aparte de `RETOS`: ninguno cambia la
-nota, las medallas ni los índices. Pista 1 = errores típicos; pista 2 = `pista`; ninguna resta. Lo superado, el código
-(hasta 1500 caracteres) y las pistas abiertas van en `python-basico-propios` del navegador, que el puente copia en
-`PROGRESO.local_json`; no hay registro aparte en el servidor (lo necesitará la tarea de la nota). En defensa no salen.
+en un reto como los de `RETOS_BASE` (`pr: [{ e, esp, ok }]`), pero va en `PROPIOS`, aparte de `RETOS`: ninguno cambia las
+medallas ni los índices. Pista 1 = errores típicos; pista 2 = `pista`, que solo resta en los que cuentan para la nota. El
+código (hasta 1500 caracteres) va en `python-basico-propios` del navegador, que el puente copia en `PROGRESO.local_json`. Lo
+superado en los de una sesión se guarda además en `PROGRESO.datos_json.hechos` con su `reto_id` (`guardarRetoPython`, que solo
+admite los que le salen a ese alumno), y la pista 2 de los que cuentan, en `pistas`. En defensa no salen.
 
 Telemetría: la misma `aulaTelemetria`, con el `reto_id` como clave (TELEMETRIA.reto `RP-…`, INTENTOS.rec_id
 `python:RP-…`); solo se admite la de retos que le salen a ese alumno. Qué pistas abre no se anota.
@@ -44,8 +96,8 @@ cada reto se supera con su solución y falla sin ella).
 
 ## Resolverlos en el lab de Linux
 
-Lo mismo que en Python (quién recibe qué, «Propuesto por …», pestaña «🧩 Mis retos», pistas que no restan, telemetría con el
-`reto_id`, nada en defensa), con `aulaRetosPropios` como nombre en el puente. En `recursos/linux-terminal/index.html`:
+Ninguno cuenta para la nota (arriba) y lo superado se queda en el navegador y en su copia. Por lo demás, lo mismo que en Python (quién recibe qué, «Propuesto por …», pestaña «🧩 Mis retos», pistas que no restan, telemetría con el
+`reto_id`, nada en defensa, «▶ Probar» del docente), con `aulaRetosPropios` como nombre en el puente. En `recursos/linux-terminal/index.html`:
 
 - `retoPropio(x)` lo convierte en un reto como los de `RETOS_BASE`, con `preparar(st)` y `comprobar(st)`. Va en `PROPIOS`,
   aparte de `RETOS`, con su `reto_id` como clave en vez del índice.
@@ -61,7 +113,7 @@ Lo mismo que en Python (quién recibe qué, «Propuesto por …», pestaña «�
   mucho para `PROGRESO.local_json`). Al volver, se prepara el reto y se repiten; con más de 1500 caracteres de órdenes, se
   empieza de nuevo. Todo junto, hasta 4000 caracteres: antes se olvidan las órdenes de los más antiguos.
 
-Prueba 82 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
+Pruebas 82 y 85 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
 
 ## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
 
@@ -78,13 +130,13 @@ pegado) como reto de **práctica**.
 Hoja `RETOS_PROPIOS` (una fila por autor, lab e `id` del JSON): `reto_id` (`RP-XXXXXXXX`), `autor` (seudónimo `A-XXXXX`
 o `DOCENTE`; nunca correo ni nombre), `rol` (alumno/docente), `lab`, `id_json`, `titulo`, `estado` (`práctica` o
 `aprobado`), `evaluable` (`no` al crear), `grupos` (JSON, `[]` al crear), `sesion`, `aprobado` (fecha), `creado`,
-`actualizado` y `json` (al final). Volver a guardar un reto con el mismo lab e `id` **sustituye** al de práctica; si ya
+`actualizado`, `cuenta_desde` (arriba) y `json` (al final). Volver a guardar un reto con el mismo lab e `id` **sustituye** al de práctica; si ya
 está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el docente).
 
 - **Quién ve qué** (`retoPropioVisible_`): del alumnado, un reto de práctica lo ve **solo su autor** (con cualquiera de
   sus seudónimos) y uno aprobado, también el alumnado de sus `grupos`. **El docente los ve todos**, también los de
-  práctica del alumnado, con el seudónimo del autor (decisión de Julio, 22-12-2026); los puede ver, pero no borrar los
-  ajenos. Aprobarlos es otra tarea.
+  práctica del alumnado, con el seudónimo del autor (decisión de Julio, 22-12-2026); los puede ver y aprobar, pero no
+  borrar los ajenos.
 - «📚 Mis retos propios» (`aulaMisRetosPropios`), «Ver» (`aulaRetoPropio(reto_id)`, solo esa fila) y «Borrar»
   (`aulaBorrarRetoPropio(reto_id)`, solo los suyos de práctica).
 - Lecturas: `leer_('RETOS_PROPIOS')` no trae `json` (`COLUMNAS_SIN_LEER_`) y va a CacheService con versión
@@ -96,7 +148,7 @@ está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el 
 ## «🧩 Crear un reto con IA»: el prompt
 
 Tarjeta del aula para el alumnado (en su portada, con los labs de Python o Linux que tenga en sesiones abiertas) y para el
-docente (pestaña «Labs», los dos). Se elige el lab, se escribe qué reto se quiere (hasta 600 caracteres) y «Preparar el
+docente (pestaña «Retos propios», los dos). Se elige el lab, se escribe qué reto se quiere (hasta 600 caracteres) y «Preparar el
 texto para la IA» pide a `aulaPromptReto(lab, petición)` el prompt, que se ve en una caja con «📋 Copiar». **El aula no
 llama a ninguna IA**: el usuario lo pega en la que quiera y guarda el JSON que le devuelva.
 
