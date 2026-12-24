@@ -156,10 +156,15 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
   /* Retos propios que le tocan en este lab: los aprobados para su grupo y los suyos de práctica (RetosPropios.gs) */
-  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec, args[0]) };
+  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec, args[0], datos) };
 
   /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
   var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
+  /* Retos propios (RetosPropios.gs), antes del bloqueo: qué evaluables hay y si «RP-…» es de los aprobados que le salen */
+  var ctxPropios = LAB_RETOS_PROPIOS[rec] ? contextoPropios_() : null, idPropio = '';
+  if ((accion === 'retoPython' || accion === 'pista') && RE_RETO_PROPIO_ID.test(String(args[0]))) {
+    if (filasRetosPropiosLab_(yo, rec).some(function (s) { return s.tipo === 'sesion' && s.fila.reto_id === String(args[0]); })) idPropio = String(args[0]);
+  }
   return conBloqueo_(function () {
     var q = progresoDe_(yo.alu_id, rec), d = json_(q && q.datos_json, {}), retos = 0;
     if (accion === 'guardar') {
@@ -173,17 +178,20 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       retos = d.hechos.length;
     } else if (accion === 'retoPython') {
       var id = String(args[0]);
-      if (cfg.ids.indexOf(id) < 0) throw new Error('Reto desconocido.');
+      if (cfg.ids.indexOf(id) < 0 && id !== idPropio) throw new Error('Reto desconocido.');
       if (bloq.hasOwnProperty(id)) throw new Error(MENSAJE_RETO_BLOQUEADO);
       d.hechos = d.hechos && typeof d.hechos === 'object' && !Array.isArray(d.hechos) ? d.hechos : {};
       d.codigos = d.codigos && typeof d.codigos === 'object' ? d.codigos : {};
       if (!d.hechos[id]) d.hechos[id] = ahora_();
-      d.codigos[id] = String(args[1] == null ? '' : args[1]).slice(0, 2500);
+      /* El código de un reto propio va solo en la copia del navegador (local_json) */
+      if (!idPropio) d.codigos[id] = String(args[1] == null ? '' : args[1]).slice(0, 2500);
       retos = Object.keys(d.hechos).filter(function (k) { return cfg.ids.indexOf(k) >= 0; }).length;
     } else if (accion === 'pista') {
-      var pid = claveReto_(rec, args[0]), n = Number(args[1]);
+      var pid = idPropio || claveReto_(rec, args[0]), n = Number(args[1]);
       if (!pid || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
       if (bloq.hasOwnProperty(pid)) throw new Error(MENSAJE_RETO_BLOQUEADO);
+      /* En un reto propio que no le cuenta, las pistas no restan: no se anotan */
+      if (idPropio && idsPropiosSesion_(propiosQueCuentan_(yo.alu_id, rec, d, ctxPropios)).indexOf(idPropio) < 0) return true;
       d.pistas = d.pistas && typeof d.pistas === 'object' ? d.pistas : {};
       var ant = d.pistas[pid] || { n: 0, pen: false };
       /* La pista 2 solo cuenta si se abre antes de superar el reto; nunca se quita */
@@ -192,7 +200,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       retos = retosDe_(d, cfg);
     }
     guardarFila_('PROGRESO', ['alu_id', 'rec_id'], { alu_id: yo.alu_id, rec_id: rec, datos_json: JSON.stringify(d),
-      retos: String(retos), nota: cfg.retos ? notaRetos_(d, rec) : '',
+      retos: String(retos), nota: cfg.retos ? notaRetos_(d, rec, null, ctxPropios ? propiosQueCuentan_(yo.alu_id, rec, d, ctxPropios) : null) : '',
       actualizado: ahora_() });
     return accion === 'guardar' ? { hechos: d.hechos, rechazados: rechazados } : true;
   });

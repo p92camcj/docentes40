@@ -17,6 +17,8 @@ Las notas **se calculan al pedirlas** (panel docente, tarjeta del alumno, tabla 
 
 **Reto → criterios**: los marcados a mano en «SdA y sesiones» si el reto tiene alguno; si no, los automáticos (los de la actividad, o de la SdA si la actividad no tiene, de las sesiones del lab, con sus excepciones). Un lab sin retos y una validación usan los criterios de las sesiones del lab.
 
+**Retos propios evaluables** (los que el docente aprueba en «Retos propios»): son un reto más de su sesión del lab, también en sus criterios. No cuentan a quien ya había terminado esa sesión o entregado su tarea cuando empezaron a contar: su nota no cambia. En una defensa, solo los que ya contaban el día de la cita. Detalle en [RETOS-PROPIOS.md](RETOS-PROPIOS.md#los-evaluables-en-la-nota-de-la-sesión).
+
 **Criterios que salen** para un alumno: los de las sesiones abiertas alguna vez en sus grupos, más los que tengan alguna aportación.
 
 ### Nota de un criterio en una defensa

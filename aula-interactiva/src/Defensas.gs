@@ -342,8 +342,10 @@ function sortearRetosDefensa(defId, aluId, nuevo) {
 
 /** Nota de práctica: media aritmética de las notas de los labs de la defensa (notaLabAlumno_; 0 si no hay nota). */
 function practicaDefensa_(d, aluId) {
-  var labs = Object.keys(d.retos_lab);
-  var suma = labs.reduce(function (s, lab) { return s + notaLabAlumno_(aluId, lab); }, 0);
+  var labs = Object.keys(d.retos_lab), hasta = '';
+  /* Los retos propios que empezaron a contar después de su cita no cambian la práctica de esta defensa */
+  if (Object.keys(contextoPropios_().labs).length) hasta = finCitaDefensa_(leer_('DEF_CITAS'), d.def_id, aluId);
+  var suma = labs.reduce(function (s, lab) { return s + notaLabAlumno_(aluId, lab, hasta); }, 0);
   return labs.length ? redondeo1_(suma / labs.length) : 0;
 }
 

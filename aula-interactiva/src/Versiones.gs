@@ -118,7 +118,8 @@ var VERSIONES = {
     { v: '1.67.0.105', fecha: '2026-12-22', cambios: 'Panel del profesor: en «+ Añadir lab», «🛠 Pedir un lab a medida» encarga un lab nuevo y la sesión lo enseña como pedido hasta que exista.' },
     { v: '1.67.1.106', fecha: '2026-12-22', cambios: 'Repaso completo de las sesiones y sus labs, del panel del profesor a tu portada. No cambia nada en tu pantalla.' },
     { v: '1.68.0.107', fecha: '2026-12-22', cambios: 'Los retos propios de Python se pueden resolver en el lab de Python: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión.' },
-    { v: '1.69.0.108', fecha: '2026-12-24', cambios: 'Tu profesor puede revisar los retos que creas, probarlos y aprobarlos: entonces le salen a todo el grupo en la sesión del lab que elija, con «Propuesto por …» y sin tu nombre.' }
+    { v: '1.69.0.108', fecha: '2026-12-24', cambios: 'Tu profesor puede revisar los retos que creas, probarlos y aprobarlos: entonces le salen a todo el grupo en la sesión del lab que elija, con «Propuesto por …» y sin tu nombre.' },
+    { v: '1.70.0.109', fecha: '2026-12-24', cambios: 'Los retos propuestos que tu profesor marca como evaluables cuentan como un reto más en la nota de su sesión de Python. Si ya habías terminado esa sesión o entregado su tarea, tu nota no cambia: te salen para practicar.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -188,7 +189,8 @@ var VERSIONES = {
     { v: '1.16.1.28', fecha: '2026-12-14', cambios: 'Shift+Tab quita la sangría de la línea (o de las líneas elegidas) y borrar al principio de una línea con sangría quita los 4 espacios de golpe.', avisos: ['AV-MXMZLSE6-J45U'] },
     { v: '1.16.2.29', fecha: '2026-12-15', cambios: 'Mientras escribes código salen debajo las sugerencias que empiezan igual (las de Python y tus variables, aunque empieces en mayúscula): Tab o un clic las completa.', avisos: ['AV-MX5YBXHX-JTYX'] },
     { v: '1.17.0.30', fecha: '2026-12-22', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven igual que los demás y aún no cuentan para la nota.' },
-    { v: '1.17.1.31', fecha: '2026-12-24', cambios: 'Cuando el profesor prueba un reto de práctica de un alumno, el lab dice de quién es. No cambia nada en tu pantalla.' }
+    { v: '1.17.1.31', fecha: '2026-12-24', cambios: 'Cuando el profesor prueba un reto de práctica de un alumno, el lab dice de quién es. No cambia nada en tu pantalla.' },
+    { v: '1.18.0.32', fecha: '2026-12-24', cambios: 'Los retos propuestos dicen si cuentan para la nota. Los que cuentan son un reto más de su sesión (y con la pista 2 valen menos, como los demás); si ya habías terminado la sesión o entregado su tarea, son solo para practicar y tu nota no cambia.' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },

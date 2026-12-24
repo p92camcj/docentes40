@@ -11,6 +11,8 @@
  *
  *   práctica de un alumno en un criterio = 10 × media aritmética de los retos ligados a ese criterio
  *
+ * Los retos propios evaluables (RetosPropios.gs) son retos como los demás, con la clave «lab:RP-…»: están en el mapa, pero a
+ * cada alumno solo le cuentan los de propiosQueCuentan_.
  * Cada reto pesa lo mismo, venga del lab que venga. Un criterio sin retos ligados no da nota (null).
  */
 
@@ -69,6 +71,7 @@ function mapaRetosCriterios_(sesiones) {
   var auto = criteriosAutoLabs_(sesiones), excep = leer_('RETO_CRITERIOS'), mapa = {};
   labsConRetos_().forEach(function (rec) {
     retosDeLab_(rec).forEach(function (k) { mapa[k] = { auto: (auto[rec] || []).slice(), manual: {}, criterios: [] }; });
+    evaluablesLab_(rec).forEach(function (x) { mapa[rec + ':' + x.reto_id] = { auto: (auto[rec] || []).slice(), manual: {}, criterios: [], grupos: Object.keys(x.desde) }; });
   });
   excep.forEach(function (e) {
     if (!mapa[e.reto] || !e.criterio || (e.ligado !== 'sí' && e.ligado !== 'no')) return;
@@ -93,7 +96,7 @@ function filaCuenta_(p) { return !esIdLabPropio_(p.rec_id) || p.nota !== ''; }
 
 /** Valor 0-1 de un reto para un alumno, con los datos de su PROGRESO (filas ya leídas). */
 function valorReto_(reto, filasAlumno, costes) {
-  var p = reto.split(':'), rec = p[0], clave = clavesRetos_(rec)[Number(p[1])];
+  var p = reto.split(':'), rec = p[0], clave = esClavePropia_(reto) ? p[1] : clavesRetos_(rec)[Number(p[1])];
   var fila = filasAlumno.filter(function (x) { return x.rec_id === rec; })[0];
   return valorRetoDatos_(json_(fila && fila.datos_json, {}), rec, clave, costes);
 }
@@ -114,14 +117,17 @@ function practicaCriterio_(aluId, criterio, mapa) {
  * Práctica (0-10, un decimal) con unos retos: en cada sesión empezada de cada lab (empezadas = sesionesEmpezadas_), la
  * media del valor de sus retos que estén en la lista; luego, la media de esas sesiones. Así, una sesión nueva de un lab
  * no cambia lo que vale cada una de las anteriores. null si ninguna sesión empezada tiene retos de la lista.
+ * filas: las de PROGRESO de un solo alumno. ctxPropios (contextoPropios_, para el bloqueo) y hasta: ver propiosQueCuentan_.
  */
-function practicaPorSesiones_(retos, filas, costes, empezadas) {
+function practicaPorSesiones_(retos, filas, costes, empezadas, ctxPropios, hasta) {
   var medias = [], labs = [];
   retos.forEach(function (k) { var rec = k.split(':')[0]; if (labs.indexOf(rec) < 0) labs.push(rec); });
   labs.forEach(function (rec) {
-    if (!filas.some(function (p) { return p.rec_id === rec && filaCuenta_(p); })) return;
+    var fila = filas.filter(function (p) { return p.rec_id === rec && filaCuenta_(p); })[0];
+    if (!fila) return;
+    var propios = propiosQueCuentan_(fila.alu_id, rec, json_(fila.datos_json, {}), ctxPropios, hasta);
     sesionesDeLab_(rec).forEach(function (ses, s) {
-      var ks = ses.filter(function (k) { return retos.indexOf(k) >= 0; });
+      var ks = ses.concat(idsPropiosSesion_(propios, s).map(function (id) { return rec + ':' + id; })).filter(function (k) { return retos.indexOf(k) >= 0; });
       if (!ks.length || !(empezadas[rec] && empezadas[rec][s])) return;
       medias.push(ks.reduce(function (t, k) { return t + valorReto_(k, filas, costes); }, 0) / ks.length);
     });
