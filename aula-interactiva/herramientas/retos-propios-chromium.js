@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * retos-propios-chromium.js — Retos propios en el lab de Python, en Chrome/Chromium sin interfaz y con Python de verdad
- * (Pyodide; necesita red para cargarlo).
+ * retos-propios-chromium.js — Retos propios en los labs de Python (con Python de verdad: Pyodide, necesita red) y de Linux
+ * (--lab=linux, sin red), en Chrome/Chromium sin interfaz.
  *
- *   node herramientas/retos-propios-chromium.js [ruta de chrome.exe]
+ *   node herramientas/retos-propios-chromium.js [--lab=linux] [ruta de chrome.exe]
  *
  * Sirve recursos/python-basico/index.html como lo sirve el aula (puente y recolector de telemetría delante) con un
  * google.script.run falso: «retosPropiosPython» devuelve dos retos de práctica (los ejemplos del prompt, pasados por
@@ -11,7 +11,9 @@
  * evaluable que a este alumno no le cuenta y otro ya hecho en otro equipo que sí. Comprueba que se ven como los demás
  * (enunciado, ejemplo, pistas con los errores típicos), que cada uno se supera con su solución y falla sin ella (con el
  * código inicial y con un error típico), que los de práctica no van al servidor y los aprobados sí, que en la nota de la
- * sesión solo entran los que cuentan (con el coste de su pista 2) y que la telemetría lleva su reto_id. No despliega ni toca el libro. Sale con código 0 si todo cuadra.
+ * sesión solo entran los que cuentan (con el coste de su pista 2) y que la telemetría lleva su reto_id. Con Linux,
+ * lo mismo con órdenes escritas en la terminal (ninguno cuenta para la nota) y, además, que al recargar sigue donde estaba
+ * y que «▶ Probar» abre el reto. No despliega ni toca el libro. Sale con código 0 si todo cuadra.
  */
 'use strict';
 const fs = require('fs');
@@ -22,11 +24,12 @@ const vm = require('vm');
 const { spawn } = require('child_process');
 
 const RAIZ = path.join(__dirname, '..');
-const LAB = path.join(RAIZ, '..', 'recursos', 'python-basico', 'index.html');
-const CHROMES = [process.argv[2], process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+const LINUX = process.argv.includes('--lab=linux');
+const LAB = path.join(RAIZ, '..', 'recursos', LINUX ? 'linux-terminal' : 'python-basico', 'index.html');
+const CHROMES = [process.argv.slice(2).filter(a => !/^--/.test(a))[0], process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
-const PUERTO_CDP = 9334;
+const PUERTO_CDP = LINUX ? 9335 : 9334; /* así se pueden pasar los dos a la vez */
 
 function gs() {
   const ctx = { console };
@@ -50,8 +53,10 @@ const SOLUCIONES = {
   'py-tabla-del-tres': { buena: 'for i in range(1, 4):\n    print(i * 3)\n', mala: 'for i in range(1, 4):\n    print(i * 3, end=" ")\n' }
 };
 
-function pagina(ctx) {
+/* local: la copia del navegador que el aula restaura al abrir el lab (PROGRESO.local_json) */
+function pagina(ctx, local) {
   const v = r => { const x = ctx.validarRetoPropio_(r); if (!x.ok) throw new Error('reto de prueba no válido: ' + x.errores.join('; ')); return x.reto; };
+  if (LINUX) return paginaLinux(ctx, v, local);
   const retos = [
     { reto_id: 'RP-PRACT001', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ctx.EJEMPLOS_RETO_PROPIO.python[0]) },
     { reto_id: 'RP-PRACT002', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ctx.EJEMPLOS_RETO_PROPIO.python[1]) },
@@ -61,8 +66,23 @@ function pagina(ctx) {
   ];
   const respuestas = { estadoPython: { correo: 'prueba@x', alumno: { nombre: 'Prueba', grupo: 'Taller' }, codigos: {}, pistas: {}, hechos: {} },
     retosPropiosPython: { retos } };
-  const puente = ctx.puenteJs_({ rec: 'python', prefijo: 'python-basico-', url: 'http://localhost/aula', local: {}, grupo: 'GPRUEBA',
-    version: 'Python básico · v' + ctx.versionDe_('python'), entrega: null, costes: {}, defensa: false, cita: null, tareas: null });
+  return { html: servida(ctx, 'python', 'python-basico-', respuestas), retos };
+}
+
+function paginaLinux(ctx, v, local) {
+  const ej = ctx.EJEMPLOS_RETO_PROPIO.linux, ia = JSON.parse(fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-linux.json'), 'utf8'));
+  const retos = [
+    { reto_id: 'RP-PRACT001', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ej[0]) },
+    { reto_id: 'RP-PRACT002', tipo: 'practica', sesion: null, propuesto: 'ti', reto: v(ej[1]) },
+    { reto_id: 'RP-APROB003', tipo: 'sesion', sesion: 2, propuesto: 'un compañero o una compañera', reto: v(ia) }
+  ];
+  return { html: servida(ctx, 'linux', 'linux-terminal-', { aulaEstado: { correo: 'prueba@x', nombre: 'Prueba', grupo: 'Taller', hechos: [0], pistas: {} }, aulaRetosPropios: { retos } }, local), retos };
+}
+
+/* La página del lab con el puente delante y el servidor falso */
+function servida(ctx, rec, prefijo, respuestas, local) {
+  const puente = ctx.puenteJs_({ rec, prefijo, url: 'http://localhost/aula', local: local || {}, grupo: 'GPRUEBA',
+    version: 'Lab · v' + ctx.versionDe_(rec), entrega: null, costes: {}, defensa: false, cita: null, tareas: null });
   const falso = [
     'window.__llamadas = [];',
     'var RESPUESTAS = ' + JSON.stringify(respuestas) + ';',
@@ -78,7 +98,7 @@ function pagina(ctx) {
   const html = fs.readFileSync(LAB, 'utf8');
   const m = html.match(/<head[^>]*>/i);
   const extra = '<script>' + falso + '\n' + puente + '\n' + ctx.telemetriaJs_() + '</script>';
-  return { html: m ? html.replace(m[0], m[0] + extra) : extra + html, retos };
+  return m ? html.replace(m[0], () => m[0] + extra) : extra + html;
 }
 
 function esperar(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -197,11 +217,88 @@ async function escena(p, comprobar) {
     ll.some(l => l.fn === 'aulaGuardarLocal' && l.args[1] && typeof l.args[1]['python-basico-propios'] === 'string'));
 }
 
+async function escenaLinux(p, comprobar) {
+  const { js } = p;
+  const clic = sel => js('document.querySelector(' + JSON.stringify(sel) + ').click()');
+  const texto = sel => js('(document.querySelector(' + JSON.stringify(sel) + ') || {}).textContent || ""');
+  const visible = sel => js('!!document.querySelector(' + JSON.stringify(sel) + ').getClientRects().length');
+  const cargados = async () => { for (let i = 0; i < 50 && !(await js('PROPIOS.length === 3 && nube === "☁️✔"')); i++) await esperar(100); };
+  const escribir = l => js('termReto.enviar(' + JSON.stringify(l) + ')');
+  const comprobarReto = async () => { await clic('#btn-comprobar'); return js('document.getElementById("reto-estado").className + " " + document.getElementById("reto-estado").textContent'); };
+  await cargados();
+  comprobar('pide los retos por el puente: aulaRecurso("linux", "aulaRetosPropios", …, "GPRUEBA")',
+    (await js('window.__llamadas')).some(l => l.fn === 'aulaRecurso' && l.args[0] === 'linux' && l.args[1] === 'aulaRetosPropios' && l.args[3] === 'GPRUEBA'));
+  await clic('.pestana[data-vista="retos"]');
+  const nota = await texto('#nota-mini'), n = await texto('#n-hechos');
+  comprobar('sesión 2: 8 retos del lab y el aprobado al final', await js('document.querySelectorAll("#mapa-2 button").length') === 9 && /Filtra los errores.*Propuesto por un compañero o una compañera/.test(await js('document.querySelector("#mapa-2 button:last-child").title')));
+  comprobar('dice que el propuesto aún no cuenta', /1 reto propuesto, que aún no cuenta para la nota/.test(await texto('#propuestos-sub')));
+  await clic('#tab-propios');
+  comprobar('«🧩 Mis retos»: los dos de práctica, sin el mapa del lab', await js('document.querySelectorAll("#mapa-p button").length') === 2 && await visible('#mapa-p') && !(await visible('#mapa-1')) && /0 de 2 superados/.test(await texto('#propios-sub')));
+  comprobar('abre el primero: enunciado con <code> y <b>, ejemplo y carpeta de inicio', await js('!!document.querySelector("#reto-texto .md-reto code") && !!document.querySelector("#reto-texto .md-reto b") && /^sort -n/.test(document.querySelector("#reto-texto .ejemplo-propio b").textContent) && estadoReto(retoActual).cwd === "/home/alumno/clase"'));
+  await clic('#btn-pista');
+  comprobar('pista 1 con los errores típicos', /Olvidar -n/.test(await texto('#pistas-reto')), (await texto('#pistas-reto')).slice(0, 90));
+  await clic('#pistas-reto .p2 button');
+  comprobar('pista 2 sin restar', /Pista 2 \(tampoco resta\)/.test(await texto('#pistas-reto')));
+  let r = await comprobarReto();
+  comprobar('sin hacer nada, no se supera', /^estado mal .*No encuentro/.test(r), r);
+  await escribir('sort notas.txt > ordenadas.txt'); r = await comprobarReto();
+  comprobar('con un error típico, tampoco', /^estado mal .*falta -n/.test(r), r);
+  await escribir('sort -n notas.txt > ordenadas.txt'); r = await comprobarReto();
+  comprobar('con su solución, se supera', /^estado ok .*Reto superado.*práctica/.test(r), r);
+  await clic('#btn-sig'); await clic('#btn-comprobar');
+  comprobar('mensaje con `código` en <code>', await js('document.querySelector("#reto-estado code").textContent') === 'rm -r');
+  await escribir('rm -r basura'); await escribir('rm viejo.txt'); r = await comprobarReto();
+  comprobar('el segundo, con su solución', /^estado ok/.test(r) && /2 de 2 superados/.test(await texto('#propios-sub')), r);
+  comprobar('«Siguiente» se para en el último de práctica', await js('document.getElementById("btn-sig").disabled'));
+  await clic('.pestana[data-vista="retos"]');
+  comprobar('«Retos» vuelve a un reto del lab', await js('retoActual') === 0 && await visible('#mapa-1') && !(await visible('#mapa-p')));
+  await clic('#mapa-2 button:last-child');
+  comprobar('el aprobado dice «Propuesto por …»', /Propuesto por un compañero o una compañera · aún no cuenta para la nota/.test(await texto('#reto-texto')));
+  await escribir('echo ERROR > errores.txt'); r = await comprobarReto();
+  comprobar('el aprobado falla sin su solución', /^estado mal/.test(r), r);
+  await clic('#btn-reset-reto');
+  comprobar('«Repetir» lo deja como al principio', await js('!texto(estadoReto(retoActual), H("reto/errores.txt")) && estadoReto(retoActual).hist.length === 0'));
+  await escribir('grep ERROR registro.log > errores.txt'); r = await comprobarReto();
+  comprobar('y se supera con ella', /^estado ok .*reto propuesto: aún no cuenta/.test(r), r);
+  comprobar('la nota y el recuento del lab no cambian', (await texto('#nota-mini')) === nota && (await texto('#n-hechos')) === n && n === '1', [nota, n]);
+  await js('window.__aulaTel.enviar()'); await esperar(3800);
+  const ll = await js('window.__llamadas'), intentos = [].concat(...ll.filter(l => l.fn === 'aulaTelemetria').map(l => l.args[1].intentos));
+  const de = id => intentos.filter(x => x.reto === id).map(x => x.ok).join();
+  comprobar('telemetría con su reto_id', de('RP-PRACT001') === 'false,false,true' && de('RP-PRACT002') === 'false,true' && de('RP-APROB003') === 'false,true', intentos.map(x => x.reto));
+  comprobar('ni aulaPista ni aulaGuardar llevan retos propios', !ll.some(l => l.fn === 'aulaRecurso' && /^aula(Pista|Guardar)$/.test(l.args[1]) && /RP-/.test(JSON.stringify(l.args[2]))));
+  comprobar('la copia del aula lleva «linux-terminal-propios»', ll.some(l => l.fn === 'aulaGuardarLocal' && /RP-APROB003/.test(l.args[1]['linux-terminal-propios'] || '')));
+  /* Al recargar, el aula restaura la última copia subida: sigue en el mismo reto, con las órdenes repetidas */
+  await clic('#tab-propios'); await esperar(3500);
+  p.restaurar((await js('window.__llamadas')).filter(l => l.fn === 'aulaGuardarLocal').pop().args[1]);
+  await js('window.__vieja = 1; location.reload()'); await esperar(500);
+  for (let i = 0; i < 50 && !(await js('!window.__vieja && document.readyState === "complete"').catch(() => false)); i++) await esperar(100);
+  await cargados();
+  comprobar('al recargar: misma pestaña y reto, con lo que había hecho', await js('vistaTel === "propios" && retoActual === "RP-PRACT001" && estaHecho(retoActual) && lineasDe(texto(estadoReto(retoActual), H("clase/ordenadas.txt"))).join() === "3,5,8,10"'),
+    await js('[vistaTel, retoActual, localStorage.getItem("linux-terminal-propios")]'));
+  /* Con los 16 retos abiertos y la práctica llena, la copia sigue cabiendo en el aula y lo superado vuelve al recargar */
+  await js('(function () { for (var i = 0; i < 16; i++) { abrirReto(i); termReto.enviar("echo hola > uno.txt"); } for (var j = 0; j < 40; j++) termPractica.enviar("echo " + "x".repeat(300) + " > f" + j + ".txt"); abrirReto("RP-PRACT001"); })()');
+  await esperar(3500);
+  const llena = (await js('window.__llamadas')).filter(l => l.fn === 'aulaGuardarLocal').pop().args[1], cabe = JSON.stringify(llena).length;
+  comprobar('con todo abierto, la copia cabe en el aula', cabe <= p.ctx.MAX_LOCAL && await js('Object.keys(progreso.estados).length') === 16, cabe);
+  p.restaurar(llena);
+  await js('window.__vieja = 1; location.reload()'); await esperar(500);
+  for (let i = 0; i < 50 && !(await js('!window.__vieja && document.readyState === "complete"').catch(() => false)); i++) await esperar(100);
+  await cargados();
+  comprobar('y al recargar siguen superados los tres propios y el del lab', await js('["RP-PRACT001", "RP-PRACT002", "RP-APROB003"].every(estaHecho) && progreso.hechos.length === 1 && practica.hist.length > 0'), await js('[Object.keys(propios), progreso.hechos, Object.keys(progreso.estados), practica.hist.length]'));
+  /* «▶ Probar» del panel: el aula manda la copia con ese reto abierto, sin nada más (navegador nuevo) */
+  p.restaurar(p.ctx.localParaProbar_('linux', 'linux-terminal-', {}, 'RP-PRACT002'));
+  await js('window.__vieja = 1; location.reload()'); await esperar(500);
+  for (let i = 0; i < 50 && !(await js('!window.__vieja && document.readyState === "complete"').catch(() => false)); i++) await esperar(100);
+  await cargados();
+  comprobar('«▶ Probar» abre ese reto en «Mis retos», sin empezar', await js('vistaTel === "propios" && retoActual === "RP-PRACT002" && estadoReto(retoActual).hist.length === 0'), await js('[vistaTel, retoActual]'));
+}
+
 async function main() {
   const chrome = CHROMES.find(p => fs.existsSync(p));
   if (!chrome) throw new Error('No encuentro Chrome/Chromium: pásalo como argumento');
-  const { html } = pagina(gs());
-  const servidor = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(req.url === '/python' ? html : ''); });
+  const ctx = gs();
+  let html = pagina(ctx).html;
+  const servidor = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(req.url === '/lab' ? html : ''); });
   await new Promise(r => servidor.listen(0, '127.0.0.1', r));
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'retos-propios-'));
   const nav = spawn(chrome, ['--headless=new', '--remote-debugging-port=' + PUERTO_CDP, '--user-data-dir=' + perfil, '--no-first-run',
@@ -211,9 +308,11 @@ async function main() {
     let lista = null;
     for (let i = 0; i < 50 && !lista; i++) { try { lista = await (await fetch('http://127.0.0.1:' + PUERTO_CDP + '/json/list')).json(); } catch (e) { await esperar(200); } }
     if (!lista) throw new Error('Chrome no responde en el puerto ' + PUERTO_CDP);
-    const p = await abrir('http://127.0.0.1:' + servidor.address().port + '/python');
+    const p = await abrir('http://127.0.0.1:' + servidor.address().port + '/lab');
+    p.ctx = ctx;
+    p.restaurar = local => { html = pagina(ctx, local).html; };
     const comprobar = (nombre, ok, detalle) => { todos.push(!!ok); console.log((ok ? '✔ ' : '✘ ') + nombre + (detalle !== undefined ? ' → ' + JSON.stringify(detalle) : '')); };
-    try { await escena(p, comprobar); } catch (e) { comprobar('la sesión llega al final', false, String(e && e.message || e)); }
+    try { await (LINUX ? escenaLinux : escena)(p, comprobar); } catch (e) { comprobar('la sesión llega al final', false, String(e && e.message || e)); }
     comprobar('sin errores de JavaScript en la página', !p.avisos.length, p.avisos);
     try { p.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;

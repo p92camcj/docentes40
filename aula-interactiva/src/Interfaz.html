@@ -2381,7 +2381,7 @@ function filaRetoPropio(x, P, cargar) {
   function fecha(f) { return f ? new Date(f).toLocaleDateString('es-ES') : ''; }
   function nombres(ids) { return ids.map(function (g) { return nombreGrupoReto(P, g); }).join(', '); }
   var detalle = aprobado
-    ? 'Propuesto por ' + autor + ' · aprobado el ' + fecha(x.aprobado) + ' · sesión ' + x.sesion + ' · ' + nombres(x.grupos) + ' · ' + (x.evaluable ? 'evaluable' : 'no evaluable')
+    ? 'Propuesto por ' + autor + ' · aprobado el ' + fecha(x.aprobado) + ' · sesión ' + x.sesion + ' · ' + nombres(x.grupos) + ' · ' + (!lab.en_nota ? 'no cuenta para la nota' : x.evaluable ? 'evaluable' : 'no evaluable')
     : 'De ' + autor + (x.autor_grupos.length ? ' (' + nombres(x.autor_grupos) + ')' : '') + ' · ' + fecha(x.actualizado);
   var zona = el('div', {}), abierto = '';
   /* «Ver» y «Aprobar…» traen el reto del servidor: se aprueba justo lo que se ha visto (visto = su «actualizado») */
@@ -2429,7 +2429,8 @@ function formularioAprobarReto(x, P, visto, cargar) {
   })));
   sesion.value = aprobado ? String(x.sesion) : '';
   var evaluable = el('input', { type: 'checkbox', 'aria-label': 'Evaluable' });
-  evaluable.checked = x.evaluable;
+  evaluable.checked = x.evaluable && lab.en_nota;
+  evaluable.disabled = !lab.en_nota;
   var guardar = el('button', { clase: 'principal', texto: aprobado ? 'Guardar cambios' : '✔ Aprobar', onclick: function () {
     var g = casillas.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
     if (!g.length) { aviso('Elige al menos un grupo.'); return; }
@@ -2445,7 +2446,7 @@ function formularioAprobarReto(x, P, visto, cargar) {
     lab.en_lab ? null : el('p', { clase: 'suave', style: 'margin:4px 0', texto: '⚠️ El lab «' + lab.titulo + '» todavía no enseña retos propios: puedes aprobarlo ya, y les saldrá cuando lo haga.' }),
     el('div', { clase: 'fila', style: 'margin:6px 0' }, [el('strong', { texto: 'Sesión de «' + lab.titulo + '»' }), sesion]),
     el('label', { clase: 'recurso', style: 'margin:4px 0' }, [evaluable, 'Evaluable']),
-    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: 'Si es evaluable, cuenta como un reto más en la nota de esa sesión (con la pista 2 vale menos, como los demás). A quien ya haya terminado la sesión o entregado su tarea le sale como práctica y su nota no cambia. Evalúa los criterios del lab; se cambian en «SdA y sesiones», con los de los demás retos.' }),
+    el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: !lab.en_nota ? '⚠️ De momento, los retos propios de «' + lab.titulo + '» no cuentan para la nota: le saldrá al grupo en esa sesión, para practicar.' : 'Si es evaluable, cuenta como un reto más en la nota de esa sesión (con la pista 2 vale menos, como los demás). A quien ya haya terminado la sesión o entregado su tarea le sale como práctica y su nota no cambia. Evalúa los criterios del lab; se cambian en «SdA y sesiones», con los de los demás retos.' }),
     guardar]);
 }
 /* ---------- Alumnado beta tester (Beta.gs): quién prueba cada función nueva antes que el resto ---------- */

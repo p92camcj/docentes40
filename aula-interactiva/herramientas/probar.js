@@ -4719,9 +4719,9 @@ function ronda() {
     const doc = h.aulaGuardarRetoPropio(reto('py-doc')).guardado.reto_id;
     e.activo = 'ana@g.educaand.es';
     const a1 = h.aulaGuardarRetoPropio(reto('py-ana-uno')).guardado.reto_id, a2 = h.aulaGuardarRetoPropio(reto('py-ana-dos')).guardado.reto_id;
-    h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0]));
+    const lx = h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0])).guardado.reto_id;
     igual(ver().sort(), [[a1, 'practica', null, 'ti'], [a2, 'practica', null, 'ti']].sort(), 'los suyos de Python, no el de Linux ni el del docente:');
-    igual(h.aulaRecurso('linux', 'retosPropiosPython', [], grupo).retos, [], 'en Linux todavía no:');
+    igual(h.aulaRecurso('linux', 'aulaRetosPropios', [], grupo).retos.map(x => [x.reto_id, x.tipo]), [[lx, 'practica']], 'en Linux, el suyo de Linux:');
     e.activo = 'bea@g.educaand.es';
     igual(ver(), [], 'los de práctica de otra alumna no salen:');
     /* Aprobados: para su grupo, en su sesión (sin sesión válida, la última); los de otro grupo, no */
@@ -4757,6 +4757,65 @@ function ronda() {
       ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30'), ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30.01')], [true, false, false, true, false], 'numero:');
     igual([ok({ comparar: 'contiene', salida: 'Está  bien' }, 'ESTA bien\n'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'impar'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'par')], [true, false, true], 'contiene:');
     igual([ok({ comparar: 'exacta', salida: '3\n6' }, '3  \n6\n\n'), ok({ comparar: 'exacta', salida: '3\n6' }, '3 6'), ok({ comparar: 'exacta', salida: 'Hola' }, 'hola')], [true, false, false], 'exacta:');
+  });
+  prueba('82. Retos propios en el lab de Linux: por el puente en su sesión o de práctica, con telemetría; se superan con su solución, no sin hacer nada ni con un error típico', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    e.alumnos['775'] = ['ana@g.educaand.es', 'bea@g.educaand.es'];
+    h.anadirGrupo('775', 'TIC I');
+    h.guardarBeta('crear-retos', 'ana@g.educaand.es', true);
+    const grupo = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].grupo_id;
+    h.conBloqueo_(() => {
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Linux', recursos: 'linux' });
+      h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: grupo, ses_id: 'X-A1-S1', estado: 'abierta' });
+    });
+    e.activo = 'ana@g.educaand.es';
+    const [r1, r2] = h.EJEMPLOS_RETO_PROPIO.linux.map(x => h.aulaGuardarRetoPropio(JSON.stringify(x)).guardado.reto_id);
+    e.activo = DOCENTE;
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: r1, estado: 'aprobado', grupos: JSON.stringify([grupo]), sesion: '1' }));
+    const pedir = () => h.aulaRecurso('linux', 'aulaRetosPropios', [], grupo).retos;
+    e.activo = 'bea@g.educaand.es';
+    igual(pedir().map(x => [x.reto_id, x.tipo, x.sesion, x.propuesto]), [[r1, 'sesion', 1, 'un compañero o una compañera']]);
+    const t = h.aulaTelemetria('linux', { id: 'abcd-1', retos: {}, intentos: [{ n: 1, reto: r1, ok: true, puntos: 1 }, { n: 2, reto: r2, ok: true }] }, grupo);
+    igual(t.intentos, 1, 'telemetría solo de los que le salen:');
+    e.activo = 'ana@g.educaand.es';
+    const suyos = pedir();
+    igual(suyos.map(x => [x.reto_id, x.tipo]).sort(), [[r1, 'sesion'], [r2, 'practica']].sort());
+    e.activo = DOCENTE;
+    /* El simulador del lab, en Node: lo importado, tal como llega por el puente */
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const cx = vm.createContext({ window: {}, location: { hash: '' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(html.indexOf("'use strict';"), html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'))) + '\nwindow.nuevo = estadoNuevo; window.linea = ejecutarLinea;', cx);
+    const P = cx.window.__retosPropios, W = cx.window;
+    const x = reto => { const v = h.validarRetoPropio_(reto); if (!v.ok) throw new Error(v.errores.join('; ')); return { reto_id: 'RP-PRUEBA', tipo: 'practica', reto: v.reto }; };
+    const tras = (y, ordenes) => { const r = P.convertir(y), st = W.nuevo(); r.preparar(st); ordenes.forEach(o => W.linea(st, o)); const z = r.comprobar(st); return z.ok ? 'ok' : z.msg; };
+    /* Con su solución (la de su ejemplo) y, sin hacer nada, no */
+    const ia = JSON.parse(fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-linux.json'), 'utf8'));
+    suyos.concat(x(ia)).forEach(y => {
+      const z = P.probar(y); if (!z.ok) throw new Error(y.reto.titulo + ': ' + z.msg);
+      if (tras(y, []) === 'ok') throw new Error(y.reto.titulo + ' se supera sin hacer nada');
+      igual(P.probar(y, ['ls']).ok, false, y.reto.titulo + ' con otra cosa:');
+    });
+    const notas = suyos.filter(y => y.reto_id === r1)[0], limpieza = suyos.filter(y => y.reto_id === r2)[0];
+    igual([tras(notas, []), tras(notas, ['sort notas.txt > ordenadas.txt']), tras(notas, ['echo "3" > ordenadas.txt', 'echo 5 >> ordenadas.txt', 'echo 8 >> ordenadas.txt', 'echo 10 >> ordenadas.txt', 'echo "sort | x"'])],
+      ['No encuentro ~/clase/ordenadas.txt.', 'Las notas no están ordenadas de menor a mayor (¿falta -n?).', 'El resultado está bien, pero tienes que usar `sort`. Pulsa «Repetir» e inténtalo así.'], 'fallos y req:');
+    igual(tras(limpieza, ['cd ..', 'rm -r limpieza']), 'Has borrado importante.txt. Pulsa «Repetir» y hazlo con más cuidado.');
+    /* Cada tipo de comprobación, sin mensaje propio, y un reto mal hecho (se cumple desde el principio) */
+    const con = (pruebas, extra) => x(Object.assign({ formato: 'aula-reto-1', id: 'lx-prueba', lab: 'linux', titulo: 'Prueba', enunciado: 'Un reto de prueba.', pista: 'Una pista.',
+      preparacion: [{ tipo: 'archivo', ruta: '~/r/b.txt', contenido: 'dos  \ntres\n\n' }, { tipo: 'archivo', ruta: '~/r/a.txt', contenido: '' }], pruebas }, extra));
+    const c = (p, ordenes) => tras(con([p]), ordenes || []);
+    igual([c({ tipo: 'existe', ruta: '~/r', clase: 'archivo' }), c({ tipo: 'existe', ruta: '~/r', clase: 'carpeta' }), c({ tipo: 'no_existe', ruta: '~/r/b.txt' }), c({ tipo: 'no_existe', ruta: '~/r/b.txt', clase: 'carpeta' })],
+      ['No encuentro el archivo ~/r.', 'ok', 'Todavía existe ~/r/b.txt.', 'ok'], 'existe:');
+    igual([c({ tipo: 'contenido', ruta: '~/r/b.txt', comparar: 'exacta', texto: 'dos\ntres' }), c({ tipo: 'contenido', ruta: '~/r/a.txt', comparar: 'exacta', texto: '' }), c({ tipo: 'contenido', ruta: '~/r/b.txt', comparar: 'contiene', texto: 'Dos' })],
+      ['ok', 'ok', 'El contenido de ~/r/b.txt no es el que pide el enunciado.'], 'contenido:');
+    igual([c({ tipo: 'salida', orden: 'ls ~/r', comparar: 'exacta', texto: 'a.txt\nb.txt' }), c({ tipo: 'salida', orden: 'ls ~/r', comparar: 'exacta', texto: 'a.txt  b.txt' }), c({ tipo: 'salida', orden: 'pwd', comparar: 'exacta', texto: '/home/alumno/r' }, ['cd r']),
+      c({ tipo: 'salida', orden: 'tree ~/r', comparar: 'contiene', texto: '2 archivos' }), c({ tipo: 'salida', orden: 'cat ~/no.txt', comparar: 'contiene', texto: 'No existe' })],
+      ['ok', 'ok', 'ok', 'ok', 'La orden `cat ~/no.txt` no escribe lo que debería.'], 'salida:');
+    igual(P.probar(con([{ tipo: 'existe', ruta: '~/r' }])).msg, 'se supera sin hacer nada');
+    /* La orden de una comprobación no deja rastro en lo del alumno */
+    const st = W.nuevo(), y = P.convertir(con([{ tipo: 'salida', orden: 'tree ~', comparar: 'contiene', texto: 'r' }], { empezar_en: '~/r' }));
+    y.preparar(st); const antes = JSON.stringify(st); y.comprobar(st);
+    igual([st.cwd, JSON.stringify(st) === antes], ['/home/alumno/r', true]);
   });
   prueba('83. Revisar y aprobar retos propios: antes solo lo ve su autor; aprobado, todo el grupo en su sesión y ningún otro; cambiar, retirar, probar; no se aprueba lo que ha cambiado sin verlo; solo docente', () => {
     const { ctx: h, est: e } = entorno();
@@ -4931,6 +4990,74 @@ function ronda() {
     igual(notas(), ['S1 10', 'S1 10', 'S1 5', 'S1 5']);
     igual(h.retosCriteriosTareas('python').retos.length, 26);
     igual(e.sinBloqueo, []);
+  });
+  prueba('85. Un reto propio de Linux aprobado sale en su sesión y se puede probar, pero no cuenta para la nota aunque se pida evaluable (ni nota, ni Progreso, ni criterios, ni tareas); el panel lo avisa', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const ANA = 'ana@g.educaand.es', BEA = 'bea@g.educaand.es';
+    e.alumnos['775'] = [ANA, BEA]; h.anadirGrupo('775', 'TIC I');
+    const fila = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0], alu = c => fila(c).alu_id, g1 = fila(ANA).grupo_id;
+    const f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
+    const como = (c, fn) => { e.activo = c; try { return fn(); } finally { e.activo = DOCENTE; } };
+    f('SDA', ['sda_id'], [{ sda_id: 'S', titulo: 'SdA', criterios: 'C.1' }]);
+    f('ACTIVIDADES', ['sda_id', 'act'], [{ sda_id: 'S', act: 'A1', criterios: 'C.1' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', n: '1', titulo: 'Linux', recursos: 'linux' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: g1, ses_id: 'S1', estado: 'abierta' }]);
+    /* Ana ha terminado la sesión 1; Bea lleva 4 de 8 */
+    como(ANA, () => h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3, 4, 5, 6, 7] }], g1));
+    como(BEA, () => h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }], g1));
+    const estado = () => { h.olvidarLecturas_(); return JSON.stringify([[ANA, BEA].map(c => [h.progresoDe_(alu(c), 'linux').nota, h.notasCriteriosAlumno_(alu(c)).criterios]), h.progresoGrupo(g1).map(x => x.recursos.linux), h.retosCriteriosTareas('linux').retos.length]); };
+    const antes = estado();
+    if (!/S1 10/.test(antes) || !/S1 5/.test(antes)) throw new Error('la prueba no parte de dos notas: ' + antes);
+    const id = h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0])).guardado.reto_id;
+    const r = h.aprobarRetoPropio(id, { grupos: [g1], sesion: 1, evaluable: true, visto: h.aulaRetoPropio(id).resumen.actualizado });
+    igual([r.estado, r.sesion, r.evaluable], ['aprobado', 1, false]);
+    igual(estado(), antes, 'al aprobarlo:');
+    igual(como(BEA, () => h.aulaRecurso('linux', 'aulaRetosPropios', [], g1).retos.map(x => [x.reto_id, x.tipo, x.sesion, x.propuesto, x.nota])), [[id, 'sesion', 1, 'tu profesor', 'no']]);
+    /* Ni con una fila marcada a mano, ni al volver a guardar el progreso */
+    f('RETOS_PROPIOS', ['reto_id'], [{ reto_id: id, evaluable: 'sí', cuenta_desde: JSON.stringify({ [g1]: '2026-12-01T10:00:00.000Z' }) }]);
+    como(BEA, () => h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 1, 2, 3] }], g1));
+    const sinFecha = s => s.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, '');
+    igual(sinFecha(estado()), sinFecha(antes), 'con la fila marcada a mano:');
+    igual(h.tareasPanel(g1, 'linux').propuestos, []);
+    /* El panel sabe que se enseña y que no cuenta; «▶ Probar» también en Linux */
+    const L = h.retosPropiosPanel().labs;
+    igual([L.linux.en_lab, L.linux.en_nota, L.python.en_nota], [true, false, true]);
+    igual([h.retoAProbar_('linux', true, id), h.retoAProbar_('linux', false, id)], [id, '']);
+    igual(h.localParaProbar_('linux', 'linux-terminal-', {}, id), { 'linux-terminal-vista': '"propios"', 'linux-terminal-reto': JSON.stringify(id) });
+    igual(como(BEA, () => h.aulaRecurso('linux', 'aulaRetosPropios', [id], g1).retos[0].tipo), 'sesion', 'el alumnado no puede pedir probar:');
+    if (h.doGet({ parameter: {} }).html.indexOf('no cuentan para la nota: le saldrá al grupo') < 0) throw new Error('el panel no lo avisa');
+  });
+  prueba('86. La copia del lab de Linux cabe siempre en el aula: con los 16 retos abiertos, la práctica llena y 70 retos propios; lo superado y el reto abierto no se pierden', () => {
+    const { ctx: h } = entorno();
+    h.doGet({ parameter: {} });
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const cx = vm.createContext({ window: {}, location: { hash: '' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(html.indexOf("'use strict';"), html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'))) +
+      '\nObject.assign(window, { nuevo: estadoNuevo, linea: ejecutarLinea, RETOS, progresoQueCabe, practicaQueCabe, propiosQueCaben });', cx);
+    const W = cx.window, s = v => JSON.stringify(v), P = 'linux-terminal-';
+    const abrir = ordenes => { const o = {}; W.RETOS.forEach((r, i) => { const st = W.nuevo(); if (r.preparar) r.preparar(st); ordenes(i).forEach(l => W.linea(st, l)); o[i] = st; }); return o; };
+    const sube = (prog, prac, prop) => { h.aulaGuardarLocal('linux', Object.assign({ [P + 'progreso']: s(prog), [P + 'propios']: s(prop) }, prac ? { [P + 'practica']: s(prac) } : {},
+      { [P + 'pistas']: s(Object.fromEntries(W.RETOS.map((r, i) => [i, { n: 2, pen: true }]))), [P + 'alumno']: s({ nombre: 'N'.repeat(40), grupo: 'G'.repeat(12) }), [P + 'cuenta']: s('c'.repeat(80)), [P + 'vista']: '"propios"', [P + 'reto']: '"RP-AAAAAAAAAAAA"', [P + 'tema']: '"dark"', [P + 'colorTerm']: '"monokai"', [P + 'diapo']: '30' }));
+      return JSON.parse(h.progresoDe_('DOCENTE', 'linux').local_json); };
+    /* El fallo: solo con abrir los 16 retos, sin recortar, el aula la rechazaba */
+    falla(() => sube({ hechos: [], estados: abrir(() => []) }, W.nuevo(), {}), 'demasiado');
+    const raro = 'echo "a\\b \"c\"" >> n.txt', uso = {}; for (let i = 0; i < 16; i++) uso[i] = i + 1;
+    const prog = { hechos: [0, 1, 2, 3, 4, 5, 6, 7], estados: abrir(i => i === 9 ? [] : Array(30).fill(raro)) };
+    const prac = W.nuevo(); for (let i = 0; i < 300; i++) W.linea(prac, 'ls -la ' + i);
+    const prop = {}; for (let i = 0; i < 70; i++) prop['RP-' + String(i).padStart(12, 'A')] = { h: '2026-12-24T19:03:02.757Z', p: 2, t: '2026-12-24T19:03:' + String(i % 60).padStart(2, '0') + '.757Z', o: Array(20).fill(raro) };
+    const antes = Object.keys(prog.estados).length, c = W.progresoQueCabe(prog, 8, uso), l = sube(c, W.practicaQueCabe(prac), W.propiosQueCaben(prop));
+    const g = JSON.parse(l[P + 'progreso']), p = JSON.parse(l[P + 'propios']), quedan = Object.keys(g.estados).map(Number);
+    igual([g.hechos.length, Object.keys(prog.estados).length], [8, antes], 'lo superado sigue y lo abierto en la página no se toca:');
+    igual([Object.keys(p).length, Object.values(p).every(x => x.h && x.p === 2)], [70, true], 'los propios superados y su pista:');
+    igual(JSON.parse(l[P + 'practica']).hist.slice(-1), ['ls -la 299'], 'la práctica, con sus últimas órdenes:');
+    if (quedan.indexOf(8) < 0) throw new Error('se ha quitado el reto abierto: ' + quedan);
+    if (quedan.some(n => n < 8 || n === 9)) throw new Error('quedan superados o sin tocar y se ha quitado otro: ' + quedan);
+    igual([g.estados[8].hist.length, quedan.slice(-1)], [30, [15]], 'el abierto, entero, y el último usado:');
+    /* Si cabe todo, no se quita nada; una práctica que no cabe ni recortada no se guarda */
+    igual(Object.keys(W.progresoQueCabe({ hechos: [0], estados: { 0: W.nuevo(), 1: W.nuevo() } }, 1, {}).estados), ['0', '1']);
+    W.linea(prac, 'echo ' + 'x'.repeat(9000) + ' > grande.txt'); W.linea(prac, 'ls');
+    igual(W.practicaQueCabe(prac), null);
   });
   prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();

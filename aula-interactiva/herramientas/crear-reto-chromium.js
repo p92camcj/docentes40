@@ -259,6 +259,17 @@ async function main() {
     if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'movil.png'), Buffer.from((await w.cdp('Page.captureScreenshot', { captureBeyondViewport: true })).data, 'base64'));
     await boton(w, '/^Retirar$/', F);
     comprobar('«Retirar»: vuelve a práctica y a la alumna le sale solo en «Mis retos»', await hasta(w, '/Retos de práctica · 2/.test(document.querySelector(".retos-practica").textContent)') && enLab().join() === 'practica:null', enLab());
+    /* El de Linux: se aprueba igual, pero avisa de que no cuenta y no deja marcar «Evaluable» */
+    const deLinux = () => filasRP().filter(f => f.autor !== 'DOCENTE' && f.lab === 'linux')[0], FL = '[data-reto=\\"' + deLinux().reto_id + '\\"]';
+    const filaL = expr => 'document.querySelector("' + FL + '")' + expr;
+    await boton(w, '/^Aprobar…$/', FL);
+    comprobar('Linux: avisa de que no cuenta para la nota y «Evaluable» está desactivada', await hasta(w, '!!' + filaL('.querySelector(".aprobar-reto")')) &&
+      await w.js('(function () { var z = ' + filaL('') + ', c = z.querySelector("input[aria-label=Evaluable]"); return c.disabled && !c.checked && /no cuentan para la nota/.test(z.textContent); })()'), await w.js(filaL('.textContent')));
+    if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, 'aprobar-linux.png'), Buffer.from((await w.cdp('Page.captureScreenshot', { captureBeyondViewport: true })).data, 'base64'));
+    await w.js(filaL('.querySelector(".aprobar-reto select").value = "2"'));
+    await boton(w, '/✔ Aprobar/', FL);
+    comprobar('Linux: aprobado en su sesión, «no cuenta para la nota»', await hasta(w, '/Retos aprobados · 1.*sesión 2 · .*no cuenta para la nota/.test((document.querySelector(".retos-aprobados") || {}).textContent || "")') &&
+      deLinux().evaluable === 'no', deLinux());
     comprobar('revisar: sin errores de JavaScript', !w.errores.length, w.errores);
     try { w.ws.close(); } catch (e) { /* nada */ }
     const bien = todos.filter(Boolean).length;

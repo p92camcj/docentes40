@@ -14,10 +14,10 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
   maliciosos o mal hechos.
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
 - Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
-- En el lab de Python: «Resolverlos en el lab de Python» (abajo).
+- En los labs: «Resolverlos en el lab de Python» y «Resolverlos en el lab de Linux» (abajo).
 - Revisarlos y aprobarlos: pestaña «Retos propios» del panel (abajo).
 - En la nota: «Los evaluables en la nota de la sesión» (abajo).
-- Lo que aún no está (otra tarea del hito «Creación de retos personalizados»): cargarlos en el lab de Linux.
+- Lo que aún no está: que los de Linux cuenten en la nota.
 
 ## Revisar y aprobar (docente, pestaña «Retos propios»)
 
@@ -42,6 +42,10 @@ tarjeta «🧩 Crear un reto con IA», con la que el docente importa los suyos. 
 Prueba 83 de `probar.js` y `node herramientas/crear-reto-chromium.js` (revisar, probar en el lab de verdad, aprobar y retirar).
 
 ## Los evaluables en la nota de la sesión
+
+**De momento, solo en Python** (`LAB_PROPIOS_EN_NOTA`; decisión de Julio, 24-12-2026). Los de Linux salen en su sesión para
+practicar: el panel lo avisa, no deja marcar «Evaluable» y el servidor los guarda como no evaluables. Para que cuenten, el
+lab de Linux tendría que guardar en `PROGRESO` la fecha de cada reto superado y los propios (hoy guarda una lista sin fechas).
 
 Un reto aprobado como evaluable es **un reto más de su sesión del lab**, con el mismo peso (1 superado, 1 − coste con la
 pista 2, 0 sin hacer): con 8 retos del lab y uno propio, la nota de esa sesión es sobre 9.
@@ -89,6 +93,30 @@ Telemetría: la misma `aulaTelemetria`, con el `reto_id` como clave (TELEMETRIA.
 `recursos/python-basico/index.html` y `apps-script/Index.html` tienen que ser iguales (prueba 27). Prueba 76 de `probar.js`
 (quién recibe qué, telemetría y conversión) y `node herramientas/retos-propios-chromium.js` (Chrome con Python de verdad:
 cada reto se supera con su solución y falla sin ella).
+
+## Resolverlos en el lab de Linux
+
+Ninguno cuenta para la nota (arriba) y lo superado se queda en el navegador y en su copia. Por lo demás, lo mismo que en Python (quién recibe qué, «Propuesto por …», pestaña «🧩 Mis retos», pistas que no restan, telemetría con el
+`reto_id`, nada en defensa, «▶ Probar» del docente), con `aulaRetosPropios` como nombre en el puente. En `recursos/linux-terminal/index.html`:
+
+- `retoPropio(x)` lo convierte en un reto como los de `RETOS_BASE`, con `preparar(st)` y `comprobar(st)`. Va en `PROPIOS`,
+  aparte de `RETOS`, con su `reto_id` como clave en vez del índice.
+- Las comprobaciones van en orden y la primera que falla da su `mensaje` (o uno por defecto); después, `req`. Una orden o un
+  operador de `req` cuenta si se ha escrito como tal: `echo "grep | x"` no vale por `grep` ni por `|`.
+- `salida` se ejecuta en una copia del estado. Vale tal como se ve en la terminal o como sale por una tubería (`ls` enseña
+  los nombres en una fila o uno por línea), y `tree` funciona aunque el alumno no lo haya instalado.
+- `exacta` y `contiene` distinguen mayúsculas y tildes; no cuentan los espacios al final de cada línea ni los de los extremos.
+- **Autoprueba**: `window.__retosPropios.probar(x, órdenes)` usa la misma función que «🧪 Probar los gemelos»
+  (`autoprueba`): el reto no se supera sin hacer nada y sí con su solución. El formato no lleva campo de solución: sin
+  `órdenes`, usa las del `ejemplo` (lo que va entre `{{` y `}}`). Si el ejemplo no resuelve el reto entero, dirá que no pasa.
+- Se guarda en `linux-terminal-propios`: superado, pista abierta y las órdenes escritas (no el disco simulado, que ocupa
+  mucho para `PROGRESO.local_json`). Al volver, se prepara el reto y se repiten; con más de 1500 caracteres de órdenes, se
+  empieza de nuevo. Todo junto, hasta 6000 caracteres: antes se olvidan las órdenes de los más antiguos.
+- **La copia cabe siempre** en `MAX_LOCAL` (45000; si no, el aula la rechaza entera). Solo abrir los 16 retos del lab ya la
+  llenaba, así que cada parte tiene su tope (`TOPE`): `progresoQueCabe` quita los discos de retos superados o sin tocar y
+  luego los más antiguos, `practicaQueCabe` recorta el historial y `propiosQueCaben`, las órdenes. Lo superado no se quita.
+
+Pruebas 82, 85 y 86 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
 
 ## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
 
