@@ -2617,3 +2617,39 @@ aula-interactiva/LEEME.md                          |   6 +-
  4 files changed, 154 insertions(+), 24 deletions(-)
 ```
 </details>
+
+## 2026-12-24 01:48 · Revisar en el panel los retos de los alumnos y aprobarlos para grupos y sesiones
+
+- Hecho por: Dukas (tarea t3256db4fa17d) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> Ya puedes revisar los retos del alumnado, probarlos y aprobarlos para tus grupos desde una pestaña nueva, «Retos propios», junto a «Labs». En Python, un reto aprobado le sale a todo el grupo en la sesión elegida; antes de aprobarlo, solo lo ven su autor y tú. Está en el commit `501471c` (aula **1.69.0.108**, Python **1.17.1.31**), sin desplegar y probado solo con datos simulados. **Qué hace** - **Lista:** separa los retos de práctica de los aprobados, con el seudónimo del autor y sus grupos. «Ver» enseña la vista previa y «▶ Probar» abre el lab en ese reto, solo para el docente. - **Aprobar:*…
+
+**Decisiones**
+- ¿Dónde se revisan y aprueban los retos propios, y dónde va «🧩 Crear un reto con IA» del docente? → A Una pestaña nueva «Retos propios» junto a «Labs», con la lista para revisar y la tarjeta «Crear un reto con IA» movida ahí (decidió Julio)
+- Al aprobar un reto, ¿en cuántas sesiones puede salir? → A En una sesión de su lab, la misma para todos los grupos elegidos (decidió Julio)
+- ¿Qué pasa si el alumno cambia su reto mientras el docente lo revisa? → No se aprueba: pide volver a abrirlo (decidió Claude)
+- ¿Se puede deshacer una aprobación? → Sí: «Cambiar…» (grupos, sesión, evaluable; la fecha no cambia) y «Retirar» (vuelve a práctica), avisando de que quien deja de verlo pierde lo hecho en él (decidió Claude)
+- ¿Cómo prueba el docente el reto de un alumno? → «▶ Probar» abre el lab de verdad en ese reto con ?probar=<reto_id>, solo para el docente (decidió Claude)
+- ¿Qué grupos salen marcados al aprobar? → Los del autor; la sesión hay que elegirla y «Evaluable» sale sin marcar (decidió Claude)
+- ¿Se pueden aprobar retos de Linux si su lab aún no los enseña? → Sí, con un aviso y sin «▶ Probar»; se activa solo cuando el lab esté en LAB_RETOS_PROPIOS (decidió Claude)
+- ¿Hay un máximo de retos aprobados? → 40 por grupo y lab, y los de práctica nunca quitan sitio a los aprobados (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   4 +-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  31 ++++-
+ .../herramientas/crear-reto-chromium.js            |  98 ++++++++++++---
+ aula-interactiva/herramientas/probar.js            |  71 +++++++++++
+ aula-interactiva/src/Hojas.gs                      |   3 +-
+ aula-interactiva/src/Interfaz.html                 | 112 +++++++++++++++--
+ aula-interactiva/src/Panel.gs                      |   4 +-
+ aula-interactiva/src/Recursos.gs                   |  13 +-
+ aula-interactiva/src/RetosPropios.gs               | 136 +++++++++++++++++++--
+ aula-interactiva/src/Versiones.gs                  |   6 +-
+ docs/MAPA.md                                       |   7 +-
+ recursos/python-basico/apps-script/Index.html      |   2 +-
+ recursos/python-basico/index.html                  |   2 +-
+ 13 files changed, 437 insertions(+), 52 deletions(-)
+```
+</details>
