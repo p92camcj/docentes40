@@ -3,7 +3,7 @@
  *
  * Un reto propio es JSON declarativo, sin JS ni HTML (decisión de Julio): los labs lo interpretan con su propio código
  * y lo pintan con textContent. Formato completo, límites y ejemplos en docs/RETOS-PROPIOS.md.
- * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS, y se le da al lab de Python lo que le toca a cada uno
+ * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS, y se le da a los labs de Python y Linux lo que le toca a cada uno
  * (al final del archivo); aprobarlo para grupos y sesiones y contarlo en la nota son otras tareas.
  */
 
@@ -638,17 +638,17 @@ function aulaBorrarRetoPropio(retoId) {
   });
 }
 
-/* ---------- Retos propios dentro del lab (por el puente: aulaRecurso «retosPropiosPython») ---------- */
+/* ---------- Retos propios dentro del lab (por el puente: aulaRecurso «retosPropiosPython» y, en Linux, «aulaRetosPropios») ---------- */
 
 /*
- * Qué retos propios salen en el lab de quien entra (yo, de alumnoEn_), del lab `rec` del CATALOGO (hoy solo Python):
+ * Qué retos propios salen en el lab de quien entra (yo, de alumnoEn_), del lab `rec` del CATALOGO (Python o Linux):
  *   - «sesion»: los aprobados para su grupo (el del lab abierto; el docente, todos los aprobados), en su sesión del lab.
  *   - «practica»: los suyos que no salen en una sesión, en una sección aparte y sin nota. Solo con la función en pruebas
  *     «crear-retos» (exigirBeta_): quien no la tiene no podría crearlos ni borrarlos.
  * Ninguno cuenta aún en la nota (otra tarea del hito). El JSON se vuelve a pasar por validarRetoPropio_ antes de darlo:
  * si la fila se tocó a mano y ya no vale, no sale. Al alumnado nunca le llega el seudónimo de otro autor.
  */
-var LAB_RETOS_PROPIOS = { python: 'python' };
+var LAB_RETOS_PROPIOS = { python: 'python', linux: 'linux' };
 var MAX_RETOS_PROPIOS_LAB = 40;
 var RE_RETO_PROPIO_ID = /^RP-[A-Z0-9]{4,12}$/;
 

@@ -4719,9 +4719,9 @@ function ronda() {
     const doc = h.aulaGuardarRetoPropio(reto('py-doc')).guardado.reto_id;
     e.activo = 'ana@g.educaand.es';
     const a1 = h.aulaGuardarRetoPropio(reto('py-ana-uno')).guardado.reto_id, a2 = h.aulaGuardarRetoPropio(reto('py-ana-dos')).guardado.reto_id;
-    h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0]));
+    const lx = h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.linux[0])).guardado.reto_id;
     igual(ver().sort(), [[a1, 'practica', null, 'ti'], [a2, 'practica', null, 'ti']].sort(), 'los suyos de Python, no el de Linux ni el del docente:');
-    igual(h.aulaRecurso('linux', 'retosPropiosPython', [], grupo).retos, [], 'en Linux todavía no:');
+    igual(h.aulaRecurso('linux', 'aulaRetosPropios', [], grupo).retos.map(x => [x.reto_id, x.tipo]), [[lx, 'practica']], 'en Linux, el suyo de Linux:');
     e.activo = 'bea@g.educaand.es';
     igual(ver(), [], 'los de práctica de otra alumna no salen:');
     /* Aprobados: para su grupo, en su sesión (sin sesión válida, la última); los de otro grupo, no */
@@ -4757,6 +4757,65 @@ function ronda() {
       ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30'), ok({ comparar: 'numero', salida: 30, tolerancia: 0 }, '30.01')], [true, false, false, true, false], 'numero:');
     igual([ok({ comparar: 'contiene', salida: 'Está  bien' }, 'ESTA bien\n'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'impar'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'par')], [true, false, true], 'contiene:');
     igual([ok({ comparar: 'exacta', salida: '3\n6' }, '3  \n6\n\n'), ok({ comparar: 'exacta', salida: '3\n6' }, '3 6'), ok({ comparar: 'exacta', salida: 'Hola' }, 'hola')], [true, false, false], 'exacta:');
+  });
+  prueba('82. Retos propios en el lab de Linux: por el puente en su sesión o de práctica, con telemetría; se superan con su solución, no sin hacer nada ni con un error típico', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    e.alumnos['775'] = ['ana@g.educaand.es', 'bea@g.educaand.es'];
+    h.anadirGrupo('775', 'TIC I');
+    h.guardarBeta('crear-retos', 'ana@g.educaand.es', true);
+    const grupo = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].grupo_id;
+    h.conBloqueo_(() => {
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Linux', recursos: 'linux' });
+      h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: grupo, ses_id: 'X-A1-S1', estado: 'abierta' });
+    });
+    e.activo = 'ana@g.educaand.es';
+    const [r1, r2] = h.EJEMPLOS_RETO_PROPIO.linux.map(x => h.aulaGuardarRetoPropio(JSON.stringify(x)).guardado.reto_id);
+    e.activo = DOCENTE;
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: r1, estado: 'aprobado', grupos: JSON.stringify([grupo]), sesion: '1' }));
+    const pedir = () => h.aulaRecurso('linux', 'aulaRetosPropios', [], grupo).retos;
+    e.activo = 'bea@g.educaand.es';
+    igual(pedir().map(x => [x.reto_id, x.tipo, x.sesion, x.propuesto]), [[r1, 'sesion', 1, 'un compañero o una compañera']]);
+    const t = h.aulaTelemetria('linux', { id: 'abcd-1', retos: {}, intentos: [{ n: 1, reto: r1, ok: true, puntos: 1 }, { n: 2, reto: r2, ok: true }] }, grupo);
+    igual(t.intentos, 1, 'telemetría solo de los que le salen:');
+    e.activo = 'ana@g.educaand.es';
+    const suyos = pedir();
+    igual(suyos.map(x => [x.reto_id, x.tipo]).sort(), [[r1, 'sesion'], [r2, 'practica']].sort());
+    e.activo = DOCENTE;
+    /* El simulador del lab, en Node: lo importado, tal como llega por el puente */
+    const html = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'linux-terminal', 'index.html'), 'utf8');
+    const cx = vm.createContext({ window: {}, location: { hash: '' }, document: {}, TextEncoder });
+    vm.runInContext(html.slice(html.indexOf("'use strict';"), html.lastIndexOf('/*', html.indexOf('TEORÍA (modo presentación)'))) + '\nwindow.nuevo = estadoNuevo; window.linea = ejecutarLinea;', cx);
+    const P = cx.window.__retosPropios, W = cx.window;
+    const x = reto => { const v = h.validarRetoPropio_(reto); if (!v.ok) throw new Error(v.errores.join('; ')); return { reto_id: 'RP-PRUEBA', tipo: 'practica', reto: v.reto }; };
+    const tras = (y, ordenes) => { const r = P.convertir(y), st = W.nuevo(); r.preparar(st); ordenes.forEach(o => W.linea(st, o)); const z = r.comprobar(st); return z.ok ? 'ok' : z.msg; };
+    /* Con su solución (la de su ejemplo) y, sin hacer nada, no */
+    const ia = JSON.parse(fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-linux.json'), 'utf8'));
+    suyos.concat(x(ia)).forEach(y => {
+      const z = P.probar(y); if (!z.ok) throw new Error(y.reto.titulo + ': ' + z.msg);
+      if (tras(y, []) === 'ok') throw new Error(y.reto.titulo + ' se supera sin hacer nada');
+      igual(P.probar(y, ['ls']).ok, false, y.reto.titulo + ' con otra cosa:');
+    });
+    const notas = suyos.filter(y => y.reto_id === r1)[0], limpieza = suyos.filter(y => y.reto_id === r2)[0];
+    igual([tras(notas, []), tras(notas, ['sort notas.txt > ordenadas.txt']), tras(notas, ['echo "3" > ordenadas.txt', 'echo 5 >> ordenadas.txt', 'echo 8 >> ordenadas.txt', 'echo 10 >> ordenadas.txt', 'echo "sort | x"'])],
+      ['No encuentro ~/clase/ordenadas.txt.', 'Las notas no están ordenadas de menor a mayor (¿falta -n?).', 'El resultado está bien, pero tienes que usar `sort`. Pulsa «Repetir» e inténtalo así.'], 'fallos y req:');
+    igual(tras(limpieza, ['cd ..', 'rm -r limpieza']), 'Has borrado importante.txt. Pulsa «Repetir» y hazlo con más cuidado.');
+    /* Cada tipo de comprobación, sin mensaje propio, y un reto mal hecho (se cumple desde el principio) */
+    const con = (pruebas, extra) => x(Object.assign({ formato: 'aula-reto-1', id: 'lx-prueba', lab: 'linux', titulo: 'Prueba', enunciado: 'Un reto de prueba.', pista: 'Una pista.',
+      preparacion: [{ tipo: 'archivo', ruta: '~/r/b.txt', contenido: 'dos  \ntres\n\n' }, { tipo: 'archivo', ruta: '~/r/a.txt', contenido: '' }], pruebas }, extra));
+    const c = (p, ordenes) => tras(con([p]), ordenes || []);
+    igual([c({ tipo: 'existe', ruta: '~/r', clase: 'archivo' }), c({ tipo: 'existe', ruta: '~/r', clase: 'carpeta' }), c({ tipo: 'no_existe', ruta: '~/r/b.txt' }), c({ tipo: 'no_existe', ruta: '~/r/b.txt', clase: 'carpeta' })],
+      ['No encuentro el archivo ~/r.', 'ok', 'Todavía existe ~/r/b.txt.', 'ok'], 'existe:');
+    igual([c({ tipo: 'contenido', ruta: '~/r/b.txt', comparar: 'exacta', texto: 'dos\ntres' }), c({ tipo: 'contenido', ruta: '~/r/a.txt', comparar: 'exacta', texto: '' }), c({ tipo: 'contenido', ruta: '~/r/b.txt', comparar: 'contiene', texto: 'Dos' })],
+      ['ok', 'ok', 'El contenido de ~/r/b.txt no es el que pide el enunciado.'], 'contenido:');
+    igual([c({ tipo: 'salida', orden: 'ls ~/r', comparar: 'exacta', texto: 'a.txt\nb.txt' }), c({ tipo: 'salida', orden: 'ls ~/r', comparar: 'exacta', texto: 'a.txt  b.txt' }), c({ tipo: 'salida', orden: 'pwd', comparar: 'exacta', texto: '/home/alumno/r' }, ['cd r']),
+      c({ tipo: 'salida', orden: 'tree ~/r', comparar: 'contiene', texto: '2 archivos' }), c({ tipo: 'salida', orden: 'cat ~/no.txt', comparar: 'contiene', texto: 'No existe' })],
+      ['ok', 'ok', 'ok', 'ok', 'La orden `cat ~/no.txt` no escribe lo que debería.'], 'salida:');
+    igual(P.probar(con([{ tipo: 'existe', ruta: '~/r' }])).msg, 'se supera sin hacer nada');
+    /* La orden de una comprobación no deja rastro en lo del alumno */
+    const st = W.nuevo(), y = P.convertir(con([{ tipo: 'salida', orden: 'tree ~', comparar: 'contiene', texto: 'r' }], { empezar_en: '~/r' }));
+    y.preparar(st); const antes = JSON.stringify(st); y.comprobar(st);
+    igual([st.cwd, JSON.stringify(st) === antes], ['/home/alumno/r', true]);
   });
   prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();

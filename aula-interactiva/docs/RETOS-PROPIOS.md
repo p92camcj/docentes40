@@ -14,9 +14,9 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
   maliciosos o mal hechos.
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
 - Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
-- En el lab de Python: «Resolverlos en el lab de Python» (abajo).
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en el lab de Linux, aprobarlos
-  para grupos y sesiones y contarlos en la nota.
+- En los labs: «Resolverlos en el lab de Python» y «Resolverlos en el lab de Linux» (abajo).
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): aprobarlos para grupos y sesiones y
+  contarlos en la nota.
 
 ## Resolverlos en el lab de Python
 
@@ -41,6 +41,27 @@ Telemetría: la misma `aulaTelemetria`, con el `reto_id` como clave (TELEMETRIA.
 `recursos/python-basico/index.html` y `apps-script/Index.html` tienen que ser iguales (prueba 27). Prueba 76 de `probar.js`
 (quién recibe qué, telemetría y conversión) y `node herramientas/retos-propios-chromium.js` (Chrome con Python de verdad:
 cada reto se supera con su solución y falla sin ella).
+
+## Resolverlos en el lab de Linux
+
+Lo mismo que en Python (quién recibe qué, «Propuesto por …», pestaña «🧩 Mis retos», pistas que no restan, telemetría con el
+`reto_id`, nada en defensa), con `aulaRetosPropios` como nombre en el puente. En `recursos/linux-terminal/index.html`:
+
+- `retoPropio(x)` lo convierte en un reto como los de `RETOS_BASE`, con `preparar(st)` y `comprobar(st)`. Va en `PROPIOS`,
+  aparte de `RETOS`, con su `reto_id` como clave en vez del índice.
+- Las comprobaciones van en orden y la primera que falla da su `mensaje` (o uno por defecto); después, `req`. Una orden o un
+  operador de `req` cuenta si se ha escrito como tal: `echo "grep | x"` no vale por `grep` ni por `|`.
+- `salida` se ejecuta en una copia del estado. Vale tal como se ve en la terminal o como sale por una tubería (`ls` enseña
+  los nombres en una fila o uno por línea), y `tree` funciona aunque el alumno no lo haya instalado.
+- `exacta` y `contiene` distinguen mayúsculas y tildes; no cuentan los espacios al final de cada línea ni los de los extremos.
+- **Autoprueba**: `window.__retosPropios.probar(x, órdenes)` usa la misma función que «🧪 Probar los gemelos»
+  (`autoprueba`): el reto no se supera sin hacer nada y sí con su solución. El formato no lleva campo de solución: sin
+  `órdenes`, usa las del `ejemplo` (lo que va entre `{{` y `}}`). Si el ejemplo no resuelve el reto entero, dirá que no pasa.
+- Se guarda en `linux-terminal-propios`: superado, pista abierta y las órdenes escritas (no el disco simulado, que ocupa
+  mucho para `PROGRESO.local_json`). Al volver, se prepara el reto y se repiten; con más de 1500 caracteres de órdenes, se
+  empieza de nuevo. Todo junto, hasta 4000 caracteres: antes se olvidan las órdenes de los más antiguos.
+
+Prueba 82 de `probar.js` y `node herramientas/retos-propios-chromium.js --lab=linux` (en Chrome, sin red).
 
 ## Importar el JSON y guardarlo en la hoja `RETOS_PROPIOS`
 
