@@ -15,8 +15,29 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
 - Prompt para la IA: «🧩 Crear un reto con IA» (abajo).
 - Importar y guardar: «Pega aquí lo que te ha devuelto la IA», en la misma tarjeta (abajo).
 - En el lab de Python: «Resolverlos en el lab de Python» (abajo).
-- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en el lab de Linux, aprobarlos
-  para grupos y sesiones y contarlos en la nota.
+- Revisarlos y aprobarlos: pestaña «Retos propios» del panel (abajo).
+- Lo que aún no está (otras tareas del hito «Creación de retos personalizados»): cargarlos en el lab de Linux y contarlos en
+  la nota.
+
+## Revisar y aprobar (docente, pestaña «Retos propios»)
+
+Junto a «Labs». Lista los retos de práctica (de quién son, por seudónimo, con sus grupos) y los aprobados, y debajo va la
+tarjeta «🧩 Crear un reto con IA», con la que el docente importa los suyos. Los datos, de `retosPropiosPanel()` (sin el JSON).
+
+- **«Ver»**: la vista previa (`aulaRetoPropio`). **«▶ Probar»**: abre el lab con `?r=<lab>&probar=<reto_id>`; el puente pasa
+  el id al pedir los retos y `retosPropiosLab_` lo da el primero como práctica, sea de quien sea. Solo al docente: para el
+  alumnado se ignora. `localParaProbar_` deja el lab abierto en ese reto.
+- **«Aprobar…»** (`aprobarRetoPropio(reto_id, { grupos, sesion, evaluable, visto })`): uno o varios grupos (vienen marcados los
+  del autor), **una** sesión del lab del reto y si es evaluable. Guarda `estado: aprobado`, `grupos`, `sesion`, `evaluable` y la
+  fecha en `aprobado`; el autor ya está en `autor` y de ahí sale «Propuesto por …». Desde entonces le sale a todo el grupo.
+- `visto` es el `actualizado` del reto que se ha abierto: si el autor lo sustituye mientras tanto, no se aprueba sin volver a
+  verlo. El JSON pasa otra vez por `validarRetoPropio_`. Como mucho 40 aprobados por grupo y lab (los que enseña el lab).
+- **«Cambiar…»**: lo mismo sobre uno aprobado, sin cambiar la fecha. **«Retirar»** (`retirarRetoPropio`): vuelve a práctica.
+  Quien deja de verlo pierde lo que hubiera hecho en él (el lab olvida lo de los retos que ya no le salen), y el panel lo avisa.
+- `evaluable` solo se guarda: ninguna nota lo usa todavía.
+- Un lab que no está en `LAB_RETOS_PROPIOS` no enseña retos propios: se pueden aprobar, con un aviso, y no hay «▶ Probar».
+
+Prueba 83 de `probar.js` y `node herramientas/crear-reto-chromium.js` (revisar, probar en el lab de verdad, aprobar y retirar).
 
 ## Resolverlos en el lab de Python
 
@@ -62,8 +83,8 @@ está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el 
 
 - **Quién ve qué** (`retoPropioVisible_`): del alumnado, un reto de práctica lo ve **solo su autor** (con cualquiera de
   sus seudónimos) y uno aprobado, también el alumnado de sus `grupos`. **El docente los ve todos**, también los de
-  práctica del alumnado, con el seudónimo del autor (decisión de Julio, 22-12-2026); los puede ver, pero no borrar los
-  ajenos. Aprobarlos es otra tarea.
+  práctica del alumnado, con el seudónimo del autor (decisión de Julio, 22-12-2026); los puede ver y aprobar, pero no
+  borrar los ajenos.
 - «📚 Mis retos propios» (`aulaMisRetosPropios`), «Ver» (`aulaRetoPropio(reto_id)`, solo esa fila) y «Borrar»
   (`aulaBorrarRetoPropio(reto_id)`, solo los suyos de práctica).
 - Lecturas: `leer_('RETOS_PROPIOS')` no trae `json` (`COLUMNAS_SIN_LEER_`) y va a CacheService con versión
@@ -75,7 +96,7 @@ está aprobado, hay que cambiar el `id`. Como mucho 30 retos por alumno (300 el 
 ## «🧩 Crear un reto con IA»: el prompt
 
 Tarjeta del aula para el alumnado (en su portada, con los labs de Python o Linux que tenga en sesiones abiertas) y para el
-docente (pestaña «Labs», los dos). Se elige el lab, se escribe qué reto se quiere (hasta 600 caracteres) y «Preparar el
+docente (pestaña «Retos propios», los dos). Se elige el lab, se escribe qué reto se quiere (hasta 600 caracteres) y «Preparar el
 texto para la IA» pide a `aulaPromptReto(lab, petición)` el prompt, que se ve en una caja con «📋 Copiar». **El aula no
 llama a ninguna IA**: el usuario lo pega en la que quiera y guarda el JSON que le devuelva.
 

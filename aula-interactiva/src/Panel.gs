@@ -17,6 +17,8 @@ var FUNCIONES_GLOBALES = [
   'aulaPromptReto',
   /* importar el JSON de la IA, comprobarlo y guardarlo en RETOS_PROPIOS; listar, ver y borrar los suyos (RetosPropios.gs) */
   'aulaComprobarRetoPropio', 'aulaGuardarRetoPropio', 'aulaMisRetosPropios', 'aulaRetoPropio', 'aulaBorrarRetoPropio',
+  /* pestaña «Retos propios»: revisar los del alumnado, aprobarlos para grupos y una sesión y retirarlos (docente, RetosPropios.gs) */
+  'retosPropiosPanel', 'aprobarRetoPropio', 'retirarRetoPropio',
   /* labs propios: leer uno para editarlo, crear (y asignar a una sesión), cambiar y borrar (docente, LabsPropios.gs) */
   'labPropio', 'guardarLabPropio', 'borrarLabPropio',
   /* pedir un lab a medida (issue de GitHub) y quitar el pedido de su sesión (docente, Github.gs) */
@@ -85,7 +87,7 @@ function doGet(e) {
   if (docente) { inicializar_(); try { asegurarDisparador_(); asegurarDisparadorAvisos_(); asegurarDisparadorEntregas_(); asegurarDisparadorCierre_(); asegurarDisparadorDevolucion_(); } catch (err) { /* sin permiso aún: se reintenta la próxima vez */ } }
   /* defensa=1: modo defensa libre, solo el docente (al alumnado le enseñaría los retos gemelos fuera de su cita);
      defensa=<def_id>: la defensa en curso del alumno */
-  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false);
+  if (p.r) return paginaRecurso_(String(p.r), docente, alumno, p.g ? String(p.g) : '', p.defensa === '1' ? docente : p.defensa ? String(p.defensa) : false, p.probar ? String(p.probar) : '');
   var t = HtmlService.createTemplateFromFile('Interfaz');
   t.datos = jsonEnScript_({ docente: docente, url: urlApp_() });
   t.avisos = avisosJs_() + (docente ? '' : '\n' + notificacionesJs_());

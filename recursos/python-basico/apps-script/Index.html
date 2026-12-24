@@ -1243,7 +1243,7 @@ function pintarReto() {
   if (r.propio) {
     /* Reto propio: textos del JSON saneado por el aula, siempre con textContent */
     const d = document.createElement('p'); d.className = 'propuesto';
-    d.textContent = r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ti: no cuenta para la nota';
+    d.textContent = r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ' + (r.propuesto || 'ti') + ': no cuenta para la nota';
     en.append(d, mdReto(r.md));
     if (r.ejTexto) en.appendChild(ejemploPropio(r.ejTexto));
   } else {

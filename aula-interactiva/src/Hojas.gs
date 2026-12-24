@@ -107,7 +107,8 @@ var ESQUEMA = {
    * Retos propios de Python y Linux (RetosPropios.gs; formato en docs/RETOS-PROPIOS.md): una fila por autor, lab e id del
    * JSON (id_json). reto_id: RP-XXXXXXXX; autor: seudónimo A-XXXXX o DOCENTE (nunca correo ni nombre); rol: alumno | docente;
    * json: el reto ya saneado por validarRetoPropio_ (leer_ no lo trae: solo buscarFila_); estado: práctica (solo lo ve su
-   * autor) | aprobado; evaluable: sí | no; grupos: JSON [grupo_id] donde se aprueba; sesion: ses_id; aprobado: fecha ISO.
+   * autor) | aprobado; evaluable: sí | no; grupos: JSON [grupo_id] donde se aprueba; sesion: número de sesión
+   * del lab (no ses_id); aprobado: fecha ISO en que se aprobó.
    * json va al final para que leer_ lea el resto de columnas de una vez.
    */
   RETOS_PROPIOS: ['reto_id', 'autor', 'rol', 'lab', 'id_json', 'titulo', 'estado', 'evaluable', 'grupos', 'sesion', 'aprobado', 'creado', 'actualizado', 'json'],

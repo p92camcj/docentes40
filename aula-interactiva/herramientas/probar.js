@@ -4758,6 +4758,77 @@ function ronda() {
     igual([ok({ comparar: 'contiene', salida: 'Está  bien' }, 'ESTA bien\n'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'impar'), ok({ comparar: 'contiene', salida: 'par', no_contiene: ['impar'] }, 'par')], [true, false, true], 'contiene:');
     igual([ok({ comparar: 'exacta', salida: '3\n6' }, '3  \n6\n\n'), ok({ comparar: 'exacta', salida: '3\n6' }, '3 6'), ok({ comparar: 'exacta', salida: 'Hola' }, 'hola')], [true, false, false], 'exacta:');
   });
+  prueba('83. Revisar y aprobar retos propios: antes solo lo ve su autor; aprobado, todo el grupo en su sesión y ningún otro; cambiar, retirar, probar; no se aprueba lo que ha cambiado sin verlo; solo docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const reto = (id, extra, lab) => JSON.stringify(Object.assign(JSON.parse(JSON.stringify(h.EJEMPLOS_RETO_PROPIO[lab || 'python'][0])), { id }, extra));
+    const ANA = 'ana@g.educaand.es', BEA = 'bea@g.educaand.es', LEO = 'leo@g.educaand.es';
+    e.alumnos['775'] = [ANA, BEA]; e.alumnos['776'] = [LEO];
+    h.anadirGrupo('775', 'TIC I'); h.anadirGrupo('776', 'TIC II');
+    h.guardarBeta('crear-retos', ANA, true);
+    const fila = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0], ana = fila(ANA).alu_id, g1 = fila(ANA).grupo_id, g2 = fila(LEO).grupo_id;
+    h.conBloqueo_(() => {
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python' });
+      [g1, g2].forEach(g => h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: g, ses_id: 'X-A1-S1', estado: 'abierta' }));
+    });
+    const como = (c, fn) => { e.activo = c; try { return fn(); } finally { e.activo = DOCENTE; } };
+    const lab = (c, g) => como(c, () => h.aulaRecurso('python', 'retosPropiosPython', [], g).retos.map(x => [x.reto_id, x.tipo, x.sesion, x.propuesto]));
+    const id = como(ANA, () => h.aulaGuardarRetoPropio(reto('py-ana')).guardado.reto_id);
+    /* Antes de aprobarlo: solo su autora */
+    igual([lab(ANA, g1), lab(BEA, g1), lab(LEO, g2)], [[[id, 'practica', null, 'ti']], [], []]);
+    /* El panel: autor por seudónimo, sus grupos, los labs; sin nombre, correo ni JSON; cada hoja una vez */
+    h.olvidarLecturas_(); e.cache = {}; e.lecturas = {};
+    let P = h.retosPropiosPanel();
+    ['RETOS_PROPIOS', 'GRUPOS', 'ALUMNADO', 'SESIONES', 'APERTURAS'].forEach(x => { if ((e.lecturas[x] || 0) > 1) throw new Error(x + ' leída ' + e.lecturas[x] + ' veces'); });
+    const x0 = P.retos[0];
+    igual([P.retos.length, x0.reto_id, x0.autor, x0.mio, x0.estado, x0.autor_grupos, x0.grupos, x0.sesion, x0.evaluable, x0.aprobado], [1, id, ana, false, 'práctica', [g1], [], null, false, '']);
+    igual([P.labs.python.sesiones, P.labs.python.en_lab, P.labs.python.abierto.slice().sort(), P.labs.linux.abierto], [[8, 8, 10], true, [g1, g2].sort(), []]);
+    if (/@g\.educaand|enunciado/.test(JSON.stringify(P))) throw new Error('el panel lleva correos o el JSON');
+    /* Datos que no valen */
+    const visto = () => h.aulaRetoPropio(id).resumen.actualizado, op = o => Object.assign({ grupos: [g1], sesion: 2, evaluable: true, visto: visto() }, o);
+    falla(() => h.aprobarRetoPropio(id, op({ grupos: [] })), 'al menos un grupo');
+    falla(() => h.aprobarRetoPropio(id, op({ grupos: ['OTRO'] })), 'Grupo desconocido');
+    [0, 4, 1.5, '', 'x'].forEach(sesion => falla(() => h.aprobarRetoPropio(id, op({ sesion })), 'Elige la sesión'));
+    falla(() => h.aprobarRetoPropio('RP-NOEXISTE', op({})), 'ya no existe');
+    falla(() => h.aprobarRetoPropio(id, op({ visto: undefined })), 'ha cambiado');
+    /* Su autora lo sustituye mientras el docente lo mira: no se aprueba lo que no ha visto */
+    const antes = '2026-12-01T00:00:00.000Z';
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id, actualizado: antes }));
+    como(ANA, () => h.aulaGuardarRetoPropio(reto('py-ana', { titulo: 'Cambiado a última hora' })));
+    falla(() => h.aprobarRetoPropio(id, op({ visto: antes })), 'ha cambiado');
+    igual(lab(BEA, g1), []);
+    /* Aprobado: todo su grupo, en su sesión, sin saber de quién es; el otro grupo, no */
+    const r = h.aprobarRetoPropio(id, op({ grupos: [g1, g1] }));
+    igual([r.estado, r.grupos, r.sesion, r.evaluable, !!Date.parse(r.aprobado)], ['aprobado', [g1], 2, true, true]);
+    igual([lab(ANA, g1), lab(BEA, g1), lab(LEO, g2)], [[[id, 'sesion', 2, 'ti']], [[id, 'sesion', 2, 'un compañero o una compañera']], []]);
+    const f = () => h.leer_('RETOS_PROPIOS').filter(q => q.reto_id === id)[0];
+    igual([f().autor, f().estado, f().grupos, f().sesion, f().evaluable, f().aprobado, f().titulo], [ana, 'aprobado', JSON.stringify([g1]), '2', 'sí', r.aprobado, 'Cambiado a última hora']);
+    /* Cambiar: otros grupos y sesión; la fecha de aprobación y el autor se quedan */
+    h.conBloqueo_(() => h.guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id, aprobado: antes }));
+    igual(h.aprobarRetoPropio(id, { grupos: [g2], sesion: '3', evaluable: false }).aprobado, antes);
+    igual([lab(BEA, g1), lab(LEO, g2)], [[], [[id, 'sesion', 3, 'un compañero o una compañera']]]);
+    igual([f().autor, f().evaluable], [ana, 'no']);
+    /* Retirar: vuelve a verlo solo su autora; repetirlo no hace nada más */
+    [1, 2].forEach(() => igual(h.retirarRetoPropio(id).estado, 'práctica'));
+    igual([lab(ANA, g1), lab(BEA, g1), lab(LEO, g2)], [[[id, 'practica', null, 'ti']], [], []]);
+    igual([f().grupos, f().sesion, f().evaluable, f().aprobado], ['[]', '', 'no', '']);
+    /* Probar: el docente abre el lab en ese reto; el alumnado no puede pedir el de otro */
+    const pedir = () => h.aulaRecurso('python', 'retosPropiosPython', [id], g1).retos.map(q => [q.reto_id, q.tipo, q.propuesto]);
+    igual([pedir(), como(BEA, pedir)], [[[id, 'practica', ana]], []]);
+    igual([h.retoAProbar_('python', true, id), h.retoAProbar_('python', false, id), h.retoAProbar_('vonneumann', true, id), h.retoAProbar_('python', true, '"x')], [id, '', '', '']);
+    igual(h.localParaProbar_('python', 'python-basico-', { 'python-basico-tema': '"dark"' }, id), { 'python-basico-tema': '"dark"', 'python-basico-vista': '"propios"', 'python-basico-actual': JSON.stringify(id) });
+    /* El tope del lab: no se aprueba el que no cabría; y los de práctica nunca quitan sitio a los aprobados */
+    h.conBloqueo_(() => h.guardarFilas_('RETOS_PROPIOS', ['reto_id'], Array.from({ length: 40 }, (_, i) => ({ reto_id: 'RP-LLENO' + (100 + i), autor: 'DOCENTE', rol: 'docente', lab: 'python', id_json: 'py-l' + i, estado: 'aprobado', grupos: JSON.stringify([g1]), sesion: '1', creado: '2027-01-01' }))));
+    falla(() => h.aprobarRetoPropio(id, op({})), 'ya tiene 40');
+    e.activo = ANA;
+    igual(h.filasRetosPropiosLab_({ alu_id: ana, grupo_id: g1, docente: false }, 'python').map(q => q.tipo).filter(t => t === 'sesion').length, 40);
+    /* Solo el docente, y todo se escribe dentro del bloqueo */
+    ['retosPropiosPanel', 'aprobarRetoPropio', 'retirarRetoPropio'].forEach(n => { falla(() => h[n](id, {}), 'Solo para el docente'); if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta ' + n); });
+    e.activo = DOCENTE;
+    igual(e.sinBloqueo, []);
+    const pag = h.doGet({ parameter: {} }).html;
+    ['function pintarRetosPropios', 'aprobarRetoPropio', "['retos', 'Retos propios']"].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
   prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
