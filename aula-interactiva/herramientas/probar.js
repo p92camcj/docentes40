@@ -4568,7 +4568,7 @@ function ronda() {
     ['betaDatos', 'guardarBeta'].forEach(n => { if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta ' + n); });
     e.alumnos['774'] = ['ana@g.educaand.es', 'bea@g.educaand.es'];
     h.anadirGrupo('774', 'TIC I');
-    igual(h.alumnoDatos().beta, ['crear-retos']);
+    igual(h.alumnoDatos().beta, ['crear-retos', 'tutor']);
     e.activo = 'ana@g.educaand.es';
     igual(h.alumnoDatos().beta, []);
     falla(() => h.betaDatos(), 'Solo para el docente');
@@ -5787,6 +5787,124 @@ function ronda() {
     /* La interfaz */
     const pag = h.doGet({ parameter: {} }).html;
     ['cambiarOralPorFranja', 'function elegirOralPorFranja', '🎲 Al azar por franja', 'marcarDudaDefensa', 'function pintarColaOral', 'function fichaOral', '🎤 Cola del oral', '🔎 Dudo', '🎲 Sorteo', 'Guía para puntuar'].forEach(t => { if (pag.indexOf(t) < 0) throw new Error('falta en la interfaz: ' + t); });
+  });
+  /* Profesor particular (Tutor.gs): Ana, en dos grupos (dos seudónimos), y Bea; las dos, en pruebas. El reloj se cambia con reloj() */
+  const conTutor = () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const ANA = 'ana@g.educaand.es', BEA = 'bea@g.educaand.es';
+    e.alumnos['774'] = [ANA, BEA]; e.alumnos['775'] = [ANA];
+    h.anadirGrupo('774', 'TIC I'); h.anadirGrupo('775', 'CDyPC I');
+    [ANA, BEA].forEach(c => h.guardarBeta('tutor', c, true));
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    reloj('2027-01-06T10:00:00Z');
+    const como = c => { h.olvidarLecturas_(); e.activo = c; };
+    const ids = c => { h.olvidarLecturas_(); return h.leer_('ALUMNADO').filter(a => a.correo === c).map(a => a.alu_id); };
+    const ia = coste => () => { if (e.bloqueos) throw new Error('IA dentro del bloqueo'); return { respuesta: 'Piensa en el bucle.', tokens_entrada: 900, tokens_salida: 100, coste }; };
+    const pide = (c, fn, d) => { como(c); return h.conPreguntaTutor_(Object.assign({ lab: 'python', reto: 'suma', pregunta: '¿Por qué no suma?' }, d), fn || ia(0.004)); };
+    const cuota = (alu, semana) => { h.olvidarLecturas_(); const f = h.buscarFila_('TUTOR_CUOTA', ['alu_id', 'semana'], { alu_id: alu, semana: semana || '2027-01-04' }); return f && [f.usadas, f.coste, JSON.parse(f.reservas || '[]').length]; };
+    const mensajes = () => { h.olvidarLecturas_(); return h.leer_('TUTOR_MENSAJES'); };
+    return { h, e, ANA, BEA, reloj, como, ids, ia, pide, cuota, mensajes };
+  };
+  prueba('88. Profesor particular: apagado al principio, solo en pruebas; 20 preguntas por persona aunque esté en varios grupos; si la IA falla, se devuelve; se guarda la conversación con seudónimo', () => {
+    const { h, e, ANA, BEA, reloj, como, ids, ia, pide, cuota, mensajes } = conTutor();
+    igual(h.ajustesTutor_(), { activo: false, preguntas: 20, tope: 2 }, 'por defecto:');
+    let llamadas = 0; const cuenta = () => { llamadas++; return ia(0.004)(); };
+    falla(() => pide(ANA, cuenta), 'está apagado');
+    falla(() => pide(DOCENTE, cuenta), 'está apagado');
+    h.guardarAjuste_('tutor_activo', 'si');
+    ['quizá', ''].forEach(v => falla(() => h.guardarAjuste_('tutor_activo', v), 'sí'));
+    ['-1', '2.5', '', 'x', '201'].forEach(v => falla(() => h.guardarAjuste_('tutor_preguntas_semana', v), 'Número no válido'));
+    ['-1', '51', 'Infinity', null].forEach(v => falla(() => h.guardarAjuste_('tutor_tope_semana', v), 'Número no válido'));
+    igual(h.guardarAjuste_('tutor_tope_semana', '1,5'), '1.5');
+    h.guardarAjuste_('tutor_tope_semana', 2);
+    h.guardarBeta('tutor', BEA, false);
+    falla(() => pide(BEA, cuenta), 'está en pruebas');
+    como(DOCENTE); h.guardarBeta('tutor', BEA, true);
+    falla(() => pide('nadie@g.educaand.es', cuenta), 'No estás en ningún grupo');
+    falla(() => pide(ANA, cuenta, { pregunta: '  ' }), 'Escribe tu pregunta');
+    falla(() => pide(ANA, cuenta, { pregunta: 'x'.repeat(2001) }), 'demasiado larga');
+    igual([llamadas, mensajes().length, h.leer_('TUTOR_CUOTA').length], [0, 0, 0], 'nada de eso llama a la IA ni gasta:');
+    /* Una pregunta: conversación guardada con seudónimo y coste real en su fila y en el total */
+    const [A1, A2] = ids(ANA), B = ids(BEA)[0];
+    if (!A2 || A1 === A2) throw new Error('Ana debería tener dos seudónimos');
+    const r = pide(ANA);
+    igual([r.respuesta, r.quedan, r.guardada], ['Piensa en el bucle.', 19, true]);
+    const m = h.buscarFila_('TUTOR_MENSAJES', ['mensaje_id'], { mensaje_id: r.mensaje_id }); delete m._fila;
+    igual(m, { mensaje_id: r.mensaje_id, alu_id: A1, rec_id: 'python', reto: 'suma', fecha: '2027-01-06T10:00:00.000Z', semana: '2027-01-04', tokens_entrada: '900', tokens_salida: '100', coste: '0.004',
+      pregunta: '¿Por qué no suma?', respuesta: 'Piensa en el bucle.' });
+    igual([cuota(A1), cuota('TOTAL')], [['1', '0.004', 0], ['1', '0.004', 0]]);
+    /* La IA falla, no contesta o falla habiendo cobrado: la pregunta vuelve; el gasto, si lo hubo, no */
+    falla(() => pide(ANA, () => { throw new Error('IA caída'); }), 'IA caída');
+    falla(() => pide(ANA, () => ({ respuesta: ' ', coste: 0.001 })), 'no ha contestado');
+    igual([cuota(A1), cuota('TOTAL'), mensajes().length], [['1', '0.005', 0], ['1', '0.005', 0], 1]);
+    /* Cerrar dos veces la misma reserva no cambia nada */
+    como(ANA); const s = h.reservarPreguntaTutor_();
+    igual([cuota(A1), cuota('TOTAL')], [['1', '0.005', 1], ['1', '0.025', 0]], 'reservada:');
+    igual([h.cerrarReservaTutor_(s, 0, null), h.cerrarReservaTutor_(s, 0, null), cuota(A1), cuota('TOTAL')], [true, false, ['1', '0.005', 0], ['1', '0.005', 0]]);
+    /* Una ejecución cortada: su reserva cuenta 10 minutos y después vuelve la pregunta */
+    como(ANA); h.reservarPreguntaTutor_();
+    igual(h.cuotaTutor_().usadas, 2);
+    reloj('2027-01-06T10:10:00Z');
+    como(ANA); igual(h.cuotaTutor_(), { activo: true, limite: 20, usadas: 1, quedan: 19, hay_presupuesto: true, semana: '2027-01-04' });
+    /* Cuota por persona: lo gastado con el otro seudónimo cuenta, también si ha dejado ese grupo */
+    h.conBloqueo_(() => h.guardarFila_('TUTOR_CUOTA', ['alu_id', 'semana'], { alu_id: A2, semana: '2027-01-04', usadas: 17, coste: '0', reservas: '[]' }));
+    h.conBloqueo_(() => h.guardarFila_('ALUMNADO', ['alu_id'], { alu_id: A2, activo: 'no' }));
+    igual([pide(ANA).quedan, pide(ANA).quedan], [1, 0]);
+    falla(() => pide(ANA, cuenta), 'Ya has usado tus 20 preguntas');
+    igual([llamadas, pide(BEA).quedan, cuota(B)], [0, 19, ['1', '0.004', 0]], 'a Bea no le afecta:');
+    /* Si la respuesta llega y el aula está ocupada, se entrega sin guardar */
+    const o = pide(BEA, () => { e.ocupado = true; return ia(0.004)(); }); e.ocupado = false;
+    igual([o.respuesta, o.guardada], ['Piensa en el bucle.', false]);
+    falla(() => h.conBloqueo_(() => h.conPreguntaTutor_({ pregunta: 'x' }, cuenta)), 'dentro del bloqueo');
+    e.activo = DOCENTE;
+  });
+  prueba('89. Profesor particular: la semana cambia el lunes a las 00:00 de Madrid; tope de gasto entre todos; dos envíos a la vez no se pasan; cada hoja, las lecturas justas', () => {
+    const { h, e, ANA, BEA, reloj, como, ids, ia, pide, cuota, mensajes } = conTutor();
+    como(DOCENTE); h.guardarAjuste_('tutor_activo', 'sí');
+    const A = ids(ANA)[0], ajuste = (k, v) => { como(DOCENTE); h.guardarAjuste_(k, v); };
+    /* Lunes, domingo, fin de año y cambio de hora */
+    igual(['2027-01-04T10:00:00Z', '2027-01-10T22:59:59Z', '2027-01-10T23:00:00Z', '2027-01-01T10:00:00Z', '2027-03-28T21:59:00Z', '2027-03-28T22:00:00Z'].map(x => h.semanaTutor_(Date.parse(x))),
+      ['2027-01-04', '2027-01-04', '2027-01-11', '2026-12-28', '2027-03-22', '2027-03-29']);
+    /* Cuota agotada el domingo; el lunes, de nuevo entera, y lo reservado el domingo cuenta en su semana */
+    ajuste('tutor_preguntas_semana', 2);
+    reloj('2027-01-10T22:59:00Z');
+    pide(ANA);
+    const r = pide(ANA, () => { reloj('2027-01-10T23:00:30Z'); return ia(0.004)(); });
+    igual([cuota(A), cuota(A, '2027-01-11'), h.buscarFila_('TUTOR_MENSAJES', ['mensaje_id'], r).semana], [['2', '0.008', 0], null, '2027-01-04']);
+    reloj('2027-01-10T22:59:59Z'); falla(() => pide(ANA), 'El lunes tendrás más');
+    reloj('2027-01-10T23:00:30Z'); igual(pide(ANA).quedan, 1);
+    igual([cuota(A), cuota(A, '2027-01-11'), cuota('TOTAL', '2027-01-11')], [['2', '0.008', 0], ['1', '0.004', 0], ['1', '0.004', 0]]);
+    /* Dos envíos a la vez con una sola pregunta: el que entra antes en el bloqueo se la queda */
+    let otro = null;
+    como(ANA); e.antesDelBloqueo = () => { otro = h.reservarPreguntaTutor_(); };
+    falla(() => h.reservarPreguntaTutor_(), 'Ya has usado tus 2 preguntas');
+    igual([otro.quedan, cuota(A, '2027-01-11')], [0, ['1', '0.004', 1]]);
+    h.cerrarReservaTutor_(otro, 0, null);
+    /* Tope de todos: lo apartado por una pregunta en marcha también cuenta, así que dos a la vez no lo pasan */
+    reloj('2027-01-20T10:00:00Z');
+    ajuste('tutor_preguntas_semana', 20); ajuste('tutor_tope_semana', '0,03');
+    como(BEA); e.antesDelBloqueo = () => { otro = h.reservarPreguntaTutor_(); };
+    falla(() => h.reservarPreguntaTutor_(), 'límite de esta semana para toda la clase');
+    h.cerrarReservaTutor_(otro, 0.01, { pregunta: 'p', respuesta: 'r' });
+    igual(pide(ANA, ia(0.02)).guardada, true, 'justo hasta el tope:');
+    igual(cuota('TOTAL', '2027-01-18'), ['2', '0.03', 0]);
+    [ANA, BEA, DOCENTE].forEach(c => falla(() => pide(c), 'toda la clase'));
+    como(BEA); igual([h.cuotaTutor_().hay_presupuesto, h.cuotaTutor_().quedan], [false, 19]);
+    reloj('2027-01-25T10:00:00Z'); igual(pide(BEA).quedan, 19, 'el lunes, otra vez:');
+    /* Lecturas de una pregunta entera, con muchas filas de otros: cada vez que se toma el bloqueo, claves y filas suyas */
+    ajuste('tutor_tope_semana', 2);
+    h.conBloqueo_(() => {
+      const n = [...Array(300).keys()];
+      h.guardarFilas_('TUTOR_MENSAJES', ['mensaje_id'], n.map(i => ({ mensaje_id: 'M' + i, alu_id: 'A-' + i, pregunta: 'p', respuesta: 'r' })));
+      h.guardarFilas_('TUTOR_CUOTA', ['alu_id', 'semana'], n.map(i => ({ alu_id: 'A-' + i, semana: '2027-01-25', usadas: 1, coste: '0.001', reservas: '[]' })));
+    });
+    pide(ANA); como(ANA); e.lecturas = {}; e.celdasLeidas = 0; e.tomas = 0; e.escrituras = {};
+    pide(ANA);
+    igual([e.tomas, e.lecturas], [2, { ALUMNADO: 1, AJUSTES: 2, TUTOR_CUOTA: 6, TUTOR_MENSAJES: 1 }], 'bloqueos y lecturas:');
+    if (e.celdasLeidas > 2000) throw new Error('ha leído de más: ' + e.celdasLeidas);
+    igual('pregunta' in mensajes()[0], false, 'leer_ no trae los textos:');
+    e.activo = DOCENTE;
   });
 }
 

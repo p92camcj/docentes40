@@ -153,6 +153,21 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
+## Profesor particular: cuota, gasto y conversaciones (sin IA ni pantallas todavía)
+
+`src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
+
+- `datos`: `{ lab?, reto?, pregunta, coste_previsto? }`. `fn` devuelve `{ respuesta, tokens_entrada, tokens_salida, coste }` (**coste en euros**). Si falla habiendo gastado, lo dice en `error.coste`: la pregunta se devuelve, el gasto se cuenta. `coste_previsto` (0,02 € si no se da) tiene que ser lo **máximo** que puede costar la pregunta: es lo que evita pasarse del tope con varias a la vez.
+- **Ajustes** (AJUSTES; `guardarAjuste_` los valida): `tutor_activo` («no» al principio; apagado, no funciona para nadie, tampoco para el docente), `tutor_preguntas_semana` (20) y `tutor_tope_semana` (2 € entre todos).
+- **Quién**: función en pruebas `tutor` (`exigirBeta_`). El docente tiene la misma cuota y su gasto también cuenta en el tope.
+- **Por persona**: quien está en varios grupos tiene un seudónimo en cada uno; se suman todos, también los de grupos que ha dejado.
+- **Semana**: de lunes a domingo, en hora de Madrid; se guarda como la fecha de su lunes. Una pregunta cuenta en la semana en que se hizo.
+- **TUTOR_CUOTA**: una fila por seudónimo y semana, y otra `TOTAL` por semana, para no sumar la hoja dentro del bloqueo. El coste de `TOTAL` incluye lo apartado para las preguntas en marcha.
+- Si la ejecución se corta, la reserva caduca a los 10 minutos y la pregunta vuelve, pero su coste previsto se queda en `TOTAL` (no se sabe si la IA llegó a cobrar).
+- **TUTOR_MENSAJES**: con seudónimo, pero el texto es libre y el alumno puede escribir en él datos personales: no copiarlo a GitHub ni a ningún otro sitio.
+
+Pruebas 88 y 89.
+
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 
 `src/RetosCoste.gs`, solo docente. Ordena los retos elegidos de un alumno (`lab:índice`) del que más le costó al que menos, con el motivo en texto («3 intentos y pista 2»). Usa PROGRESO (superado y pistas; la nota del lab solo desempata), INTENTOS (número y puntos; el reto va en `rec_id` «lab:índice» o en `respuesta` como JSON `{"reto": …}`) y ENTREGAS (retos hechos con capturas). Coste 0-1: sin superar = 1; superado = 0,4 con la pista 2 (0,15 solo la 1) + 0,1 por intento de más (hasta 3) + 0,2 × (1 − media de puntos), como mucho 0,9. Fuerte: superado con coste < 0,2; débil: coste ≥ 0,5. Globales: `puntosFuertesDebiles(aluId, retos?)` (sin retos, todos los de sus labs con progreso) y `puntosFuertesDebilesGrupo(grupoId)` (resumen por seudónimo; en el Taller incluye las pruebas del docente). Un alumno sin datos no da error: sus retos salen «sin hacer».

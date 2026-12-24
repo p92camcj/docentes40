@@ -121,7 +121,8 @@ var VERSIONES = {
     { v: '1.69.0.108', fecha: '2026-12-24', cambios: 'Tu profesor puede revisar los retos que creas, probarlos y aprobarlos: entonces le salen a todo el grupo en la sesión del lab que elija, con «Propuesto por …» y sin tu nombre.' },
     { v: '1.70.0.109', fecha: '2026-12-24', cambios: 'Los retos propuestos que tu profesor marca como evaluables cuentan como un reto más en la nota de su sesión de Python. Si ya habías terminado esa sesión o entregado su tarea, tu nota no cambia: te salen para practicar.' },
     { v: '1.71.0.110', fecha: '2026-12-24', cambios: 'Los retos propios de Linux también se pueden resolver en su lab: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión. De momento no cuentan para la nota.' },
-    { v: '1.71.1.111', fecha: '2026-12-24', cambios: 'Repaso de los retos propios de principio a fin: crearlos con una IA, resolverlos, aprobarlos y su nota. No cambia nada en tu pantalla.' }
+    { v: '1.71.1.111', fecha: '2026-12-24', cambios: 'Repaso de los retos propios de principio a fin: crearlos con una IA, resolverlos, aprobarlos y su nota. No cambia nada en tu pantalla.' },
+    { v: '1.71.2.112', fecha: '2026-12-24', cambios: 'El aula se prepara para «Mi profesor particular» (aún no se ve nada nuevo).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

@@ -6,29 +6,52 @@
  * Fechas en ISO (UTC); los días y las horas se cuentan en la zona del script (zonaHoraria_, DefensasCitas.gs).
  */
 
-/** Ajustes y sus valores por defecto. hora_cierre: a qué hora vence una tarea; hora_informe: la del informe automático. */
-var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '15:00' };
+/**
+ * Ajustes y sus valores por defecto. hora_cierre: a qué hora vence una tarea; hora_informe: la del informe automático.
+ * Profesor particular (Tutor.gs): tutor_activo, el interruptor general; tutor_preguntas_semana, por persona;
+ * tutor_tope_semana, euros por semana entre todos.
+ */
+var AJUSTES_POR_DEFECTO = { hora_cierre: '23:59', hora_informe: '15:00', tutor_activo: 'no', tutor_preguntas_semana: '20', tutor_tope_semana: '2' };
+/** Los que son números, con sus límites, y los que son sí o no; los demás son horas «HH:MM». */
+var AJUSTES_NUMERO = { tutor_preguntas_semana: { min: 0, max: 200, entero: true }, tutor_tope_semana: { min: 0, max: 50 } };
+var AJUSTES_SI_NO = { tutor_activo: true };
 var RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 var ORIGENES_ENTREGA = ['classroom', 'aula', 'docente'];
 
 /** Valor de un ajuste (el de la hoja AJUSTES si es válido; si no, el de por defecto). */
-function ajuste_(clave) {
-  if (!AJUSTES_POR_DEFECTO.hasOwnProperty(clave)) throw new Error('Ajuste desconocido: ' + clave);
-  var f = buscarFila_('AJUSTES', ['clave'], { clave: clave });
-  var v = f ? String(f.valor).trim() : '';
-  return RE_HORA.test(v) ? v : AJUSTES_POR_DEFECTO[clave];
+function ajuste_(clave) { return ajustes_([clave])[clave]; }
+/** Lo mismo para varios, con una sola lectura: { clave: valor }. */
+function ajustes_(claves) {
+  claves.forEach(function (k) { if (!AJUSTES_POR_DEFECTO.hasOwnProperty(k)) throw new Error('Ajuste desconocido: ' + k); });
+  var filas = buscarFilas_('AJUSTES', ['clave'], claves.map(function (k) { return { clave: k }; })), r = {};
+  claves.forEach(function (k, i) {
+    try { r[k] = validarAjuste_(k, filas[i] && filas[i].valor); } catch (e) { r[k] = AJUSTES_POR_DEFECTO[k]; }
+  });
+  return r;
 }
 
-/** Valida y normaliza un ajuste («HH:MM»; «7:05» pasa a «07:05»). Lanza error si no es válido. */
+/** Valida y normaliza un ajuste («7:05» pasa a «07:05», «2,5» a «2.5», «si» a «sí»). Lanza error si no es válido. */
 function validarAjuste_(clave, valor) {
   if (!AJUSTES_POR_DEFECTO.hasOwnProperty(clave)) throw new Error('Ajuste desconocido: ' + clave);
   var v = String(valor == null ? '' : valor).trim();
+  if (AJUSTES_SI_NO[clave]) {
+    if (!/^(sí|si|no)$/i.test(v)) throw new Error('Tiene que ser «sí» o «no»: ' + valor);
+    return /^no$/i.test(v) ? 'no' : 'sí';
+  }
+  var l = AJUSTES_NUMERO[clave];
+  if (l) {
+    var n = Number(v.replace(',', '.'));
+    if (!v || isNaN(n) || n < l.min || n > l.max || (l.entero && n !== Math.floor(n))) {
+      throw new Error('Número no válido (' + (l.entero ? 'entero ' : '') + 'de ' + l.min + ' a ' + l.max + '): ' + valor);
+    }
+    return String(n);
+  }
   if (/^\d:\d\d$/.test(v)) v = '0' + v;
   if (!RE_HORA.test(v)) throw new Error('Hora no válida (HH:MM): ' + valor);
   return v;
 }
 
-/** Guarda un ajuste (las dos son horas «HH:MM»). */
+/** Guarda un ajuste (validado). */
 function guardarAjuste_(clave, valor) {
   var v = validarAjuste_(clave, valor);
   conBloqueo_(function () { guardarFila_('AJUSTES', ['clave'], { clave: clave, valor: v, actualizado: ahora_() }); });

@@ -6,7 +6,8 @@
  * Para pasar una función a todo el alumnado, se quita su comprobación (esBeta_) y su clave de FUNCIONES_BETA.
  */
 var FUNCIONES_BETA = {
-  'crear-retos': { titulo: '🧩 Crear un reto con IA', descripcion: 'Preparar el texto para pedir a una IA un reto nuevo de Python o Linux.' }
+  'crear-retos': { titulo: '🧩 Crear un reto con IA', descripcion: 'Preparar el texto para pedir a una IA un reto nuevo de Python o Linux.' },
+  'tutor': { titulo: '🎓 Mi profesor particular', descripcion: 'Preguntar dudas a una IA, con un máximo de preguntas por semana. En preparación: todavía no se ve nada.' }
 };
 var MAX_BETA_POR_FUNCION = 30;
 
