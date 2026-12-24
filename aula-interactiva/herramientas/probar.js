@@ -5059,7 +5059,48 @@ function ronda() {
     W.linea(prac, 'echo ' + 'x'.repeat(9000) + ' > grande.txt'); W.linea(prac, 'ls');
     igual(W.practicaQueCabe(prac), null);
   });
-  prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques, en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
+  prueba('87. Recorrido completo de un reto propio en el Taller con alumnos ficticios: pedirlo, importarlo y resolverlo; aprobado como evaluable, otro lo ve «Propuesto por …», lo hace y le cuenta; a quien ya había terminado o entregado no le baja', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const TALLER = 'G551655425723', [AUT, NUE, TER, ENT] = ['autora', 'nueva', 'terminada', 'entregada'].map(x => x + '@g.educaand.es');
+    e.alumnos['551655425723'] = [AUT, NUE, TER, ENT];
+    h.anadirGrupo('551655425723', 'TIC I');
+    const como = (c, fn) => { e.activo = c; try { return fn(); } finally { e.activo = DOCENTE; } };
+    const lab = (c, m, ...a) => como(c, () => h.aulaRecurso('python', m, a, TALLER));
+    const alu = c => { h.olvidarLecturas_(); return h.leer_('ALUMNADO').filter(a => a.correo === c)[0].alu_id; };
+    const nota = c => (h.progresoDe_(alu(c), 'python') || {}).nota, salen = c => lab(c, 'retosPropiosPython').retos.map(x => [x.tipo, x.sesion, x.propuesto, x.nota]);
+    const f = (hoja, claves, o) => h.conBloqueo_(() => h.guardarFila_(hoja, claves, o));
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Python', criterios: 'C.1' });
+    f('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', n: '1', titulo: 'Python', recursos: 'python' });
+    h.abrirSesion(TALLER, 'S-A1-S1');
+    h.guardarBeta('crear-retos', AUT, true);
+    /* Antes: «nueva» lleva 4 de 8; «terminada», 8; «entregada», 4 y su tarea entregada en Classroom (el aula lo sabe al abrirse el lab) */
+    [[NUE, 4], [TER, 8], [ENT, 4]].forEach(x => h.CATALOGO.python.ids.slice(0, x[1]).forEach(id => lab(x[0], 'guardarRetoPython', id, 'print(1)')));
+    h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'python', retos: [0, 1], vencimiento: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) + 'T23:59' });
+    e.entregas[e.coursework[0].id] = [{ userId: 'U-entregada', state: 'TURNED_IN', submissionHistory: [{ stateHistory: { state: 'TURNED_IN', stateTimestamp: new Date(Date.now() - 6e4).toISOString() } }] }];
+    como(ENT, () => h.doGet({ parameter: { r: 'python' } }));
+    /* 1. La autora pide el reto e importa lo que devolvió una IA de verdad; lo resuelve y su copia llega al aula */
+    const ia = fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-python.json'), 'utf8');
+    if (como(AUT, () => h.aulaPromptReto('python', 'la media de tres notas')).prompt.indexOf('la media de tres notas') < 0) throw new Error('el prompt no lleva la petición');
+    falla(() => como(NUE, () => h.aulaGuardarRetoPropio(ia)), 'en pruebas');
+    const id = como(AUT, () => h.aulaGuardarRetoPropio('```json\n' + ia + '\n```')).guardado.reto_id;
+    igual([salen(AUT), salen(NUE)], [[['practica', null, 'ti', 'no']], []]);
+    como(AUT, () => h.aulaGuardarLocal('python', { 'python-basico-propios': JSON.stringify({ [id]: { h: '2026-12-24T10:00:00.000Z' } }) }, TALLER));
+    igual(nota(AUT) || '', '', 'de práctica, sin nota:');
+    /* 2. El docente lo revisa y lo aprueba como evaluable para el Taller, sesión 1: nadie pierde lo ya hecho */
+    h.aprobarRetoPropio(id, { grupos: [TALLER], sesion: 1, evaluable: true, visto: h.aulaRetoPropio(id).resumen.actualizado });
+    igual([AUT, NUE, TER, ENT].map(salen), [[['sesion', 1, 'ti', 'cuenta']]].concat(['cuenta', 'practica', 'practica'].map(x => [['sesion', 1, 'un compañero o una compañera', x]])));
+    igual([NUE, TER, ENT].map(nota), ['S1 4,4', 'S1 10', 'S1 5'], 'aprobado, sin hacer:');
+    /* 3. Lo hacen todos: solo cambia la de «nueva» (5 de 9) y la de la autora (1 de 9) */
+    [NUE, TER, ENT, AUT].forEach(c => lab(c, 'guardarRetoPython', id, ''));
+    igual([NUE, TER, ENT, AUT].map(nota), ['S1 5,6', 'S1 10', 'S1 5', 'S1 1,1'], 'hecho:');
+    const P = h.progresoGrupo(TALLER);
+    igual([NUE, TER, ENT, AUT].map(c => { const n = h.leer_('ALUMNADO').filter(a => a.correo === c)[0].nombre, r = P.filter(x => x.nombre === n)[0].recursos.python; return [r.nota, r.propuestos || null]; }),
+      [['S1 5,6', { hechos: 1, total: 1 }], ['S1 10', null], ['S1 5', null], ['S1 1,1', { hechos: 1, total: 1 }]], 'Progreso:');
+    igual([NUE, TER, ENT, AUT].map(c => h.notasCriteriosAlumno_(alu(c)).criterios.filter(x => x.criterio === 'C.1').map(x => x.nota)[0]), [5.6, 10, 5, 1.1], 'criterio:');
+    igual(e.sinBloqueo, []);
+  });
+  prueba('77. Labs propios: validar por tipo, guardar en LABS_PROPIOS con id sin choques,en el catálogo y las sesiones como los demás; no se borra uno asignado; solo docente', () => {
     const { ctx: h, est: e } = entorno();
     h.doGet({ parameter: {} });
     const f = (hoja, claves, o) => h.guardarFila_(hoja, claves, o);

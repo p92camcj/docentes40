@@ -17,7 +17,40 @@ y pinta los textos con `textContent`, así que un reto propio nunca puede ejecut
 - En los labs: «Resolverlos en el lab de Python» y «Resolverlos en el lab de Linux» (abajo).
 - Revisarlos y aprobarlos: pestaña «Retos propios» del panel (abajo).
 - En la nota: «Los evaluables en la nota de la sesión» (abajo).
+- De principio a fin: «Recorrido completo» (abajo), con la lista para repetirlo en el Taller.
 - Lo que aún no está: que los de Linux cuenten en la nota.
+
+## Recorrido completo
+
+Cómo pasa un reto de una idea a la nota de un compañero:
+
+| Paso | Quién | Dónde | Qué queda |
+|---|---|---|---|
+| 1. Pide el reto | Alumno beta tester (o el docente) | Portada → «🧩 Crear un reto con IA» | Un texto para pegar en la IA que quiera |
+| 2. Lo importa | El mismo | Misma tarjeta: pegar, «🔎 Comprobar», «💾 Guardar para practicar» | Fila en `RETOS_PROPIOS`, `práctica`; solo la ven él y el docente |
+| 3. Lo resuelve | El mismo | Lab → «🧩 Mis retos» | Superado en la copia de su lab, sin nota |
+| 4. Lo aprueba | Docente | «Retos propios» → «Ver», «▶ Probar», «Aprobar…» (grupos, sesión, «Evaluable») | `aprobado`, `cuenta_desde` y las notas del lab al día |
+| 5. Lo hace otro | Alumnado del grupo | Lab → su sesión, «Propuesto por …» | Un reto más de esa sesión en su nota (solo Python) |
+
+- **A quien ya había terminado la sesión o entregado una tarea con retos de ella** le sale «para practicar», lo haga o no: su nota no cambia.
+- **A quien está a medias le baja un poco al aprobarlo** hasta que lo hace: con 4 de 8 (5) pasa a 4 de 9 (4,4) y, al resolverlo, a
+  5 de 9 (5,6). Es lo esperado: es un reto más.
+- **Al autor también le cuenta.** Si ya lo resolvió como práctica, le vale al volver a abrir el lab; hasta entonces figura sin hacer.
+
+Se comprueba con la prueba 87 de `probar.js` (el servidor) y con `node herramientas/crear-reto-chromium.js --parte=recorrido`
+(las páginas de verdad en Chrome, con Python, contra el servidor simulado; alumnado inventado).
+
+**Para repetirlo en el Taller real tras desplegar** (con dos cuentas de alumno de prueba, A y B):
+
+1. «Labs» → «🧪 Alumnado beta tester»: añade A. Abre en el Taller una sesión con Python básico.
+2. Con B, haz algunos retos de la sesión 1, pero no todos. Con el docente, si quieres ver el otro caso, termina los 8 (en el
+   Taller hace de alumno).
+3. Con A: prepara el texto, pégalo en una IA, trae su respuesta, comprueba y guarda. Ábrelo en «🧩 Mis retos» y resuélvelo.
+4. Con el docente: «Retos propios» → «▶ Probar» y «Aprobar…» para el Taller, sesión 1, «Evaluable».
+5. Con B: vuelve a abrir el lab. Sale en la sesión 1 con «Propuesto por un compañero o una compañera»; resuélvelo y mira en
+   «Mi nota» que la sesión es sobre 9. En «Progreso», B tiene «🧩 1 de 1 propuesto».
+6. Quien ya tenía la sesión terminada lo ve «para practicar», con la misma nota que antes.
+7. «Retirar» lo deja todo como estaba.
 
 ## Revisar y aprobar (docente, pestaña «Retos propios»)
 

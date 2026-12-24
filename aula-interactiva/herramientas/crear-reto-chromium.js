@@ -7,7 +7,12 @@
  * con las globales reales de retos propios sobre el libro simulado de probar.js (docente y alumna beta). Al final, el docente
  * revisa el reto de la alumna, lo prueba en el lab de Python de verdad (?probar=), lo aprueba para su grupo y lo retira.
  *
- *   node herramientas/crear-reto-chromium.js [ruta de chrome.exe] [--capturas=carpeta]
+ *   node herramientas/crear-reto-chromium.js [ruta de chrome.exe] [--capturas=carpeta] [--parte=recorrido]
+ *
+ * --parte=recorrido: en vez de lo anterior, el recorrido completo en un Taller con cuatro alumnos inventados, con las páginas
+ * que da doGet (portada, panel y lab de Python con Pyodide: necesita red) y todas las llamadas al código real del servidor:
+ * la autora pide el reto, lo importa y lo resuelve; el docente lo aprueba como evaluable; otra alumna lo ve con «Propuesto
+ * por …», lo hace y le cuenta; a quien ya había terminado la sesión o entregado su tarea no le cambia la nota.
  *
  * No despliega ni toca el libro: google.script.run va a un servidor local que usa el código real de src/RetosPropios.gs.
  * Mismo arnés DevTools que sesiones-chromium.js (node 22 o posterior). Sale con código 0 si todo cuadra.
@@ -24,7 +29,9 @@ const RAIZ = path.join(__dirname, '..');
 const CHROMES = [process.argv[2], process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
-const PUERTO_CDP = 9335;
+const PARTE = (process.argv.find(a => a.indexOf('--parte=') === 0) || '').slice(8); /* recorrido | vacío: las tarjetas */
+if (PARTE && PARTE !== 'recorrido') throw new Error('--parte=recorrido');
+const PUERTO_CDP = PARTE ? 9344 : 9343; /* distintos de los otros guiones: se pueden pasar a la vez */
 const CAPTURAS = (process.argv.find(a => a.indexOf('--capturas=') === 0) || '').slice(11);
 let alumnoBeta = false;
 const esperar = ms => new Promise(r => setTimeout(r, ms));
@@ -109,9 +116,189 @@ async function abrir(url) {
   return { ws, cdp, js, errores };
 }
 
+/* ---------- --parte=recorrido ---------- */
+
+const RETO_IA = fs.readFileSync(path.join(__dirname, 'ejemplo-retos', 'respuesta-ia-python.json'), 'utf8');
+const LEE_NOTAS = 'a = float(input("Nota 1: "))\nb = float(input("Nota 2: "))\nc = float(input("Nota 3: "))\nmedia = (a + b + c) / 3\nprint("Media:", media)\n';
+const BUENA = LEE_NOTAS + 'if media >= 5:\n    print("Aprueba")\nelse:\n    print("Suspende")\n';
+const MALA = LEE_NOTAS + 'if media > 5:\n    print("Aprueba")\nelse:\n    print("Suspende")\n';
+
+/* Un Taller nuevo con cuatro alumnos inventados: cada uno entra por su propio host (así no comparten localStorage) */
+function prepararTaller() {
+  const { ctx: h, est: e } = entorno(), docente = e.activo, TALLER = 'G551655425723';
+  const correo = u => u === 'docente' ? docente : u + '@g.educaand.es';
+  const como = (u, fn) => { const antes = e.activo; e.activo = correo(u); try { return fn(); } finally { e.activo = antes; } };
+  h.doGet({ parameter: {} });
+  e.alumnos['551655425723'] = ['autora', 'nueva', 'terminada', 'entregada'].map(correo);
+  h.anadirGrupo('551655425723', 'TIC I');
+  h.conBloqueo_(() => {
+    h.guardarFila_('SDA', ['sda_id'], { sda_id: 'S', titulo: 'SdA Python', criterios: 'C.1' });
+    h.guardarFila_('CRITERIOS', ['codigo'], { codigo: 'C.1', texto: 'Programa' });
+    h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'S-A1-S1', sda_id: 'S', act: 'A1', n: '1', titulo: 'Python', recursos: 'python' });
+  });
+  h.abrirSesion(TALLER, 'S-A1-S1');
+  h.guardarBeta('crear-retos', correo('autora'), true);
+  /* Lo hecho antes de aprobar el reto, por la misma llamada que hace el lab; «entregada» ha entregado su tarea en Classroom */
+  const ids = h.CATALOGO.python.ids;
+  [['nueva', 4], ['terminada', 8], ['entregada', 4]].forEach(x => como(x[0], () => ids.slice(0, x[1]).forEach(id => h.aulaRecurso('python', 'guardarRetoPython', [id, 'print(1)'], TALLER))));
+  h.crearTareaClassroom({ grupo_id: TALLER, rec_id: 'python', retos: [0, 1], vencimiento: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) + 'T23:59' });
+  e.entregas[e.coursework[0].id] = [{ userId: 'U-entregada', state: 'TURNED_IN', submissionHistory: [{ stateHistory: { state: 'TURNED_IN', stateTimestamp: new Date().toISOString() } }] }];
+  const antes = h.HtmlService.createHtmlOutputFromFile;
+  h.HtmlService.createHtmlOutputFromFile = n => n !== 'R_python' ? antes(n)
+    : h.HtmlService.createHtmlOutput(fs.readFileSync(path.join(RAIZ, '..', 'recursos', 'python-basico', 'apps-script', 'Index.html'), 'utf8'));
+  const llamar = (u, fn, args) => { if (h.FUNCIONES_GLOBALES.indexOf(fn) < 0) throw new Error('No es una función global: ' + fn); return como(u, () => h[fn].apply(null, args)); };
+  const fila = u => { h.olvidarLecturas_(); return h.leer_('ALUMNADO').filter(a => a.correo === correo(u))[0]; };
+  const nota = u => { const p = h.progresoDe_(fila(u).alu_id, 'python'); return p ? p.nota : ''; };
+  const retos = () => { h.olvidarLecturas_(); return h.leer_('RETOS_PROPIOS'); };
+  const criterio = u => h.notasCriteriosAlumno_(fila(u).alu_id).criterios.filter(x => x.criterio === 'C.1').map(x => x.nota)[0];
+  return { h, TALLER, como, llamar, fila, nota, retos, criterio };
+}
+
+async function recorrido(chrome) {
+  const T = prepararTaller();
+  const servidor = http.createServer((req, res) => {
+    const u = String(req.headers.host).split('.')[0];
+    if (req.url === '/srv') {
+      let cuerpo = '';
+      req.on('data', d => { cuerpo += d; });
+      req.on('end', () => { const q = JSON.parse(cuerpo); let r;
+        try { r = { valor: T.llamar(u, q.fn, q.args) }; } catch (e) { r = { error: e.message }; }
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r)); });
+      return;
+    }
+    if (req.url !== '/' && req.url.indexOf('/?') !== 0) { res.writeHead(404); res.end(); return; }
+    const parameter = Object.fromEntries(new URL(req.url, 'http://x').searchParams), o = T.como(u, () => T.h.doGet({ parameter }));
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(o.texto || o.getContent().replace(/<head[^>]*>/i, m => m + '<script>' + falso + '</script>'));
+  });
+  await new Promise(r => servidor.listen(0, '127.0.0.1', r));
+  const url = (u, q) => 'http://' + u + '.localhost:' + servidor.address().port + '/' + (q || '');
+  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'recorrido-retos-'));
+  const nav = spawn(chrome, ['--headless=new', '--remote-debugging-port=' + PUERTO_CDP, '--user-data-dir=' + perfil, '--no-first-run',
+    '--no-default-browser-check', '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
+  const todos = [];
+  const comprobar = (nombre, ok, detalle) => { todos.push(!!ok); console.log((ok ? '✔ ' : '✘ ') + nombre + (detalle !== undefined && !ok ? ' → ' + JSON.stringify(detalle) : '')); };
+  const esperarA = async (fn, ms) => { for (let i = 0; i < (ms || 8000) / 100; i++) { if (await fn()) return true; await esperar(100); } return false; };
+  const hasta = (p, expr, ms) => esperarA(() => p.js(expr).catch(() => false), ms);
+  const boton = (p, re, donde) => p.js('[].slice.call(document.querySelectorAll("' + donde + ' button")).filter(function (b) { return ' + re + '.test(b.textContent); })[0].click()');
+  const cerrar = async (p, quien) => { comprobar(quien + ': sin errores de JavaScript', !p.errores.length, p.errores); p.cdp('Page.close').catch(() => {}); await esperar(200); };
+  const foto = async (p, nombre) => { if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, nombre + '.png'), Buffer.from((await p.cdp('Page.captureScreenshot', {})).data, 'base64')); };
+  /* El lab de un alumno, con sus retos propios y Python ya cargados, en la vista pedida */
+  const lab = async (u, vista) => {
+    const p = await abrir(url(u, '?r=python&g=' + T.TALLER));
+    if (!(await hasta(p, 'PROPIOS.length === 1 && !document.getElementById("comprobar-reto").disabled', 60000))) throw new Error('el lab de ' + u + ' no carga (Pyodide necesita red)');
+    await p.js('document.querySelector("nav button[data-vista=' + vista + ']").click()');
+    p.lista = () => p.js('[].slice.call(document.querySelectorAll("#lista-retos .reto-b")).map(function (b) { return b.textContent; }).filter(function (t) { return /Media de tres notas/.test(t); }).join("|")');
+    p.enunciado = () => p.js('document.getElementById("enunciado").textContent');
+    p.notaLab = () => p.js('notaSesion(1)');
+    p.elegir = () => boton(p, '/Media de tres notas/', '#lista-retos');
+    p.resolver = async cod => {
+      await p.js('(function () { document.getElementById("res-reto").textContent = ""; var t = document.getElementById("ed-reto"); t.value = ' + JSON.stringify(cod) + '; t.dispatchEvent(new Event("input")); document.getElementById("comprobar-reto").click(); })()');
+      await hasta(p, '!!document.querySelector("#res-reto .resultado")', 20000);
+      return p.js('(function () { var r = document.querySelector("#res-reto .resultado"); return r ? r.className.split(" ").pop() + " " + r.textContent : ""; })()');
+    };
+    return p;
+  };
+  const enLab = u => T.llamar(u, 'aulaRecurso', ['python', 'retosPropiosPython', [], T.TALLER]).retos;
+  try {
+    let listo = null;
+    for (let i = 0; i < 50 && !listo; i++) { try { listo = await (await fetch('http://127.0.0.1:' + PUERTO_CDP + '/json/list')).json(); } catch (e) { await esperar(200); } }
+    if (!listo) throw new Error('Chrome no responde en el puerto ' + PUERTO_CDP);
+    const notas0 = ['nueva', 'terminada', 'entregada'].map(T.nota);
+    comprobar('antes: 4 de 8, 8 de 8, y 4 de 8 con la tarea entregada', notas0.join() === 'S1 5,S1 10,S1 5', notas0);
+
+    /* 1. La autora pide el reto, pega la respuesta de la IA (con ```) y la guarda */
+    const a = await abrir(url('autora'));
+    comprobar('1. autora: «🧩 Crear un reto con IA» en su portada', await hasta(a, '!!document.querySelector(".crear-reto textarea")'));
+    await a.js('document.querySelector(".crear-reto textarea").focus()');
+    await a.cdp('Input.insertText', { text: 'La media de tres notas y si aprueba' });
+    await a.js('document.querySelector(".crear-reto button.principal").click()');
+    comprobar('1. le prepara el texto para la IA, con su petición', await hasta(a, '/La media de tres notas y si aprueba/.test((document.querySelector(".crear-reto textarea[readonly]") || {}).value || "")'));
+    await a.js('document.querySelector(".importar-reto textarea").focus()');
+    await a.cdp('Input.insertText', { text: '```json\n' + RETO_IA + '\n```' });
+    await boton(a, '/Comprobar/', '.crear-reto');
+    comprobar('1. la respuesta de la IA pasa la comprobación', await hasta(a, '/Media de tres notas/.test((document.querySelector(".importar-reto .vista-reto") || {}).textContent || "")'));
+    await boton(a, '/Guardar/', '.crear-reto');
+    comprobar('1. queda en «Mis retos propios»', await hasta(a, '/Mis retos propios · 1/.test(document.querySelector(".crear-reto").textContent)') && T.retos().length === 1);
+    await cerrar(a, '1. portada de la autora');
+
+    /* 2. Lo resuelve en el lab, como práctica */
+    const id = T.retos()[0].reto_id, l = await lab('autora', 'propios');
+    comprobar('2. autora: le sale en «🧩 Mis retos»', /Media de tres notas/.test(await l.lista()), await l.lista());
+    await l.elegir();
+    let r = await l.resolver(MALA);
+    comprobar('2. con un error típico (> 5) no lo supera', /^mal /.test(r), r);
+    r = await l.resolver(BUENA);
+    comprobar('2. con su solución, sí; no cuenta para la nota', /^ok .*no cuenta para la nota/.test(r), r);
+    comprobar('2. la copia con lo superado llega al aula', await esperarA(() => { T.h.olvidarLecturas_(); const p = T.h.progresoDe_(T.fila('autora').alu_id, 'python');
+      const c = p && p.local_json ? JSON.parse(JSON.parse(p.local_json)['python-basico-propios'] || '{}') : {}; return !!(c[id] && c[id].h); }));
+    await cerrar(l, '2. lab de la autora');
+    comprobar('2. nadie más lo ve todavía', !enLab('nueva').length);
+
+    /* 3. El docente lo aprueba para el Taller, sesión 1, evaluable */
+    const d = await abrir(url('docente')), F = '[data-reto=\\"' + id + '\\"]', fila = expr => 'document.querySelector("' + F + '")' + expr;
+    await hasta(d, '!!document.querySelector("#menu button")');
+    await boton(d, '/^Retos propios$/', '#menu');
+    await hasta(d, '!!' + fila(''));
+    await boton(d, '/^Aprobar…$/', F);
+    comprobar('3. docente: «Aprobar…» trae marcado el Taller', await hasta(d, '!!' + fila('.querySelector(".aprobar-reto label.recurso input:checked")')));
+    await d.js(fila('.querySelector(".aprobar-reto select").value = "1"'));
+    await d.js(fila('.querySelector("input[aria-label=Evaluable]").click()'));
+    await boton(d, '/✔ Aprobar/', F);
+    comprobar('3. aprobado: sesión 1, Taller, evaluable', await hasta(d, '/Retos aprobados · 1.*sesión 1 · Taller.* · evaluable/.test((document.querySelector(".retos-aprobados") || {}).textContent || "")'), T.retos());
+    comprobar('3. a «nueva» ya le cuenta (4 de 9) y a «terminada» no', ['nueva', 'terminada'].map(T.nota).join() === 'S1 4,4,S1 10', ['nueva', 'terminada'].map(T.nota));
+
+    /* 4. Otra alumna lo ve en su sesión, lo hace y le cuenta */
+    const n = await lab('nueva', 's1');
+    comprobar('4. nueva: en la sesión 1, «Propuesto por un compañero o una compañera», sin el seudónimo', /Propuesto por un compañero o una compañera/.test(await n.lista()) && !/practicar/.test(await n.lista()) &&
+      (await n.js('document.documentElement.outerHTML')).indexOf(T.fila('autora').alu_id) < 0, await n.lista());
+    await n.elegir();
+    comprobar('4. el enunciado dice que cuenta', /cuenta para la nota de esta sesión/.test(await n.enunciado()), await n.enunciado());
+    r = await n.resolver(BUENA);
+    comprobar('4. lo supera', /^ok .*cuenta para la nota de esta sesión/.test(r), r);
+    comprobar('4. y le cuenta en la sesión: 5 de 9 (5,6), en el aula y en el lab', await esperarA(() => T.nota('nueva') === 'S1 5,6') && (await n.notaLab()) === 5.6, [T.nota('nueva'), await n.notaLab()]);
+    await foto(n, 'recorrido-nueva');
+    await cerrar(n, '4. lab de «nueva»');
+
+    /* 5. A quien ya había terminado la sesión o entregado la tarea no le baja, lo haga o no */
+    for (const [u, nota, sobre] of [['terminada', 'S1 10', 10], ['entregada', 'S1 5', 5]]) {
+      const p = await lab(u, 's1');
+      comprobar('5. ' + u + ': le sale «para practicar» y su nota sigue en ' + sobre, /para practicar/.test(await p.lista()) && T.nota(u) === nota && (await p.notaLab()) === sobre, [await p.lista(), T.nota(u), await p.notaLab()]);
+      await p.elegir();
+      comprobar('5. ' + u + ': el enunciado dice por qué', /ya habías terminado esta sesión o entregado su tarea/.test(await p.enunciado()), await p.enunciado());
+      r = await p.resolver(BUENA);
+      const llega = await esperarA(() => !!enLab(u)[0].hecho);
+      comprobar('5. ' + u + ': lo hace, queda guardado y la nota no cambia', llega && /^ok .*no cambia tu nota/.test(r) && T.nota(u) === nota && (await p.notaLab()) === sobre, [r, llega, T.nota(u), await p.notaLab()]);
+      await cerrar(p, '5. lab de «' + u + '»');
+    }
+
+    /* 6. A la autora, lo que resolvió como práctica le vale al volver a abrir el lab */
+    const l2 = await lab('autora', 's1');
+    comprobar('6. autora: ahora le sale en la sesión 1, «Propuesto por ti», ya superado', /^✓.*Superado · Propuesto por ti/.test(await l2.lista()), await l2.lista());
+    comprobar('6. y le cuenta: 1 de 9 (1,1)', await esperarA(() => T.nota('autora') === 'S1 1,1') && (await l2.notaLab()) === 1.1, [T.nota('autora'), await l2.notaLab()]);
+    await cerrar(l2, '6. lab de la autora');
+
+    /* 7. El docente lo ve en Progreso, y los criterios salen con esas notas */
+    await boton(d, '/^Progreso$/', '#menu');
+    comprobar('7. Progreso: «🧩 1 de 1 propuesto» solo en «nueva» y en la autora', await hasta(d, '(document.getElementById("vista").textContent.match(/🧩 1 de 1 propuesto/g) || []).length === 2'), await d.js('document.getElementById("vista").textContent.slice(0, 900)'));
+    await foto(d, 'recorrido-progreso');
+    const crit = ['nueva', 'terminada', 'entregada', 'autora'].map(T.criterio);
+    comprobar('7. criterio C.1: 5,6 · 10 · 5 · 1,1', JSON.stringify(crit) === '[5.6,10,5,1.1]', crit);
+    await cerrar(d, '7. panel del docente');
+  } catch (e) { comprobar('el recorrido llega al final', false, String(e && e.stack || e)); } finally {
+    const bien = todos.filter(Boolean).length;
+    console.log('\n' + bien + '/' + todos.length + ' comprobaciones correctas');
+    process.exitCode = bien === todos.length ? 0 : 1;
+    nav.kill(); servidor.close(); servidor.closeAllConnections();
+    await esperar(300);
+    try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (e) { /* Chrome aún lo tiene abierto */ }
+  }
+}
+
 async function main() {
   const chrome = CHROMES.find(p => fs.existsSync(p));
   if (!chrome) throw new Error('No encuentro Chrome/Chromium: pásalo como argumento');
+  if (PARTE) return recorrido(chrome);
   const servidor = http.createServer((req, res) => {
     if (req.url === '/srv') {
       let cuerpo = '';

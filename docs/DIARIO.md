@@ -2765,3 +2765,45 @@ aula-interactiva/LEEME.md                          |   2 +
  12 files changed, 623 insertions(+), 71 deletions(-)
 ```
 </details>
+
+## 2026-12-24 20:16 · Probar el recorrido completo, documentar y desplegar los retos personalizados
+
+- Hecho por: Dukas (tarea ta27664dd6c55) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> El recorrido completo de los retos personalizados funciona de principio a fin en un Taller simulado con cuatro alumnos inventados. **Falta desplegar**: no lo he hecho yo y tampoco lo he probado en el aula real. No apareció ningún fallo, así que el código de la app no cambia, solo la versión: aula **1.71.1.111** (commit `4ba282c`). Python (1.18.0.32) y Linux (1.10.1.18) se quedan como estaban.
+>
+> **Qué se ha comprobado**
+> - **Autor:** pide el reto, pega una respuesta real de una IA, la guarda y lo resuelve en «🧩 Mis retos», sin nota.
+> - **Docente:** lo aprueba como evaluable para el Taller, en la sesión 1.
+> - **Otro alumno:** lo ve con «Propuesto por un compañero o una compañera», lo hace y le cuenta. Con 4 de 8 tenía un 5; al aprobarse el reto baja a 4,4 y al resolverlo sube a 5,6.
+> - **Quien ya había terminado la sesión o entregado su tarea:** le sale «para practicar» y su nota no cambia, lo haga o no (sigue en 10 y en 5).
+> - **Autor, después de aprobarlo:** lo que resolvió como práctica le cuenta cuando vuelve a abrir el lab.
+>
+> **Pruebas**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js`, dos veces seguidas (incluye la 87, nueva) | 198/198 las dos |
+> | `crear-reto-chromium.js --parte=recorrido` (nueva, en Chrome con Python) | 34/34 |
+> | `crear-reto-chromium.js` | 37/37 |
+> | `retos-propios-chromium.js`, Python y Linux | 45/45 y 27/27 |
+>
+> **Documentación:** `LEEME.md`, `HISTORIA.md`, `RETOS-PROPIOS.md` y el mapa están al día. `RETOS-PROPIOS.md` trae la lista de pasos para repetir el rec…
+
+**Decisiones**
+- ¿Dónde se prueba el recorrido completo de los retos personalizados? → Prueba 87 en probar.js (servidor) y crear-reto-chromium.js --parte=recorrido (páginas reales en Chrome), con alumnado inventado (decidió Claude)
+- ¿Qué versión lleva el repaso? → Aula 1.71.1.111 (corrección); Python y Linux se quedan como están (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   5 +-
+ aula-interactiva/docs/HISTORIA.md                  |  24 ++-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  33 ++++
+ .../herramientas/crear-reto-chromium.js            | 191 ++++++++++++++++++++-
+ aula-interactiva/herramientas/probar.js            |  43 ++++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   2 +-
+ 7 files changed, 292 insertions(+), 9 deletions(-)
+```
+</details>
