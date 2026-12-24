@@ -2617,3 +2617,24 @@ aula-interactiva/LEEME.md                          |   6 +-
  4 files changed, 154 insertions(+), 24 deletions(-)
 ```
 </details>
+
+## 2026-12-24 01:49 · Quitar de la portada la sesión 2 del 30/11, que se aplazó, y renumerar
+
+- Hecho por: Dukas (tarea tfa5ee45a8698)
+
+> He quitado la sesión del 30/11 de la portada y hecho el commit (`695d8de`). La portada ya da como próxima la sesión 2 del lunes 11 de enero, pero **`sesion01` sigue mencionando el 30/11** y tienes que decidir si se queda. **Cambios** - **Portada (`index.html`):** la nueva sesión 2 es la del 11/01, con la lista que se retoma. Las siguientes son la 3 (1 feb) y la 4 (1 mar). - **Manual:** la frase queda «para la próxima sesión, en enero (fecha por confirmar), es tu proyecto…», sin repetir «la próxima sesión». - **Claustro:** la diapositiva también anunciaba «lunes 30 de noviembre», aunque no est…
+
+**Decisiones**
+- La presentación de la sesión 1 sigue mencionando el 30 de noviembre (diapositiva de votación y acuerdo 1 del acta). ¿Se deja o se cambia? → A: dejarla como está, porque recoge lo que se votó y acordó aquel día (decidió Julio)
+- La diapositiva del claustro también anunciaba el 30 de noviembre. ¿Se cambia? → Sí: «Próxima sesión: en enero (fecha por confirmar)» (decidió Claude)
+- ¿Cómo queda la frase del manual sin repetir «la próxima sesión»? → «Lo único que te pido para la próxima sesión, en enero (fecha por confirmar), es tu proyecto…», con la frase en negrita y sin paréntesis alrededor (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+claustro/index.html | 2 +-
+ index.html          | 7 +++----
+ manual/index.html   | 2 +-
+ 3 files changed, 5 insertions(+), 6 deletions(-)
+```
+</details>
