@@ -4,7 +4,8 @@
  * Un reto propio es JSON declarativo, sin JS ni HTML (decisión de Julio): los labs lo interpretan con su propio código
  * y lo pintan con textContent. Formato completo, límites y ejemplos en docs/RETOS-PROPIOS.md.
  * Aquí se valida, se sanea y se guarda en la hoja RETOS_PROPIOS, y se le da al lab de Python lo que le toca a cada uno
- * (al final del archivo); aprobarlo para grupos y sesiones y contarlo en la nota son otras tareas.
+ * (al final del archivo). El docente los revisa y los aprueba para grupos y una sesión en «Retos propios» (retosPropiosPanel);
+ * contarlos en la nota es otra tarea.
  */
 
 var FORMATO_RETO_PROPIO = 'aula-reto-1';
@@ -480,7 +481,7 @@ function promptLinux_() {
 
 /*
  * Estados de un reto propio: «práctica» (recién importado; solo lo ve su autor) y «aprobado» (lo aprueba el docente para
- * unos grupos y una sesión; eso es otra tarea). Cada autor, como mucho MAX_RETOS_PROPIOS (borra para guardar más).
+ * unos grupos y una sesión con aprobarRetoPropio). Cada autor, como mucho MAX_RETOS_PROPIOS (borra para guardar más).
  */
 var ESTADO_RP_PRACTICA = 'práctica', ESTADO_RP_APROBADO = 'aprobado';
 var MAX_RETOS_PROPIOS = { alumno: 30, docente: 300 };
@@ -638,6 +639,119 @@ function aulaBorrarRetoPropio(retoId) {
   });
 }
 
+/* ---------- Revisar y aprobar (docente, pestaña «Retos propios») ---------- */
+
+/**
+ * Global (docente): todos los retos propios, sin el JSON (se ve con aulaRetoPropio), y lo que hace falta para aprobarlos:
+ * de cada lab, los retos de cada sesión, si ya sabe enseñar retos propios (en_lab) y en qué grupos está abierto ahora.
+ * autor_grupos: los grupos del autor (de todas sus filas), para proponerlos al aprobar; del autor solo sale el seudónimo.
+ */
+function retosPropiosPanel() {
+  exigirDocente_();
+  var quien = quienRetoPropio_({ docente: true }), grupos = leer_('GRUPOS'), alumnado = leer_('ALUMNADO');
+  var correoDe = {}, gruposDe = {};
+  alumnado.forEach(function (a) {
+    correoDe[a.alu_id] = a.correo;
+    if (a.activo !== 'no') (gruposDe[a.correo] = gruposDe[a.correo] || []).push(a.grupo_id);
+  });
+  var labs = {};
+  ['python', 'linux'].forEach(function (id) {
+    labs[id] = { titulo: CATALOGO[id].titulo, sesiones: CATALOGO[id].sesiones, en_lab: LAB_RETOS_PROPIOS[id] === id,
+      abierto: grupos.filter(function (g) { return recursoAbierto_(g.grupo_id, id); }).map(function (g) { return g.grupo_id; }) };
+  });
+  return {
+    labs: labs,
+    grupos: grupos.map(function (g) { return { grupo_id: g.grupo_id, nombre: g.nombre, es_taller: g.es_taller === 'sí' }; }),
+    retos: leer_('RETOS_PROPIOS').map(function (f) {
+      var r = resumenRetoPropio_(f, quien);
+      r.autor_grupos = gruposDe[correoDe[f.autor]] || [];
+      r.grupos = gruposRetoPropio_(f);
+      r.sesion = f.estado === ESTADO_RP_APROBADO && CATALOGO[f.lab] ? sesionRetoPropio_(f.sesion, CATALOGO[f.lab].sesiones.length) : null;
+      r.aprobado = f.aprobado;
+      return r;
+    }).sort(function (a, b) { return String(b.actualizado).localeCompare(String(a.actualizado)); })
+  };
+}
+
+function gruposRetoPropio_(f) {
+  var g = json_(f.grupos, []);
+  return Array.isArray(g) ? g.map(String) : [];
+}
+
+/**
+ * Global (docente): aprueba un reto propio para unos grupos y una sesión de su lab, o cambia lo elegido si ya lo estaba
+ * (la fecha de aprobación no cambia). op: { grupos: [grupo_id], sesion: n, evaluable: true | false, visto }. visto: el
+ * «actualizado» del reto que se ha revisado; si el autor lo ha sustituido desde entonces, no se aprueba sin verlo.
+ */
+function aprobarRetoPropio(retoId, op) {
+  exigirDocente_();
+  var id = idSeguro_(retoId);
+  op = op || {};
+  var f = buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
+  if (!f || !RE_RETO_PROPIO_ID.test(id)) throw new Error('Ese reto ya no existe.');
+  var v = validarRetoPropio_(json_(f.json, null));
+  if (!v.ok || v.reto.lab !== f.lab) throw new Error('Este reto no pasa la comprobación: no se puede aprobar.');
+  var existen = leer_('GRUPOS').map(function (g) { return g.grupo_id; }), grupos = [];
+  (Array.isArray(op.grupos) ? op.grupos : []).map(String).forEach(function (g) {
+    if (existen.indexOf(g) < 0) throw new Error('Grupo desconocido.');
+    if (grupos.indexOf(g) < 0) grupos.push(g);
+  });
+  if (!grupos.length) throw new Error('Elige al menos un grupo.');
+  var n = Number(op.sesion), nSes = CATALOGO[f.lab].sesiones.length;
+  if (!(n >= 1 && n <= nSes && n === Math.floor(n))) throw new Error('Elige la sesión del lab (de 1 a ' + nSes + ').');
+  /* El lab enseña como mucho MAX_RETOS_PROPIOS_LAB: que ningún aprobado se quede fuera sin avisar */
+  var otros = leer_('RETOS_PROPIOS').filter(function (x) { return x.reto_id !== id && x.lab === f.lab && x.estado === ESTADO_RP_APROBADO; });
+  grupos.forEach(function (g) {
+    if (otros.filter(function (x) { return gruposRetoPropio_(x).indexOf(g) >= 0; }).length >= MAX_RETOS_PROPIOS_LAB) {
+      throw new Error('Uno de esos grupos ya tiene ' + MAX_RETOS_PROPIOS_LAB + ' retos aprobados en este lab: retira alguno antes.');
+    }
+  });
+  return conBloqueo_(function () {
+    var q = buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
+    if (!q) throw new Error('Ese reto ya no existe.');
+    var era = q.estado === ESTADO_RP_APROBADO;
+    if (q.actualizado !== f.actualizado || (!era && String(op.visto || '') !== q.actualizado)) {
+      throw new Error('El reto ha cambiado desde que lo abriste: vuelve a abrirlo y revísalo antes de aprobarlo.');
+    }
+    var ahora = ahora_();
+    var o = { reto_id: id, estado: ESTADO_RP_APROBADO, grupos: JSON.stringify(grupos), sesion: String(n), evaluable: op.evaluable === true ? 'sí' : 'no',
+      aprobado: era && q.aprobado ? q.aprobado : ahora, actualizado: ahora };
+    guardarFila_('RETOS_PROPIOS', ['reto_id'], o);
+    return { reto_id: id, estado: o.estado, grupos: grupos, sesion: n, evaluable: o.evaluable === 'sí', aprobado: o.aprobado };
+  });
+}
+
+/** Global (docente): retira la aprobación: vuelve a ser un reto de práctica que solo ve su autor (y el docente). */
+function retirarRetoPropio(retoId) {
+  exigirDocente_();
+  var id = idSeguro_(retoId);
+  return conBloqueo_(function () {
+    var f = buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id });
+    if (!f) throw new Error('Ese reto ya no existe.');
+    if (f.estado === ESTADO_RP_APROBADO) {
+      guardarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: id, estado: ESTADO_RP_PRACTICA, grupos: '[]', sesion: '', evaluable: 'no', aprobado: '', actualizado: ahora_() });
+    }
+    return { reto_id: id, estado: ESTADO_RP_PRACTICA };
+  });
+}
+
+/* «Probar»: ?r=<lab>&probar=<reto_id>, solo el docente. Clave del localStorage de cada lab que dice qué reto está abierto */
+var CLAVE_RETO_ABIERTO = { python: 'actual', linux: 'reto' };
+
+/** El reto_id que el docente quiere probar en este lab, o '' (nunca para el alumnado). */
+function retoAProbar_(rec, docente, id) {
+  id = String(id || '');
+  return docente && LAB_RETOS_PROPIOS[rec] && RE_RETO_PROPIO_ID.test(id) ? id : '';
+}
+
+/** Copia del localStorage del lab, con la vista puesta en «Mis retos» y el reto que se prueba abierto. */
+function localParaProbar_(rec, prefijo, local, id) {
+  var o = Object.assign({}, local);
+  o[prefijo + 'vista'] = JSON.stringify('propios');
+  o[prefijo + CLAVE_RETO_ABIERTO[rec]] = JSON.stringify(id);
+  return o;
+}
+
 /* ---------- Retos propios dentro del lab (por el puente: aulaRecurso «retosPropiosPython») ---------- */
 
 /*
@@ -647,25 +761,29 @@ function aulaBorrarRetoPropio(retoId) {
  *     «crear-retos» (exigirBeta_): quien no la tiene no podría crearlos ni borrarlos.
  * Ninguno cuenta aún en la nota (otra tarea del hito). El JSON se vuelve a pasar por validarRetoPropio_ antes de darlo:
  * si la fila se tocó a mano y ya no vale, no sale. Al alumnado nunca le llega el seudónimo de otro autor.
+ * probar (solo el docente): el reto que prueba antes de aprobarlo sale el primero como «practica», sea de quien sea.
  */
 var LAB_RETOS_PROPIOS = { python: 'python' };
 var MAX_RETOS_PROPIOS_LAB = 40;
 var RE_RETO_PROPIO_ID = /^RP-[A-Z0-9]{4,12}$/;
 
 /** Filas de RETOS_PROPIOS (sin el JSON) que salen en el lab, con su tipo y su sesión. Lectura ligera y en caché. */
-function filasRetosPropiosLab_(yo, rec) {
+function filasRetosPropiosLab_(yo, rec, probar) {
   var lab = LAB_RETOS_PROPIOS[rec];
   if (!lab) return [];
   var quien = quienRetoPropio_(yo), beta = esBeta_('crear-retos'), nSes = (CATALOGO[rec].sesiones || [CATALOGO[rec].retos]).length;
   var salen = [];
   leer_('RETOS_PROPIOS').forEach(function (f) {
     if (f.lab !== lab || !RE_RETO_PROPIO_ID.test(String(f.reto_id))) return;
-    var mio = quien.seudonimos.indexOf(f.autor) >= 0, grupos = json_(f.grupos, []);
-    var paraMiGrupo = f.estado === ESTADO_RP_APROBADO && (yo.docente || (Array.isArray(grupos) && grupos.map(String).indexOf(String(yo.grupo_id)) >= 0));
-    if (paraMiGrupo) salen.push({ fila: f, tipo: 'sesion', sesion: sesionRetoPropio_(f.sesion, nSes), mio: mio });
+    var mio = quien.seudonimos.indexOf(f.autor) >= 0;
+    var paraMiGrupo = f.estado === ESTADO_RP_APROBADO && (yo.docente || gruposRetoPropio_(f).indexOf(String(yo.grupo_id)) >= 0);
+    if (yo.docente && probar && f.reto_id === probar) salen.push({ fila: f, tipo: 'practica', sesion: null, mio: mio, probar: true });
+    else if (paraMiGrupo) salen.push({ fila: f, tipo: 'sesion', sesion: sesionRetoPropio_(f.sesion, nSes), mio: mio });
     else if (mio && beta) salen.push({ fila: f, tipo: 'practica', sesion: null, mio: true });
   });
-  return salen.sort(function (a, b) { return String(a.fila.creado).localeCompare(String(b.fila.creado)); }).slice(0, MAX_RETOS_PROPIOS_LAB);
+  /* Si no caben todos, se quedan fuera los de práctica, nunca los aprobados para su grupo */
+  var orden = function (s) { return s.probar ? 0 : s.tipo === 'sesion' ? 1 : 2; };
+  return salen.sort(function (a, b) { return orden(a) - orden(b) || String(a.fila.creado).localeCompare(String(b.fila.creado)); }).slice(0, MAX_RETOS_PROPIOS_LAB);
 }
 
 /** Sesión del lab de un reto aprobado: «2» o «S2» (de 1 al número de sesiones del lab); si falta o no vale, la última. */
@@ -682,8 +800,8 @@ function propuestoPorRP_(f, mio, yo) {
 }
 
 /** Los retos propios del lab con su JSON saneado: [{ reto_id, tipo, sesion, propuesto, reto }]. */
-function retosPropiosLab_(yo, rec) {
-  var salen = filasRetosPropiosLab_(yo, rec);
+function retosPropiosLab_(yo, rec, probar) {
+  var salen = filasRetosPropiosLab_(yo, rec, yo.docente ? String(probar || '') : '');
   if (!salen.length) return [];
   var filas = buscarFilas_('RETOS_PROPIOS', ['reto_id'], salen.map(function (s) { return { reto_id: s.fila.reto_id }; }));
   var lista = [];

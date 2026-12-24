@@ -19,8 +19,10 @@ function progresoDe_(aluId, rec) {
  * defensa = true: el lab abre en modo defensa libre (retos gemelos donde los haya, sin pistas y sin guardar nada).
  * defensa = '<def_id>': la defensa en curso del alumno (DefensasEnCurso.gs): además, solo sus retos de este lab, y cada
  * «Comprobar» va a DEF_ALUMNO. Si su cita no está en curso, no se sirve nada del lab.
+ * probar = '<reto_id>': el docente prueba un reto propio (RetosPropios.gs): el lab se abre en ese reto, aunque sea de práctica
+ * de un alumno. Para el alumnado se ignora.
  */
-function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
+function paginaRecurso_(rec, docente, alumno, grupoId, defensa, probar) {
   var cfg = labDe_(rec);
   if (!cfg) return ContentService.createTextOutput('Ese laboratorio no existe.');
   var cita = null;
@@ -46,8 +48,11 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa) {
     try { tareas = tareasParaLab_(docente ? 'DOCENTE' : alumno.alu_id, docente ? grupoTaller_() : alumno.grupo_id, rec, json_(p && p.datos_json, {})); } catch (e) { tareas = null; }
   }
   if (tareas && !tareas.tareas.length) tareas = null;
+  probar = defensa ? '' : retoAProbar_(rec, docente, probar);
+  var local = json_(p && p.local_json, {});
+  if (probar) local = localParaProbar_(rec, cfg.prefijo, local, probar);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
-  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: json_(p && p.local_json, {}), grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + (cfg.propio ? '' : ' · v' + versionDe_(rec)),
+  var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: local, probar: probar || undefined, grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + (cfg.propio ? '' : ' · v' + versionDe_(rec)),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
     cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas,
     lab: cfg.propio ? fichaLabPropio_(docente ? { alu_id: 'DOCENTE', grupo_id: '' } : alumno, rec, cfg, p) : undefined }) + '\n' +
@@ -110,6 +115,8 @@ function puenteJs_(datos) {
     /* En modo defensa, ninguna llamada del lab llega a aulaRecurso: así no se puede escribir en PROGRESO */
     '    if (DEF) return function () { if (ko) setTimeout(function () { ko(new Error("En la defensa no se guarda el progreso.")); }, 0); };',
     '    return function () { var r = real, args = Array.prototype.slice.call(arguments);',
+    /* El docente prueba un reto propio: se pide con los demás (el servidor solo se lo da a él) */
+    '      if (AULA.probar && (p === "retosPropiosPython" || p === "aulaRetosPropios")) args = [AULA.probar];',
     '      r = r.withSuccessHandler(function (x) { trasGuardar(String(p), args, x); if (ok) ok(x); }); if (ko) r = r.withFailureHandler(ko);',
     '      r.aulaRecurso(AULA.rec, String(p), args, AULA.grupo || ""); };',
     '  } }); }',
@@ -149,7 +156,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
   /* Retos propios que le tocan en este lab: los aprobados para su grupo y los suyos de práctica (RetosPropios.gs) */
-  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec) };
+  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec, args[0]) };
 
   /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
   var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
