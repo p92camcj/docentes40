@@ -3105,3 +3105,37 @@ aula-interactiva/LEEME.md                       |  19 +-
  10 files changed, 686 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-25 02:58 · Añadir al panel docente el control de cuota, gasto y conversaciones
+
+- Hecho por: Dukas (tarea t8a3958e3be36, urgente) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> La pestaña «Profesor particular» ya está en el panel docente. Es la versión 1.73.0.118 del aula (commit `b2d46e7`), sin desplegar. Todo está probado con la IA simulada: aún no se ha visto ninguna respuesta real. **Qué hace** - **Ajustes:** un interruptor general, las preguntas por alumno y semana (20 por defecto) y el tope de gasto semanal (2 € por defecto). Los cambios valen desde la siguiente pregunta. - **Quién lo usa:** un botón lleva a «Labs» → «Alumnado beta tester»; no hay otra lista. - **Gasto y uso:** muestra el gasto de la semana y del mes, y una tabla por alumno con una casilla par…
+
+**Decisiones**
+- Las preguntas extra que das a un alumno, ¿valen solo esa semana o se quedan fijas? → A Solo esa semana: el lunes vuelve a las normales (decidió Julio)
+- ¿En qué mes cuenta lo gastado sin conversación (preguntas que fallaron pero se cobraron, o que se cortaron)? → En el mes del lunes de su semana; las conversaciones, en el mes de su fecha (decidió Claude)
+- ¿Qué es una conversación en la lista del docente? → Lo que un alumno pregunta en una semana sobre un lab, en un grupo; salen las 100 últimas (decidió Claude)
+- ¿Cómo se sabe de qué grupo es una conversación si el alumno está en dos materias? → Se guarda con cada pregunta el grupo en que tiene abierto el lab (columna nueva grupo_id); las dudas sin lab salen en todos sus grupos (decidió Claude)
+- ¿Las preguntas extra se suman o se escribe el total? → Se escribe el total de extra de esa semana (de 0 a 100) (decidió Claude)
+- ¿Qué hacer con el fallo que ya había en main: material-labs.js leía el lab de Python de apps-script/, que se borró? → Corregir las dos rutas en un commit aparte (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |  15 +-
+ aula-interactiva/docs/HISTORIA.md                  |   6 +-
+ .../herramientas/crear-reto-chromium.js            |   2 +-
+ aula-interactiva/herramientas/material-labs.js     |   2 +-
+ aula-interactiva/herramientas/probar.js            |  97 +++++++++-
+ .../herramientas/tutor-panel-chromium.js           | 195 +++++++++++++++++++++
+ aula-interactiva/src/Hojas.gs                      |   6 +-
+ aula-interactiva/src/Interfaz.html                 | 124 ++++++++++++-
+ aula-interactiva/src/Panel.gs                      |   2 +
+ aula-interactiva/src/Tutor.gs                      |  59 ++++---
+ aula-interactiva/src/TutorPanel.gs                 | 175 ++++++++++++++++++
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |  10 +-
+ 13 files changed, 655 insertions(+), 41 deletions(-)
+```
+</details>
