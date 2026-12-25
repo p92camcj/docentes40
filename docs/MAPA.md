@@ -157,7 +157,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Herramientas: pruebas locales que simulan Apps Script (`herramientas/probar.js`), telemetría en Chromium (`telemetria-chromium.js`, `telemetria-python-chromium.js`), labs propios y recorrido completo de sesiones y labs, docente y alumno, en Chromium (`labs-propios-chromium.js`), retos propios y su recorrido completo, de pedirlos a que cuenten en la nota (`crear-reto-chromium.js`, `retos-propios-chromium.js`), tarjeta del profesor particular (`tutor-chromium.js`), currículo (`generar-curriculo.js`), material de los labs para el profesor particular (`material-labs.js`), despliegue a la misma URL (`desplegar.js`) — `aula-interactiva/`
 - Corrección de los cuestionarios escritos fuera del aula por una sesión de Claude o Dukas: procedimiento y validador del JSON de importación (ejemplo con 3 escritos inventados en `ejemplo-escritos/`) — `aula-interactiva/herramientas/corregir-escritos.md`, `validar-correcciones.js`
 - Prueba aparte de la API de Classroom en el Taller (no se despliega con el aula) — `aula-interactiva/pruebas-classroom/`
-- Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`)
+- Documentación: reglas y detalle de cada pieza (`LEEME.md`), avisos y decisiones (`DUKAS.md`), historia (`docs/HISTORIA.md`), defensas (`docs/DEFENSAS.md`), Classroom y telemetría (`docs/CLASSROOM.md`), notas (`docs/NOTAS.md`), puesta en marcha y 16 preguntas de prueba del profesor particular (`docs/PROFESOR-PARTICULAR.md`)
 
 ### Raíz
 - QR de un recurso hacia su página del site — `herramientas/qr.py`
