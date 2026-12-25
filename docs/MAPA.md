@@ -1,7 +1,7 @@
 # Mapa del proyecto
 Qué hay y dónde. Lo ponen al día las tareas que añaden, cambian o quitan algo de esta lista, en el mismo commit.
 
-El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en GitHub Pages, raíz y `comun/`), la **app del GT** (`app/`, Apps Script), el **Aula interactiva** (`aula-interactiva/`, Apps Script, con sus propias reglas en `aula-interactiva/CLAUDE.md` y `LEEME.md`) y los **Labs** (`recursos/<lab>/`, páginas que el aula sirve dentro de su webapp), más dos versiones sueltas antiguas de los Labs con cuenta educaand (`linux-tic/`, `von-neumann-tic/`).
+El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en GitHub Pages, raíz y `comun/`), la **app del GT** (`app/`, Apps Script), el **Aula interactiva** (`aula-interactiva/`, Apps Script, con sus propias reglas en `aula-interactiva/CLAUDE.md` y `LEEME.md`) y los **Labs** (`recursos/<lab>/`, páginas que el aula sirve dentro de su webapp).
 
 ## Pantallas
 
@@ -61,10 +61,6 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
 - Lab de una defensa en curso (`&defensa=<def_id>`): pantalla completa con velo, marco verde (rojo parpadeante con menos de 30 s) y temporizador «Quedan m:ss» — `DefensasPantalla.gs` (`defensaPantallaJs_`)
 
-### Versiones sueltas antiguas de los Labs (Apps Script propio, hoja del profesor)
-- Terminal Linux con cuenta educaand — `linux-tic/src/Codigo.gs` (sirve `Terminal.html` copiado por `linux-tic/desplegar.js`)
-- Von Neumann con cuenta educaand — `von-neumann-tic/src/Codigo.gs` (sirve `Simulador.html`)
-
 ## Datos
 
 ### App del GT — libro «Docentes 4.0 (datos)» (`app/src/Hojas.gs`; en pruebas, copias con sufijo `_TEST`)
@@ -108,9 +104,8 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - `src/R_material.html` (fuera de git, se genera al desplegar) — teoría y enunciados de Linux, von Neumann, binario y Python en JSON — escribe `desplegar.js` con `herramientas/material-labs.js`; lee `materialLab_` (`Tutor.gs`)
 - Datos en código: `CATALOGO` de labs (`Config.gs`), versiones (`Versiones.gs`), currículo generado (`Curriculo.gs`, de `herramientas/generar-curriculo.js`), bancos de preguntas (`BancoPreguntasLinux/Python/VonNeumann.gs`)
 
-### Labs y versiones sueltas
+### Labs
 - `localStorage` del navegador — progreso de cada lab (prefijo del `CATALOGO`, p. ej. `linux-terminal-`); dentro del aula, copia en `PROGRESO.local_json`
-- Hojas del profesor de las versiones sueltas — correo, nombre, grupo, retos y nota — escriben `linux-tic` y `von-neumann-tic`; la de Python, «Python básico · retos (datos)», es de la versión archivada, cuyo código ya solo está en el historial de git
 
 ## Servidor y lógica
 
@@ -181,10 +176,9 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - `PROGRESO.nota` (texto por sesión del lab) y las notas por criterio: la primera es la nota provisional del lab; la que cuenta para la evaluación es la de los criterios.
 - LABS_PROPIOS (`LabsPropios.gs`) y RETOS_PROPIOS (`RetosPropios.gs`): los primeros son labs enteros que crea el docente y se asignan a sesiones; los segundos, retos sueltos de Python o Linux que se hacen dentro de esos labs.
 - «Recursos» en la app del GT (hoja RECURSOS: recursos que comparte el profesorado) y «recursos» en el aula (`Recursos.gs`, `rec_id`: los Labs). Mismo nombre, cosas distintas.
-- Labs del aula (`recursos/<lab>/`) y versiones sueltas (`linux-tic/`, `von-neumann-tic/`; la de Python se archivó el 2026-12-24): las sueltas son anteriores al aula y guardan en su propia hoja; según el diario el alumnado entra siempre por el aula. No está claro en el repositorio si las sueltas siguen desplegadas.
 - Avisos del aula (hoja AVISOS) e issues de GitHub con etiqueta `aviso`: la misma cosa sincronizada en los dos sentidos cada hora (`Github.gs`). Las issues `lab a medida` son otra cosa: encargos del docente, sin sincronización.
 - Pruebas locales: `app/herramientas/simular-apps-script.js` y `aula-interactiva/herramientas/probar.js` simulan Apps Script cada una para su app; no se comparten.
-- Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, `linux-tic/desplegar.js`, `von-neumann-tic/desplegar.js`, uno por proyecto de Apps Script.
+- Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, uno por proyecto de Apps Script.
 - Marcadores de Séneca: «Rellenar acta GT» (`app/marcador/marcador.js`, rellena el acta) y «Radiografía» (`marcadores/radiografia.js`, describe una pantalla para que Gemini escriba marcadores nuevos).
 - Acta: el JSON va en cada presentación (`sesionNN/index.html`); Administración › Acta lo lee y el marcador lo pasa a Séneca.
 - Dudas: `LEEME.md` dice que los bancos de preguntas «aún no los usa ninguna pantalla», pero `DefensasPropuesta.gs` (preguntas de la defensa) e `InformeAlumno.gs` (apartado de teoría de las recomendaciones) los usan; y la cabecera de `Tareas.gs` dice «sin interfaz todavía», aunque ya la tiene. `comun/iconos/conserjeria-vega.png` no lo cita ningún fichero.

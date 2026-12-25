@@ -33,8 +33,8 @@ Los Labs nacieron como webapps independientes en `recursos/` y después se integ
 - **29 nov · Terminal Linux** (TIC I, práctica libre y 16 retos) y **Python básico** (Creación Digital, práctica
   y 16 retos con nota, Python en el navegador, guion de 2 sesiones).
 - **30 nov (mañana)**: versiones con cuenta educaand en Apps Script que guardan retos y nota en una hoja del
-  profesor (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`); las versiones de GitHub Pages
-  enlazan a ellas.
+  profesor (Linux, von Neumann y Python, cada una en su carpeta); las versiones de GitHub Pages enlazaban a ellas.
+  Retiradas del repositorio el 24 y 25 de diciembre de 2026: su código queda en el historial de git.
 
 ### 30 nov 2026 · Nace la webapp única (aula 1.0.0.1 – 1.5.1.8)
 - 07:42 Esqueleto (commit `9b94931`): grupos y Taller desde Classroom, SdA del Generador, sesiones abiertas por

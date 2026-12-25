@@ -185,9 +185,6 @@
 </header>
 
 <main>
-  <div class="tarjeta" id="aviso-cuenta" hidden style="margin-bottom:1rem;border-color:var(--accent)">
-    <strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tu nota se guardará en tu cuenta (y le llega a tu profesor).
-  </div>
   <!-- TEORÍA (presentación) -->
   <section class="vista" id="v-teoria">
     <button class="btn" id="volver-reto" hidden style="margin-bottom:0.5rem"></button>
@@ -354,8 +351,7 @@
    ========================================================================== */
 const HOME = '/home/alumno', USUARIO = 'alumno', EQUIPO = 'mint';
 const ALMACEN = 'linux-terminal-';
-/* Dirección de la versión con cuenta educaand (Apps Script). La de GitHub Pages enlaza a ella. */
-const URL_APP = 'https:\/\/script.google.com/a/macros/g.educaand.es/s/AKfycbwDBo5gzipHWiIgTYrVWAmGLOVBgCaoPd_Al5_0Go9zEUs3GKZL-TXDCCbB-mSg7fPDXQ/exec';
+/* Servidor: solo dentro del Aula interactiva (Apps Script); en GitHub Pages no hay. */
 const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
 const $ = id => document.getElementById(id);
 function D(h) { return { t: 'd', m: 0o755, h: h || {} }; }
@@ -2022,7 +2018,7 @@ function cargarPropios() {
     return;
   }
   irA(VISTA0);
-  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
+  if (!GAS) { if (!alumno) abrirAlumno(); return; }
   /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
   nube = '⏳'; pintarNota(); cargarPropios();
   GAS.withSuccessHandler(r => {

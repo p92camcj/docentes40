@@ -413,7 +413,6 @@
     <section class="vista" id="v-retos">
       <div class="retos">
         <div class="tarjeta">
-          <div class="alumno-linea" id="aviso-cuenta" hidden style="font-weight:400"><span><strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tus retos se guardarán en tu cuenta (y le llegan a tu profesor).</span></div>
           <div class="alumno-linea"><span id="alumno-texto"></span><span id="nube"></span><button class="btn mini" onclick="abrirAlumno()">Cambiar</button></div>
           <div class="alumno-linea"><span class="pill" id="pill-hechos"></span><button class="pill" id="pill-medalla" onclick="verMiMedalla()"></button></div>
           <div class="escalera" id="escalera"></div>
@@ -525,8 +524,7 @@ const OPS = [
   { cod: '0111', sim: '…', nombre: 'Fin' }
 ];
 const ALMACEN = 'von-neumann-';
-/* Versión con cuenta educaand (Apps Script): guarda los retos en la hoja del profesor. La de GitHub Pages enlaza a ella. */
-const URL_APP = 'https:\/\/script.google.com/a/macros/g.educaand.es/s/AKfycbzlk-K-Uf4BE972873wH7E9lFHyViNPJS9iKnXRxG6DtwLcAMunOoz-U8wRoMIkCv0P/exec';
+/* Servidor: solo dentro del Aula interactiva (Apps Script); en GitHub Pages no hay. */
 const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
 
 let BD = 4;                      /* bits de dirección: 4 → 16 celdas, 5 → 32 */
@@ -1535,7 +1533,7 @@ function sincronizar() {
     .aulaGuardar({ nombre: al.nombre, grupo: al.grupo, hechos: progreso.hechos });
 }
 function iniciarCuenta() {
-  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } return; }
+  if (!GAS) return;
   $('nota-alumno').textContent = 'Se guarda en tu cuenta junto a tus retos para que tu profesor lo vea.';
   nube = '⏳'; pintarNube();
   GAS.withSuccessHandler(r => {
