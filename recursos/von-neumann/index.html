@@ -214,6 +214,7 @@
      ========================================================================== */
   .retos { display: grid; grid-template-columns: 0.9fr 1.4fr; gap: 0.8rem; flex: 1; min-height: 0; }
   .alumno-linea { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-weight: 700; }
+  .alumno-linea[hidden] { display: none; }
   .pill { border: 2px solid var(--border-color); border-radius: 99rem; padding: 0.1rem 0.7rem; font-weight: 800; background: var(--bg-surface); font-size: 0.95rem; }
   .escalera { display: flex; flex-direction: column; gap: 0.35rem; overflow-y: auto; }
   .peldano { display: flex; gap: 0.6rem; align-items: center; text-align: left; border: 2px solid var(--border-color); background: var(--bg-surface); border-radius: var(--radius-md); padding: 0.35rem 0.6rem; font-size: 1rem; }
@@ -413,7 +414,7 @@
     <section class="vista" id="v-retos">
       <div class="retos">
         <div class="tarjeta">
-          <div class="alumno-linea" id="aviso-cuenta" hidden style="font-weight:400"><span><strong>¿Tienes cuenta @g.educaand.es?</strong> <a id="enlace-cuenta" href="#" target="_top">Entra aquí</a> y tus retos se guardarán en tu cuenta (y le llegan a tu profesor).</span></div>
+          <div class="alumno-linea" id="aviso-aula" hidden style="font-weight:400"><span><strong>¿Tu clase usa el Aula interactiva?</strong> <a id="enlace-aula" href="#" target="_top">Entra en el aula</a> con tu cuenta @g.educaand.es: allí tus retos se guardan y le llegan a tu profesor.</span></div>
           <div class="alumno-linea"><span id="alumno-texto"></span><span id="nube"></span><button class="btn mini" onclick="abrirAlumno()">Cambiar</button></div>
           <div class="alumno-linea"><span class="pill" id="pill-hechos"></span><button class="pill" id="pill-medalla" onclick="verMiMedalla()"></button></div>
           <div class="escalera" id="escalera"></div>
@@ -525,8 +526,9 @@ const OPS = [
   { cod: '0111', sim: '…', nombre: 'Fin' }
 ];
 const ALMACEN = 'von-neumann-';
-/* Versión con cuenta educaand (Apps Script): guarda los retos en la hoja del profesor. La de GitHub Pages enlaza a ella. */
-const URL_APP = 'https:\/\/script.google.com/a/macros/g.educaand.es/s/AKfycbzlk-K-Uf4BE972873wH7E9lFHyViNPJS9iKnXRxG6DtwLcAMunOoz-U8wRoMIkCv0P/exec';
+/* Portada del Aula interactiva: la página de GitHub Pages enlaza a ella (al aula, no al lab: el alumnado entra siempre por ahí). */
+const URL_AULA = 'https:\/\/script.google.com/a/macros/g.educaand.es/s/AKfycbzL7u2SZSpp074q2mLeJesPX43KuWLQL3eZjkV4NcnhAsOjT2YjgnTpChZmv4UIMFVh/exec';
+/* Servidor: solo dentro del Aula interactiva (Apps Script); en GitHub Pages no hay. */
 const GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
 
 let BD = 4;                      /* bits de dirección: 4 → 16 celdas, 5 → 32 */
@@ -1535,7 +1537,7 @@ function sincronizar() {
     .aulaGuardar({ nombre: al.nombre, grupo: al.grupo, hechos: progreso.hechos });
 }
 function iniciarCuenta() {
-  if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } return; }
+  if (!GAS) { $('enlace-aula').href = URL_AULA; $('aviso-aula').hidden = false; return; }
   $('nota-alumno').textContent = 'Se guarda en tu cuenta junto a tus retos para que tu profesor lo vea.';
   nube = '⏳'; pintarNube();
   GAS.withSuccessHandler(r => {

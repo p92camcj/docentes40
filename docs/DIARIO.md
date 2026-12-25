@@ -3076,6 +3076,37 @@ aula-interactiva/LEEME.md               |  24 +++--
 ```
 </details>
 
+## 2026-12-25 02:57 · Archivar las versiones sueltas linux-tic y von-neumann-tic
+
+- Hecho por: Dukas (tarea t0ac3ba56124c)
+
+> He aplicado la opción C: las páginas públicas de Linux y von Neumann enlazan ahora al Aula interactiva. Las versiones sueltas siguen retiradas y la tarea queda terminada, sin publicar nada.
+>
+> **Qué cambia (commit `8ae02a6`)**
+> - **Aviso nuevo:** «¿Tu clase usa el Aula interactiva? Entra en el aula con tu cuenta @g.educaand.es: allí tus retos se guardan y le llegan a tu profesor».
+> - **URL del aula en el repositorio:** hasta ahora solo estaba en un fichero local, y con este enlace pasa a ser visible en la página pública. Solo pueden entrar cuentas del dominio, y quien no está en ningún grupo ve un mensaje que se lo explica.
+>
+> **Corrección a mi resumen anterior**
+> Dije que el aviso antiguo nunca se veía dentro del aula, y en von Neumann no era cierto. Un fallo de estilo hacía que saliera en «Retos», con un enlace que no llevaba a nada. Está corregido y ese lab sube a la versión 1.4.1.8.
+>
+> **Comprobación**
+> - En Chrome, el aviso se ve en las dos páginas públicas con el enlace correcto, y no se ve cuando se simula el aula. No he abierto el enlace con una cuenta real.
+> - Las pruebas del aula dan 218/218, y los labs de Linux y von Neumann dentro del aula 12/12 cada uno.
+> - `git grep` de los dos nombres retirados solo da `docs/DIARIO.md`.
+>
+> **Decisión mía**
+> - El enlace va a la portada del aula y no a cada lab. Julio ya decidió que el alumnado entra siempre por ahí, y el enlace directo da un mensaje de error si la sesión no está abierta.
+>
+> **Pendiente**
+> - **Desplegar el aula:** `cd aula-intera…
+
+**Decisiones**
+- Las páginas públicas (GitHub Pages) de Linux y von Neumann mostraban «¿Tienes cuenta @g.educaand.es? Entra aquí», con un enlace a las versiones retiradas. ¿Qué hacemos con ese aviso? → C Cambiarlo por un enlace al Aula interactiva (decidió Julio)
+- ¿Se arreglan aquí las rutas a la copia de Python ya borrada (material-labs.js y crear-reto-chromium.js)? → Sí: ahora leen recursos/python-basico/index.html (decidió Claude)
+- ¿Se cambia la mención a las carpetas en aula-interactiva/docs/HISTORIA.md? → Sí: se cuenta lo mismo sin nombrar las carpetas y se añade cuándo se retiraron (decidió Claude)
+- ¿Se sube la versión de los labs de Linux y von Neumann por quitar el aviso? → No (decidió Claude)
+- ¿El aviso de las páginas públicas enlaza a la portada del aula o directamente a cada lab? → A la portada del aula (decidió Claude)
+- ¿Se sube la versión de los labs? → Solo la de von Neumann (1.4.1.8); sustituye a lo dicho antes de no subir ninguna (decidió Claude)
 ## 2026-12-25 02:45 · Añadir la tarjeta «Mi profesor particular» en la portada del alumno
 
 - Hecho por: Dukas (tarea t1616619bf346, urgente) · Hito: Asistente profesor particular (para el 2026-12-27)
@@ -3092,6 +3123,21 @@ aula-interactiva/LEEME.md               |  24 +++--
 <details><summary>Archivos</summary>
 
 ```
+.../herramientas/crear-reto-chromium.js            |   2 +-
+ aula-interactiva/herramientas/material-labs.js     |   2 +-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |  12 +--
+ linux-tic/.gitignore                               |   3 -
+ linux-tic/desplegar.js                             |  49 ---------
+ linux-tic/src/Codigo.gs                            | 108 --------------------
+ linux-tic/src/appsscript.json                      |  15 ---
+ recursos/linux-terminal/index.html                 |  11 ++-
+ recursos/von-neumann/index.html                    |  10 +-
+ von-neumann-tic/.gitignore                         |   3 -
+ von-neumann-tic/desplegar.js                       |  49 ---------
+ von-neumann-tic/src/Codigo.gs                      | 110 ---------------------
+ von-neumann-tic/src/appsscript.json                |  15 ---
+ 15 files changed, 21 insertions(+), 375 deletions(-)
 aula-interactiva/LEEME.md                       |  19 +-
  aula-interactiva/docs/HISTORIA.md               |   2 +-
  aula-interactiva/herramientas/probar.js         |  44 ++++
