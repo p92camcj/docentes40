@@ -145,7 +145,7 @@ function prepararTaller() {
   e.entregas[e.coursework[0].id] = [{ userId: 'U-entregada', state: 'TURNED_IN', submissionHistory: [{ stateHistory: { state: 'TURNED_IN', stateTimestamp: new Date().toISOString() } }] }];
   const antes = h.HtmlService.createHtmlOutputFromFile;
   h.HtmlService.createHtmlOutputFromFile = n => n !== 'R_python' ? antes(n)
-    : h.HtmlService.createHtmlOutput(fs.readFileSync(path.join(RAIZ, '..', 'recursos', 'python-basico', 'apps-script', 'Index.html'), 'utf8'));
+    : h.HtmlService.createHtmlOutput(fs.readFileSync(path.join(RAIZ, '..', 'recursos', 'python-basico', 'index.html'), 'utf8'));
   const llamar = (u, fn, args) => { if (h.FUNCIONES_GLOBALES.indexOf(fn) < 0) throw new Error('No es una función global: ' + fn); return como(u, () => h[fn].apply(null, args)); };
   const fila = u => { h.olvidarLecturas_(); return h.leer_('ALUMNADO').filter(a => a.correo === correo(u))[0]; };
   const nota = u => { const p = h.progresoDe_(fila(u).alu_id, 'python'); return p ? p.nota : ''; };
