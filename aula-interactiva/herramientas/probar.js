@@ -6335,6 +6335,42 @@ function ronda() {
     nada('sin cuota o apagado, sin IA:', n);
     e.activo = DOCENTE;
   });
+  prueba('101. Profesor particular, las 16 preguntas de docs/PROFESOR-PARTICULAR.md: el docente puede hacerlas todas en el Taller con su cuota, cada una con su material; la de sus notas, sin IA', () => {
+    const { h, ANA, BEA, vistas, api, bien, f, como } = conPreguntas(), doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'PROFESOR-PARTICULAR.md'), 'utf8');
+    const filas = doc.split(/\r?\n/).filter(l => /^\| \d+ \|/.test(l)).map(l => l.split('|').slice(1, -1).map(x => x.trim()));
+    igual(filas.map(x => [x[0], x.length]), [...Array(16).keys()].map(i => [String(i + 1), 6]), 'la tabla:');
+    const T = h.grupoTaller_();
+    f('SESIONES', ['ses_id'], [{ ses_id: 'T1', sda_id: 'S', act: 'A9', n: '1', recursos: 'python,linux,vonneumann,binario' }]);
+    f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: T, ses_id: 'T1', estado: 'abierta' }]);
+    /* Encendido y sin nadie habilitado: solo contesta al docente */
+    [ANA, BEA].forEach(c => h.guardarBeta('tutor', c, false));
+    como(ANA); falla(() => h.aulaTutorPreguntar({ pregunta: 'Hola' }), 'está en pruebas'); como(DOCENTE);
+    const labs = h.aulaTutorDatos().labs, usados = {}, cfg = h.configClaudeTutor_();
+    let maximo = 0;
+    api.sale = bien('Vale.');
+    filas.forEach(([n, lab, titulo, pregunta, celda]) => {
+      const l = labs.filter(y => y.lab === lab)[0], antes = vistas.length;
+      if (lab && !l) throw new Error(n + ': el lab ' + lab + ' no sale en la tarjeta');
+      const reto = titulo ? [].concat(...l.sesiones).filter(y => y.titulo === titulo)[0] : { id: '' };
+      if (!reto) throw new Error(n + ': no existe el reto ' + titulo);
+      const pegado = celda.split('<br>').map(t => t.replace(/^`|`$/g, '')).join('\n');
+      como(DOCENTE);
+      const r = h.aulaTutorPreguntar({ lab, reto: reto.id, grupo: l ? l.grupo_id : '', pregunta, pegado });
+      if (n === '14') { igual([r.tipo, vistas.length], ['notas', antes], 'la de sus notas:'); return; }
+      igual([r.tipo, r.guardada, vistas.length], ['respuesta', true, antes + 1], n + ':');
+      const c = vistas[antes].cuerpo, texto = c.messages[0].content;
+      if (texto.indexOf('<pregunta>\n' + pregunta + '\n</pregunta>') !== 0) throw new Error(n + ': ' + texto);
+      if (pegado && texto.indexOf('<pegado>\n' + pegado + '\n</pegado>') < 0) throw new Error(n + ': no va lo pegado');
+      const espera = !lab ? 'No ha elegido ningún lab' : 'Lab «' + h.CATALOGO[lab].titulo + '»' + (titulo ? ', reto ' + titulo.replace('. ', ': ') : '. Retos:');
+      if (c.system.indexOf(espera) < 0) throw new Error(n + ': sin su material');
+      maximo += h.peticionClaude_(cfg, c.system, c.messages).maximo;
+      usados[lab] = true;
+    });
+    igual(Object.keys(usados).sort(), ['', 'binario', 'linux', 'python', 'vonneumann'], 'los cuatro labs y sin lab:');
+    como(DOCENTE);
+    igual([h.cuotaTutor_().usadas, h.cuotaTutor_().quedan], [15, 5]);
+    igual(Math.ceil(maximo * 100), 5, 'céntimos que pueden costar como mucho las 15 (si cambia, también en el documento):');
+  });
   prueba('98. Profesor particular, tarjeta (aulaTutorDatos): cuota, solo los labs abiertos de sus grupos con sus retos y su conversación de la semana; con una defensa, nada; sin IA, sin escribir y cada hoja una vez', () => {
     const { h, e, ANA, BEA, vistas, duda, como, reloj, f, A2, g1, g2 } = conPreguntas();
     const datos = c => { como(c); try { return h.aulaTutorDatos(); } finally { como(DOCENTE); } };
