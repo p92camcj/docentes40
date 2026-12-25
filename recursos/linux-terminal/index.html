@@ -107,6 +107,11 @@
   .mapa button.actual { outline: 3px solid var(--accent); outline-offset: 1px; }
   .etq-sesion { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .enunciado p { margin-top: 0.45rem; }
+  .mapa button.propio:not(.hecho) { background: #EDE4F7; border-color: #B79AD9; color: #5B3A8A; }
+  .md-reto ul { margin: 0.3rem 0 0.3rem 1.3rem; }
+  .enunciado .propuesto { color: var(--text-muted); font-size: 0.9rem; }
+  .ejemplo-propio { margin-top: 0.6rem; padding: 0.5rem 0.7rem; border-radius: 0.5rem; background: var(--bg-subtle); font-family: var(--font-mono); font-size: 0.88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ejemplo-propio b { color: var(--accent-dark); }
   .estado { margin-top: 0.7rem; padding: 0.6rem 0.75rem; border-radius: 0.5rem; border: 1px solid transparent; display: none; }
   .estado.ok { display: block; background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
   .estado.mal { display: block; background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
@@ -172,6 +177,7 @@
     <button class="pestana" data-vista="aprende">📖 Chuleta</button>
     <button class="pestana" data-vista="practica">⌨️ Práctica</button>
     <button class="pestana" data-vista="retos">🏆 Retos</button>
+    <button class="pestana" data-vista="propios" id="tab-propios" hidden>🧩 Mis retos</button>
     <button class="pestana" data-vista="nota">🎓 Mi nota</button>
   </nav>
   <select class="color-term" id="color-term" title="Colores de la terminal" aria-label="Colores de la terminal"></select>
@@ -270,11 +276,18 @@
     </div>
     <div class="retos">
       <div class="tarjeta">
+        <div id="mapa-lab">
         <div class="marcador">Superados: <strong id="n-hechos">0</strong> / <span id="n-total">16</span> · Nota: <strong id="nota-mini">S1 0 · S2 0</strong></div>
         <span class="etq-sesion">Sesión 1</span>
         <div class="mapa" id="mapa-1"></div>
         <span class="etq-sesion">Sesión 2</span>
         <div class="mapa" id="mapa-2"></div>
+        <p class="nota" id="propuestos-sub" hidden></p>
+        </div>
+        <div id="mapa-propios" hidden>
+          <p class="nota" id="propios-sub"></p>
+          <div class="mapa" id="mapa-p"></div>
+        </div>
         <hr style="border:0;border-top:1px solid var(--border-color);margin:0.4rem 0 0.6rem">
         <div class="enunciado">
           <span class="etq-sesion" id="reto-num"></span>
@@ -1233,21 +1246,132 @@ const RETOS = RETOS_BASE.map((r, i) => DEFENSA && GEMELOS[i] ? Object.assign({},
    y cada «Comprobar» se apunta en su defensa (nunca en su progreso). MIOS: los retos que se pueden abrir. */
 const CITA = DEFENSA && Array.isArray(window.__aulaDefensaRetos) ? window.__aulaDefensaRetos.map(Number).filter(i => RETOS_BASE[i]) : null;
 const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map((_, i) => i);
-/* Autoprueba: cada gemelo no se supera sin hacer nada y sí con sus órdenes de solución */
+/* Autoprueba de un reto (gemelo o propio): no se supera sin hacer nada y sí con sus órdenes de solución, sol(st) → [órdenes] */
+function autoprueba(g, sol) {
+  try {
+    const vacio = estadoNuevo(); if (g.preparar) g.preparar(vacio);
+    if (g.comprobar(vacio).ok) return { ok: false, msg: 'se supera sin hacer nada' };
+    const st = estadoNuevo(); if (g.preparar) g.preparar(st);
+    sol(st).forEach(c => ejecutarLinea(st, c));
+    const r = g.comprobar(st);
+    return { ok: r.ok, msg: r.ok ? 'pasa su comprobación' : r.msg };
+  } catch (e) { return { ok: false, msg: 'error: ' + e.message }; }
+}
 function probarGemelos() {
   return Object.keys(GEMELOS).map(Number).map(i => {
-    const g = Object.assign({}, RETOS_BASE[i], { preparar: null }, GEMELOS[i]), nombre = (i + 1) + '. ' + g.titulo;
-    try {
-      const vacio = estadoNuevo(); if (g.preparar) g.preparar(vacio);
-      if (g.comprobar(vacio).ok) return { i, nombre, ok: false, msg: 'se supera sin hacer nada' };
-      const st = estadoNuevo(); if (g.preparar) g.preparar(st);
-      g.sol(st).forEach(c => ejecutarLinea(st, c));
-      const r = g.comprobar(st);
-      return { i, nombre, ok: r.ok, msg: r.ok ? 'pasa su comprobación' : r.msg };
-    } catch (e) { return { i, nombre, ok: false, msg: 'error: ' + e.message }; }
+    const g = Object.assign({}, RETOS_BASE[i], { preparar: null }, GEMELOS[i]);
+    return Object.assign({ i, nombre: (i + 1) + '. ' + g.titulo }, autoprueba(g, g.sol));
   });
 }
 window.probarGemelos = probarGemelos;
+/* ==========================================================================
+   RETOS PROPIOS (formato «aula-reto-1», aula-interactiva/docs/RETOS-PROPIOS.md)
+   El aula los da por el puente (aulaRetosPropios): los aprobados para el grupo salen en su sesión con «Propuesto por …»
+   y los de práctica del alumno, en «🧩 Mis retos». Ninguno cuenta en la nota ni en las medallas: van en PROPIOS, aparte de
+   RETOS, y su clave es su reto_id («RP-…») en vez del índice. Aquí la preparación y las comprobaciones declarativas se
+   convierten en preparar(st) y comprobar(st), como los de RETOS_BASE.
+   ========================================================================== */
+const rutaPropia = r => absoluta(r, HOME);
+function prepararPropio(st, reto) {
+  (reto.preparacion || []).forEach(p => {
+    const ruta = rutaPropia(p.ruta);
+    if (p.tipo === 'carpeta') { crearRuta(st.fs, ruta); return; }
+    if (!crearRuta(st.fs, ruta.slice(0, ruta.lastIndexOf('/')))) return;
+    const { d, nombre } = padre(st.fs, ruta);
+    if (nombreValido(nombre) && (!tiene(d.h, nombre) || d.h[nombre].t === 'f')) d.h[nombre] = F(p.contenido);
+  });
+  const ini = rutaPropia(reto.empezar_en || '~');
+  if (crearRuta(st.fs, ini)) st.cwd = st.prev = ini;
+}
+/* Sin espacios al final de cada línea ni en los extremos (el aula recorta igual el texto esperado) */
+function normPropio(t) { return String(t).replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').trim(); }
+function cumpleTexto(real, p) { const a = normPropio(real), b = normPropio(p.texto); return p.comparar === 'exacta' ? a === b : a.includes(b); }
+/* Lo que escribe una orden que solo lee, en una copia del estado: nunca cambia lo que ha hecho el alumno. Dos formas: como
+   se ve en la terminal y como sale por una tubería (ls pone los nombres en una fila o uno por línea); vale cualquiera */
+function salidasDe(st, orden) {
+  return [orden, orden + ' | cat'].map(o => {
+    const copia = clonar(st); copia.paq = INSTALABLES.slice();
+    return ejecutarLinea(copia, o, true).filter(x => !x.cls && !x.limpiar).map(x => x.piezas ? x.piezas.map(t => t[0]).join('') : x.t).join('\n');
+  });
+}
+/* Una comprobación declarativa → '' si se cumple o el mensaje para el alumno */
+function falloPropio(st, p) {
+  const n = p.ruta ? nodo(st.fs, rutaPropia(p.ruta)) : null;
+  const esa = !!n && (!p.clase || n.t === (p.clase === 'carpeta' ? 'd' : 'f'));
+  const que = p.clase === 'carpeta' ? 'la carpeta ' : p.clase === 'archivo' ? 'el archivo ' : '';
+  let bien = false, msg = 'Todavía no está como pide el enunciado.';
+  if (p.tipo === 'existe') { bien = esa; msg = 'No encuentro ' + que + p.ruta + '.'; }
+  else if (p.tipo === 'no_existe') { bien = !esa; msg = 'Todavía existe ' + que + p.ruta + '.'; }
+  else if (p.tipo === 'contenido') {
+    const hay = !!n && n.t === 'f';
+    bien = hay && cumpleTexto(n.c, p);
+    msg = hay ? 'El contenido de ' + p.ruta + ' no es el que pide el enunciado.' : 'No encuentro el archivo ' + p.ruta + '.';
+  } else if (p.tipo === 'salida') { bien = salidasDe(st, p.orden).some(t => cumpleTexto(t, p)); msg = 'La orden `' + p.orden + '` no escribe lo que debería.'; }
+  return bien ? '' : (p.mensaje || msg);
+}
+/* Órdenes y operadores que ha usado (en su historial): lo que va entre comillas o como argumento no cuenta */
+function usadosEn(hist) {
+  const u = new Set();
+  hist.forEach(h => {
+    let toks; try { toks = tokenizar(h); } catch (e) { return; }
+    let toca = true;
+    toks.forEach((t, i) => {
+      const antes = i > 0 ? toks[i - 1].op || '' : '';
+      if (t.op) { u.add(t.op); if (!/^[<>]/.test(t.op)) toca = true; }
+      else if (toca && !/^[<>]/.test(antes)) { u.add(t.v); toca = t.v === 'sudo'; }
+    });
+  });
+  return u;
+}
+/* Lo que llega del aula ({ reto_id, tipo, sesion, propuesto, reto }) → reto como los de RETOS_BASE, con propio: true */
+function retoPropio(x) {
+  const r = x.reto, sesion = x.tipo === 'sesion';
+  return { id: String(x.reto_id), propio: true, tipo: sesion ? 'sesion' : 'practica', s: sesion ? (+x.sesion === 1 ? 1 : 2) : 'p', propuesto: String(x.propuesto || ''),
+    titulo: r.titulo, md: r.enunciado, ejemplo: r.ejemplo || '', pista: r.pista, errores: r.errores_tipicos || [],
+    preparar: st => prepararPropio(st, r),
+    comprobar: st => {
+      for (const p of r.pruebas) { const m = falloPropio(st, p); if (m) return mal(m); }
+      const u = usadosEn(st.hist), falta = (r.req || []).find(k => !u.has(k));
+      return falta ? mal('El resultado está bien, pero tienes que usar `' + falta + '`. Pulsa «Repetir» e inténtalo así.') : ok();
+    } };
+}
+/* La solución que trae el propio reto: las órdenes de su ejemplo, lo que va entre {{ y }} */
+function ordenesEjemplo(t) { return (String(t || '').match(/\{\{[^}]*\}\}/g) || []).map(o => o.slice(2, -2).trim()).filter(Boolean); }
+/* La misma autoprueba de los gemelos con un reto propio: con las órdenes que se le den o, si no, con las de su ejemplo */
+function probarPropio(x, ordenes) { const r = retoPropio(x); return autoprueba(r, () => ordenes || ordenesEjemplo(r.ejemplo)); }
+window.__retosPropios = { convertir: retoPropio, probar: probarPropio };
+let PROPIOS = [];
+function esPropio(n) { return typeof n === 'string'; }
+function retoDe(n) { return esPropio(n) ? PROPIOS.find(r => r.id === n) : RETOS[n]; }
+/* ==========================================================================
+   LO QUE SE GUARDA TIENE QUE CABER
+   El aula copia las claves «linux-terminal-*» y rechaza la copia entera si pasa de 45000 caracteres (MAX_LOCAL): se perdería
+   todo, también los retos propios superados. Cada disco simulado ocupa unos 2600 (el del laberinto, 8800), así que cada
+   parte tiene su tope, contado como lo cuenta el aula (JSON dentro de JSON). El resto de claves no llega a 2000.
+   ========================================================================== */
+const TOPE = { progreso: 22000, practica: 9000, propios: 6000 };
+function pesa(v) { return JSON.stringify(JSON.stringify(v)).length; }
+/* Sobran primero los discos de retos superados o sin ninguna orden; luego, los que hace más que no se abren (uso: { índice:
+   turno }); el del reto abierto, el último. Solo se quitan de lo guardado: con la página abierta siguen como estaban */
+function progresoQueCabe(p, actual, uso) {
+  const c = Object.assign({}, p, { estados: Object.assign({}, p.estados) });
+  const vale = n => +n === actual ? 2 : p.hechos.includes(+n) || !(c.estados[n].hist || []).length ? 0 : 1;
+  const orden = Object.keys(c.estados).sort((a, b) => vale(a) - vale(b) || (uso[a] || 0) - (uso[b] || 0));
+  while (orden.length && pesa(c) > TOPE.progreso) delete c.estados[orden.shift()];
+  return c;
+}
+/* La práctica libre: si no cabe, sin las órdenes antiguas; si aun así no cabe, null (se queda guardada la última que cupo) */
+function practicaQueCabe(st) {
+  if (pesa(st) <= TOPE.practica) return st;
+  const c = Object.assign({}, st, { hist: (st.hist || []).slice(-30) });
+  return pesa(c) <= TOPE.practica ? c : null;
+}
+/* Retos propios: se olvidan antes las órdenes de los más antiguos; lo superado, nunca */
+function propiosQueCaben(ps) {
+  const con = Object.keys(ps).filter(k => ps[k].o).sort((a, b) => String(ps[a].t || '').localeCompare(String(ps[b].t || '')));
+  while (con.length && pesa(ps) > TOPE.propios) delete ps[con.shift()].o;
+  return ps;
+}
 /* ==========================================================================
    TEORÍA (modo presentación). Los ejemplos se ejecutan de verdad en el simulador.
    d: { s: sesión, t: título, p: párrafos, sx: partes de la sintaxis, op: opciones, ej: órdenes de ejemplo, prep: órdenes previas que no se ven, ojo: aviso }
@@ -1477,16 +1601,30 @@ const MEDALLAS = [
    ========================================================================== */
 function leer(k, def) { try { const v = JSON.parse(localStorage.getItem(ALMACEN + k)); return v === null ? def : v; } catch (e) { return def; } }
 /* En el modo defensa no se guarda nada: ni en el navegador ni (a través del aula) en el servidor */
-function guardar(k, v) { if (DEFENSA) return; try { localStorage.setItem(ALMACEN + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+function guardar(k, v) {
+  if (DEFENSA) return;
+  if (k === 'progreso') v = progresoQueCabe(v, retoActual, usoReto);
+  try {
+    if (k === 'practica' && !(v = practicaQueCabe(v))) { const antes = leer(k, null); if (antes && pesa(antes) > TOPE.practica) localStorage.removeItem(ALMACEN + k); return; }
+    localStorage.setItem(ALMACEN + k, JSON.stringify(v));
+  } catch (e) { /* sin almacenamiento */ }
+}
+/* En qué turno se abrió cada reto por última vez desde que se cargó la página */
+const usoReto = {}; let turnoReto = 0;
 let alumno = leer('alumno', null);
 let progreso = DEFENSA ? { hechos: [], estados: {} } : leer('progreso', { hechos: [], estados: {} });
 if (!Array.isArray(progreso.hechos)) progreso = { hechos: [], estados: {} };
 let practica = (DEFENSA ? null : leer('practica', null)) || estadoNuevo();
-let retoActual = DEFENSA ? MIOS[0] : leer('reto', 0);
+/* Con qué reto y vista se quedó: si era un reto propio, se vuelve a él al llegar los suyos (cargarPropios) */
+const RETO0 = DEFENSA ? null : leer('reto', 0), VISTA0 = leer('vista', 'teoria');
+let retoActual = DEFENSA ? MIOS[0] : esPropio(RETO0) ? 0 : RETO0;
+/* Lo guardado antes de que hubiera topes puede no caber */
+if (pesa(progreso) > TOPE.progreso) guardar('progreso', progreso);
+if (pesa(practica) > TOPE.practica) guardar('practica', practica);
 /* Pistas abiertas: { índice: { n: 1 o 2, pen: true si la 2 se abrió antes de superar el reto } } */
 let pistas = DEFENSA ? {} : leer('pistas', {});
 /* Tarea de Classroom entregada (lo dice el aula): sus retos quedan en modo práctica, sin nota y sin guardar nada */
-function bloqueado(i) { return !DEFENSA && typeof window.__aulaBloqueado === 'function' && window.__aulaBloqueado(i); }
+function bloqueado(i) { return !DEFENSA && !esPropio(i) && typeof window.__aulaBloqueado === 'function' && window.__aulaBloqueado(i); }
 const pistasPractica = {};
 function juntarPistas(otras) {
   Object.keys(otras || {}).forEach(k => { const a = pistas[k] || { n: 0, pen: false }, b = otras[k] || {};
@@ -1506,13 +1644,69 @@ function miNota(s) {
 }
 function fmt(n) { return String(n).replace('.', ','); }
 
+/* Retos propios: { reto_id: { h: fecha en que lo superó, p: pista abierta, o: [órdenes escritas], t: última vez } }. No se
+   guarda el disco simulado (ocupa mucho para la copia del aula): al volver, se prepara el reto y se repiten las órdenes. */
+let propios = DEFENSA ? {} : leer('propios', {});
+if (!propios || typeof propios !== 'object' || Array.isArray(propios)) propios = {};
+const MAX_ORDENES_PROPIO = 1500;
+/* Por reto_id, mientras la página está abierta: { st: estado de la terminal, o: todas sus órdenes } */
+const abiertosPropios = {};
+function guardarPropios() { guardar('propios', propiosQueCaben(propios)); }
+function anotarPropio(id, x) { propios[id] = Object.assign({}, propios[id], x, { t: new Date().toISOString() }); guardarPropios(); }
+function anotarOrden(id, orden) {
+  const e = abiertosPropios[id]; e.o.push(orden);
+  /* Una lista a medias no serviría para repetir: si es muy larga no se guarda y al volver se empieza de nuevo */
+  anotarPropio(id, { o: JSON.stringify(e.o).length > MAX_ORDENES_PROPIO ? undefined : e.o.slice() });
+}
+function estadoPropio(id) {
+  if (!abiertosPropios[id]) {
+    const o = propios[id] && Array.isArray(propios[id].o) ? propios[id].o.map(String) : [], st = estadoNuevo();
+    retoDe(id).preparar(st); o.forEach(c => ejecutarLinea(st, c));
+    abiertosPropios[id] = { st, o };
+  }
+  return abiertosPropios[id].st;
+}
+function estaHecho(n) { return esPropio(n) ? !!(propios[n] && propios[n].h) : progreso.hechos.includes(n); }
 function estadoReto(n) {
+  if (esPropio(n)) return estadoPropio(n);
   let st = progreso.estados[n];
   if (!st) { st = estadoNuevo(); if (RETOS[n].preparar) RETOS[n].preparar(st); progreso.estados[n] = st; guardar('progreso', progreso); }
   return st;
 }
 function pintarTextoConCodigo(el, t) {
   t.split(/(`[^`]+`)/).forEach(tr => { if (tr.startsWith('`') && tr.endsWith('`')) { const c = document.createElement('code'); c.textContent = tr.slice(1, -1); el.appendChild(c); } else el.append(tr); });
+}
+
+/* Markdown limitado de los retos propios (párrafos, listas con «- », código y negrita) → nodos, nunca HTML */
+function mdEnLinea(t) {
+  const nodos = [];
+  String(t).split(/(`[^`]*`)/).forEach(trozo => {
+    if (/^`[^`]*`$/.test(trozo)) { nodos.push(el('code', '', trozo.slice(1, -1))); return; }
+    trozo.split(/(\*\*[\s\S]+?\*\*)/).forEach(x => { if (/^\*\*[\s\S]+\*\*$/.test(x)) nodos.push(el('b', '', x.slice(2, -2))); else if (x) nodos.push(document.createTextNode(x)); });
+  });
+  return nodos;
+}
+function mdReto(texto) {
+  const caja = el('div', 'md-reto');
+  String(texto || '').split(/\n{2,}/).forEach(bloque => {
+    let lista = null, parrafo = null;
+    bloque.split('\n').forEach(l => {
+      if (/^\s*- /.test(l)) {
+        parrafo = null; if (!lista) { lista = el('ul'); caja.appendChild(lista); }
+        const li = el('li'); li.append(...mdEnLinea(l.replace(/^\s*- /, ''))); lista.appendChild(li);
+      } else {
+        lista = null;
+        if (parrafo) parrafo.appendChild(el('br')); else { parrafo = el('p'); caja.appendChild(parrafo); }
+        parrafo.append(...mdEnLinea(l));
+      }
+    });
+  });
+  return caja;
+}
+function ejemploPropio(texto) {
+  const ej = el('div', 'ejemplo-propio'); ej.append(el('span', 'nota', 'Ejemplo (en color, lo que se escribe):'), '\n');
+  String(texto).split(/(\{\{[^}]*\}\})/).forEach(x => { if (/^\{\{[^}]*\}\}$/.test(x)) ej.appendChild(el('b', '', x.slice(2, -2))); else if (x) ej.append(x); });
+  return ej;
 }
 
 /* ==========================================================================
@@ -1542,7 +1736,7 @@ $('color-term').addEventListener('change', () => ponerColoresTerm($('color-term'
 ponerColoresTerm(leer('colorTerm', ''));
 const termPractica = crearTerminal($('term-practica'), () => practica, () => guardar('practica', practica));
 termPractica.reiniciar(['Bienvenido/a a la terminal de práctica. Escribe help para ver las órdenes.']);
-const termReto = crearTerminal($('term-reto'), () => estadoReto(retoActual), () => guardar('progreso', progreso));
+const termReto = crearTerminal($('term-reto'), () => estadoReto(retoActual), orden => { if (esPropio(retoActual)) anotarOrden(retoActual, orden); else guardar('progreso', progreso); });
 
 function pintarMapa() {
   ['mapa-1', 'mapa-2'].forEach(id => $(id).textContent = '');
@@ -1556,6 +1750,7 @@ function pintarMapa() {
     b.addEventListener('click', () => abrirReto(i));
     $('mapa-' + r.s).appendChild(b);
   });
+  pintarMapaPropios();
   if (CITA) {
     /* En la defensa: solo cuántos de sus retos lleva, sin nota; y sin la sesión que no tenga ninguno */
     ['mapa-1', 'mapa-2'].forEach(id => { const v = $(id).children.length ? '' : 'none'; $(id).style.display = v; $(id).previousElementSibling.style.display = v; });
@@ -1565,9 +1760,26 @@ function pintarMapa() {
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
   $('nota-mini').textContent = 'S1 ' + fmt(miNota(1)) + ' · S2 ' + fmt(miNota(2));
 }
+/* Los propios: los aprobados, detrás de los de su sesión; los de práctica, en su pestaña */
+function pintarMapaPropios() {
+  $('mapa-p').textContent = '';
+  PROPIOS.forEach(r => {
+    const h = estaHecho(r.id), de = r.tipo === 'sesion' ? ' · Propuesto por ' + r.propuesto : '';
+    const b = el('button', 'propio' + (h ? ' hecho' : '') + (r.id === retoActual ? ' actual' : ''), h ? '✔' : '🧩');
+    b.title = r.titulo + de; b.setAttribute('aria-label', 'Reto: ' + r.titulo + de + (h ? ' (superado)' : ''));
+    b.addEventListener('click', () => abrirReto(r.id));
+    $('mapa-' + r.s).appendChild(b);
+  });
+  const pr = PROPIOS.filter(r => r.s === 'p'), ses = PROPIOS.length - pr.length;
+  $('tab-propios').hidden = !pr.length;
+  $('propios-sub').textContent = pr.filter(r => estaHecho(r.id)).length + ' de ' + pr.length + ' superados. Son los retos que has creado: sirven para practicar y no cuentan para la nota.';
+  $('propuestos-sub').hidden = !ses;
+  $('propuestos-sub').textContent = '🧩 ' + ses + (ses === 1 ? ' reto propuesto, que aún no cuenta' : ' retos propuestos, que aún no cuentan') + ' para la nota.';
+}
 function tipoDefensa(r) { return DEFENSA ? (r.gemelo ? ' · Gemelo' : ' · Original (sin gemelo)') : ''; }
 /* «Reto 4 de 16 · Sesión 1»; en la defensa en curso, además, cuál de los suyos es */
 function cabeceraReto(n) {
+  if (esPropio(n)) { const r = retoDe(n); return r.tipo === 'sesion' ? '🧩 Reto propuesto · Sesión ' + r.s : '🧩 Mis retos · Práctica'; }
   return 'Reto ' + (n + 1) + ' de ' + RETOS.length + (CITA ? ' (el ' + (MIOS.indexOf(n) + 1) + '.º de los ' + MIOS.length + ' de tu defensa)' : '') + ' · Sesión ' + RETOS[n].s + tipoDefensa(RETOS[n]);
 }
 /* Defensa en curso: cada «Comprobar» (superado o no) se apunta en la defensa del alumno, con sus últimas órdenes */
@@ -1579,23 +1791,32 @@ function informarDefensa(i, ok) {
     const e = $('reto-estado'); e.textContent += bien ? ' · Apuntado en tu defensa ✓' : ' · ⚠ No se ha apuntado en tu defensa: ' + x;
   });
 }
-function irMio(paso) { const k = MIOS.indexOf(retoActual) + paso; if (k >= 0 && k < MIOS.length) abrirReto(MIOS[k]); }
+/* Los que se recorren con «Anterior» y «Siguiente»: los del lab y los propuestos o, en «Mis retos», los de práctica */
+function recorrido() {
+  const p = PROPIOS.filter(r => r.s === 'p').map(r => r.id);
+  return p.includes(retoActual) ? p : MIOS.concat(PROPIOS.filter(r => r.s !== 'p').map(r => r.id));
+}
+function irMio(paso) { const l = recorrido(), k = l.indexOf(retoActual) + paso; if (k >= 0 && k < l.length) abrirReto(l[k]); }
 function estado(cls, txt) { const e = $('reto-estado'); e.className = 'estado' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
 function pintarCabeceraReto() {
   const n = retoActual;
-  $('reto-num').textContent = cabeceraReto(n) + (progreso.hechos.includes(n) ? ' · ✔ superado' : '') + (bloqueado(n) ? ' · 📌 Tarea entregada: modo práctica, sin nota' : '');
+  $('reto-num').textContent = cabeceraReto(n) + (estaHecho(n) ? ' · ✔ superado' : '') + (bloqueado(n) ? ' · 📌 Tarea entregada: modo práctica, sin nota' : '');
 }
 /* El aula avisa cuando cambia el estado de las tareas (entregada o anulada en Classroom) */
 window.addEventListener('aula-tareas', () => { if (!DEFENSA) { pintarCabeceraReto(); pintarMapa(); } });
 function abrirReto(n) {
-  retoActual = n; guardar('reto', n); const r = RETOS[n];
+  retoActual = n; usoReto[n] = ++turnoReto; guardar('reto', n); const r = retoDe(n), lista = recorrido();
   pintarCabeceraReto();
   $('reto-titulo').textContent = r.titulo;
   const t = $('reto-texto'); t.textContent = '';
-  r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
-  estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = MIOS.indexOf(n) <= 0; $('btn-sig').disabled = MIOS.indexOf(n) === MIOS.length - 1;
+  if (r.propio) {
+    /* Textos del JSON saneado por el aula, siempre con textContent */
+    t.append(el('p', 'propuesto', r.tipo === 'sesion' ? 'Propuesto por ' + r.propuesto + ' · aún no cuenta para la nota' : '🧪 Reto de práctica creado por ' + (r.propuesto || 'ti') + ': no cuenta para la nota'), mdReto(r.md));
+    if (r.ejemplo) t.appendChild(ejemploPropio(r.ejemplo));
+  } else r.texto.forEach(p => { const e = document.createElement('p'); pintarTextoConCodigo(e, p); t.appendChild(e); });
+  estado(); $('pistas-reto').hidden = true; $('btn-ant').disabled = lista.indexOf(n) <= 0; $('btn-sig').disabled = lista.indexOf(n) === lista.length - 1;
   estadoReto(n);
-  termReto.reiniciar(['Reto ' + (n + 1) + ' · ' + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
+  termReto.reiniciar([(r.propio ? '🧩 ' : 'Reto ' + (n + 1) + ' · ') + r.titulo + ' · Cuando acabes, pulsa «Comprobar».']);
   pintarMapa();
   telVista();
 }
@@ -1608,15 +1829,16 @@ let vistaTel = null;
 function tel() { return DEFENSA ? null : window.__aulaTel || null; }
 function telVista() {
   const t = tel(); if (!t) return;
-  if (vistaTel === 'retos') { t.teoria(false); t.reto(retoActual); }
+  if (vistaTel === 'retos' || vistaTel === 'propios') { t.teoria(false); t.reto(retoActual); }
   else if (vistaTel === 'teoria' || vistaTel === 'aprende') t.teoria(true);
   else { t.teoria(false); t.reto(null); }
 }
 /* Cada «Comprobar» es un intento: superado (1) o no (0), con las últimas órdenes como respuesta */
 function telIntento(i, ok) { const t = tel(); if (t) t.intento(i, ok, (estadoReto(i).hist || []).slice(-40).join('\n'), ok ? 1 : 0); }
 $('btn-comprobar').addEventListener('click', () => {
-  const r = RETOS[retoActual].comprobar(estadoReto(retoActual));
+  const r = retoDe(retoActual).comprobar(estadoReto(retoActual));
   telIntento(retoActual, r.ok);
+  if (esPropio(retoActual)) { resultadoPropio(r); return; }
   if (!r.ok) { estado('mal', '✘ ' + r.msg); informarDefensa(retoActual, false); return; }
   if (bloqueado(retoActual)) { estado('ok', '✔ ¡Correcto! Es modo práctica: este reto está en una tarea entregada y no cambia tu nota.'); return; }
   const nuevo = !progreso.hechos.includes(retoActual);
@@ -1629,15 +1851,37 @@ $('btn-comprobar').addEventListener('click', () => {
   pintarMapa(); pintarNota();
   if (nuevo && !DEFENSA) { const m = MEDALLAS.find(x => x.retos === progreso.hechos.length); if (m) mostrarMedalla(m); }
 });
+/* Reto propio: superado solo aquí (en su clave del navegador); no cambia la nota ni las medallas */
+function resultadoPropio(r) {
+  const n = retoActual, nuevo = !estaHecho(n);
+  if (!r.ok) { estado('mal', '✘ '); $('reto-estado').append(...mdEnLinea(r.msg)); return; }
+  if (nuevo) anotarPropio(n, { h: new Date().toISOString() });
+  pintarCabeceraReto(); pintarMapa();
+  estado('ok', (nuevo ? '✔ ¡Reto superado! ' : '✔ El reto sigue superado. ') + (retoDe(n).tipo === 'sesion' ? 'Es un reto propuesto: aún no cuenta para la nota.' : 'Es un reto de práctica: no cuenta para la nota.'));
+}
 function subirPista(i, n) { if (GAS && !DEFENSA) GAS.withFailureHandler(() => {}).aulaPista(i, n); }
 function usarPista(i, n) {
+  /* Retos propios: la pista no resta ni va al servidor; solo se recuerda cuál se abrió */
+  if (esPropio(i)) { if (((propios[i] && propios[i].p) || 0) < n) anotarPropio(i, { p: n }); return; }
   if (bloqueado(i)) { pistasPractica[i] = Math.max(pistasPractica[i] || 0, n); return; }
   const a = pistas[i] || { n: 0, pen: false };
   if (a.n >= n) return;
   pistas[i] = { n, pen: a.pen || (n === 2 && !progreso.hechos.includes(i)) }; guardar('pistas', pistas); subirPista(i, n);
 }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+/* Retos propios: pista 1 = sus errores típicos; pista 2 = su pista. Ninguna resta */
+function pintarPistasPropio(r) {
+  const c = $('pistas-reto'); c.textContent = '';
+  const a = el('p'); a.append(el('b', '', '💡 Pista 1 (no resta): '), r.errores.length ? 'fíjate en los errores típicos de este reto.' : 'lee otra vez el enunciado y mira con ls y cat cómo está todo.'); c.appendChild(a);
+  if (r.errores.length) { const u = el('div'); u.appendChild(mdReto(r.errores.map(e => '- ' + e.replace(/\s*\n\s*/g, ' ')).join('\n'))); c.appendChild(u); }
+  const d2 = el('div', 'p2'); c.appendChild(d2);
+  if (propios[r.id] && propios[r.id].p >= 2) { d2.append(el('b', '', '🔑 Pista 2 (tampoco resta):'), mdReto(r.pista)); return; }
+  const ver = el('button', 'btn', '🔑 Ver la pista 2 (ayuda más)');
+  ver.addEventListener('click', () => { usarPista(r.id, 2); pintarPistasPropio(r); });
+  d2.appendChild(ver);
+}
 function pintarPistas() {
+  if (esPropio(retoActual)) { pintarPistasPropio(retoDe(retoActual)); return; }
   const i = retoActual, r = RETOS[i], c = $('pistas-reto'), pr = bloqueado(i), g = pistas[i] || { n: 0, pen: false };
   const u = pr ? { n: Math.max(g.n || 0, pistasPractica[i] || 0), pen: !!g.pen } : g;
   c.textContent = '';
@@ -1677,7 +1921,11 @@ $('btn-pista').addEventListener('click', () => {
   const c = $('pistas-reto'); c.hidden = !c.hidden;
   if (!c.hidden) { usarPista(retoActual, 1); pintarPistas(); }
 });
-$('btn-reset-reto').addEventListener('click', () => { delete progreso.estados[retoActual]; guardar('progreso', progreso); abrirReto(retoActual); termReto.foco(); });
+$('btn-reset-reto').addEventListener('click', () => {
+  if (esPropio(retoActual)) { delete abiertosPropios[retoActual]; anotarPropio(retoActual, { o: undefined }); }
+  else { delete progreso.estados[retoActual]; guardar('progreso', progreso); }
+  abrirReto(retoActual); termReto.foco();
+});
 $('btn-ant').addEventListener('click', () => irMio(-1));
 $('btn-sig').addEventListener('click', () => irMio(1));
 $('btn-reset-practica').addEventListener('click', () => { practica = estadoNuevo(); guardar('practica', practica); termPractica.reiniciar(['Terminal nueva: todo como al principio.']); termPractica.foco(); });
@@ -1713,20 +1961,44 @@ $('form-alumno').addEventListener('submit', e => {
   alumno = { nombre, grupo }; guardar('alumno', alumno); $('m-alumno').classList.remove('abierto'); pintarNota(); sincronizar();
 });
 
+/* «🧩 Mis retos» usa la misma vista que «Retos», con los de práctica en vez de los del lab (retoLab: en cuál estaba) */
+let retoLab = 0;
 function irA(v) {
-  document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + v));
+  const pr = PROPIOS.filter(r => r.s === 'p'), enP = pr.some(r => r.id === retoActual);
+  if (v === 'propios' && !pr.length) v = 'retos';
+  if (!enP) retoLab = retoActual;
+  if (v === 'propios' && !enP) abrirReto((pr.find(r => !estaHecho(r.id)) || pr[0]).id);
+  if (v === 'retos' && enP) abrirReto(retoLab);
+  $('mapa-propios').hidden = v !== 'propios'; $('mapa-lab').hidden = v === 'propios';
+  document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + (v === 'propios' ? 'retos' : v)));
   document.querySelectorAll('.pestana').forEach(x => x.classList.toggle('activa', x.dataset.vista === v));
   guardar('vista', v); vistaTel = v; telVista();
-  if (v === 'practica') termPractica.foco(); if (v === 'retos') termReto.foco(); if (v === 'nota') pintarNota();
+  if (v === 'practica') termPractica.foco(); if (v === 'retos' || v === 'propios') termReto.foco(); if (v === 'nota') pintarNota();
 }
 document.querySelectorAll('.pestana').forEach(b => b.addEventListener('click', () => irA(b.dataset.vista)));
 $('btn-tema').addEventListener('click', () => {
   const oscuro = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', oscuro ? 'light' : 'dark'); guardar('tema', oscuro ? 'light' : 'dark');
 });
+/* Los retos propios que le tocan, por el puente del aula. La versión suelta con cuenta no tiene esa función: no sale ninguno */
+function cargarPropios() {
+  const run = GAS.withSuccessHandler(res => {
+    const lista = res && Array.isArray(res.retos) ? res.retos : [];
+    PROPIOS = lista.filter(x => x && x.reto && /^RP-[A-Z0-9]{4,12}$/.test(String(x.reto_id)) && Array.isArray(x.reto.pruebas)).map(retoPropio);
+    /* Lo de retos que ya no le salen se olvida */
+    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k)) delete propios[k]; });
+    guardarPropios(); pintarMapa();
+    if (!esPropio(RETO0) || retoActual !== 0) return;
+    /* Al entrar estaba en un reto propio y no se ha movido: se vuelve a él */
+    const r0 = retoDe(RETO0);
+    if (r0 && (r0.s !== 'p' || vistaTel !== 'retos' || VISTA0 === 'propios')) abrirReto(r0.id);
+    if (VISTA0 === 'propios' && vistaTel === 'retos') irA('propios');
+  }).withFailureHandler(() => {});
+  if (typeof run.aulaRetosPropios === 'function') run.aulaRetosPropios();
+}
 (function inicio() {
   const t = leer('tema', null); if (t) document.documentElement.setAttribute('data-theme', t);
-  if (retoActual < 0 || retoActual >= RETOS.length) retoActual = 0;
+  if (!RETOS[retoActual]) retoActual = 0;
   prepararTeoria(); abrirReto(retoActual); pintarNota();
   if (DEFENSA) {
     /* Solo retos, sin pistas ni nota: cada reto con gemelo sale con otros datos */
@@ -1749,16 +2021,17 @@ $('btn-tema').addEventListener('click', () => {
     irA('retos');
     return;
   }
-  irA(leer('vista', 'teoria'));
+  irA(VISTA0);
   if (!GAS) { if (URL_APP) { $('enlace-cuenta').href = URL_APP; $('aviso-cuenta').hidden = false; } if (!alumno) abrirAlumno(); return; }
   /* Versión con cuenta: el servidor dice quién es y qué retos tiene guardados */
-  nube = '⏳'; pintarNota();
+  nube = '⏳'; pintarNota(); cargarPropios();
   GAS.withSuccessHandler(r => {
     if (leer('cuenta', null) !== r.correo) {
       /* Otro alumno en este navegador: se empieza limpio */
       alumno = null; progreso = { hechos: [], estados: {} }; practica = estadoNuevo(); pistas = {}; guardar('pistas', pistas);
+      propios = {}; Object.keys(abiertosPropios).forEach(k => { delete abiertosPropios[k]; }); guardarPropios();
       guardar('alumno', null); guardar('progreso', progreso); guardar('practica', practica); guardar('cuenta', r.correo);
-      abrirReto(0);
+      if (!esPropio(retoActual)) abrirReto(0); else abrirReto(retoActual);
     }
     if (r.nombre) { alumno = { nombre: r.nombre, grupo: r.grupo }; guardar('alumno', alumno); }
     (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });

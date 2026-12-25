@@ -119,7 +119,14 @@ var VERSIONES = {
     { v: '1.67.1.106', fecha: '2026-12-22', cambios: 'Repaso completo de las sesiones y sus labs, del panel del profesor a tu portada. No cambia nada en tu pantalla.' },
     { v: '1.68.0.107', fecha: '2026-12-22', cambios: 'Los retos propios de Python se pueden resolver en el lab de Python: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión.' },
     { v: '1.69.0.108', fecha: '2026-12-24', cambios: 'Tu profesor puede revisar los retos que creas, probarlos y aprobarlos: entonces le salen a todo el grupo en la sesión del lab que elija, con «Propuesto por …» y sin tu nombre.' },
-    { v: '1.70.0.109', fecha: '2026-12-24', cambios: 'Los retos propuestos que tu profesor marca como evaluables cuentan como un reto más en la nota de su sesión de Python. Si ya habías terminado esa sesión o entregado su tarea, tu nota no cambia: te salen para practicar.' }
+    { v: '1.70.0.109', fecha: '2026-12-24', cambios: 'Los retos propuestos que tu profesor marca como evaluables cuentan como un reto más en la nota de su sesión de Python. Si ya habías terminado esa sesión o entregado su tarea, tu nota no cambia: te salen para practicar.' },
+    { v: '1.71.0.110', fecha: '2026-12-24', cambios: 'Los retos propios de Linux también se pueden resolver en su lab: los tuyos, para practicar, y los aprobados para tu grupo, en su sesión. De momento no cuentan para la nota.' },
+    { v: '1.71.1.111', fecha: '2026-12-24', cambios: 'Repaso de los retos propios de principio a fin: crearlos con una IA, resolverlos, aprobarlos y su nota. No cambia nada en tu pantalla.' },
+    { v: '1.71.2.112', fecha: '2026-12-24', cambios: 'El aula se prepara para «Mi profesor particular» (aún no se ve nada nuevo).' },
+    { v: '1.71.3.113', fecha: '2026-12-24', cambios: 'Otro paso para «Mi profesor particular»: el aula ya sabe hablar con la IA (sigue apagado y no se ve nada nuevo).' },
+    { v: '1.71.4.114', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar la teoría y los enunciados de los labs, sin las soluciones (sigue apagado y no se ve nada nuevo).' },
+    { v: '1.71.5.115', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar tus retos y, si están publicadas, tus notas (aún no se ve nada nuevo).' },
+    { v: '1.71.6.116', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya sabe contestar dudas de los labs con las reglas de tu profesor: te guía sin darte la solución (sigue apagado y no se ve nada nuevo).' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -137,7 +144,9 @@ var VERSIONES = {
     { v: '1.8.2.13', fecha: '2026-12-12', cambios: 'Fuera de «Mi nota» el código para entregar y la zona del profesor: tus retos ya se guardan solos en tu cuenta.' },
     { v: '1.9.0.14', fecha: '2026-12-12', cambios: 'Dentro del aula, la terminal anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría o la chuleta, lo que escribes y pegas) para que tu profesor vea cómo te ha ido. Completar con Tab funciona igual y no cuenta como pegar.' },
     { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] },
-    { v: '1.9.2.16', fecha: '2026-12-14', cambios: '«Mi nota» enseña la nota de cada sesión por separado (cada una sobre 10 con sus 8 retos).' }
+    { v: '1.9.2.16', fecha: '2026-12-14', cambios: '«Mi nota» enseña la nota de cada sesión por separado (cada una sobre 10 con sus 8 retos).' },
+    { v: '1.10.0.17', fecha: '2026-12-24', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven en la terminal igual que los demás y aún no cuentan para la nota.' },
+    { v: '1.10.1.18', fecha: '2026-12-24', cambios: 'Arreglado: con muchos retos abiertos, el aula podía dejar de guardar cómo tenías la terminal. Ahora cabe siempre; de los retos superados se guarda que lo están, pero la terminal puede empezar de nuevo.' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },

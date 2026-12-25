@@ -161,7 +161,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
   var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
   /* Retos propios (RetosPropios.gs), antes del bloqueo: qué evaluables hay y si «RP-…» es de los aprobados que le salen */
-  var ctxPropios = LAB_RETOS_PROPIOS[rec] ? contextoPropios_() : null, idPropio = '';
+  var ctxPropios = LAB_PROPIOS_EN_NOTA[rec] ? contextoPropios_() : null, idPropio = '';
   if ((accion === 'retoPython' || accion === 'pista') && RE_RETO_PROPIO_ID.test(String(args[0]))) {
     if (filasRetosPropiosLab_(yo, rec).some(function (s) { return s.tipo === 'sesion' && s.fila.reto_id === String(args[0]); })) idPropio = String(args[0]);
   }

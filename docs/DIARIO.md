@@ -2736,6 +2736,46 @@ aula-interactiva/src/Tareas.gs                     |  25 +-
 - ¿Se cambian también otros sitios que usaban apps-script/ y no estaban en el encargo? → Sí: herramientas/telemetria-chromium.js y docs/RETOS-PROPIOS.md (decidió Claude)
 - ¿A dónde apunta ahora GUION.md en vez de a la webapp suelta? → Al lab «Python básico» del Aula interactiva, con la nota en la pestaña «Progreso» (decidió Claude)
 - ¿Se corrige la mención a apps-script/ en aula-interactiva/docs/HISTORIA.md? → No (decidió Claude)
+## 2026-12-24 20:09 · Cargar y resolver retos propios en el lab de Linux
+
+- Hecho por: Dukas (tarea tfc399ee7523b) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> El fallo del informe era cierto y está arreglado en el commit `cf39f83`, sin push ni despliegue.
+>
+> **El fallo:** lo medí con el simulador del lab. Con solo abrir los 16 retos, sin escribir nada, la copia ocupaba 52.763 caracteres, y el aula admite 45.000. El servidor la rechazaba entera y sin avisar al alumno, así que se perdía también lo superado en los retos propios. El problema ya existía antes de los retos propios. La nota del lab no corría peligro, porque se guarda aparte.
+>
+> **El arreglo (Linux 1.10.1.18):** cada parte de la copia tiene ahora un tope, y la suma cabe siempre. Si algo no cabe, se quita en este orden:
+> - **Retos del lab:** primero la terminal de los ya superados o sin tocar, y luego la de los que hace más que no se abren. El reto abierto es el último en quitarse.
+> - **Práctica libre:** se recortan las órdenes antiguas. Si ni así cabe, se conserva la última copia que cupo.
+> - **Retos propios:** se olvidan las órdenes de los más antiguos.
+>
+> Lo superado y las pistas no se quitan nunca. Si se quita la terminal de un reto, empieza de nuevo al volver a abrir el lab. Con la página abierta no cambia nada.
+>
+> **Cómo lo comprobé**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js` | 196/196 |
+> | `retos-propios-chromium.js --lab=linux` | 27/27 |
+> | `telemetria-chromium.js` | 37/37 |
+> | `crear-reto-chromium.js` | 37/37 |
+> | `pantalla-defensa-chromium.js` | 17, todo correcto |
+>
+> - **Prueba 86 (nueva):** reproduce el rechazo y comprueba que el servidor ya acepta la copia con los 16 ret…
+
+**Decisiones**
+- El lab de Linux está hecho, pero al juntarlo con lo último de main los retos evaluables de Linux bajarían notas. ¿Traes main a esta rama y cómo sigo? → A Traer main a la rama y permitirme «git merge main»; ajusto el lab a lo nuevo y, de momento, los retos propios de Linux no cuentan para la nota (el panel lo avisa al aprobarlos) (decidió Julio)
+- Tengo tu visto bueno para traer main (opción A), pero la sesión sigue bloqueando «git merge main». ¿Cómo lo desbloqueamos? → A Dukas (o tú) ejecuta «git merge main» en el worktree de esta tarea, deja los conflictos sin resolver si los hay y me reanuda: los resuelvo yo (decidió Julio)
+- ¿Dónde salen los retos de práctica en el lab de Linux? → En la pestaña «🧩 Mis retos», que solo aparece si hay alguno, igual que en Python (decidió Claude)
+- ¿Con qué solución se autocomprueba un reto propio, si el formato no lleva ninguna? → Con las órdenes que se le pasen o, si no, con las del ejemplo del propio reto (lo que va entre {{ y }}) (decidió Claude)
+- ¿Qué se guarda de lo hecho en un reto propio de Linux? → Si está superado, la pista abierta y las órdenes escritas (hasta 4000 caracteres entre todos), en linux-terminal-propios; al volver se repiten las órdenes (decidió Claude)
+- ¿Cómo se compara la salida de ls en una comprobación? → Vale en una fila (como se ve en la terminal) o un nombre por línea (como sale por una tubería) (decidió Claude)
+- ¿Cómo se comprueba req en Linux? → Después de las comprobaciones y solo si la orden u operador se ha escrito como tal, no entre comillas ni como argumento (decidió Claude)
+- ¿Cómo se avisa de que los retos propios de Linux no cuentan para la nota al aprobarlos? → La casilla «Evaluable» sale desactivada con un aviso, y el servidor lo guarda como no evaluable aunque llegue marcado (decidió Claude)
+- ¿Cómo se separa «el lab enseña retos propios» de «cuentan en la nota»? → Una lista aparte, LAB_PROPIOS_EN_NOTA (solo Python), que miran la nota, el Progreso, los criterios y las defensas (decidió Claude)
+- ¿Cómo se avisa de que los retos propios de Linux no cuentan para la nota al aprobarlos? → La casilla «Evaluable» sale desactivada con un aviso, y el servidor lo guarda como no evaluable aunque llegue marcado (decidió Claude)
+- ¿Cómo se separa «el lab enseña retos propios» de «cuentan en la nota»? → Una lista aparte, LAB_PROPIOS_EN_NOTA (solo Python), que miran la nota, el Progreso, los criterios y las defensas (decidió Claude)
+- ¿Qué se deja de guardar cuando la copia del lab de Linux no cabe en el aula? → Primero la terminal de los retos ya superados o sin tocar, luego la de los que hace más que no se abren. Lo superado, las pistas y el reto abierto no se quitan (decidió Claude)
 
 <details><summary>Archivos</summary>
 
@@ -2753,5 +2793,285 @@ aula-interactiva/desplegar.js                      |    2 +-
  recursos/python-basico/apps-script/LEEME.md        |   12 -
  recursos/python-basico/apps-script/appsscript.json |   12 -
  12 files changed, 13 insertions(+), 1781 deletions(-)
+aula-interactiva/LEEME.md                          |   2 +
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  32 +-
+ .../herramientas/crear-reto-chromium.js            |  11 +
+ aula-interactiva/herramientas/probar.js            | 131 +++++++-
+ .../herramientas/retos-propios-chromium.js         | 129 +++++++-
+ aula-interactiva/src/Config.gs                     |   2 +-
+ aula-interactiva/src/Interfaz.html                 |   7 +-
+ aula-interactiva/src/Recursos.gs                   |   2 +-
+ aula-interactiva/src/RetosPropios.gs               |  36 ++-
+ aula-interactiva/src/Versiones.gs                  |   7 +-
+ docs/MAPA.md                                       |   4 +-
+ recursos/linux-terminal/index.html                 | 331 +++++++++++++++++++--
+ 12 files changed, 623 insertions(+), 71 deletions(-)
+```
+</details>
+
+## 2026-12-24 20:16 · Probar el recorrido completo, documentar y desplegar los retos personalizados
+
+- Hecho por: Dukas (tarea ta27664dd6c55) · Hito: Creación de retos personalizados (para el 2026-12-24)
+
+> El recorrido completo de los retos personalizados funciona de principio a fin en un Taller simulado con cuatro alumnos inventados. **Falta desplegar**: no lo he hecho yo y tampoco lo he probado en el aula real. No apareció ningún fallo, así que el código de la app no cambia, solo la versión: aula **1.71.1.111** (commit `4ba282c`). Python (1.18.0.32) y Linux (1.10.1.18) se quedan como estaban.
+>
+> **Qué se ha comprobado**
+> - **Autor:** pide el reto, pega una respuesta real de una IA, la guarda y lo resuelve en «🧩 Mis retos», sin nota.
+> - **Docente:** lo aprueba como evaluable para el Taller, en la sesión 1.
+> - **Otro alumno:** lo ve con «Propuesto por un compañero o una compañera», lo hace y le cuenta. Con 4 de 8 tenía un 5; al aprobarse el reto baja a 4,4 y al resolverlo sube a 5,6.
+> - **Quien ya había terminado la sesión o entregado su tarea:** le sale «para practicar» y su nota no cambia, lo haga o no (sigue en 10 y en 5).
+> - **Autor, después de aprobarlo:** lo que resolvió como práctica le cuenta cuando vuelve a abrir el lab.
+>
+> **Pruebas**
+>
+> | Prueba | Resultado |
+> |---|---|
+> | `probar.js`, dos veces seguidas (incluye la 87, nueva) | 198/198 las dos |
+> | `crear-reto-chromium.js --parte=recorrido` (nueva, en Chrome con Python) | 34/34 |
+> | `crear-reto-chromium.js` | 37/37 |
+> | `retos-propios-chromium.js`, Python y Linux | 45/45 y 27/27 |
+>
+> **Documentación:** `LEEME.md`, `HISTORIA.md`, `RETOS-PROPIOS.md` y el mapa están al día. `RETOS-PROPIOS.md` trae la lista de pasos para repetir el rec…
+
+**Decisiones**
+- ¿Dónde se prueba el recorrido completo de los retos personalizados? → Prueba 87 en probar.js (servidor) y crear-reto-chromium.js --parte=recorrido (páginas reales en Chrome), con alumnado inventado (decidió Claude)
+- ¿Qué versión lleva el repaso? → Aula 1.71.1.111 (corrección); Python y Linux se quedan como están (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                          |   5 +-
+ aula-interactiva/docs/HISTORIA.md                  |  24 ++-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |  33 ++++
+ .../herramientas/crear-reto-chromium.js            | 191 ++++++++++++++++++++-
+ aula-interactiva/herramientas/probar.js            |  43 ++++-
+ aula-interactiva/src/Versiones.gs                  |   3 +-
+ docs/MAPA.md                                       |   2 +-
+ 7 files changed, 292 insertions(+), 9 deletions(-)
+```
+</details>
+
+## 2026-12-24 21:12 · Guardar cuota semanal, consumo y conversaciones del profesor particular
+
+- Hecho por: Dukas (tarea t3b59504fb293) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> La base del profesor particular está hecha: cuota semanal, tope de gasto y conversaciones guardadas, sin IA ni pantallas. Es la versión 1.71.2.112 del aula (commit `26cbc3a`), sin desplegar.
+>
+> **Qué hay**
+> - **Preguntas (`src/Tutor.gs`)**: la función `conPreguntaTutor_` reserva la pregunta con un bloqueo corto y llama a la IA fuera de él. Después guarda la conversación con su coste o, si la IA falla, devuelve la pregunta.
+> - **Hojas**: `TUTOR_MENSAJES` guarda las conversaciones con seudónimo. `TUTOR_CUOTA` tiene una fila por seudónimo y semana, más una fila `TOTAL` por semana.
+> - **Ajustes en `AJUSTES`**: 20 preguntas por persona y semana, 2 € por semana entre todos e interruptor general apagado. Todavía no se pueden cambiar desde el panel.
+> - **Beta testers**: la función `tutor` ya sale en la tarjeta «🧪 Alumnado beta tester», marcada como «En preparación».
+> - **Documentación**: `LEEME.md`, `HISTORIA.md` y el mapa están al día.
+>
+> **Comprobación**: `probar.js` da 202/202 en dos rondas. Las pruebas nuevas, 88 y 89, cubren:
+> - cuota agotada y cambio de semana el lunes a las 00:00 de Madrid;
+> - tope global y dos envíos a la vez;
+> - fallo de la IA y número de lecturas por hoja.
+>
+> Todo es con Apps Script simulado; no se ha probado en el aula real.
+>
+> **Decisiones mías**
+> - **Cuota por persona**: el aula da un seudónimo distinto en cada grupo, así que se suman todos los del alumno, también los de grupos que ha dejado.
+> - **Tope de gasto**: cada pregunta aparta 0,02 € antes de llamar a la IA, y l…
+
+**Decisiones**
+- ¿Cómo se cuenta «por persona» si el alumno tiene un seudónimo distinto en cada grupo? → La cuota suma todos sus seudónimos, también los de grupos que ha dejado (decidió Claude)
+- ¿Cómo se evita pasar del tope de 2 € con varias preguntas a la vez? → Cada pregunta aparta antes un coste previsto (0,02 € si no se indica otro) y luego se cambia por el real (decidió Claude)
+- ¿Qué pasa si la ejecución se corta a medias? → La pregunta vuelve al alumno a los 10 minutos; el coste previsto sigue contando en el tope (decidió Claude)
+- ¿El docente tiene cuota? → Sí, la misma que el alumnado, y su gasto cuenta en el tope; el interruptor también le afecta (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  15 ++++
+ aula-interactiva/docs/HISTORIA.md       |   6 +-
+ aula-interactiva/herramientas/probar.js | 120 +++++++++++++++++++++++++-
+ aula-interactiva/src/Beta.gs            |   3 +-
+ aula-interactiva/src/Hojas.gs           |  17 +++-
+ aula-interactiva/src/Tareas.gs          |  41 +++++++--
+ aula-interactiva/src/Tutor.gs           | 147 ++++++++++++++++++++++++++++++++
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   5 +-
+ 9 files changed, 339 insertions(+), 18 deletions(-)
+```
+</details>
+
+## 2026-12-24 21:19 · Conectar el servidor del aula con la API de Claude y calcular el coste
+
+- Hecho por: Dukas (tarea t9dda26a7c75d) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El servidor del aula ya sabe preguntar a la API de Claude y calcular lo que cuesta cada pregunta en euros. Solo está probado con la API simulada: no hay clave puesta ni se ha llamado a la real. Sigue apagado y sin nada visible; es la versión 1.71.3.113 del aula (commit `10f3214`), sin desplegar.
+>
+> **Qué hay (`Tutor.gs`)**
+> - **Pregunta completa:** `preguntarClaudeTutor_` reserva la pregunta, llama a la API fuera del bloqueo, y guarda la conversación con su coste.
+> - **Clave:** solo se lee de la propiedad del script `ANTHROPIC_API_KEY`. No aparece en errores ni registros.
+> - **Errores claros:** falta la clave o no vale, no hay saldo, hay demasiadas preguntas a la vez, tarda, o la IA no quiere contestar. En todos se devuelve la pregunta al alumno.
+> - **Ajustes nuevos:** `tutor_modelo` (Haiku 5.5) y `tutor_euros_dolar` (1,2).
+>
+> **Coste estimado con Haiku 5.5:** unos 0,0008 € por pregunta normal y 0,009 € como máximo. Cien alumnos gastando sus 20 preguntas serían 1,70 € a la semana, dentro del tope de 2 €. Es un cálculo con los precios oficiales de hoy, no una medida.
+>
+> **Comprobación:** `probar.js` da 206/206 en dos rondas. Las pruebas nuevas, 90 y 91, cubren éxito, errores, saturación y coste. En la 88 cambié un valor esperado, porque la fila `TOTAL` ahora apunta también las llamadas en marcha.
+>
+> **Decisiones mías**
+> - **Cambio:** 1,2 € por dólar, que cubre el cambio de hoy (0,94 €), un 21 % de IVA y un margen.
+> - **Simultáneas:** como mucho 5 preguntas a la vez entre todos, para que la…
+
+**Decisiones**
+- ¿Qué cambio de dólar a euro se usa? → 1,2 € por dólar, en el ajuste tutor_euros_dolar (decidió Claude)
+- ¿Cuántas preguntas puede contestar la IA a la vez? → 5 entre todos; la sexta recibe un aviso y no gasta pregunta (decidió Claude)
+- ¿Qué límite de tamaño y de espera tiene cada pregunta? → 60.000 bytes de entrada, 3.000 tokens de salida, 60 segundos y sin reintentos automáticos (decidió Claude)
+- ¿Qué datos del alumnado se mandan a la API? → Ni seudónimo ni quién pregunta; los correos y los nombres del alumnado que haya en el texto van tapados (decidió Claude)
+- ¿Qué se cuenta si la IA tarda demasiado o se corta? → La pregunta se devuelve y el coste máximo cuenta en el tope semanal (decidió Claude)
+- ¿Qué modelos admite el ajuste? → Haiku 5.5 (por defecto) y Sonnet 5.6 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  52 +++++++++-
+ aula-interactiva/docs/HISTORIA.md       |   2 +-
+ aula-interactiva/herramientas/probar.js |  97 ++++++++++++++++++-
+ aula-interactiva/src/Hojas.gs           |   2 +-
+ aula-interactiva/src/Tareas.gs          |  17 +++-
+ aula-interactiva/src/Tutor.gs           | 163 ++++++++++++++++++++++++++++++--
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   8 +-
+ 8 files changed, 321 insertions(+), 23 deletions(-)
+```
+</details>
+
+## 2026-12-24 21:26 · Extraer la teoría y los enunciados de los labs como material del asistente
+
+- Hecho por: Dukas (tarea td63de2ada1d8) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El profesor particular ya puede consultar la teoría y los enunciados de Linux, von Neumann, binario y Python, sin las soluciones de los retos. Es la versión 1.71.4.114 del aula (commit `97c73ec`), sin desplegar. No se ve nada nuevo en pantalla ni se llama a la IA.
+>
+> **Qué hay**
+> - **Material automático:** `desplegar.js` saca la teoría y los enunciados de las páginas de los labs y los guarda en `src/R_material.html`, que no va a git. Si cambias un lab, el material cambia en el siguiente despliegue. Lo hace `herramientas/material-labs.js`.
+> - **Consulta (`materialLab_`, en `Tutor.gs`):**
+>   - Con un reto, devuelve su enunciado y los apartados de teoría que recomienda su pista 1.
+>   - Sin reto, devuelve la teoría del lab o de una sesión.
+>   - El máximo es de 24.000 caracteres; hoy cabe entero cualquier lab.
+> - **Qué no lleva:** pistas, soluciones, retos gemelos ni preguntas de defensa.
+>
+> **Comprobación:** `probar.js` da 210/210 en dos rondas. Las pruebas nuevas son la 92 y la 93:
+> - Están los cuatro labs completos.
+> - No aparece ninguna pista, solución, gemelo ni pregunta de defensa. Hay una excepción: «¿Para qué sirve un bucle?», que también es el título de una diapositiva de Python.
+> - Ningún ejemplo de Linux resuelve un reto, probado en su simulador.
+> - Cambiar un lab cambia su material y solo el suyo.
+>
+> La lectura del archivo dentro de Apps Script solo está probada con el simulador.
+>
+> **Decisiones mías**
+> - **Ejemplos que son casi una solución:** algunos ejemplos de la teoría resuelven un…
+
+**Decisiones**
+- ¿Qué se hace con los ejemplos de la teoría que son, o casi, la solución de un reto (p. ej. «Suma hasta n»)? → La IA recibe la explicación, pero no ese código: en su lugar se le dice de qué reto es solución (decidió Claude)
+- ¿Dónde se guarda el material de los labs? → En src/R_material.html, que se genera al desplegar y no está en git (decidió Claude)
+- ¿Qué recibe la IA cuando se pregunta por un reto, y con qué tamaño máximo? → Su enunciado y los apartados de teoría que recomienda su pista 1, sin el texto de la pista; como mucho 24.000 caracteres (decidió Claude)
+- ¿Qué pasa si un lab cambia y no se puede sacar su material? → El despliegue se para antes de subir nada y dice qué falta (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                      |  16 ++-
+ aula-interactiva/desplegar.js                  |  19 ++-
+ aula-interactiva/docs/HISTORIA.md              |   8 +-
+ aula-interactiva/herramientas/material-labs.js | 183 +++++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js        | 110 ++++++++++++++-
+ aula-interactiva/src/Tutor.gs                  |  52 ++++++-
+ aula-interactiva/src/Versiones.gs              |   3 +-
+ docs/MAPA.md                                   |   5 +-
+ 8 files changed, 379 insertions(+), 17 deletions(-)
+```
+</details>
+
+## 2026-12-24 21:32 · Preparar la consulta de notas y retos propios del alumno, sin IA
+
+- Hecho por: Dukas (tarea tdbe0cc686600) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El alumno ya tiene una consulta de sus retos y sus notas, sin IA y sin gastar cuota: `aulaMisNotasYRetos()`, en `Tutor.gs`. Es la versión 1.71.5.115 del aula (commit `9ef628e`), sin desplegar y sin pantalla todavía.
+>
+> **Qué devuelve, separado por materia**
+> - **Retos, siempre:** cada lab reto a reto, con si está superado, cuánto vale y si fue con la pista 2. Incluye también los retos propuestos que le salen en el lab.
+> - **Notas, solo si el grupo las tiene publicadas:** la de la materia, la de cada competencia, la de cada criterio con su texto entero y la de cada sesión de lab. Si no lo están, lo dice: «Las notas de «TIC I» todavía no están publicadas.»
+> - **Informes devueltos y defensas publicadas:** los mismos que ya ve en su portada.
+>
+> Usa los cálculos que ya había, sin otra forma de calcular notas. No admite parámetros: siempre responde sobre la cuenta conectada.
+>
+> **Comprobación:** `probar.js` da 214/214 en dos rondas, con Apps Script simulado; no se ha probado en el aula real. Las pruebas nuevas, 94 y 95, cubren:
+> - notas publicadas, no publicadas y retiradas;
+> - una alumna en dos grupos;
+> - que pedir lo de otra persona no cambia nada;
+> - que no escribe, no llama a la IA y lee cada hoja una sola vez.
+>
+> **Decisiones mías**
+> - **Informes y defensas:** salen aunque el grupo no tenga publicadas las notas, porque tienen su propia publicación. Llevan dentro sus notas por criterio.
+> - **Nota de cada sesión de lab:** no sale sin publicar, aunque la pestaña «Mi nota» de Python ya la enseña …
+
+**Decisiones**
+- ¿Qué se enseña si el grupo no tiene las notas publicadas pero ya hay un informe devuelto o una defensa publicada? → El informe y la defensa salen igual, como en la portada del alumno, aunque llevan sus notas por criterio; la nota de la materia y la de los criterios no salen (decidió Claude)
+- ¿La nota de cada sesión de un lab sale sin publicar? → No: sin publicar solo salen los retos (superado o no, y su valor) (decidió Claude)
+- ¿Quién puede usar la consulta? → Quien tenga habilitada la función en pruebas «tutor», también con el profesor particular apagado (decidió Claude)
+- ¿Qué se dice de los test propios? → Cuántas preguntas acierta, nunca cuáles (decidió Claude)
+- ¿Cómo se sabe de qué materia es una defensa publicada? → resultadosDefensaAlumno_ devuelve ahora también grupo_id (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               | 12 ++++-
+ aula-interactiva/docs/HISTORIA.md       |  6 +--
+ aula-interactiva/herramientas/probar.js | 96 +++++++++++++++++++++++++++++++++
+ aula-interactiva/src/DefensasNotas.gs   |  6 +--
+ aula-interactiva/src/Panel.gs           |  2 +
+ aula-interactiva/src/Tutor.gs           | 84 ++++++++++++++++++++++++++++-
+ aula-interactiva/src/Versiones.gs       |  3 +-
+ docs/MAPA.md                            |  2 +-
+ 8 files changed, 200 insertions(+), 11 deletions(-)
+```
+</details>
+
+## 2026-12-24 21:39 · Responder dudas de teoría y práctica con las reglas del profesor
+
+- Hecho por: Dukas (tarea ta06326a1d9b3) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> El profesor particular ya puede contestar dudas con las reglas del profesor, mediante la función global `aulaTutorPreguntar` (`Tutor.gs`). Es la versión 1.71.6.116 del aula (commit `3ee73aa`), sin desplegar y sin pantalla todavía. Solo está probada con la API simulada: **nadie ha visto aún cómo contesta la IA real**.
+>
+> **Qué hace**
+> - **Reglas fijas:** español claro, guiar con ejemplos distintos y no dar nunca la solución de un reto, aunque esté superado. Si no sabe algo, lo dice y remite a «Avisar al profesor». También rechaza contenido inadecuado para menores.
+> - **Qué se envía:** las reglas, la teoría y el enunciado del lab, hasta 4 preguntas anteriores del propio alumno, la pregunta y lo que pegue. No va quién pregunta, y los nombres y correos van tapados.
+> - **Notas:** si pregunta por ellas, el aula enseña su consulta sin llamar a la IA ni gastar pregunta.
+> - **Defensa en curso:** no contesta nada, en ninguno de sus grupos.
+>
+> **Comprobación:** `probar.js` da 218/218 en dos rondas. Las pruebas nuevas son la 96 y la 97:
+> - El contenido exacto de lo que se envía.
+> - Que un texto malicioso del alumno no cambia las instrucciones ni se sale de sus marcas.
+> - El bloqueo con defensa, la cuota y las notas sin IA.
+>
+> **Decisiones mías**
+> - **Duración del bloqueo:** dura hasta que el docente cierra la defensa, aunque se acabe el tiempo, porque puede faltar el oral. Si se queda abierta por olvido, solo bloquea ese día.
+> - **Preguntas por notas:** el servidor solo reconoce frases claras, porque …
+
+**Decisiones**
+- ¿Hasta cuándo bloquea una defensa en curso al profesor particular? → Hasta que el docente la cierra, aunque se acabe el tiempo; si se queda abierta por olvido, solo ese día (decidió Claude)
+- ¿Cómo se sabe que el alumno pregunta por sus notas? → El servidor reconoce frases claras y enseña la consulta sin IA ni gasto; si era una duda, se puede repetir como duda (decidió Claude)
+- ¿Qué parte de la conversación se manda a la IA? → Las 4 últimas preguntas con su respuesta, leídas de la hoja por su id; solo las del propio alumno (decidió Claude)
+- ¿Sobre qué labs se puede preguntar? → Los abiertos en su grupo; sin elegir lab, solo dudas generales de informática (decidió Claude)
+- ¿Cuánto se puede pegar? → 4.000 caracteres, aparte de los 2.000 de la pregunta (decidió Claude)
+- ¿Qué pasa si el alumno escribe un nombre sin tilde («Garcia» por «García»)? → tapar_ lo tapa igual, también en los avisos que van a GitHub (decidió Claude)
+- ¿Qué recibe la IA de un reto propuesto? → Solo su título y su enunciado, dentro del mensaje y no en las instrucciones (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md               |  24 +++--
+ aula-interactiva/docs/HISTORIA.md       |   2 +-
+ aula-interactiva/herramientas/probar.js | 132 ++++++++++++++++++++++++
+ aula-interactiva/src/Github.gs          |   8 +-
+ aula-interactiva/src/Panel.gs           |   2 +
+ aula-interactiva/src/Tutor.gs           | 176 +++++++++++++++++++++++++++++---
+ aula-interactiva/src/Versiones.gs       |   3 +-
+ docs/MAPA.md                            |   4 +-
+ 8 files changed, 326 insertions(+), 25 deletions(-)
 ```
 </details>

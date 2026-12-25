@@ -120,7 +120,19 @@ var ESQUEMA = {
    * test (cada una cuenta como un reto en los criterios); vacío en los demás. ver_aciertos: grupos (separados por comas) a los que el
    * docente deja ver, al terminar un test, qué preguntas tienen bien y cuáles mal; vacío = ninguno.
    */
-  LABS_PROPIOS: ['id', 'tipo', 'titulo', 'descripcion', 'creado', 'actualizado', 'retos', 'ver_aciertos', 'config_json']
+  LABS_PROPIOS: ['id', 'tipo', 'titulo', 'descripcion', 'creado', 'actualizado', 'retos', 'ver_aciertos', 'config_json'],
+  /*
+   * «Mi profesor particular» (Tutor.gs). Una fila por pregunta contestada: mensaje_id TM-XXXXXXXXXX; alu_id: seudónimo o
+   * DOCENTE; rec_id y reto: el lab y el reto en que estaba (vacíos si no); semana: la fecha de su lunes; coste en euros.
+   * pregunta y respuesta van al final y leer_ no las trae: solo buscarFila(s)_.
+   */
+  TUTOR_MENSAJES: ['mensaje_id', 'alu_id', 'rec_id', 'reto', 'fecha', 'semana', 'tokens_entrada', 'tokens_salida', 'coste', 'pregunta', 'respuesta'],
+  /*
+   * Consumo del profesor particular: una fila por seudónimo y semana, y otra por semana con alu_id TOTAL (todos juntos).
+   * usadas: preguntas contestadas; coste: euros (en TOTAL, con lo apartado para las preguntas en marcha); reservas: JSON
+   * [{ id, ms, coste }] de las preguntas en marcha (en TOTAL, las de todos, sin coste: limitan cuántas van a la vez).
+   */
+  TUTOR_CUOTA: ['alu_id', 'semana', 'usadas', 'coste', 'reservas', 'actualizado']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */
@@ -205,7 +217,8 @@ function olvidarHoja_(nombre, tambienIndices) {
  * Columnas que leer_ no trae (solo las usa buscarFila_): PROGRESO.local_json es la copia del localStorage de cada lab
  * (hasta MAX_LOCAL por fila) y nadie la necesita al recorrer la hoja.
  */
-var COLUMNAS_SIN_LEER_ = { PROGRESO: ['local_json'], RETOS_PROPIOS: ['json'], LABS_PROPIOS: ['config_json'] };
+var COLUMNAS_SIN_LEER_ = { PROGRESO: ['local_json'], RETOS_PROPIOS: ['json'], LABS_PROPIOS: ['config_json'],
+  TUTOR_MENSAJES: ['pregunta', 'respuesta'] };
 
 /*
  * Hojas pequeñas que pide cada alumno en cada llamada (¿en qué grupo está?, ¿está abierta la sesión?): se guardan

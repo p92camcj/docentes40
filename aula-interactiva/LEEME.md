@@ -17,11 +17,12 @@ node herramientas/escrito-chromium.js  # cuestionario escrito de la defensa en C
 node herramientas/pantalla-defensa-chromium.js   # lab de la defensa en curso en Chrome: pantalla completa, salidas, marco y temporizador
 node herramientas/validar-correcciones.js <exportado.json> <correcciones.json>   # comprueba las correcciones de los escritos antes de importarlas (herramientas/corregir-escritos.md)
 node herramientas/sesiones-chromium.js # panel «SdA y sesiones» en Chrome sin interfaz: añadir y quitar labs de una sesión, título, «+ Sesión», «Copiar labs a…», cuadro «Labs» con «Asignar a sesiones…» y recargar
-node herramientas/crear-reto-chromium.js   # «🧩 Crear un reto con IA» en Chrome sin interfaz (docente y alumno)
+node herramientas/crear-reto-chromium.js   # «🧩 Crear un reto con IA» y «Retos propios» en Chrome sin interfaz (docente y alumno). Con --parte=recorrido, el recorrido completo de un reto en un Taller inventado (necesita red para Pyodide)
+node herramientas/retos-propios-chromium.js [--lab=linux]   # resolver retos propios en el lab de Python (con red) o de Linux
 node herramientas/labs-propios-chromium.js  # página de los labs propios (enlace, tarea escrita y test) en Chrome sin interfaz, tamaño móvil, su corrección y los resultados del test; crearlos, asignarlos, editarlos y borrarlos desde el panel, y pedir un lab a medida; y el recorrido completo docente → alumno. Con --parte=labs y --parte=recorrido, cada mitad por separado (se pueden lanzar a la vez)
 node herramientas/oral-chromium.js     # «Defensas de hoy» → «🎤 Cola del oral» en Chrome sin interfaz: sorteo, «🔎 Dudo», ficha compacta y terminar
 node herramientas/prompt-reto.js python "petición"   # el prompt para la IA; con --validar respuesta.json, si lo devuelto pasa el validador
-node desplegar.js                      # copia los recursos, push y despliegue (misma URL siempre)
+node desplegar.js                      # copia los recursos, saca su teoría y enunciados (R_material.html), push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
 ```
 
@@ -147,6 +148,103 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 **Los evaluables en la nota** (aula 1.70.0.109, Python 1.18.0.32): cuentan como un reto más de su sesión del lab (nota por sesión, Progreso, criterios y práctica de las defensas), salvo a quien ya había terminado esa sesión o entregado una tarea con retos de ella cuando el reto empezó a contar (`cuenta_desde`): le salen como práctica y su nota no cambia. Lo decide `propiosQueCuentan_` (`RetosPropios.gs`). Sus criterios, en la pantalla de los demás retos. Detalles en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#los-evaluables-en-la-nota-de-la-sesión). Prueba 84.
 
 **Resolverlos en el lab de Python** (Python 1.17.0.30, aula 1.68.0.107): el lab los pide por el puente (`retosPropiosPython` → `retosPropiosLab_`). Los aprobados para el grupo salen en su sesión con «Propuesto por …» y los suyos de práctica en la pestaña «🧩 Mis retos», que no cuentan para la nota. Telemetría con su `reto_id`. Detalles en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#resolverlos-en-el-lab-de-python). Prueba 76 y `node herramientas/retos-propios-chromium.js` (Chrome con Pyodide; necesita red).
+
+**Resolverlos en el lab de Linux** (Linux 1.10.1.18, aula 1.71.0.110): igual, por `aulaRetosPropios`, pero de momento **no cuentan para la nota** ni se pueden marcar «Evaluable» (`LAB_PROPIOS_EN_NOTA`). `retoPropio` convierte la preparación y las comprobaciones en `preparar(st)` y `comprobar(st)`; `window.__retosPropios.probar(x, órdenes?)` pasa la misma autoprueba que «🧪 Probar los gemelos» (`autoprueba`). Detalles en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#resolverlos-en-el-lab-de-linux). Pruebas 82, 85 y 86 (la copia del navegador cabe siempre en `MAX_LOCAL`) y `retos-propios-chromium.js --lab=linux` (sin red).
+
+**Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
+
+## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios y preguntas (sin pantallas todavía)
+
+`src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
+
+- `datos`: `{ lab?, reto?, pregunta, pegado?, coste_previsto? }`. `fn` devuelve `{ respuesta, tokens_entrada, tokens_salida, coste }` (**coste en euros**). Si falla habiendo gastado, lo dice en `error.coste`: la pregunta se devuelve, el gasto se cuenta. `coste_previsto` (0,02 € si no se da) tiene que ser lo **máximo** que puede costar la pregunta: es lo que evita pasarse del tope con varias a la vez.
+- **Ajustes** (AJUSTES; `guardarAjuste_` los valida): `tutor_activo` («no» al principio; apagado, no funciona para nadie, tampoco para el docente), `tutor_preguntas_semana` (20), `tutor_tope_semana` (2 € entre todos), `tutor_modelo` (`claude-haiku-5-5`) y `tutor_euros_dolar` (1,2).
+- **Quién**: función en pruebas `tutor` (`exigirBeta_`). El docente tiene la misma cuota y su gasto también cuenta en el tope.
+- **Por persona**: quien está en varios grupos tiene un seudónimo en cada uno; se suman todos, también los de grupos que ha dejado.
+- **Semana**: de lunes a domingo, en hora de Madrid; se guarda como la fecha de su lunes. Una pregunta cuenta en la semana en que se hizo.
+- **TUTOR_CUOTA**: una fila por seudónimo y semana, y otra `TOTAL` por semana, para no sumar la hoja dentro del bloqueo. El coste de `TOTAL` incluye lo apartado para las preguntas en marcha, y sus `reservas` son las llamadas en marcha de todos.
+- Si la ejecución se corta, la reserva caduca a los 10 minutos y la pregunta vuelve, pero su coste previsto se queda en `TOTAL` (no se sabe si la IA llegó a cobrar).
+- **TUTOR_MENSAJES**: con seudónimo, pero el texto es libre y el alumno puede escribir en él datos personales: no copiarlo a GitHub ni a ningún otro sitio.
+
+**Llamada a la API de Claude** (aula 1.71.3.113). `preguntarClaudeTutor_({ lab?, reto?, pregunta, pegado?, contenido?, sistema, historial? })` lo hace todo: calcula el coste máximo, pasa por `conPreguntaTutor_` y llama con `claudeTutor_` (`UrlFetchApp`, sin reintentos y nunca dentro de `conBloqueo_`).
+
+- **Clave**: solo en la propiedad del script `ANTHROPIC_API_KEY` (editor de Apps Script → Configuración del proyecto → Propiedades del script). Nunca en git, en las hojas, en los registros ni en los errores.
+- **Modelo** (`tutor_modelo`): `claude-haiku-5-5` o `claude-sonnet-5-6`. Para añadir otro, su precio en `PRECIOS_TUTOR`; sin precio no se admite.
+- **Límites**: 60.000 bytes de entrada (instrucciones, historial y pregunta), 3.000 tokens de salida contando lo que piensa el modelo, 60 s de espera y **5 preguntas a la vez entre todos**: la webapp se ejecuta con la cuenta del docente y [Google permite 30 ejecuciones a la vez por cuenta](https://developers.google.com/apps-script/guides/services/quotas).
+- **Qué sale del aula**: las instrucciones, el historial y la pregunta. No va el seudónimo ni quién pregunta, y los correos y los nombres del alumnado se tapan (`tapar_`, como en los avisos de GitHub; desde la 1.71.6.116, con tildes o sin ellas). Lo demás que escriba el alumno (un apodo, un teléfono) sí sale.
+- **Errores**: `error.codigo` es `sin_clave`, `clave`, `saldo`, `saturado`, `lento`, `rechazo`, `largo` o `fallo`, y `error.message` se puede enseñar tal cual. La pregunta siempre se devuelve. Si no se sabe si se ha cobrado (tardó o se cortó), se cuenta el coste máximo. El último fallo, solo con códigos, en la propiedad `TUTOR_ULTIMO_FALLO`.
+
+**Precios** (consultados el 24-12-2026 en [la página oficial](https://platform.claude.com/docs/en/about-claude/pricing); dólares por millón de tokens, sin impuestos). Si cambian, `PRECIOS_TUTOR` se cambia a mano.
+
+| Modelo | Entrada | Salida |
+|---|---|---|
+| Haiku 5.5, hasta 100.000 tokens de entrada | 0,10 | 0,50 |
+| Haiku 5.5, con más (el límite de entrada no deja llegar) | 0,50 | 2,50 |
+| Sonnet 5.6 | 2 | 10 |
+
+**Cambio**: cada dólar se cuenta como 1,2 €. El 24-12-2026 el BCE daba 1 € = 1,0695 $ (0,94 € por dólar); con un 21 % de IVA serían 1,13 €, y el resto es margen.
+
+**Coste estimado por pregunta** (cálculo, no medido: aún no se ha llamado a la API real). Las instrucciones ocupan unos 2.900 caracteres y el material de un reto, entre 1.000 y 3.400; sin elegir reto va el lab entero (Python, 21.400) y la pregunta puede costar unas dos veces lo de la fila «Normal»:
+
+| Pregunta | Tokens de entrada + salida | Haiku 5.5 | Sonnet 5.6 |
+|---|---|---|---|
+| Normal | 3.000 + 800 | 0,0008 € | 0,017 € |
+| La más cara posible | 61.000 + 3.000 | 0,009 € | 0,18 € |
+
+Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, dentro del tope de 2 €. Con Sonnet, ese tope da para unas 120 preguntas normales.
+
+**Condiciones de uso con menores** (Anthropic, consultadas el 24-12-2026). Se permite, con requisitos: la [política de uso](https://www.anthropic.com/legal/aup) remite a la [guía para organizaciones con menores](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors).
+
+| Qué piden o dicen | Cómo está |
+|---|---|
+| Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | **Pendiente**: tarjeta del alumno |
+| Que solo entre quien debe | Cuenta del centro, grupo y función en pruebas que habilita el docente |
+| Filtrar contenido inadecuado | En las instrucciones de la IA (`INSTRUCCIONES_TUTOR`); falta probarlo con la API real |
+| Vigilar y poder avisar de problemas | Conversaciones guardadas; **pendiente** verlas en el panel |
+| Orientar al alumnado sobre un uso seguro y responsable | **Pendiente**: tarjeta del alumno |
+| Cumplir la ley de protección de datos y de menores y decirlo en un sitio público | **Pendiente: Julio y el centro** |
+| Una persona cualificada revisa las notas de exámenes que decidan un título o una admisión | No aplica: la IA no pone notas |
+
+- **Datos**: Anthropic [no entrena con lo que se manda por la API](https://www.anthropic.com/legal/commercial-terms) y [lo borra a los 30 días](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), salvo lo que marque como contrario a su política (hasta 2 años) u obligue la ley. El contrato de encargo de tratamiento (DPA) va incluido en los términos comerciales.
+- **Dónde**: [solo se puede elegir Estados Unidos o cualquier sitio](https://platform.claude.com/docs/en/manage-claude/data-residency); no hay opción de quedarse en la Unión Europea.
+- **Antes de encenderlo con alumnado**, el centro tiene que confirmar si se puede usar este servicio, con qué base legal, qué hay que informar a las familias y si hace falta autorización. Aquí no está resuelto.
+- En la consola de Anthropic conviene poner además un límite de gasto mensual: si se alcanza, el aula lo dice como «sin saldo».
+
+Pruebas 88 a 91 (la API, simulada).
+
+**Material de los labs** (aula 1.71.4.114). `materialLab_({ lab, reto?, sesion?, max? })` (`Tutor.gs`) devuelve en texto la teoría y los enunciados que necesita la IA:
+
+- Con `reto` (índice desde 0 o, en Python, su id): su enunciado y los apartados de teoría que recomienda su pista 1. Sin él: los títulos de los retos y la teoría, entera o de una `sesion`.
+- `max`: 24.000 caracteres si no se dice otro; hoy cabe entero cualquier lab (Python, el mayor, unos 20.000). Lo que no cabe se queda fuera por apartados enteros y se dice cuáles.
+- `null` si el lab no tiene material (la reflexión y los labs propios). **No mira si el alumno tiene abierto el lab**: lo tiene que hacer quien la llame.
+- **De dónde sale**: `desplegar.js` lo saca de las páginas de `recursos/` con `herramientas/material-labs.js` y lo deja en `src/R_material.html` (no está en git, como los demás `R_*.html`). No hay que mantenerlo a mano: al cambiar un lab, cambia en el siguiente despliegue. Para verlo: `node herramientas/material-labs.js python`.
+- **Qué no lleva**: pistas (ni el texto de la 1), soluciones, pruebas ocultas, retos gemelos ni bancos de preguntas.
+- **Ejemplos de la teoría que son, o casi, la solución de un reto** (en Python, «Suma hasta n» o «Cuenta vocales»): va la explicación, y en lugar del código se dice de qué reto es solución. En Linux se detectan solos (la orden está en la pista 2). En Python están en la lista `EJEMPLOS_QUE_RESUELVEN` de `material-labs.js`: **al añadir a Python una diapositiva o un reto, mira si hay que apuntarlo**.
+- Si un lab cambia de forma y algo no se encuentra (una constante o un título de apartado), `desplegar.js` se para antes de subir nada y dice qué falta.
+
+Pruebas 92 y 93.
+
+**Notas y retos de quien entra, sin IA** (aula 1.71.5.115). `aulaMisNotasYRetos()` (`Tutor.gs`; global, función en pruebas `tutor`) solo lee: no gasta cuota, no manda nada a la IA y funciona con el profesor particular apagado. Sin parámetros: siempre la cuenta conectada.
+
+- Una entrada por grupo (materia): `{ grupo_id, grupo, labs, publicadas, aviso, notas, informes, defensas }`.
+- `labs`, **siempre**: los de las sesiones abiertas alguna vez en el grupo y los que ya ha empezado, reto a reto (superado, valor y si fue con la pista 2), con los retos propuestos que le salen. De un test, cuántas acierta, no cuáles.
+- `notas` (materia, competencias y criterios con su texto entero) y la nota de cada sesión de un lab, **solo si el grupo las tiene publicadas** (`alumnos_ven_notas`); si no, `notas` es `null` y `aviso` lo dice.
+- `informes` y `defensas` se publican aparte y van como en su portada, **aunque las notas del grupo no estén publicadas** (llevan sus propias notas por criterio).
+- No recalcula nada: usa `notasAlumno_`, `valorRetoDatos_`, `notasSesionesDatos_`, `informesAlumno_` y `resultadosDefensaAlumno_`.
+
+Pruebas 94 y 95.
+
+**Preguntar** (aula 1.71.6.116). `aulaTutorPreguntar(d)` (`Tutor.gs`; global, función en pruebas `tutor`) es la única entrada para el alumnado. `d`: `{ pregunta (2.000 caracteres), pegado? (código, órdenes o error; 4.000), lab?, reto?, grupo?, anteriores?, es_duda? }`; lo demás que llegue se ignora.
+
+- **Devuelve** `{ tipo: 'respuesta', mensaje_id, respuesta, quedan, guardada }` o `{ tipo: 'notas', texto, consulta }`. Los errores se pueden enseñar tal cual. Pintar la respuesta siempre con `textContent`.
+- **Reglas**: `INSTRUCCIONES_TUTOR`, fijas. Español claro, guiar con ejemplos distintos, nunca la solución de un reto (tampoco si está superado), decir lo que no sabe y remitir a «Avisar al profesor». Detrás va solo el material del aula. Son instrucciones a un modelo: reducen mucho que dé una solución, no lo garantizan. **Antes de encenderlo hay que probarlo con la API real.**
+- **Lo que escribe el alumno** va en su mensaje, entre `<pregunta>` y `<pegado>`, y no puede cerrar esas marcas (`marcadoTutor_`). Un reto propuesto (`RP-…`) puede haberlo escrito un alumno: su título y su enunciado van también ahí, en `<ficha>`, sin pista ni pruebas.
+- **Conversación**: el navegador manda en `anteriores` los `mensaje_id` de lo que hay en pantalla y el servidor lee los textos de TUTOR_MENSAJES: solo los suyos y como mucho 4. Conversación nueva = lista vacía. Si no cabe todo, se quita lo más antiguo.
+- **Lab**: tiene que estar abierto en su grupo. Sin lab, solo dudas generales de informática. La reflexión y los labs propios no tienen material: la IA lo sabe y no contesta sus preguntas.
+- **Notas**: si pregunta por sus notas o los retos que lleva (`preguntaPorNotas_`, solo frases claras), se devuelve `aulaMisNotasYRetos()` sin IA y sin gastar pregunta, también con el profesor particular apagado. Si era una duda, se repite con `es_duda: true`. Si una se escapa, la IA no tiene sus notas y le dice que escriba «¿Qué notas tengo?».
+- **Defensa en curso** (`defensaImpideTutor_`): no contesta nada, en ninguno de sus grupos. Bloquea hasta que el docente la cierra, aunque se acabe el tiempo (puede faltar el oral); si se queda abierta por olvido, solo ese día.
+
+Pruebas 96 y 97 (la API, simulada).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 
