@@ -78,6 +78,7 @@
   .burbuja.mia { align-self:flex-end; background:var(--acento); color:var(--tarjeta); border-bottom-right-radius:4px; }
   .burbuja.otra { align-self:flex-start; background:var(--fondo); border:1px solid var(--linea); border-bottom-left-radius:4px; }
   .burbuja.sist { align-self:center; background:transparent; border:1px dashed var(--c); color:var(--c); font-size:13px; text-align:center; }
+  .uso-tutor th, .uso-tutor td { padding:6px 4px; }
   .tutor .hilo { max-height:60vh; overflow-y:auto; position:relative; }
   .tutor .burbuja.otra { white-space:normal; max-width:95%; } .tutor .burbuja.espera { border-style:dashed; }
   .tutor .burbuja.mia small:first-child { margin:0 0 2px; }
@@ -288,7 +289,7 @@ function hiloTutor(mensajes) {
   if (!mensajes.length && !TUTOR.pendiente) h.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'Esta semana aún no has preguntado nada.' }));
   mensajes.forEach(function (m) {
     h.appendChild(burbujaPreguntaTutor(m));
-    h.appendChild(el('div', { clase: 'burbuja otra' }, textoTutor(m.respuesta).concat([el('small', { texto: '🤖 IA · ' + fechaCorta(m.fecha) + (m.sin_guardar ? ' · no se ha podido guardar: cópiala si la necesitas' : '') })])));
+    h.appendChild(burbujaRespuestaTutor(m));
     if (m.mensaje_id === TUTOR.corte) h.appendChild(el('div', { clase: 'suave nueva', texto: 'Conversación nueva: la IA ya no tiene en cuenta lo de arriba' }));
   });
   if (TUTOR.pendiente) {
@@ -302,6 +303,9 @@ function hiloTutor(mensajes) {
 }
 function burbujaPreguntaTutor(m) {
   return el('div', { clase: 'burbuja mia' }, [m.lab_titulo ? el('small', { texto: '🧪 ' + m.lab_titulo + (m.reto_titulo ? ' · ' + m.reto_titulo : '') }) : null, m.pregunta, m.pegado ? el('pre', { texto: m.pegado }) : null]);
+}
+function burbujaRespuestaTutor(m) {
+  return el('div', { clase: 'burbuja otra' }, textoTutor(m.respuesta).concat([el('small', { texto: '🤖 IA · ' + fechaCorta(m.fecha) + (m.sin_guardar ? ' · no se ha podido guardar: cópiala si la necesitas' : '') })]));
 }
 /* La respuesta de la IA como nodos: los bloques entre ``` en <pre> y lo demás con mdReto. Todo con textContent, nunca como HTML */
 function textoTutor(t) {
@@ -997,7 +1001,7 @@ function pintarMisAvisos(caja, lista) {
 }
 
 /* ---------- Panel del docente ---------- */
-var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['retos', 'Retos propios'], ['alumno', 'Ver como alumno']];
+var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['retos', 'Retos propios'], ['tutor', 'Profesor particular'], ['alumno', 'Ver como alumno']];
 function pintarMenu() {
   var m = vaciar(document.getElementById('menu')); m.hidden = false;
   PESTANAS.forEach(function (p) {
@@ -1023,6 +1027,7 @@ function pintar() {
   else if (PESTANA === 'pistas') pintarPistasCoste(v);
   else if (PESTANA === 'labs') pintarLabs(v);
   else if (PESTANA === 'retos') pintarRetosPropios(v);
+  else if (PESTANA === 'tutor') pintarPanelTutor(v);
   else srv('alumnoDatos').then(pintarAlumno);
 }
 function selectorGrupo(alCambiar) {
@@ -2691,9 +2696,122 @@ function formularioAprobarReto(x, P, visto, cargar) {
     el('p', { clase: 'suave', style: 'margin:0 0 6px', texto: !lab.en_nota ? '⚠️ De momento, los retos propios de «' + lab.titulo + '» no cuentan para la nota: le saldrá al grupo en esa sesión, para practicar.' : 'Si es evaluable, cuenta como un reto más en la nota de esa sesión (con la pista 2 vale menos, como los demás). A quien ya haya terminado la sesión o entregado su tarea le sale como práctica y su nota no cambia. Evalúa los criterios del lab; se cambian en «SdA y sesiones», con los de los demás retos.' }),
     guardar]);
 }
+/* ---------- «Profesor particular» (docente, TutorPanel.gs): ajustes, gasto, uso por alumno, preguntas extra y conversaciones ---------- */
+function euros(v) { return Number(v).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' €'; }
+function diaCorto(f) { return new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); }
+function irABetaTester() { PESTANA = 'labs'; pintar(); var t = document.getElementById('beta-tester'); if (t) t.scrollIntoView(); }
+function pintarPanelTutor(v) {
+  var ajustes = el('div', { clase: 'ajustes-tutor' }), uso = el('div', { clase: 'uso-tutor' }), carga = function () { return el('p', { clase: 'suave', texto: 'Cargando…' }); };
+  v.appendChild(el('div', { clase: 'tarjeta' }, [el('h3', { texto: '🎓 Mi profesor particular' }),
+    el('p', { clase: 'suave', texto: 'Una IA contesta las dudas de los labs, con un máximo de preguntas y de gasto. Lo que cambies vale desde la siguiente pregunta.' }), ajustes]));
+  var actualizar = el('button', { texto: '↻ Actualizar', onclick: function () { cargar(); } });
+  v.appendChild(el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Gasto y uso de esta semana' }), uso, actualizar]));
+  v.appendChild(tarjetaConversacionesTutor());
+  ajustes.appendChild(carga()); uso.appendChild(carga());
+  /* Los ajustes solo se pintan la primera vez y al guardarlos: actualizar el uso no borra lo que se esté escribiendo */
+  function cargar(todo) {
+    actualizar.disabled = true;
+    return srv('tutorPanel').then(function (P) {
+      actualizar.disabled = false;
+      if (todo) pintarAjustesTutor(vaciar(ajustes), P, cargar);
+      pintarUsoTutor(vaciar(uso), P, cargar);
+    }, function () { actualizar.disabled = false; });
+  }
+  cargar(true);
+}
+function pintarAjustesTutor(caja, P, cargar) {
+  var a = P.ajustes, marcha = el('div', { clase: 'fila interruptor-tutor' });
+  function pintarMarcha() {
+    vaciar(marcha);
+    var b = el('button', { clase: a.activo ? '' : 'principal', texto: a.activo ? 'Apagar' : 'Encender', onclick: function () {
+      b.disabled = true;
+      srv('guardarAjustesTutor', { activo: !a.activo }).then(function (g) { a.activo = g.activo; aviso(a.activo ? 'Encendido.' : 'Apagado.'); pintarMarcha(); }, function () { b.disabled = false; });
+    } });
+    marcha.appendChild(el('span', { clase: 'crece', role: 'status' }, [el('b', { clase: a.activo ? 'abierta' : '', texto: a.activo ? '● Encendido' : '○ Apagado' }),
+      a.activo ? ' · contesta a quien lo tenga habilitado' : ' · no contesta a nadie; las notas y los retos sí se pueden consultar']));
+    marcha.appendChild(b);
+  }
+  pintarMarcha();
+  caja.appendChild(marcha);
+  if (!P.clave) caja.appendChild(el('p', { clase: 'aviso-def', texto: '⚠️ Falta la clave de la API de Claude (propiedad del script ANTHROPIC_API_KEY): aunque lo enciendas, no podrá contestar.' }));
+  if (P.ultimo_fallo) {
+    var f = P.ultimo_fallo.split(' · ');
+    caja.appendChild(el('p', { clase: 'suave', texto: 'Último fallo de la IA: ' + fechaCorta(f[0]) + ' · ' + f.slice(1, 4).join(' · ') }));
+  }
+  var preguntas = el('input', { type: 'number', min: '0', max: '200', step: '1', style: 'width:90px', value: String(a.preguntas), 'aria-label': 'Preguntas por alumno y semana' });
+  var tope = el('input', { type: 'number', min: '0', max: '50', step: '0.1', style: 'width:90px', value: String(a.tope), 'aria-label': 'Tope de gasto semanal en euros' });
+  var guardar = el('button', { clase: 'principal', texto: 'Guardar', onclick: function () {
+    if (!preguntas.value || !tope.value) { aviso('Escribe los dos números.'); return; }
+    guardar.disabled = true;
+    srv('guardarAjustesTutor', { preguntas: preguntas.value, tope: tope.value }).then(function () { aviso('Guardado.'); return cargar(true); }).then(null, function () { guardar.disabled = false; });
+  } });
+  caja.appendChild(el('div', { clase: 'fila' }, [el('label', { clase: 'recurso' }, ['Preguntas por alumno y semana', preguntas]), el('label', { clase: 'recurso' }, ['Tope de gasto semanal, entre todos (€)', tope]), guardar]));
+  caja.appendChild(el('div', { clase: 'fila' }, [el('span', { clase: 'crece suave', texto: 'Quién puede usarlo se elige en «Labs» → «Alumnado beta tester».' }), el('button', { texto: 'Elegir quién lo usa', onclick: irABetaTester })]));
+}
+function pintarUsoTutor(caja, P, cargar) {
+  var g = P.gasto, a = P.ajustes, mes = new Date(P.mes + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long' });
+  caja.appendChild(el('p', { clase: 'gasto-tutor', style: 'margin:4px 0' }, [el('b', { clase: 'grande', texto: euros(g.semana) }), ' de ' + euros(a.tope) + ' · semana del ' + diaCorto(P.semana)]));
+  caja.appendChild(el('p', { clase: 'gasto-mes', style: 'margin:4px 0' }, [el('b', { texto: euros(g.mes) }), ' en ' + mes]));
+  if (g.semana >= a.tope) caja.appendChild(el('p', { clase: 'aviso-def', texto: '⚠️ Se ha llegado al tope: no contesta a nadie hasta el lunes, salvo que lo subas.' }));
+  if (!P.alumnos.length) { caja.appendChild(el('p', { texto: 'Nadie lo tiene habilitado todavía.' })); return; }
+  var tabla = el('table', {}, [el('tr', {}, ['Alumno', 'Usadas', 'Gasto', 'Extra'].map(function (t) { return el('th', { texto: t }); }))]);
+  P.alumnos.forEach(function (x) {
+    var n = el('input', { type: 'number', min: '0', max: String(P.max_extra), step: '1', style: 'width:62px', value: String(x.extra), 'aria-label': 'Preguntas extra de ' + x.nombre });
+    var b = el('button', { texto: 'Guardar', style: 'padding:5px 10px;font-size:13px;margin:2px 0', title: 'Deja en este número sus preguntas extra de esta semana', onclick: function () {
+      if (!n.value) { aviso('Escribe cuántas preguntas extra.'); return; }
+      b.disabled = true;
+      srv('guardarExtraTutor', x.alu_id, Number(n.value)).then(function (r) { aviso(x.nombre + ': ' + r.limite + ' preguntas esta semana.'); return cargar(); }).then(null, function () { b.disabled = false; });
+    } });
+    tabla.appendChild(el('tr', { 'data-alu': x.alu_id }, [
+      el('td', {}, [x.nombre, el('small', { clase: 'suave', style: 'display:block', texto: x.grupos + (x.habilitado ? '' : ' · ya no lo tiene habilitado') })]),
+      el('td', { texto: x.usadas + ' de ' + x.limite }), el('td', { style: 'white-space:nowrap', texto: euros(x.gasto) }), el('td', {}, [n, ' ', b])]));
+  });
+  if (g.apartado) tabla.appendChild(el('tr', { clase: 'apartado-tutor' }, [el('td', { texto: 'Apartado para preguntas en marcha o que se cortaron' }), el('td', { texto: '—' }), el('td', { texto: euros(g.apartado) }), el('td')]));
+  tabla.appendChild(el('tr', { clase: 'total-tutor' }, [el('th', { texto: 'Total' }), el('th', { texto: String(P.alumnos.reduce(function (s, x) { return s + x.usadas; }, 0)) }), el('th', { texto: euros(g.semana) }), el('th')]));
+  caja.appendChild(el('div', { clase: 'tabla' }, [tabla]));
+  caja.appendChild(el('p', { clase: 'suave', texto: 'Extra: preguntas de más para esta semana. Valen en todos los grupos del alumno y caducan el lunes. El gasto es una estimación con los precios de la API.' }));
+}
+/* Conversaciones: la lista llega sin textos; los de cada una se piden al abrirla */
+function tarjetaConversacionesTutor() {
+  var lista = el('div', { clase: 'lista-conversaciones', style: 'margin-top:10px' }), turno = 0;
+  var opciones = function (l) { return l.map(function (o) { return el('option', { value: o[0], texto: o[1] }); }); };
+  var grupo = el('select', { 'aria-label': 'Grupo', onchange: function () { cargar(); } }, opciones([['', 'Todos los grupos']].concat(D.grupos.map(function (g) { return [g.grupo_id, g.nombre + (g.es_taller ? ' (Taller)' : '')]; }))));
+  var lab = el('select', { 'aria-label': 'Lab', onchange: function () { cargar(); } }, opciones([['', 'Todos los labs'], ['-', 'Sin lab: dudas generales']].concat(D.catalogo.map(function (c) { return [c.id, c.titulo]; }))));
+  function cargar() {
+    var n = ++turno;
+    vaciar(lista).appendChild(el('p', { clase: 'suave', texto: 'Cargando…' }));
+    srv('tutorConversaciones', { grupo: grupo.value, lab: lab.value }).then(function (R) {
+      if (n !== turno) return;
+      vaciar(lista);
+      if (!R.total) lista.appendChild(el('p', { texto: grupo.value || lab.value ? 'No hay ninguna conversación con ese filtro.' : 'Todavía no hay ninguna conversación.' }));
+      R.conversaciones.forEach(function (c) { lista.appendChild(filaConversacionTutor(c)); });
+      if (R.total > R.conversaciones.length) lista.appendChild(el('p', { clase: 'suave', texto: 'Salen las ' + R.conversaciones.length + ' últimas de ' + R.total + ': filtra por grupo o lab para ver las demás.' }));
+    }, function () { if (n === turno) vaciar(lista).appendChild(el('p', { texto: 'No se han podido cargar: pulsa «↻ Actualizar».' })); });
+  }
+  cargar();
+  return el('div', { clase: 'tarjeta tutor conversaciones-tutor' }, [el('h3', { texto: '💬 Conversaciones' }),
+    el('p', { clase: 'suave', texto: 'Lo que ha preguntado cada alumno sobre un lab en una semana. El alumnado sabe que puedes leerlo.' }),
+    el('div', { clase: 'fila' }, [el('label', { clase: 'elige' }, ['Grupo', grupo]), el('label', { clase: 'elige' }, ['Lab', lab]), el('button', { texto: '↻ Actualizar', onclick: function () { cargar(); } })]), lista]);
+}
+function filaConversacionTutor(c) {
+  var cuerpo = el('div'), pedida = false;
+  var t = el('details', { clase: 'bloque conversacion' }, [el('summary', { style: 'cursor:pointer' }, [el('b', { texto: c.nombre }), ' · ' + (c.lab_titulo || 'Dudas generales') + ' · ' + c.preguntas + (c.preguntas === 1 ? ' pregunta' : ' preguntas'),
+    el('small', { clase: 'suave', style: 'display:block', texto: (c.grupo ? c.grupo + ' · ' : '') + 'semana del ' + diaCorto(c.semana) + ' · última, ' + fechaCorta(c.ultima) + ' · ' + euros(c.coste) })]), cuerpo]);
+  t.addEventListener('toggle', function () {
+    if (!t.open || pedida) return;
+    pedida = true;
+    vaciar(cuerpo).appendChild(el('p', { clase: 'suave', texto: 'Cargando…' }));
+    srv('tutorConversacion', { alu_id: c.alu_id, semana: c.semana, lab: c.lab, grupo_id: c.grupo_id }).then(function (mensajes) {
+      var h = el('div', { clase: 'hilo', tabindex: '0', 'aria-label': 'Conversación de ' + c.nombre });
+      mensajes.forEach(function (m) { h.appendChild(burbujaPreguntaTutor(m)); h.appendChild(burbujaRespuestaTutor(m)); });
+      vaciar(cuerpo).appendChild(h);
+    }, function () { pedida = false; vaciar(cuerpo).appendChild(el('p', { texto: 'No se ha podido cargar: cierra y vuelve a abrir.' })); });
+  });
+  return t;
+}
 /* ---------- Alumnado beta tester (Beta.gs): quién prueba cada función nueva antes que el resto ---------- */
 function tarjetaBeta() {
-  var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: '🧪 Alumnado beta tester' }),
+  var t = el('div', { clase: 'tarjeta', id: 'beta-tester' }, [el('h3', { texto: '🧪 Alumnado beta tester' }),
     el('p', { clase: 'suave', texto: 'Las funciones en pruebas solo las ve el alumnado que habilites aquí (en todos sus grupos). Tú las ves siempre.' })]);
   var caja = el('div', {}, [el('p', { clase: 'suave', texto: 'Cargando…' })]);
   t.appendChild(caja);

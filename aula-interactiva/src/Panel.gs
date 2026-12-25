@@ -31,6 +31,8 @@ var FUNCIONES_GLOBALES = [
   'aulaTutorPreguntar',
   /* lo que pide su tarjeta al abrirse: cuota, labs abiertos con sus retos y la conversación de la semana (alumnado, Tutor.gs) */
   'aulaTutorDatos',
+  /* pestaña «Profesor particular»: gasto y uso, ajustes, preguntas extra y conversaciones (docente, TutorPanel.gs) */
+  'tutorPanel', 'guardarAjustesTutor', 'guardarExtraTutor', 'tutorConversaciones', 'tutorConversacion',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */

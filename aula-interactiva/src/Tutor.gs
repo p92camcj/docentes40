@@ -64,20 +64,27 @@ function tokensTutor_(v) { var n = Math.round(Number(v)); return isFinite(n) && 
 function reservasTutor_(f) { var r = f ? json_(f.reservas, []) : []; return Array.isArray(r) ? r : []; }
 function reservasVivasTutor_(f, ms) { return reservasTutor_(f).filter(function (r) { return ms - r.ms < RESERVA_TUTOR_MS; }); }
 
-/** Las filas de la semana: { mias: [fila o null, en el orden de ids], total, usadas (con las reservas vivas), gasto }. */
-function consumoTutor_(ids, semana, ms) {
-  var filas = buscarFilas_('TUTOR_CUOTA', CLAVES_CUOTA_TUTOR, ids.concat([TOTAL_TUTOR]).map(function (id) { return { alu_id: id, semana: semana }; }));
-  var total = filas.pop();
-  return { mias: filas, total: total, gasto: eurosTutor_(total && total.coste, 0),
-    usadas: filas.reduce(function (n, f) { return n + (f ? tokensTutor_(f.usadas) + reservasVivasTutor_(f, ms).length : 0); }, 0) };
+/** Lo que suman las filas de TUTOR_CUOTA de una persona en una semana: { usadas (con las reservas vivas), extra, gasto }. */
+function sumaCuotaTutor_(filas, ms) {
+  return filas.reduce(function (s, f) {
+    if (!f) return s;
+    return { usadas: s.usadas + tokensTutor_(f.usadas) + reservasVivasTutor_(f, ms).length, extra: s.extra + tokensTutor_(f.extra), gasto: eurosTutor_(s.gasto + eurosTutor_(f.coste, 0), 0) };
+  }, { usadas: 0, extra: 0, gasto: 0 });
 }
 
-/** Cómo va la semana de quien entra (solo lee): { activo, limite, usadas, quedan, hay_presupuesto, semana }. */
+/** Las filas de la semana: { mias: [fila o null, en el orden de ids], total, usadas (con las reservas vivas), extra, gasto (de todos) }. */
+function consumoTutor_(ids, semana, ms) {
+  var filas = buscarFilas_('TUTOR_CUOTA', CLAVES_CUOTA_TUTOR, ids.concat([TOTAL_TUTOR]).map(function (id) { return { alu_id: id, semana: semana }; }));
+  var total = filas.pop(), s = sumaCuotaTutor_(filas, ms);
+  return { mias: filas, total: total, gasto: eurosTutor_(total && total.coste, 0), usadas: s.usadas, extra: s.extra };
+}
+
+/** Cómo va la semana de quien entra (solo lee): { activo, limite (con sus extra), usadas, quedan, hay_presupuesto, semana }. */
 function cuotaTutor_() {
   var yo = exigirAlumno_();
   exigirBeta_('tutor');
-  var a = ajustesTutor_(), ms = ahoraMs_(), semana = semanaTutor_(ms), c = consumoTutor_(seudonimosTutor_(yo), semana, ms);
-  return { activo: a.activo, limite: a.preguntas, usadas: c.usadas, quedan: Math.max(0, a.preguntas - c.usadas),
+  var a = ajustesTutor_(), ms = ahoraMs_(), semana = semanaTutor_(ms), c = consumoTutor_(seudonimosTutor_(yo), semana, ms), limite = a.preguntas + c.extra;
+  return { activo: a.activo, limite: limite, usadas: c.usadas, quedan: Math.max(0, limite - c.usadas),
     hay_presupuesto: c.gasto < a.tope, semana: semana };
 }
 
@@ -92,8 +99,8 @@ function reservarPreguntaTutor_(costePrevisto) {
   if (!a.activo) throw new Error(APAGADO_TUTOR);
   var ids = seudonimosTutor_(yo), previsto = eurosTutor_(costePrevisto, COSTE_PREVISTO_TUTOR);
   return conBloqueo_(function () {
-    var ms = ahoraMs_(), semana = semanaTutor_(ms), c = consumoTutor_(ids, semana, ms);
-    if (c.usadas >= a.preguntas) throw new Error('Ya has usado tus ' + a.preguntas + ' preguntas de esta semana. El lunes tendrás más.');
+    var ms = ahoraMs_(), semana = semanaTutor_(ms), c = consumoTutor_(ids, semana, ms), limite = a.preguntas + c.extra;
+    if (c.usadas >= limite) throw new Error('Ya has usado tus ' + limite + ' preguntas de esta semana. El lunes tendrás más.');
     /* Lo apartado por otras preguntas en marcha ya está en el gasto: el tope no se pasa aunque lleguen varias a la vez */
     if (eurosTutor_(c.gasto + previsto, 0) > a.tope) throw new Error('El profesor particular ha llegado a su límite de esta semana para toda la clase. Vuelve a estar el lunes.');
     var enMarcha = reservasTutor_(c.total).filter(function (r) { return ms - r.ms < HUECO_TUTOR_MS; });
@@ -105,7 +112,7 @@ function reservarPreguntaTutor_(costePrevisto) {
       { alu_id: TOTAL_TUTOR, semana: semana, usadas: tokensTutor_(c.total && c.total.usadas), coste: eurosTutor_(c.gasto + previsto, 0),
         reservas: JSON.stringify(enMarcha.concat([{ id: id, ms: ms }])), actualizado: ahora }
     ]);
-    return { id: id, alu_id: yo.alu_id, semana: semana, quedan: a.preguntas - c.usadas - 1 };
+    return { id: id, alu_id: yo.alu_id, semana: semana, quedan: limite - c.usadas - 1 };
   });
 }
 
@@ -144,7 +151,7 @@ function textosPreguntaTutor_(d) {
 
 /**
  * Una pregunta completa: reserva, llama a fn(reserva) fuera del bloqueo y la confirma o la devuelve.
- * d: { lab?, reto?, pregunta, pegado?, coste_previsto? }. fn devuelve { respuesta, tokens_entrada, tokens_salida, coste (euros) };
+ * d: { lab?, reto?, grupo? (en el que tiene abierto el lab), pregunta, pegado?, coste_previsto? }. fn devuelve { respuesta, tokens_entrada, tokens_salida, coste (euros) };
  * si lanza un error que aun así ha costado dinero, puede llevarlo en error.coste: la pregunta se devuelve, el gasto no.
  * Devuelve { mensaje_id, respuesta, quedan, guardada }; guardada es false si al final no se pudo escribir (aula ocupada).
  */
@@ -152,7 +159,7 @@ function conPreguntaTutor_(d, fn) {
   if (bloqueoTomado_) throw new Error('La IA no se llama dentro del bloqueo.');
   d = d || {};
   var t = textosPreguntaTutor_(d);
-  var mensaje = { rec_id: d.lab ? idSeguro_(d.lab) : '', reto: textoSeguro_(d.reto, 40),
+  var mensaje = { rec_id: d.lab ? idSeguro_(d.lab) : '', reto: textoSeguro_(d.reto, 40), grupo_id: textoSeguro_(d.grupo, 80),
     pregunta: textoSeguro_(t.pregunta + (t.pegado ? SEPARA_PEGADO_TUTOR + t.pegado : ''), MAX_PREGUNTA_TUTOR + SEPARA_PEGADO_TUTOR.length + MAX_PEGADO_TUTOR) };
   var reserva = reservarPreguntaTutor_(d.coste_previsto), r;
   try {
@@ -295,7 +302,7 @@ function claudeTutor_(cfg, p) {
 }
 
 /**
- * Una pregunta a Claude de principio a fin (cuota, llamada y conversación guardada). d: { lab?, reto?, pregunta, pegado?,
+ * Una pregunta a Claude de principio a fin (cuota, llamada y conversación guardada). d: { lab?, reto?, grupo?, pregunta, pegado?,
  * contenido? (lo que se manda en vez de la pregunta), sistema (instrucciones, sin datos del alumnado), historial?: [{ role:
  * 'user' | 'assistant', content }] (lo anterior, en orden y por parejas; si no cabe todo, se quita lo más antiguo) }.
  * Devuelve lo de conPreguntaTutor_. A la API no va quién pregunta, y los correos y los nombres del alumnado que haya en la
@@ -310,7 +317,7 @@ function preguntarClaudeTutor_(d) {
   var bytes = function () { return mensajes.reduce(function (n, m) { return n + bytesTutor_(m.content); }, bytesTutor_(d.sistema || '')); };
   while (mensajes.length > 2 && bytes() > MAX_ENTRADA_CLAUDE) mensajes.splice(0, 2);
   var p = peticionClaude_(cfg, d.sistema, mensajes);
-  return conPreguntaTutor_({ lab: d.lab, reto: d.reto, pregunta: d.pregunta, pegado: d.pegado, coste_previsto: p.maximo }, function () { return claudeTutor_(cfg, p); });
+  return conPreguntaTutor_({ lab: d.lab, reto: d.reto, grupo: d.grupo, pregunta: d.pregunta, pegado: d.pegado, coste_previsto: p.maximo }, function () { return claudeTutor_(cfg, p); });
 }
 
 /* ---------- Material de los labs ---------- */
@@ -423,14 +430,14 @@ function preguntaPorNotas_(pregunta) {
 }
 
 /**
- * De qué se pregunta: { lab, reto, material (texto del aula, para las instrucciones), ficha (texto de un reto o lab propio,
+ * De qué se pregunta: { lab, reto, grupo (en el que tiene abierto el lab; '' sin lab), material (texto del aula, para las instrucciones), ficha (texto de un reto o lab propio,
  * para el mensaje: puede haberlo escrito un alumno) }. El lab tiene que estar abierto en su grupo.
  */
 function contextoTutor_(d) {
   var sinReto = d.reto === undefined || d.reto === null || d.reto === '';
   if (!d.lab) {
     if (!sinReto) throw new Error('Falta el lab de ese reto.');
-    return { lab: '', reto: '', ficha: '', material: 'No ha elegido ningún lab: no tienes material. Contesta a dudas generales de informática y, si pregunta por un lab o un reto, dile que lo elija antes.' };
+    return { lab: '', reto: '', grupo: '', ficha: '', material: 'No ha elegido ningún lab: no tienes material. Contesta a dudas generales de informática y, si pregunta por un lab o un reto, dile que lo elija antes.' };
   }
   var lab = idSeguro_(d.lab), cfg = labDe_(lab);
   if (!cfg) throw new Error('Laboratorio desconocido.');
@@ -440,12 +447,12 @@ function contextoTutor_(d) {
     var f = s && buscarFila_('RETOS_PROPIOS', ['reto_id'], { reto_id: reto }), v = f ? validarRetoPropio_(json_(f.json, null)) : null;
     if (!v || !v.ok) throw new Error('Ese reto no existe.');
     /* Solo el título y el enunciado: ni la pista, ni los errores típicos, ni las pruebas */
-    return { lab: lab, reto: reto, material: materialLab_({ lab: lab, sesion: s.sesion }), ficha: 'Reto propuesto «' + v.reto.titulo + '»\n' + v.reto.enunciado };
+    return { lab: lab, reto: reto, grupo: yo.grupo_id, material: materialLab_({ lab: lab, sesion: s.sesion }), ficha: 'Reto propuesto «' + v.reto.titulo + '»\n' + v.reto.enunciado };
   }
   if (!sinReto && !claveReto_(lab, reto)) throw new Error('Ese reto no existe.');
   var material = materialLab_({ lab: lab, reto: reto });
-  if (material) return { lab: lab, reto: reto, material: material, ficha: '' };
-  return { lab: lab, reto: reto, ficha: 'Lab «' + cfg.titulo + '»\n' + (cfg.descripcion || ''),
+  if (material) return { lab: lab, reto: reto, grupo: yo.grupo_id, material: material, ficha: '' };
+  return { lab: lab, reto: reto, grupo: yo.grupo_id, ficha: 'Lab «' + cfg.titulo + '»\n' + (cfg.descripcion || ''),
     material: 'De este lab no tienes ni teoría ni enunciados. Ayuda solo con la teoría general y, para lo demás, recomienda «Avisar al profesor».' };
 }
 
@@ -489,7 +496,7 @@ function aulaTutorPreguntar(d) {
   var c = contextoTutor_(d);
   var contenido = (c.ficha ? [marcadoTutor_('ficha', c.ficha)] : []).concat([marcadoTutor_('pregunta', t.pregunta)],
     t.pegado ? [marcadoTutor_('pegado', t.pegado)] : [], [RECORDATORIO_TUTOR]).join('\n\n');
-  return Object.assign({ tipo: 'respuesta' }, preguntarClaudeTutor_({ lab: c.lab, reto: c.reto, pregunta: t.pregunta, pegado: t.pegado, contenido: contenido,
+  return Object.assign({ tipo: 'respuesta' }, preguntarClaudeTutor_({ lab: c.lab, reto: c.reto, grupo: c.grupo, pregunta: t.pregunta, pegado: t.pegado, contenido: contenido,
     sistema: INSTRUCCIONES_TUTOR + '\n\n# Material del aula\n' + c.material, historial: historialTutor_(yo, d.anteriores) }));
 }
 
@@ -557,9 +564,15 @@ function tituloRetoTutor_(rec, reto) {
 function mensajesTutor_(yo, semana) {
   var mios = seudonimosTutor_(yo);
   var suyos = leer_('TUTOR_MENSAJES').filter(function (m) { return m.semana === semana && mios.indexOf(m.alu_id) >= 0; })
-    .sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; }).slice(-MAX_MENSAJES_TARJETA_TUTOR);
-  if (!suyos.length) return [];
-  return buscarFilas_('TUTOR_MENSAJES', ['mensaje_id'], suyos).filter(Boolean).map(function (m) {
+    .sort(porFechaTutor_).slice(-MAX_MENSAJES_TARJETA_TUTOR);
+  return textosTutor_(suyos);
+}
+function porFechaTutor_(a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; }
+
+/** Esos mensajes (filas de leer_) con sus textos, como los da mensajesTutor_: solo se leen las filas pedidas. */
+function textosTutor_(filas) {
+  if (!filas.length) return [];
+  return buscarFilas_('TUTOR_MENSAJES', ['mensaje_id'], filas).filter(Boolean).map(function (m) {
     var t = sinComillaTutor_(m.pregunta), i = t.indexOf(SEPARA_PEGADO_TUTOR), cfg = m.rec_id ? labDe_(m.rec_id) : null;
     return { mensaje_id: m.mensaje_id, fecha: m.fecha, lab: m.rec_id, lab_titulo: cfg ? cfg.titulo : m.rec_id, reto: m.reto, reto_titulo: tituloRetoTutor_(m.rec_id, m.reto),
       pregunta: i < 0 ? t : t.slice(0, i), pegado: i < 0 ? '' : t.slice(i + SEPARA_PEGADO_TUTOR.length), respuesta: sinComillaTutor_(m.respuesta) };

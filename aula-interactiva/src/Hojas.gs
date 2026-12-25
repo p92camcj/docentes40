@@ -124,15 +124,17 @@ var ESQUEMA = {
   /*
    * «Mi profesor particular» (Tutor.gs). Una fila por pregunta contestada: mensaje_id TM-XXXXXXXXXX; alu_id: seudónimo o
    * DOCENTE; rec_id y reto: el lab y el reto en que estaba (vacíos si no); semana: la fecha de su lunes; coste en euros.
+   * grupo_id: el grupo en que tiene abierto ese lab (vacío sin lab; alu_id es siempre el de su primer grupo).
    * pregunta y respuesta van al final y leer_ no las trae: solo buscarFila(s)_.
    */
-  TUTOR_MENSAJES: ['mensaje_id', 'alu_id', 'rec_id', 'reto', 'fecha', 'semana', 'tokens_entrada', 'tokens_salida', 'coste', 'pregunta', 'respuesta'],
+  TUTOR_MENSAJES: ['mensaje_id', 'alu_id', 'rec_id', 'reto', 'fecha', 'semana', 'tokens_entrada', 'tokens_salida', 'coste', 'grupo_id', 'pregunta', 'respuesta'],
   /*
    * Consumo del profesor particular: una fila por seudónimo y semana, y otra por semana con alu_id TOTAL (todos juntos).
    * usadas: preguntas contestadas; coste: euros (en TOTAL, con lo apartado para las preguntas en marcha); reservas: JSON
    * [{ id, ms, coste }] de las preguntas en marcha (en TOTAL, las de todos, sin coste: limitan cuántas van a la vez).
+   * extra: preguntas de más que le ha dado el docente esa semana (guardarExtraTutor).
    */
-  TUTOR_CUOTA: ['alu_id', 'semana', 'usadas', 'coste', 'reservas', 'actualizado']
+  TUTOR_CUOTA: ['alu_id', 'semana', 'usadas', 'coste', 'reservas', 'actualizado', 'extra']
 };
 
 /** Firma del esquema: si cambia (hojas o columnas nuevas), inicializar_ vuelve a asegurar todas las hojas. */

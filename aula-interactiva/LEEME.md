@@ -22,6 +22,7 @@ node herramientas/retos-propios-chromium.js [--lab=linux]   # resolver retos pro
 node herramientas/labs-propios-chromium.js  # página de los labs propios (enlace, tarea escrita y test) en Chrome sin interfaz, tamaño móvil, su corrección y los resultados del test; crearlos, asignarlos, editarlos y borrarlos desde el panel, y pedir un lab a medida; y el recorrido completo docente → alumno. Con --parte=labs y --parte=recorrido, cada mitad por separado (se pueden lanzar a la vez)
 node herramientas/oral-chromium.js     # «Defensas de hoy» → «🎤 Cola del oral» en Chrome sin interfaz: sorteo, «🔎 Dudo», ficha compacta y terminar
 node herramientas/tutor-chromium.js [--capturas=carpeta]   # tarjeta «Mi profesor particular» en Chrome sin interfaz, a tamaño móvil y PC, con la IA simulada: preguntar, cuota agotada, tope, error y defensa en curso
+node herramientas/tutor-panel-chromium.js [--capturas=carpeta]   # pestaña «Profesor particular» del docente, igual: ajustes, extra, gasto y conversaciones
 node herramientas/prompt-reto.js python "petición"   # el prompt para la IA; con --validar respuesta.json, si lo devuelto pasa el validador
 node desplegar.js                      # copia los recursos, saca su teoría y enunciados (R_material.html), push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
@@ -154,7 +155,7 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios, preguntas y tarjeta del alumno (sin pantalla del docente todavía)
+## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios, preguntas, tarjeta del alumno y pestaña del docente
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
@@ -201,7 +202,7 @@ Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, 
 | Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | Aviso fijo en la tarjeta del alumno |
 | Que solo entre quien debe | Cuenta del centro, grupo y función en pruebas que habilita el docente |
 | Filtrar contenido inadecuado | En las instrucciones de la IA (`INSTRUCCIONES_TUTOR`); falta probarlo con la API real |
-| Vigilar y poder avisar de problemas | Conversaciones guardadas; **pendiente** verlas en el panel |
+| Vigilar y poder avisar de problemas | Conversaciones guardadas; el docente las lee en su pestaña «Profesor particular». No hay avisos automáticos |
 | Orientar al alumnado sobre un uso seguro y responsable | Lo básico, en el aviso fijo de la tarjeta: puede equivocarse, sin datos personales y el profesor puede leerlo |
 | Cumplir la ley de protección de datos y de menores y decirlo en un sitio público | **Pendiente: Julio y el centro** |
 | Una persona cualificada revisa las notas de exámenes que decidan un título o una admisión | No aplica: la IA no pone notas |
@@ -258,6 +259,16 @@ Pruebas 96 y 97 (la API, simulada).
 - Todo sale del objeto `TUTOR`: si la portada se repinta, no se pierde ni lo escrito ni la pregunta en marcha.
 
 Prueba 98 y `herramientas/tutor-chromium.js` (móvil y PC; la API, simulada).
+
+**Pestaña «Profesor particular» del docente** (aula 1.73.0.118; `pintarPanelTutor`, `src/TutorPanel.gs`). Quién lo usa no se elige aquí: el botón lleva a «Labs» → «Alumnado beta tester» (`Beta.gs`).
+
+- **Ajustes** (`guardarAjustesTutor`): el interruptor se guarda al pulsarlo; las preguntas y el tope, con «Guardar». Valen desde la siguiente pregunta: cada una los lee de la hoja, sin caché.
+- **Preguntas extra** (`guardarExtraTutor`; columna `extra` de TUTOR_CUOTA): de 0 a 100, para una persona, en todos sus grupos y **solo esa semana**. Se escribe el total, no se suma: repetirlo no cambia nada. No suben el tope de gasto.
+- **Gasto de la semana**: la fila `TOTAL`, lo mismo que se compara con el tope. Es la suma de los gastos de la tabla más lo «apartado» (preguntas en marcha o que se cortaron).
+- **Gasto del mes** (`gastoMesTutor_`): cada conversación, en el mes de su fecha. Lo que no tiene conversación (fallos cobrados y lo apartado) va al mes del lunes de su semana. Así, la suma de los meses es la de las semanas.
+- **Conversaciones** (`tutorConversaciones`): una por alumno, semana, lab y grupo; las 100 últimas, con filtro por grupo y lab. El grupo es aquel en que tiene abierto el lab (`grupo_id` de TUTOR_MENSAJES), no el del seudónimo; una duda sin lab sale en todos los grupos del alumno. Los textos solo se leen al abrir una (`tutorConversacion`).
+
+Pruebas 99 y 100, y `herramientas/tutor-panel-chromium.js` (móvil y PC; la API, simulada).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

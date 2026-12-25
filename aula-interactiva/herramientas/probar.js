@@ -5836,7 +5836,7 @@ function ronda() {
     const r = pide(ANA);
     igual([r.respuesta, r.quedan, r.guardada], ['Piensa en el bucle.', 19, true]);
     const m = h.buscarFila_('TUTOR_MENSAJES', ['mensaje_id'], { mensaje_id: r.mensaje_id }); delete m._fila;
-    igual(m, { mensaje_id: r.mensaje_id, alu_id: A1, rec_id: 'python', reto: 'suma', fecha: '2027-01-06T10:00:00.000Z', semana: '2027-01-04', tokens_entrada: '900', tokens_salida: '100', coste: '0.004',
+    igual(m, { mensaje_id: r.mensaje_id, alu_id: A1, rec_id: 'python', reto: 'suma', fecha: '2027-01-06T10:00:00.000Z', semana: '2027-01-04', tokens_entrada: '900', tokens_salida: '100', coste: '0.004', grupo_id: '',
       pregunta: '¿Por qué no suma?', respuesta: 'Piensa en el bucle.' });
     igual([cuota(A1), cuota('TOTAL')], [['1', '0.004', 0], ['1', '0.004', 0]]);
     /* La IA falla, no contesta o falla habiendo cobrado: la pregunta vuelve; el gasto, si lo hubo, no */
@@ -6378,6 +6378,101 @@ function ronda() {
     h.guardarBeta('tutor', BEA, false); falla(() => datos(BEA), 'está en pruebas');
     falla(() => datos('nadie@g.educaand.es'), 'No estás en ningún grupo');
     if (!Array.isArray(datos(DOCENTE).labs)) throw new Error('el docente');
+  });
+  prueba('99. Profesor particular, panel: solo el docente; interruptor, preguntas, tope y extra valen desde la siguiente pregunta; las sumas de gasto de la semana y del mes cuadran', () => {
+    const { h, e, ANA, BEA, vistas, api, bien, mal, duda, como, reloj, f, A1, A2, B } = conPreguntas();
+    const FN = [['tutorPanel'], ['guardarAjustesTutor', { activo: false }], ['guardarExtraTutor', A1, 5], ['tutorConversaciones', {}], ['tutorConversacion', { alu_id: A1 }]];
+    FN.forEach(([n, ...args]) => {
+      if (h.FUNCIONES_GLOBALES.indexOf(n) < 0) throw new Error('falta en la lista blanca: ' + n);
+      [ANA, 'nadie@g.educaand.es', ''].forEach(c => { como(c); falla(() => h[n](...args), 'Solo para el docente'); });
+    });
+    como(DOCENTE);
+    igual([h.ajustesTutor_(), h.leer_('TUTOR_CUOTA').length], [{ activo: true, preguntas: 20, tope: 2 }, 0], 'nada de eso cambia nada:');
+    const fila = alu => h.tutorPanel().alumnos.filter(x => x.alu_id === alu)[0], gasto = () => h.tutorPanel().gasto;
+    /* Quien está en dos grupos sale una vez; la clave no sale */
+    let P = h.tutorPanel();
+    igual(P.alumnos.map(x => [x.alu_id, x.usadas, x.limite, x.habilitado]), [[A1, 0, 20, true], [B, 0, 20, true]]);
+    igual([P.clave, P.gasto, P.semana, P.mes, JSON.stringify(P).indexOf('CLAVE') < 0, JSON.stringify(P).indexOf('@') < 0], [true, { semana: 0, mes: 0, apartado: 0 }, '2027-01-04', '2027-01', true, true]);
+
+    /* Interruptor */
+    igual(h.guardarAjustesTutor({ activo: false }), { activo: false, preguntas: 20, tope: 2 });
+    let n = vistas.length; falla(() => duda(ANA), 'está apagado'); igual(vistas.length, n);
+    h.guardarAjustesTutor({ activo: true }); igual(duda(ANA).quedan, 19);
+    /* Preguntas por semana; si un ajuste no vale, no se guarda ninguno */
+    igual(h.guardarAjustesTutor({ preguntas: '1', tope: '0,5' }), { activo: true, preguntas: 1, tope: 0.5 });
+    falla(() => duda(ANA), 'Ya has usado tus 1 preguntas');
+    [{ preguntas: 5, tope: 51 }, { preguntas: 2.5 }, { preguntas: '' }, { tope: 'x' }, { activo: 'no' }, {}].forEach(d => { try { h.guardarAjustesTutor(d); } catch (x) { return; } throw new Error('ha valido ' + JSON.stringify(d)); });
+    igual(h.ajustesTutor_(), { activo: true, preguntas: 1, tope: 0.5 });
+
+    /* Extra: solo a ella, en todos sus seudónimos, sin sumarse al repetirlo; 0 las quita y el lunes caducan */
+    igual(h.guardarExtraTutor(A1, 2), { semana: '2027-01-04', extra: 2, limite: 3 }); h.guardarExtraTutor(A2, 2);
+    igual([fila(A1).extra, fila(A1).limite, fila(A1).usadas, fila(B).limite], [2, 3, 1, 1]);
+    como(ANA); igual([h.cuotaTutor_().limite, h.cuotaTutor_().quedan], [3, 2]); como(DOCENTE);
+    igual([duda(ANA).quedan, duda(ANA).quedan], [1, 0]); falla(() => duda(ANA), 'Ya has usado tus 3 preguntas');
+    igual([fila(A1).extra, duda(BEA).quedan], [2, 0], 'preguntar no borra las extra:'); falla(() => duda(BEA), 'Ya has usado tus 1');
+    h.guardarExtraTutor(A1, 0); igual([fila(A1).limite, fila(A1).usadas], [1, 3]);
+    h.guardarExtraTutor(A1, 5);
+    [-1, 101, 1.5, 'x', '', null].forEach(x => { try { h.guardarExtraTutor(A1, x); } catch (er) { return; } throw new Error('ha valido ' + x); });
+    ['TOTAL', 'A-NADIE', 'constructor'].forEach(x => falla(() => h.guardarExtraTutor(x, 1), 'no está en el aula'));
+    igual(fila(A1).limite, 6);
+    /* Tope: bajarlo corta la siguiente pregunta; subirlo la deja pasar */
+    h.guardarAjustesTutor({ tope: 0.004 }); n = vistas.length; falla(() => duda(ANA), 'toda la clase'); igual(vistas.length, n);
+    h.guardarAjustesTutor({ tope: 2, preguntas: 20 }); igual(duda(ANA).tipo, 'respuesta');
+
+    /* Sumas: conversaciones, un fallo cobrado y una pregunta a medias */
+    const coste = l => h.eurosTutor_(l.reduce((s, x) => s + Number(x.coste), 0), 0), mensajes = () => { h.olvidarLecturas_(); return h.leer_('TUTOR_MENSAJES'); };
+    igual(gasto(), { semana: coste(mensajes()), mes: coste(mensajes()), apartado: 0 });
+    api.sale = bien('', { stop_reason: 'refusal' }); falla(() => duda(BEA), 'no puede contestar a eso'); api.sale = bien('Vale.');
+    como(BEA); h.reservarPreguntaTutor_(0.01); como(DOCENTE);
+    P = h.tutorPanel();
+    igual(P.gasto, { semana: h.eurosTutor_(coste(mensajes()) + 0.00084 + 0.01, 0), mes: P.gasto.semana, apartado: 0.01 });
+    igual(h.eurosTutor_(P.alumnos.reduce((s, x) => s + x.gasto, 0) + P.gasto.apartado, 0), P.gasto.semana, 'alumnos + apartado = semana:');
+    igual(P.alumnos.reduce((s, x) => s + x.usadas, 0), mensajes().length + 1, 'las contestadas y la que está en marcha:');
+    const primera = P.gasto.semana;
+    /* Semana partida entre dos meses (lunes 25 de enero a domingo 31; lunes 22 de febrero…) y un 31 a las 23:30 de Madrid */
+    reloj('2027-01-31T22:30:00Z'); duda(ANA); const enero = h.tutorPanel();
+    igual([enero.mes, enero.gasto.mes, enero.gasto.semana], ['2027-01', h.eurosTutor_(primera + 0.00084, 0), 0.00084]);
+    reloj('2027-01-31T23:30:00Z'); duda(ANA); duda(BEA); igual([h.tutorPanel().mes, gasto().mes], ['2027-02', 0.00168]);
+    igual(fila(A1).extra, 0, 'las extra caducan el lunes:');
+    reloj('2027-03-31T21:00:00Z'); duda(ANA); igual([h.tutorPanel().mes, gasto().mes, gasto().semana], ['2027-03', 0.00084, 0.00084]);
+    reloj('2027-04-01T10:00:00Z'); duda(BEA);
+    api.sale = bien('', { stop_reason: 'refusal' }); falla(() => duda(BEA), 'no puede contestar a eso'); api.sale = bien('Vale.');
+    igual([gasto().semana, gasto().mes], [0.00252, 0.00084], 'el fallo de abril, en el mes de su lunes:');
+    reloj('2027-03-31T21:30:00Z'); const marzo = gasto().mes; igual(marzo, 0.00168);
+    /* La suma de los meses es la de las semanas */
+    const cuotas = h.leer_('TUTOR_CUOTA'), meses = ['2027-01-15', '2027-02-15', '2027-03-15', '2027-04-15', '2026-12-15'].map(d => h.gastoMesTutor_(cuotas, mensajes(), Date.parse(d + 'T10:00:00Z')).gasto);
+    igual(h.eurosTutor_(meses.reduce((s, x) => s + x, 0), 0), coste(cuotas.filter(x => x.alu_id === 'TOTAL')), 'meses = semanas:');
+    igual(e.sinBloqueo, []);
+  });
+  prueba('100. Profesor particular, conversaciones en el panel: por alumno, semana y lab, con filtro por grupo y lab; los textos, solo al abrir una; cada hoja una vez y sin escribir ni llamar a la IA', () => {
+    const { h, e, ANA, BEA, vistas, duda, reloj, f, A1, A2, B, g1, g2 } = conPreguntas();
+    igual(h.tutorConversaciones(), { total: 0, conversaciones: [] });
+    reloj('2027-01-03T10:00:00Z'); duda(ANA, { pregunta: 'La semana pasada' });
+    reloj('2027-01-06T10:00:00Z'); duda(ANA, { pregunta: '=duda', pegado: '  print(1)' });
+    reloj('2027-01-06T10:01:00Z'); duda(BEA, { pregunta: 'La de Bea' });
+    reloj('2027-01-06T10:02:00Z'); duda(ANA, { lab: 'linux', reto: '8', pregunta: 'De Linux' });
+    reloj('2027-01-06T10:03:00Z'); duda(ANA, { lab: '', reto: '', pregunta: 'General' });
+    reloj('2027-01-06T10:04:00Z'); duda(ANA, { reto: 'suma', pregunta: 'Otra de Python' });
+    const lista = d => h.tutorConversaciones(d).conversaciones.map(c => [c.alu_id, c.semana, c.lab, c.preguntas]);
+    const [PY, GEN, LIN, BE, ANTES] = [[A1, '2027-01-04', 'python', 2], [A1, '2027-01-04', '', 1], [A1, '2027-01-04', 'linux', 1], [B, '2027-01-04', 'python', 1], [A1, '2026-12-28', 'python', 1]];
+    igual(lista(), [PY, GEN, LIN, BE, ANTES], 'la última primero:');
+    /* El grupo es el del lab, aunque el seudónimo sea siempre el primero: TIC y CDyPC no se mezclan */
+    igual([lista({ grupo: g1 }), lista({ grupo: g2 })], [[PY, GEN, BE, ANTES], [GEN, LIN]]);
+    igual([lista({ lab: 'python' }), lista({ lab: '-' }), lista({ lab: 'linux', grupo: g1 }), lista({ lab: 'linux', grupo: g2 }), lista({ grupo: 'G-NADIE' })], [[PY, BE, ANTES], [GEN], [], [LIN], []]);
+    const c = h.tutorConversaciones({ lab: 'python' }).conversaciones[0];
+    igual([c.lab_titulo, c.grupo, c.ultima, c.coste], [h.CATALOGO.python.titulo, h.leer_('GRUPOS').filter(g => g.grupo_id === g1)[0].nombre, '2027-01-06T10:04:00.000Z', 0.00168]);
+    /* Los textos: ni en la lista ni en el panel; al abrirla, solo los suyos, en orden y como se escribieron */
+    [h.tutorConversaciones(), h.tutorPanel()].forEach(x => { if (/print\(1\)|La de Bea|Piensa qué/.test(JSON.stringify(x))) throw new Error('van textos sin abrirla'); });
+    igual(h.tutorConversacion(c).map(m => [m.reto_titulo, m.pregunta, m.pegado, m.respuesta]), [['3. El doble', '=duda', '  print(1)', 'Piensa qué guarda la variable.'], [h.tituloRetoTutor_('python', 'suma'), 'Otra de Python', '', 'Piensa qué guarda la variable.']]);
+    igual([h.tutorConversacion({}), h.tutorConversacion(Object.assign({}, c, { grupo_id: g2 }))], [[], []]);
+    /* Lecturas: lo que se recorre, sin los textos y una vez; abrir una lee además sus filas */
+    const n = vistas.length, mira = fn => { h.olvidarLecturas_(); e.lecturas = {}; e.escrituras = {}; e.tomas = 0; fn(); igual([e.escrituras, e.tomas, vistas.length], [{}, 0, n]); return e.lecturas; };
+    let l = mira(() => h.tutorPanel()); igual(Object.keys(l).filter(x => l[x] > (x === 'AJUSTES' ? 2 : 1)), [], 'panel:');
+    l = mira(() => h.tutorConversaciones({})); igual([Object.keys(l).filter(x => l[x] > 1), l.TUTOR_MENSAJES], [[], 1], 'lista:');
+    l = mira(() => h.tutorConversacion(c)); if (l.TUTOR_MENSAJES > 3) throw new Error('lecturas al abrir: ' + l.TUTOR_MENSAJES);
+    /* Más de las que caben: se dice cuántas hay */
+    f('TUTOR_MENSAJES', ['mensaje_id'], [...Array(120).keys()].map(i => ({ mensaje_id: 'M' + i, alu_id: 'A-' + i, rec_id: 'python', fecha: '2026-11-01T10:00:00.000Z', semana: '2026-10-26', coste: '0.001', pregunta: 'p', respuesta: 'r' })));
+    const m = h.tutorConversaciones({}); igual([m.total, m.conversaciones.length, m.conversaciones[99].nombre.slice(0, 2)], [125, 100, 'A-']);
   });
 }
 
