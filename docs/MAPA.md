@@ -162,6 +162,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 ### Raíz
 - QR de un recurso hacia su página del site — `herramientas/qr.py`
 - Diario del proyecto — `docs/DIARIO.md`
+- Icono `comun/iconos/conserjeria-vega.png` — no lo cita el repo; lo usa algo de fuera (según Julio), no borrar
 - Comprobación temporal de captura de un informe — `.chk-informe/` (su propio comentario dice «no se commitea», pero está en git)
 
 ## Cosas que se parecen
@@ -182,4 +183,3 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, uno por proyecto de Apps Script.
 - Marcadores de Séneca: «Rellenar acta GT» (`app/marcador/marcador.js`, rellena el acta) y «Radiografía» (`marcadores/radiografia.js`, describe una pantalla para que Gemini escriba marcadores nuevos).
 - Acta: el JSON va en cada presentación (`sesionNN/index.html`); Administración › Acta lo lee y el marcador lo pasa a Séneca.
-- Dudas: `LEEME.md` dice que los bancos de preguntas «aún no los usa ninguna pantalla», pero `DefensasPropuesta.gs` (preguntas de la defensa) e `InformeAlumno.gs` (apartado de teoría de las recomendaciones) los usan; y la cabecera de `Tareas.gs` dice «sin interfaz todavía», aunque ya la tiene. `comun/iconos/conserjeria-vega.png` no lo cita ningún fichero.

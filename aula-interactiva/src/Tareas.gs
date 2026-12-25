@@ -1,6 +1,7 @@
 /**
- * Tareas.gs — Base de las tareas con plazo (sin interfaz todavía): plazo por defecto, ajustes del docente,
+ * Tareas.gs — Base de las tareas con plazo: plazo por defecto, ajustes del docente,
  * historial de entregas (solo se añade) y mapa reto → criterios o saberes de las tareas.
+ * En el panel: las horas de los ajustes, en «Grupos»; los criterios de cada reto, en «SdA y sesiones».
  *
  * Hojas (Hojas.gs): TAREAS, RETOS_CRITERIOS, HISTORIAL_ENTREGAS y AJUSTES.
  * Fechas en ISO (UTC); los días y las horas se cuentan en la zona del script (zonaHoraria_, DefensasCitas.gs).
