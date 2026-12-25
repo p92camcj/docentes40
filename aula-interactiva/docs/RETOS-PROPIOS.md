@@ -123,7 +123,7 @@ admite los que le salen a ese alumno), y la pista 2 de los que cuentan, en `pist
 Telemetría: la misma `aulaTelemetria`, con el `reto_id` como clave (TELEMETRIA.reto `RP-…`, INTENTOS.rec_id
 `python:RP-…`); solo se admite la de retos que le salen a ese alumno. Qué pistas abre no se anota.
 
-`recursos/python-basico/index.html` y `apps-script/Index.html` tienen que ser iguales (prueba 27). Prueba 76 de `probar.js`
+La página del lab es `recursos/python-basico/index.html` (la que copia `desplegar.js`). Prueba 76 de `probar.js`
 (quién recibe qué, telemetría y conversión) y `node herramientas/retos-propios-chromium.js` (Chrome con Python de verdad:
 cada reto se supera con su solución y falla sin ella).
 

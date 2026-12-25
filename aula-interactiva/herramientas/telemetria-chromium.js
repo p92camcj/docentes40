@@ -32,7 +32,7 @@ const PUERTO_CDP = 9333;
 
 const ESTADO = { correo: 'prueba@x', nombre: 'Prueba', grupo: 'Taller', hechos: [], pistas: {} };
 const CONF = {
-  python: { archivo: path.join(RECURSOS, 'python-basico', 'apps-script', 'Index.html'), prefijo: 'python-basico-', titulo: 'Python básico',
+  python: { archivo: path.join(RECURSOS, 'python-basico', 'index.html'), prefijo: 'python-basico-', titulo: 'Python básico',
     respuestas: { estadoPython: { correo: 'prueba@x', alumno: { nombre: 'Prueba', grupo: 'Taller' }, codigos: {}, pistas: {}, hechos: {} } } },
   linux: { archivo: path.join(RECURSOS, 'linux-terminal', 'index.html'), prefijo: 'linux-terminal-', titulo: 'Terminal Linux', respuestas: { aulaEstado: ESTADO, aulaGuardar: { hechos: [] } } },
   vonneumann: { archivo: path.join(RECURSOS, 'von-neumann', 'index.html'), prefijo: 'von-neumann-', titulo: 'Máquina de von Neumann', respuestas: { aulaEstado: ESTADO, aulaGuardar: { hechos: [] } } }

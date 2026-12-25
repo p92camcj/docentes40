@@ -97,7 +97,7 @@ repetir de memoria la solución que ya entregó.
 | linux:14 | Permisos | Permisos de la copia | `copia.sh` ejecutable y quitar la lectura al **grupo** (`g-r`) |
 | linux:15 | Caza del tesoro | La llave perdida | `find` en `~/edificio`, copiar `llave.txt` |
 
-### Python básico (16 de 16) — `recursos/python-basico/apps-script/Index.html` (y su copia `index.html`), objeto `GEMELOS`
+### Python básico (16 de 16) — `recursos/python-basico/index.html`, objeto `GEMELOS`
 
 | Reto | Original | Gemelo | Qué cambia |
 |---|---|---|---|

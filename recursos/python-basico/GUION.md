@@ -1,9 +1,9 @@
 # Python básico · Creación Digital — guion de 3 sesiones (1 h cada una)
 
-**Recurso (con cuenta educaand, guarda la nota en tu hoja):** la webapp de Apps Script (enlace en `apps-script/LEEME.md` y en el hilo).
+**Recurso (con cuenta educaand, guarda la nota):** el lab «Python básico» del Aula interactiva; el alumnado lo abre desde su sesión.
 **De reserva, sin registro:** https://p92camcj.github.io/docentes40/recursos/python-basico/
 (Python funciona en el navegador; no hay que instalar nada. Sirve en el PC y en el móvil.)
-Con la webapp, cada alumno entra con su cuenta @g.educaand.es y sus retos se guardan solos en la hoja «Python básico · retos (datos)» de la carpeta del proyecto (una fila por alumno: retos, nota, sesión 1 y 2, y su código de cada reto). Puede seguir desde cualquier ordenador.
+En el aula, cada alumno entra con su cuenta @g.educaand.es y sus retos se guardan solos; el avance y la nota de cada sesión se ven en la pestaña «Progreso» del panel del docente. Puede seguir desde cualquier ordenador.
 
 **Teoría para proyectar:** pestaña **📖 Teoría** (32 diapositivas; flechas ← → y «Pantalla completa»). Cada diapositiva explica una instrucción y su código línea a línea; «Probar este código» lo ejecuta en Práctica libre.
 - Sesión 1: diapositivas 1-13 (programa, el editor, print, variables, tipos, input, conversión, f-strings, operadores, if, elif/else, and/or, errores).
