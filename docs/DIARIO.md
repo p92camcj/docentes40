@@ -3151,3 +3151,41 @@ aula-interactiva/LEEME.md                       |  19 +-
  10 files changed, 686 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-25 07:15 · Corregir los comentarios desfasados y cerrar las «Dudas» del mapa
+
+- Hecho por: Dukas (tarea teb0f0b07bb1c)
+
+> He corregido los comentarios desfasados y he quitado la línea «Dudas» de «Cosas que se parecen» en `docs/MAPA.md`. Está en el commit `1b4437a`, sin push ni despliegue.
+>
+> **Cambios**
+> - **Bancos de preguntas:** la frase «aún no los usa ninguna pantalla» ya no estaba en `aula-interactiva/LEEME.md`; se quitó en el commit `40d006f`. Solo faltaba decir que `InformeAlumno.gs` también los usa, y lo he añadido.
+> - **Cabecera de `Tareas.gs`:** he quitado «sin interfaz todavía» y ahora dice en qué partes del panel se usa. También he quitado lo mismo del título «Tareas con plazo» de `LEEME.md`.
+> - **Icono:** `comun/iconos/conserjeria-vega.png` queda anotado en la sección «Raíz» del mapa como «no lo cita el repo; lo usa algo de fuera (según Julio), no borrar».
+>
+> **Comprobación**
+> - Las pruebas del aula dan 220/220 antes y después del cambio.
+> - `npm test` no funciona en la raíz porque no hay `package.json`.
+> - La simulación de la app del GT (29/29) la pasé antes de editar; no la repetí porque no he tocado `app/`.
+>
+> **Decisiones mías (menores):** añadir solo lo que faltaba sobre los bancos y corregir también el título de `LEEME.md`.
+>
+> **Pendiente**
+> - Hay otros textos con «sin interfaz» que no he comprobado ni cambiado, porque el encargo no los pedía:
+>   - En `LEEME.md`, los títulos de notas por criterio, puntos fuertes y débiles, y estado de las entregas.
+>   - Las cabeceras de `Defensas.gs` y `DefensasPropuesta.gs`.
+> - El cambio en `Tareas.gs` es solo un comentario; llegará a Apps Script con el próxi…
+
+**Decisiones**
+- La frase «aún no los usa ninguna pantalla» ya no está en LEEME.md (se quitó el 18-12, commit 40d006f). ¿Qué se hace con el punto 1? → Añadir solo lo que faltaba: InformeAlumno.gs también usa los bancos (decidió Claude)
+- El título «Tareas con plazo» de LEEME.md repetía «sin interfaz todavía». ¿Se corrige también? → Sí (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md      | 4 ++--
+ aula-interactiva/src/Tareas.gs | 3 ++-
+ docs/MAPA.md                   | 4 ++--
+ 3 files changed, 6 insertions(+), 5 deletions(-)
+```
+</details>
