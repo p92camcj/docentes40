@@ -3151,3 +3151,30 @@ aula-interactiva/LEEME.md                       |  19 +-
  10 files changed, 686 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-25 02:57 · Sacar de git la carpeta temporal .chk-informe
+
+- Hecho por: Dukas (tarea t2a4decebc572)
+
+> He sacado `.chk-informe/` de git en el commit `3e115bd`, de la rama `orq/t2a4decebc572`, sin push.
+>
+> - **Referencias previas:** al buscar `chk-informe` solo aparecen su línea en `docs/MAPA.md` y una lista de ficheros cambiados dentro de `docs/DIARIO.md`. Nada del código la usa. El diario no lo he tocado.
+> - **Cambios, todos en ese commit:**
+>   - `git rm` de `captura.js`, `informe.html` e `informe.png`.
+>   - Nuevo `.gitignore` en la raíz con `.chk-informe/`, porque solo había los de `app/` y `aula-interactiva/`.
+>   - Quitada su línea de «Raíz» en `docs/MAPA.md`.
+> - **Comprobación:** `git ls-files .chk-informe` no devuelve nada y `node aula-interactiva/herramientas/probar.js` da `220/220 pruebas correctas`.
+>
+> No he tenido que tomar decisiones que debas confirmar y no queda nada pendiente. Los tres ficheros siguen en el historial de git por si hicieran falta.
+
+<details><summary>Archivos</summary>
+
+```
+.chk-informe/captura.js   |    6 -
+ .chk-informe/informe.html | 1816 ---------------------------------------------
+ .chk-informe/informe.png  |  Bin 117389 -> 0 bytes
+ .gitignore                |    2 +
+ docs/MAPA.md              |    1 -
+ 5 files changed, 2 insertions(+), 1823 deletions(-)
+```
+</details>
