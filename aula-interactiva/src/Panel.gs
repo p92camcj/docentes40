@@ -29,6 +29,8 @@ var FUNCIONES_GLOBALES = [
   'aulaMisNotasYRetos',
   /* preguntarle una duda: instrucciones, material del lab, cuota y API de Claude (alumnado, Tutor.gs) */
   'aulaTutorPreguntar',
+  /* lo que pide su tarjeta al abrirse: cuota, labs abiertos con sus retos y la conversación de la semana (alumnado, Tutor.gs) */
+  'aulaTutorDatos',
   /* alumnado beta tester: quién prueba cada función nueva (docente, Beta.gs) */
   'betaDatos', 'guardarBeta',
   /* defensas (docente) */

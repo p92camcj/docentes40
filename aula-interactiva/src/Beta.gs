@@ -7,7 +7,7 @@
  */
 var FUNCIONES_BETA = {
   'crear-retos': { titulo: '🧩 Crear un reto con IA', descripcion: 'Preparar el texto para pedir a una IA un reto nuevo de Python o Linux.' },
-  'tutor': { titulo: '🎓 Mi profesor particular', descripcion: 'Preguntar dudas a una IA, con un máximo de preguntas por semana. En preparación: todavía no se ve nada.' }
+  'tutor': { titulo: '🎓 Mi profesor particular', descripcion: 'Preguntar dudas a una IA, con un máximo de preguntas por semana. Le sale la tarjeta en su portada; mientras esté apagado, solo puede ver sus notas y sus retos.' }
 };
 var MAX_BETA_POR_FUNCION = 30;
 

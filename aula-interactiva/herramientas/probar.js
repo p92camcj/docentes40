@@ -6337,6 +6337,50 @@ function ronda() {
     nada('sin cuota o apagado, sin IA:', n);
     e.activo = DOCENTE;
   });
+  prueba('98. Profesor particular, tarjeta (aulaTutorDatos): cuota, solo los labs abiertos de sus grupos con sus retos y su conversación de la semana; con una defensa, nada; sin IA, sin escribir y cada hoja una vez', () => {
+    const { h, e, ANA, BEA, vistas, duda, como, reloj, f, A2, g1, g2 } = conPreguntas();
+    const datos = c => { como(c); try { return h.aulaTutorDatos(); } finally { como(DOCENTE); } };
+    let d = datos(ANA);
+    igual([d.defensa, d.cuota, d.mensajes], [false, { activo: true, limite: 20, usadas: 0, quedan: 20, hay_presupuesto: true, semana: '2027-01-04' }, []]);
+    igual(d.labs.map(l => [l.lab, l.grupo_id, l.sesiones.map(s => s.length), l.propuestos.length]), [['python', g1, [8, 8, 10], 0], ['linux', g2, [8, 8], 0], ['talentland', g2, [], 0]]);
+    igual([d.labs[0].sesiones[0][2], d.labs[1].sesiones[1][0]], [{ id: 'doble', titulo: '3. El doble' }, { id: '8', titulo: '9. El archivo oculto' }]);
+    /* Todo lo que se puede elegir se puede preguntar */
+    d.labs.forEach(l => l.sesiones.concat([[{ id: '' }]]).forEach(s => { como(ANA); h.contextoTutor_({ lab: l.lab, reto: s[0].id, grupo: l.grupo_id }); como(DOCENTE); }));
+    igual(datos(BEA).labs.map(l => l.lab), ['python'], 'Bea, solo lo de su grupo:');
+    const rp = h.aulaGuardarRetoPropio(JSON.stringify(h.EJEMPLOS_RETO_PROPIO.python[0])).guardado.reto_id;
+    igual(datos(ANA).labs[0].propuestos, [], 'sin aprobar:');
+    h.aprobarRetoPropio(rp, { grupos: [g1], sesion: 2, evaluable: false, visto: h.aulaRetoPropio(rp).resumen.actualizado });
+    igual(datos(ANA).labs[0].propuestos, [{ id: rp, titulo: 'Suma de los pares' }]);
+    h.cerrarSesion(g2, 'C1');
+    igual(datos(ANA).labs.map(l => l.lab), ['python'], 'cerrada la sesión:');
+
+    /* La conversación: la suya de esta semana, en orden y tal como la escribió; ni la de otros, ni tokens, ni coste */
+    reloj('2027-01-03T10:00:00Z'); duda(ANA, { pregunta: 'La semana pasada' });
+    reloj('2027-01-06T10:01:00Z'); duda(ANA, { pregunta: '=duda', pegado: '  print(1)\n  print(2)' });
+    reloj('2027-01-06T10:02:00Z'); duda(BEA, { pregunta: 'La de Bea' }); duda(ANA, { reto: rp });
+    reloj('2027-01-06T10:03:00Z'); duda(ANA, { lab: '', reto: '', pregunta: 'General' });
+    d = datos(ANA);
+    igual(d.mensajes.map(m => [m.lab_titulo, m.reto, m.reto_titulo, m.pregunta, m.pegado]), [[h.CATALOGO.python.titulo, 'doble', '3. El doble', '=duda', '  print(1)\n  print(2)'],
+      [h.CATALOGO.python.titulo, rp, 'Suma de los pares', '¿Por qué sale 55?', ''], ['', '', '', 'General', '']]);
+    igual([d.mensajes[0].respuesta, Object.keys(d.mensajes[0]).sort()], ['Piensa qué guarda la variable.', ['fecha', 'lab', 'lab_titulo', 'mensaje_id', 'pegado', 'pregunta', 'respuesta', 'reto', 'reto_titulo']]);
+    igual(d.cuota.quedan, 17);
+
+    /* Solo lee, y cada hoja una vez (las tres del tutor, con buscarFilas_: claves y filas) */
+    const n = vistas.length;
+    como(ANA); e.lecturas = {}; e.escrituras = {}; e.tomas = 0;
+    h.aulaTutorDatos();
+    igual([e.escrituras, e.tomas, vistas.length], [{}, 0, n]);
+    igual(Object.keys(e.lecturas).filter(x => e.lecturas[x] > 1 && ['TUTOR_MENSAJES', 'TUTOR_CUOTA', 'AJUSTES'].indexOf(x) < 0), [], 'hojas leídas más de una vez:');
+
+    /* Defensa en curso: ni la conversación. Apagado: la cuota lo dice. Sin la función en pruebas: nada */
+    f('DEFENSAS', ['def_id'], [{ def_id: 'D1', nombre: 'Defensa', grupos: g2, retos_lab: '{"linux":1}', duracion: '10', margen: '0' }]);
+    f('DEF_CITAS', ['def_id', 'alu_id'], [{ def_id: 'D1', alu_id: A2, estado: 'en_curso', inicio: '2027-01-06T10:00:00.000Z', fin: '2027-01-06T10:10:00.000Z', empezada: '2027-01-06T10:00:00.000Z' }]);
+    igual([datos(ANA), datos(BEA).defensa], [{ defensa: true }, false]);
+    h.guardarAjuste_('tutor_activo', 'no'); igual(datos(BEA).cuota.activo, false);
+    h.guardarBeta('tutor', BEA, false); falla(() => datos(BEA), 'está en pruebas');
+    falla(() => datos('nadie@g.educaand.es'), 'No estás en ningún grupo');
+    if (!Array.isArray(datos(DOCENTE).labs)) throw new Error('el docente');
+  });
 }
 
 /* Otras herramientas (escrito-chromium.js) reutilizan el Apps Script simulado sin pasar las pruebas */
