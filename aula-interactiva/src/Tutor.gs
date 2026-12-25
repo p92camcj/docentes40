@@ -1,7 +1,7 @@
 /**
  * Tutor.gs — «Mi profesor particular»: cuota semanal, consumo, conversaciones, llamada a la API de Claude,
  * material de los labs (materialLab_), las instrucciones para la IA y la pregunta del alumno (aulaTutorPreguntar) y, sin IA,
- * las notas y los retos de quien entra (aulaMisNotasYRetos, al final). Sin pantallas todavía.
+ * las notas y los retos de quien entra (aulaMisNotasYRetos, al final). Su tarjeta de la portada se abre con aulaTutorDatos.
  *
  * Para preguntar, preguntarClaudeTutor_(datos). Por dentro va siempre con conPreguntaTutor_(datos, fn), en tres pasos:
  *   1. Reserva (bloqueo corto): interruptor, función en pruebas «tutor», preguntas de la semana, tope de gasto de todos
@@ -449,6 +449,9 @@ function contextoTutor_(d) {
     material: 'De este lab no tienes ni teoría ni enunciados. Ayuda solo con la teoría general y, para lo demás, recomienda «Avisar al profesor».' };
 }
 
+/** Un texto de TUTOR_MENSAJES como se escribió: textoSeguro_ pone un «'» delante de lo que parece una fórmula. */
+function sinComillaTutor_(t) { return String(t).replace(/^'(?=[=+\-@])/, ''); }
+
 /**
  * Lo anterior de la conversación, leído de la hoja: el navegador solo manda los mensaje_id, así que nadie puede inventarse una
  * respuesta de la IA. Los que no son suyos se ignoran.
@@ -457,12 +460,10 @@ function historialTutor_(yo, ids) {
   var pido = (Array.isArray(ids) ? ids : []).map(String).filter(function (id, i, l) { return /^TM-[A-Z0-9]{10}$/.test(id) && l.indexOf(id) === i; }).slice(-MAX_ANTERIORES_TUTOR);
   if (!pido.length) return [];
   var mios = seudonimosTutor_(yo), h = [];
-  /* textoSeguro_ pone un «'» delante de lo que parece una fórmula */
-  var sinComilla = function (t) { return String(t).replace(/^'(?=[=+\-@])/, ''); };
   buscarFilas_('TUTOR_MENSAJES', ['mensaje_id'], pido.map(function (id) { return { mensaje_id: id }; }))
     .filter(function (m) { return m && mios.indexOf(m.alu_id) >= 0 && m.pregunta && m.respuesta; })
     .sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; })
-    .forEach(function (m) { h.push({ role: 'user', content: marcadoTutor_('pregunta', sinComilla(m.pregunta)) }, { role: 'assistant', content: sinComilla(m.respuesta) }); });
+    .forEach(function (m) { h.push({ role: 'user', content: marcadoTutor_('pregunta', sinComillaTutor_(m.pregunta)) }, { role: 'assistant', content: sinComillaTutor_(m.respuesta) }); });
   return h;
 }
 
@@ -490,6 +491,79 @@ function aulaTutorPreguntar(d) {
     t.pegado ? [marcadoTutor_('pegado', t.pegado)] : [], [RECORDATORIO_TUTOR]).join('\n\n');
   return Object.assign({ tipo: 'respuesta' }, preguntarClaudeTutor_({ lab: c.lab, reto: c.reto, pregunta: t.pregunta, pegado: t.pegado, contenido: contenido,
     sistema: INSTRUCCIONES_TUTOR + '\n\n# Material del aula\n' + c.material, historial: historialTutor_(yo, d.anteriores) }));
+}
+
+/* ---------- La tarjeta de la portada ---------- */
+/** Mensajes de la semana que se enseñan como mucho (los últimos); con la cuota normal, 20, caben todos. */
+var MAX_MENSAJES_TARJETA_TUTOR = 60;
+
+/**
+ * Global: lo que necesita la tarjeta «Mi profesor particular» al abrirla. Ni llama a la IA ni gasta pregunta.
+ *   { defensa: true }: tiene una defensa en curso. No va nada más, tampoco la conversación: serían apuntes.
+ *   { defensa: false, cuota: cuotaTutor_(), labs: labsTutor_(), mensajes: mensajesTutor_() }
+ */
+function aulaTutorDatos() {
+  var yo = exigirAlumno_();
+  exigirBeta_('tutor');
+  /* Fuera de conLecturaGuardada_: puede escribir (las citas que empiezan solas a su hora) */
+  if (defensaImpideTutor_(yo)) return { defensa: true };
+  return conLecturaGuardada_(function () {
+    var cuota = cuotaTutor_();
+    return { defensa: false, cuota: cuota, labs: labsTutor_(yo), mensajes: mensajesTutor_(yo, cuota.semana) };
+  });
+}
+
+/**
+ * Los labs de las sesiones abiertas de sus grupos, para elegir de qué se pregunta (lo mismo que admite contextoTutor_):
+ * [{ lab, titulo, grupo_id, grupo, sesiones: [[{ id, titulo }] por sesión del lab], propuestos: [{ id, titulo }] }].
+ */
+function labsTutor_(yo) {
+  var grupos = leer_('GRUPOS'), lista = [], vistos = {};
+  (yo.docente ? [yo] : alumnosActuales_()).forEach(function (f) {
+    var g = grupos.filter(function (x) { return x.grupo_id === f.grupo_id; })[0];
+    var quien = { alu_id: f.alu_id, grupo_id: f.grupo_id, docente: yo.docente };
+    sesionesAbiertas_(f.grupo_id).forEach(function (s) {
+      listaCodigos_(s.recursos).forEach(function (rec) {
+        var cfg = labDe_(rec), k = f.grupo_id + '|' + rec;
+        if (!cfg || vistos[k]) return;
+        vistos[k] = true;
+        var claves = cfg.retos && !cfg.propio ? clavesRetos_(rec) : [];
+        lista.push({ lab: rec, titulo: cfg.titulo, grupo_id: f.grupo_id, grupo: g ? g.nombre : '',
+          sesiones: claves.length ? tramosSesiones_(rec).map(function (t) {
+            return claves.slice(t.de, t.a).map(function (c) { return { id: c, titulo: tituloRetoTutor_(rec, c) }; });
+          }) : [],
+          propuestos: filasRetosPropiosLab_(quien, rec).map(function (x) { return { id: x.fila.reto_id, titulo: x.fila.titulo }; }) });
+      });
+    });
+  });
+  return lista;
+}
+
+/** «3. El doble», el título de un reto propuesto o '' si no hay reto (o ya no existe). */
+function tituloRetoTutor_(rec, reto) {
+  if (reto === '') return '';
+  if (RE_RETO_PROPIO_ID.test(reto)) {
+    var f = leer_('RETOS_PROPIOS').filter(function (x) { return x.reto_id === reto; })[0];
+    return f ? f.titulo : 'Reto propuesto';
+  }
+  var i = CATALOGO.hasOwnProperty(rec) ? clavesRetos_(rec).indexOf(reto) : -1;
+  return i < 0 ? '' : (i + 1) + '. ' + nombreReto_(rec, i);
+}
+
+/**
+ * Su conversación de esa semana, en orden, con todos sus seudónimos: [{ mensaje_id, fecha, lab, lab_titulo, reto, reto_titulo,
+ * pregunta, pegado, respuesta }]. Sin tokens ni coste.
+ */
+function mensajesTutor_(yo, semana) {
+  var mios = seudonimosTutor_(yo);
+  var suyos = leer_('TUTOR_MENSAJES').filter(function (m) { return m.semana === semana && mios.indexOf(m.alu_id) >= 0; })
+    .sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; }).slice(-MAX_MENSAJES_TARJETA_TUTOR);
+  if (!suyos.length) return [];
+  return buscarFilas_('TUTOR_MENSAJES', ['mensaje_id'], suyos).filter(Boolean).map(function (m) {
+    var t = sinComillaTutor_(m.pregunta), i = t.indexOf(SEPARA_PEGADO_TUTOR), cfg = m.rec_id ? labDe_(m.rec_id) : null;
+    return { mensaje_id: m.mensaje_id, fecha: m.fecha, lab: m.rec_id, lab_titulo: cfg ? cfg.titulo : m.rec_id, reto: m.reto, reto_titulo: tituloRetoTutor_(m.rec_id, m.reto),
+      pregunta: i < 0 ? t : t.slice(0, i), pegado: i < 0 ? '' : t.slice(i + SEPARA_PEGADO_TUTOR.length), respuesta: sinComillaTutor_(m.respuesta) };
+  });
 }
 
 /* ---------- Notas y retos de quien pregunta (sin IA) ---------- */

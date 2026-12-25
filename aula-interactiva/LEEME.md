@@ -21,6 +21,7 @@ node herramientas/crear-reto-chromium.js   # «🧩 Crear un reto con IA» y «R
 node herramientas/retos-propios-chromium.js [--lab=linux]   # resolver retos propios en el lab de Python (con red) o de Linux
 node herramientas/labs-propios-chromium.js  # página de los labs propios (enlace, tarea escrita y test) en Chrome sin interfaz, tamaño móvil, su corrección y los resultados del test; crearlos, asignarlos, editarlos y borrarlos desde el panel, y pedir un lab a medida; y el recorrido completo docente → alumno. Con --parte=labs y --parte=recorrido, cada mitad por separado (se pueden lanzar a la vez)
 node herramientas/oral-chromium.js     # «Defensas de hoy» → «🎤 Cola del oral» en Chrome sin interfaz: sorteo, «🔎 Dudo», ficha compacta y terminar
+node herramientas/tutor-chromium.js [--capturas=carpeta]   # tarjeta «Mi profesor particular» en Chrome sin interfaz, a tamaño móvil y PC, con la IA simulada: preguntar, cuota agotada, tope, error y defensa en curso
 node herramientas/prompt-reto.js python "petición"   # el prompt para la IA; con --validar respuesta.json, si lo devuelto pasa el validador
 node desplegar.js                      # copia los recursos, saca su teoría y enunciados (R_material.html), push y despliegue (misma URL siempre)
 node herramientas/generar-curriculo.js ../../programaciones-departamento/curriculo/curriculo-departamento.json
@@ -153,7 +154,7 @@ Explicación completa (fuentes, sustitución, criterio → competencia → final
 
 **Recorrido completo** (aula 1.71.1.111): pedir el reto → importarlo → resolverlo → aprobarlo como evaluable → otro alumno lo ve con «Propuesto por …», lo hace y le cuenta → a quien ya había terminado la sesión o entregado su tarea no le baja la nota. Prueba 87 y `node herramientas/crear-reto-chromium.js --parte=recorrido`. Lista para repetirlo a mano en el Taller tras desplegar en [docs/RETOS-PROPIOS.md](docs/RETOS-PROPIOS.md#recorrido-completo).
 
-## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios y preguntas (sin pantallas todavía)
+## Profesor particular: cuota, gasto, conversaciones, API de Claude, material de los labs, notas y retos propios, preguntas y tarjeta del alumno (sin pantalla del docente todavía)
 
 `src/Tutor.gs` (aula 1.71.2.112). **Toda llamada a la IA va dentro de `conPreguntaTutor_(datos, fn)`**: reserva la pregunta con un bloqueo corto, llama a `fn` fuera del bloqueo y, al volver, guarda la conversación con su coste real; si `fn` falla o no contesta, devuelve la pregunta.
 
@@ -197,11 +198,11 @@ Con Haiku, 100 alumnos gastando sus 20 preguntas son unos 1,70 € a la semana, 
 
 | Qué piden o dicen | Cómo está |
 |---|---|
-| Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | **Pendiente**: tarjeta del alumno |
+| Decir que se habla con una IA, no con una persona (al empezar cada conversación o en la pantalla) | Aviso fijo en la tarjeta del alumno |
 | Que solo entre quien debe | Cuenta del centro, grupo y función en pruebas que habilita el docente |
 | Filtrar contenido inadecuado | En las instrucciones de la IA (`INSTRUCCIONES_TUTOR`); falta probarlo con la API real |
 | Vigilar y poder avisar de problemas | Conversaciones guardadas; **pendiente** verlas en el panel |
-| Orientar al alumnado sobre un uso seguro y responsable | **Pendiente**: tarjeta del alumno |
+| Orientar al alumnado sobre un uso seguro y responsable | Lo básico, en el aviso fijo de la tarjeta: puede equivocarse, sin datos personales y el profesor puede leerlo |
 | Cumplir la ley de protección de datos y de menores y decirlo en un sitio público | **Pendiente: Julio y el centro** |
 | Una persona cualificada revisa las notas de exámenes que decidan un título o una admisión | No aplica: la IA no pone notas |
 
@@ -245,6 +246,18 @@ Pruebas 94 y 95.
 - **Defensa en curso** (`defensaImpideTutor_`): no contesta nada, en ninguno de sus grupos. Bloquea hasta que el docente la cierra, aunque se acabe el tiempo (puede faltar el oral); si se queda abierta por olvido, solo ese día.
 
 Pruebas 96 y 97 (la API, simulada).
+
+**Tarjeta «🎓 Mi profesor particular»** (aula 1.72.0.117; `tarjetaTutor`, `src/Interfaz.html`). En la portada del alumnado, solo si `alumnoDatos().beta` trae `tutor`. Sale cerrada, con su aviso fijo; al pulsar «Abrir» pide `aulaTutorDatos()` (`Tutor.gs`; global, sin IA y sin gastar): `{ defensa, cuota, labs, mensajes }`.
+
+- **Labs y retos**: los de las sesiones abiertas de sus grupos (`labsTutor_`), con su materia si está en varios. Cada materia manda su `grupo`.
+- **Conversación**: la de esta semana (como mucho los 60 últimos mensajes). A la IA van en `anteriores` los del mismo lab y reto, hasta «Conversación nueva».
+- **Texto de la IA**: `textoTutor` lo pinta con `textContent` (bloques entre ``` en `<pre>`; lo demás, con `mdReto`). Nunca como HTML.
+- **Espera y errores**: dentro de la tarjeta (`srvCallado`, sin la barra de «Trabajando…»). Si falla, lo escrito se queda y se vuelven a pedir los datos: si solo se cortó la conexión, aparece la respuesta ya guardada.
+- **Sin preguntas, con el tope alcanzado o apagado**: lo dice y quita el formulario; la conversación, «Mis notas» y «Mis retos» (`aulaMisNotasYRetos`) siguen.
+- **Defensa en curso**: ni formulario, ni notas, ni la conversación anterior (serían apuntes); el servidor tampoco la manda.
+- Todo sale del objeto `TUTOR`: si la portada se repinta, no se pierde ni lo escrito ni la pregunta en marcha.
+
+Prueba 98 y `herramientas/tutor-chromium.js` (móvil y PC; la API, simulada).
 
 ## Puntos fuertes y débiles por reto (sin interfaz todavía)
 

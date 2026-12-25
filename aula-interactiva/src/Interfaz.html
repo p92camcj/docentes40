@@ -78,6 +78,14 @@
   .burbuja.mia { align-self:flex-end; background:var(--acento); color:var(--tarjeta); border-bottom-right-radius:4px; }
   .burbuja.otra { align-self:flex-start; background:var(--fondo); border:1px solid var(--linea); border-bottom-left-radius:4px; }
   .burbuja.sist { align-self:center; background:transparent; border:1px dashed var(--c); color:var(--c); font-size:13px; text-align:center; }
+  .tutor .hilo { max-height:60vh; overflow-y:auto; position:relative; }
+  .tutor .burbuja.otra { white-space:normal; max-width:95%; } .tutor .burbuja.espera { border-style:dashed; }
+  .tutor .burbuja.mia small:first-child { margin:0 0 2px; }
+  .tutor pre { margin:6px 0; padding:8px 10px; border-radius:8px; background:var(--tarjeta); color:var(--texto); border:1px solid var(--linea); font:13px/1.45 ui-monospace,Consolas,monospace; white-space:pre; overflow:auto; max-height:320px; }
+  .tutor code { font:13px ui-monospace,Consolas,monospace; }
+  .tutor .elige { flex:1 1 220px; min-width:0; font-size:14px; } .tutor select { display:block; width:100%; }
+  .tutor .nueva { text-align:center; border-top:1px dashed var(--linea); padding-top:4px; }
+  .tutor .aviso-ia { border-left:4px solid var(--acento); padding:4px 10px; margin:6px 0; font-size:14px; }
   textarea { font:inherit; width:100%; min-height:64px; padding:8px; border:1px solid var(--linea); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
   .filtros { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
   .filtros button { white-space:nowrap; font-size:13px; padding:5px 12px; }
@@ -182,7 +190,8 @@ function pintarAlumno(datos) {
       texto: '📊 Los labs con retos anotan cómo trabajas cada reto (tiempo, intentos, pistas, teoría consultada, teclas y lo que pegas) para que tu profesor vea cómo te ha ido y pueda ayudarte. El texto que pegues solo lo ve tu profesor.' }));
     v.appendChild(t);
   });
-  /* Función en pruebas (Beta.gs): solo el alumnado que el docente habilita, con los dos labs */
+  /* Funciones en pruebas (Beta.gs): solo el alumnado que el docente habilita */
+  if ((datos.beta || []).indexOf('tutor') >= 0) v.appendChild(tarjetaTutor(datos));
   var labsReto = (datos.beta || []).indexOf('crear-retos') >= 0 ? LABS_RETO.map(function (l) { return l[0]; }) : [];
   if (labsReto.length) v.appendChild(tarjetaCrearReto(labsReto));
   var caja = el('div', {});
@@ -193,6 +202,239 @@ function pintarAlumno(datos) {
   v.appendChild(el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Mis avisos al profesor' }), abrir]),
     el('p', { clase: 'suave', texto: 'Aquí ves si tu profesor ha respondido a los errores o ideas que le has enviado con «⚑ Avisar», y en qué versión quedan arreglados.' }), caja]));
   if (n) abrir.click();
+}
+/* ---------- «🎓 Mi profesor particular» (función en pruebas «tutor», Tutor.gs) ----------
+   Todo sale de TUTOR, así que si la portada se repinta (vigilarDefensa) no se pierde ni lo escrito ni la pregunta en marcha.
+   datos: lo de aulaTutorDatos, que solo se pide al abrirla. Lo que contesta la IA, siempre con textContent (textoTutor). */
+var TUTOR = { caja: null, abierto: false, datos: null, lab: '', reto: '', pregunta: '', pegado: '', corte: '', pendiente: null, error: '', consulta: null, reloj: null, carga: 0 };
+var QUE_TUTOR = { notas: '📊 Mis notas', retos: '🧩 Mis retos' };
+/* Como srv, pero sin la barra de «Trabajando…» ni el aviso que se borra solo: la espera y los errores se ven en la tarjeta */
+function srvCallado(nombre) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (ok, ko) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ko); r[nombre].apply(r, args); });
+}
+function errorTutor(e) { return e && e.message ? e.message : 'No se ha podido conectar con el aula. Comprueba tu conexión y vuelve a intentarlo.'; }
+function tarjetaTutor(datos) {
+  TUTOR.caja = el('div', {});
+  var t = el('div', { clase: 'tarjeta tutor' }, [el('h3', { texto: '🎓 Mi profesor particular' }),
+    el('p', { clase: 'aviso-ia', texto: '🤖 Te responde una inteligencia artificial, no una persona, y puede equivocarse: comprueba lo que te diga. No escribas datos personales, ni tuyos ni de nadie. Tu profesor puede leer la conversación.' }), TUTOR.caja]);
+  if (datos.defensa_en_curso) { TUTOR.carga++; TUTOR.datos = { defensa: true }; TUTOR.consulta = null; pintarTutor(); }
+  else if (TUTOR.abierto) {
+    if (TUTOR.datos && TUTOR.datos.defensa) TUTOR.datos = null;
+    if (TUTOR.datos) pintarTutor();
+    cargarTutor();
+  } else {
+    TUTOR.datos = null;
+    TUTOR.caja.appendChild(el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: 'Pregúntale tus dudas de los labs: te guía con ejemplos, sin darte la solución.' }),
+      el('button', { clase: 'principal', texto: 'Abrir', onclick: function () { cargarTutor(); } })]));
+  }
+  return t;
+}
+/* Pide los datos y repinta. Si se piden dos veces, vale la última */
+function cargarTutor() {
+  var n = ++TUTOR.carga;
+  TUTOR.abierto = true;
+  if (!TUTOR.datos) vaciar(TUTOR.caja).appendChild(el('p', { clase: 'suave', role: 'status', texto: '⏳ Abriendo…' }));
+  return srvCallado('aulaTutorDatos').then(function (d) {
+    if (n !== TUTOR.carga) return;
+    /* Lo contestado en esta página que no venga en la lista (no se pudo guardar, o llegó mientras se pedía) no se pierde */
+    var antes = TUTOR.datos && TUTOR.datos.mensajes || [];
+    if (!d.defensa) d.mensajes = d.mensajes.concat(antes.filter(function (m) { return m.de_aqui && !d.mensajes.some(function (x) { return x.mensaje_id === m.mensaje_id; }); }))
+      .sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; });
+    TUTOR.datos = d;
+    pintarTutor();
+  }, function (e) {
+    if (n !== TUTOR.carga) return;
+    if (TUTOR.datos) { TUTOR.error = TUTOR.error || errorTutor(e); pintarTutor(); return; }
+    vaciar(TUTOR.caja).appendChild(el('p', { clase: 'aviso-def', role: 'alert', texto: '✘ ' + errorTutor(e) }));
+    TUTOR.caja.appendChild(el('button', { texto: '↻ Reintentar', onclick: function () { cargarTutor(); } }));
+  });
+}
+/* Por qué no se puede preguntar ahora ('' si se puede) */
+function cierreTutor(c) {
+  if (!c.activo) return 'El profesor particular está apagado ahora mismo.';
+  if (!c.quedan) return 'Ya has usado tus ' + c.limite + ' preguntas de esta semana. El lunes tendrás más.';
+  if (!c.hay_presupuesto) return 'El profesor particular ha llegado a su límite de esta semana para toda la clase. Vuelve a estar el lunes.';
+  return '';
+}
+function pintarTutor() {
+  var caja = vaciar(TUTOR.caja), d = TUTOR.datos;
+  clearInterval(TUTOR.reloj);
+  var actualizar = el('button', { texto: '↻ Actualizar', onclick: function () { actualizar.disabled = true; TUTOR.error = ''; cargarTutor(); } });
+  if (d.defensa) {
+    caja.appendChild(el('p', { clase: 'aviso-def', texto: '🔒 Tienes una defensa en curso: el profesor particular no contesta hasta que termine. Tu conversación volverá a salir después.' }));
+    caja.appendChild(actualizar);
+    return;
+  }
+  var c = d.cuota, cierre = cierreTutor(c);
+  caja.appendChild(el('div', { clase: 'fila' }, [
+    el('b', { clase: 'crece quedan', role: 'status', texto: !c.activo ? '' : c.quedan === 1 ? 'Te queda 1 pregunta esta semana' : 'Te quedan ' + c.quedan + ' preguntas esta semana' }),
+    actualizar].concat(Object.keys(QUE_TUTOR).map(function (que) {
+      var b = el('button', { texto: QUE_TUTOR[que], title: 'No gasta ninguna pregunta', onclick: function () { b.disabled = true; consultarTutor(que); } });
+      return b;
+    }))));
+  if (TUTOR.consulta) caja.appendChild(vistaConsultaTutor(TUTOR.consulta));
+  var hilo = hiloTutor(d.mensajes);
+  caja.appendChild(hilo);
+  if (TUTOR.error) caja.appendChild(el('p', { clase: 'aviso-def error-tutor', role: 'alert', texto: '✘ ' + TUTOR.error }));
+  if (!cierre || TUTOR.pendiente) caja.appendChild(formularioTutor(d));
+  else if (cierre !== TUTOR.error) caja.appendChild(el('p', { clase: 'aviso-def cierre-tutor', texto: cierre + ' Tus notas y tus retos sí puedes verlos.' }));
+  /* A la vista, el principio de lo último: una respuesta larga se lee desde arriba */
+  var ultima = hilo.lastChild;
+  if (ultima) hilo.scrollTop = Math.max(0, ultima.offsetTop - 60);
+}
+function hiloTutor(mensajes) {
+  var h = el('div', { clase: 'hilo', role: 'log', 'aria-label': 'Conversación de esta semana', tabindex: '0' });
+  if (!mensajes.length && !TUTOR.pendiente) h.appendChild(el('p', { clase: 'suave', style: 'margin:0', texto: 'Esta semana aún no has preguntado nada.' }));
+  mensajes.forEach(function (m) {
+    h.appendChild(burbujaPreguntaTutor(m));
+    h.appendChild(el('div', { clase: 'burbuja otra' }, textoTutor(m.respuesta).concat([el('small', { texto: '🤖 IA · ' + fechaCorta(m.fecha) + (m.sin_guardar ? ' · no se ha podido guardar: cópiala si la necesitas' : '') })])));
+    if (m.mensaje_id === TUTOR.corte) h.appendChild(el('div', { clase: 'suave nueva', texto: 'Conversación nueva: la IA ya no tiene en cuenta lo de arriba' }));
+  });
+  if (TUTOR.pendiente) {
+    h.appendChild(burbujaPreguntaTutor(TUTOR.pendiente));
+    var segundos = el('span', { 'aria-hidden': 'true' }), pinta = function () { segundos.textContent = ' ' + Math.round((Date.now() - TUTOR.pendiente.ms) / 1000) + ' s'; };
+    pinta();
+    var reloj = TUTOR.reloj = setInterval(function () { if (TUTOR.pendiente && document.body.contains(segundos)) pinta(); else clearInterval(reloj); }, 1000);
+    h.appendChild(el('div', { clase: 'burbuja otra espera' }, ['⏳ Pensando la respuesta… puede tardar hasta un minuto.', segundos]));
+  }
+  return h;
+}
+function burbujaPreguntaTutor(m) {
+  return el('div', { clase: 'burbuja mia' }, [m.lab_titulo ? el('small', { texto: '🧪 ' + m.lab_titulo + (m.reto_titulo ? ' · ' + m.reto_titulo : '') }) : null, m.pregunta, m.pegado ? el('pre', { texto: m.pegado }) : null]);
+}
+/* La respuesta de la IA como nodos: los bloques entre ``` en <pre> y lo demás con mdReto. Todo con textContent, nunca como HTML */
+function textoTutor(t) {
+  var nodos = [], lineas = [], codigo = false;
+  var cierra = function () {
+    var s = lineas.join('\n');
+    lineas = [];
+    if (s.trim()) nodos.push(codigo ? el('pre', { texto: s }) : mdReto(s.replace(/^\n+|\s+$/g, '')));
+  };
+  String(t).replace(/\r\n/g, '\n').split('\n').forEach(function (l) {
+    if (/^\s*```[^`]*$/.test(l)) { cierra(); codigo = !codigo; } else lineas.push(l);
+  });
+  cierra();
+  return nodos;
+}
+function formularioTutor(d) {
+  var f = el('div', { clase: 'pregunta-tutor' });
+  var labs = d.labs, clave = function (l) { return l.grupo_id + '|' + l.lab; }, elegido = function () { return labs.filter(function (l) { return clave(l) === TUTOR.lab; })[0]; };
+  var variosGrupos = labs.some(function (l) { return l.grupo_id !== labs[0].grupo_id; });
+  if (!elegido()) { TUTOR.lab = ''; TUTOR.reto = ''; }
+  var opcion = function (valor, texto, actual) { var o = el('option', { value: valor, texto: texto }); if (valor === actual) o.selected = true; return o; };
+  var lab = el('select', { 'aria-label': 'Lab', onchange: function () { TUTOR.lab = lab.value; TUTOR.reto = ''; pintarRetos(); } });
+  lab.appendChild(opcion('', 'Ninguno: una duda general de informática', TUTOR.lab));
+  labs.forEach(function (l) { lab.appendChild(opcion(clave(l), l.titulo + (variosGrupos && l.grupo ? ' · ' + l.grupo : ''), TUTOR.lab)); });
+  var reto = el('select', { 'aria-label': 'Reto', onchange: function () { TUTOR.reto = reto.value; } }), cajaReto = el('label', { clase: 'elige' }, ['Reto', reto]);
+  function pintarRetos() {
+    var l = elegido(), hay = l && (l.sesiones.length || l.propuestos.length);
+    vaciar(reto);
+    cajaReto.style.display = hay ? '' : 'none';
+    if (!hay) { TUTOR.reto = ''; return; }
+    reto.appendChild(opcion('', 'Todo el lab (teoría y dudas generales)', TUTOR.reto));
+    l.sesiones.map(function (s, i) { return [l.sesiones.length > 1 ? 'Sesión ' + (i + 1) + ' del lab' : 'Retos', s]; }).concat([['Retos propuestos', l.propuestos]]).forEach(function (x) {
+      if (x[1].length) reto.appendChild(el('optgroup', { label: x[0] }, x[1].map(function (r) { return opcion(r.id, r.titulo, TUTOR.reto); })));
+    });
+    /* Si el reto elegido ya no está, vale lo que enseña el selector */
+    TUTOR.reto = reto.value;
+  }
+  pintarRetos();
+  var pregunta = el('textarea', { rows: '3', maxlength: '2000', 'aria-label': 'Tu pregunta', placeholder: 'Escribe tu duda. Por ejemplo: ¿qué diferencia hay entre = y ==?', oninput: function () { TUTOR.pregunta = pregunta.value; } });
+  pregunta.value = TUTOR.pregunta;
+  var pegado = el('textarea', { rows: '5', 'aria-label': 'Tu código, tus órdenes o el error', style: 'font:13px/1.4 ui-monospace,Consolas,monospace', oninput: function () { TUTOR.pegado = pegado.value; } });
+  pegado.value = TUTOR.pegado;
+  var pegar = el('details', { style: 'margin:6px 0' }, [el('summary', { texto: '📋 Pegar mi código, mis órdenes o el error que me sale' }), pegado]);
+  if (TUTOR.pegado) pegar.open = true;
+  var ultimo = d.mensajes[d.mensajes.length - 1];
+  f.appendChild(el('div', { clase: 'fila', style: 'margin-bottom:6px' }, [el('label', { clase: 'elige' }, ['Lab', lab]), cajaReto]));
+  f.appendChild(pregunta);
+  f.appendChild(pegar);
+  f.appendChild(el('div', { clase: 'fila' }, [el('button', { clase: 'principal', texto: 'Preguntar', onclick: function () { preguntarTutor(false); } }),
+    ultimo && ultimo.mensaje_id !== TUTOR.corte ? el('button', { texto: 'Conversación nueva', title: 'La IA deja de tener en cuenta lo anterior', onclick: function () { TUTOR.corte = ultimo.mensaje_id; pintarTutor(); } }) : null]));
+  if (TUTOR.pendiente) Array.prototype.forEach.call(f.querySelectorAll('button, select, textarea'), function (x) { x.disabled = true; });
+  return f;
+}
+/* Lo que la IA tiene en cuenta: lo preguntado del mismo lab y reto desde «Conversación nueva» (el servidor usa los 4 últimos) */
+function anterioresTutor(mensajes, lab, reto) {
+  var i = mensajes.map(function (m) { return m.mensaje_id; }).indexOf(TUTOR.corte);
+  return mensajes.slice(i + 1).filter(function (m) { return m.lab === lab && m.reto === reto; }).map(function (m) { return m.mensaje_id; }).slice(-4);
+}
+function preguntarTutor(esDuda) {
+  if (TUTOR.pendiente) return;
+  if (!TUTOR.pregunta.trim()) { TUTOR.error = 'Escribe tu pregunta.'; pintarTutor(); return; }
+  var d = TUTOR.datos, l = d.labs.filter(function (x) { return x.grupo_id + '|' + x.lab === TUTOR.lab; })[0], lab = l ? l.lab : '', reto = l ? TUTOR.reto : '', tituloReto = '';
+  if (l) l.sesiones.concat([l.propuestos]).forEach(function (s) { s.forEach(function (r) { if (r.id === reto) tituloReto = r.titulo; }); });
+  var p = { lab: lab, lab_titulo: l ? l.titulo : '', reto: reto, reto_titulo: tituloReto, pregunta: TUTOR.pregunta.trim(), pegado: TUTOR.pegado.trim() ? TUTOR.pegado : '', ms: Date.now() };
+  var vistos = d.mensajes.map(function (m) { return m.mensaje_id; }), hecha = function () { TUTOR.pregunta = ''; TUTOR.pegado = ''; };
+  TUTOR.pendiente = p; TUTOR.error = ''; TUTOR.consulta = null;
+  pintarTutor();
+  srvCallado('aulaTutorPreguntar', { pregunta: p.pregunta, pegado: p.pegado, lab: lab, reto: reto, grupo: l ? l.grupo_id : '', anteriores: anterioresTutor(d.mensajes, lab, reto), es_duda: esDuda }).then(function (r) {
+    var x = TUTOR.datos;
+    TUTOR.pendiente = null;
+    if (r.tipo === 'notas') TUTOR.consulta = { que: /\bretos?\b/i.test(p.pregunta) ? 'retos' : 'notas', texto: r.texto, materias: r.consulta, duda: true };
+    else {
+      hecha();
+      /* Sin datos o con una defensa que ha empezado mientras contestaba, saldrá al volver a pedirlos */
+      if (x && !x.defensa) {
+        x.mensajes = x.mensajes.filter(function (m) { return m.mensaje_id !== r.mensaje_id; }).concat([{ mensaje_id: r.mensaje_id, fecha: new Date().toISOString(), lab: lab, lab_titulo: p.lab_titulo, reto: reto, reto_titulo: tituloReto,
+          pregunta: p.pregunta, pegado: p.pegado, respuesta: r.respuesta, de_aqui: true, sin_guardar: !r.guardada }]);
+        x.cuota.quedan = r.quedan;
+      }
+    }
+    if (x) pintarTutor();
+  }, function (e) {
+    TUTOR.pendiente = null;
+    if (!TUTOR.datos || TUTOR.datos.defensa) return;
+    TUTOR.error = errorTutor(e);
+    /* Se vuelve a pedir todo: la cuota puede haber cambiado y, si lo que falló fue la conexión, la respuesta puede estar guardada */
+    cargarTutor().then(function () {
+      var x = TUTOR.datos;
+      if (x && x.mensajes && x.mensajes.some(function (m) { return vistos.indexOf(m.mensaje_id) < 0 && m.pregunta === p.pregunta; })) { hecha(); TUTOR.error = ''; pintarTutor(); }
+    });
+  });
+}
+/* «Mis notas» y «Mis retos» (aulaMisNotasYRetos): los calcula el aula, sin IA y sin gastar preguntas */
+function consultarTutor(que) {
+  srvCallado('aulaMisNotasYRetos').then(function (m) { TUTOR.error = ''; TUTOR.consulta = { que: que, texto: 'Esto lo calcula el aula, no la IA, y no te gasta ninguna pregunta.', materias: m }; },
+    function (e) { TUTOR.error = errorTutor(e); }).then(function () { if (TUTOR.datos) pintarTutor(); });
+}
+function vistaConsultaTutor(x) {
+  var v = el('div', { clase: 'bloque consulta-tutor', style: 'margin-top:8px' }, [el('div', { clase: 'fila' }, [el('b', { clase: 'crece', texto: QUE_TUTOR[x.que] }),
+    el('button', { texto: 'Cerrar', onclick: function () { TUTOR.consulta = null; pintarTutor(); } })]), el('p', { clase: 'suave', style: 'margin:2px 0 6px', texto: x.texto })]);
+  if (x.duda && !cierreTutor(TUTOR.datos.cuota)) v.appendChild(el('button', { texto: 'No era eso: pregúntaselo a la IA', onclick: function () { preguntarTutor(true); } }));
+  if (!x.materias.length) v.appendChild(el('p', { texto: 'Todavía no hay nada que enseñar.' }));
+  x.materias.forEach(function (g) { (x.que === 'retos' ? retosMateriaTutor : notasMateriaTutor)(v, g, x.materias.length > 1); });
+  return v;
+}
+function notasMateriaTutor(v, g, varias) {
+  v.appendChild(g.notas ? tarjetaMisNotas(g.notas, varias) : el('p', { texto: '🔒 ' + g.aviso }));
+  var linea = function (titulo, l) { if (l.length) v.appendChild(el('p', { clase: 'suave', style: 'margin:4px 0', texto: titulo + ': ' + l.join(' · ') })); };
+  g.labs.forEach(function (l) { linea('🧪 ' + l.titulo, l.sesiones.filter(function (s) { return s.nota; }).map(function (s) { return 'sesión ' + s.sesion + ', ' + s.nota; })); });
+  linea('📝 Informes de tareas de ' + g.grupo + ' (están en tu portada)', g.informes.map(function (i) { return i.titulo; }));
+  linea('🎓 Resultados de defensas de ' + g.grupo + ' (están en tu portada)', g.defensas.map(function (i) { return i.nombre; }));
+}
+var HECHO_TUTOR = { hecho: '✓ Hecho', entregada: '✓ Entregada', test: '✓ Enviado', pendiente: 'Entregado, sin corregir', completado: 'Entregado y corregido' };
+function retosMateriaTutor(v, g, varias) {
+  if (varias) v.appendChild(el('h4', { style: 'margin:10px 0 2px', texto: g.grupo }));
+  if (!g.labs.length) v.appendChild(el('p', { clase: 'suave', texto: 'Aún no hay labs abiertos en ' + g.grupo + '.' }));
+  var linea = function (hecho, texto) { return el('li', { clase: hecho ? '' : 'suave', texto: (hecho ? '✔ ' : '○ ') + texto }); };
+  var lista = function (hijos) { return el('ul', { style: 'list-style:none;margin:2px 0 6px;padding-left:10px;font-size:14px' }, hijos); };
+  g.labs.forEach(function (l) {
+    var conLista = l.sesiones.length || l.propuestos.length;
+    var estado = [l.total ? l.superados + ' de ' + l.total + (conLista ? ' retos' : ' aciertos') : '', HECHO_TUTOR[l.hecho] || '', HECHO_TUTOR[l.entrega] || ''].filter(String).join(' · ') || 'Sin empezar';
+    if (!conLista) { v.appendChild(el('p', { style: 'margin:6px 0' }, ['🧪 ' + l.titulo + ': ', el('b', { texto: estado })])); return; }
+    var d = el('details', { style: 'margin:6px 0' }, [el('summary', {}, ['🧪 ' + l.titulo + ': ', el('b', { texto: estado })])]);
+    l.sesiones.forEach(function (s) {
+      if (l.sesiones.length > 1) d.appendChild(el('small', { clase: 'suave', texto: 'Sesión ' + s.sesion }));
+      d.appendChild(lista(s.retos.map(function (r) { return linea(r.superado, r.numero + '. ' + r.titulo + ' · ' + r.texto); })));
+    });
+    if (l.propuestos.length) {
+      d.appendChild(el('small', { clase: 'suave', texto: 'Retos propuestos' }));
+      d.appendChild(lista(l.propuestos.map(function (r) { return linea(r.superado, r.titulo + (r.sesion ? ' · sesión ' + r.sesion : ' · de práctica') + (r.superado === null ? ' (si está hecho, lo ves en el lab)' : r.superado ? ' · superado' : ' · sin superar')); })));
+    }
+    v.appendChild(d);
+  });
 }
 /* ---------- «🧩 Crear un reto con IA» (alumnado en su portada, docente en «Retos propios»): el aula arma el prompt (aulaPromptReto,
    RetosPropios.gs) y el usuario lo copia en la IA que quiera. El aula no llama a ninguna IA. ---------- */
