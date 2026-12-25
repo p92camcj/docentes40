@@ -2706,6 +2706,36 @@ aula-interactiva/src/Tareas.gs                     |  25 +-
 ```
 </details>
 
+## 2026-12-25 02:14 · Desplegar el lab de Python del aula desde index.html y quitar apps-script/
+
+- Hecho por: Dukas (tarea td922435c4c8a)
+
+> **Tarea terminada:** el aula despliega el lab de Python desde `recursos/python-basico/index.html` y la carpeta `apps-script/` ya no está en el repositorio (el historial de git la conserva). No se ha publicado nada.
+>
+> **Qué se hizo**
+> - **Rutas (`b9a49b0`):** `desplegar.js` y `probar.js` leen `index.html`, y he quitado las dos comprobaciones de que las copias fueran iguales. También he cambiado `herramientas/telemetria-chromium.js`, que no estaba en el encargo pero leía la copia y habría dejado de funcionar.
+> - **Documentación (`b9a49b0` y `e286cff`):** al día `DEFENSAS.md`, `RETOS-PROPIOS.md`, `GUION.md` y `docs/MAPA.md`. El guion apunta ahora al lab dentro del aula, no a la webapp suelta.
+> - **Borrado (`fb05c0e`):** lo ejecutó Julio, porque los permisos de la sesión no me dejaban.
+>
+> **Cómo se comprobó, ya sin la carpeta**
+> - **Pruebas:** `probar.js` da 190/190 correctas.
+> - **Despliegue en seco:** con `clasp` simulado, `R_python.html` es idéntico al de antes de la tarea (sha256 `dd96ba19…`). Los otros cuatro labs tampoco cambian.
+> - **Telemetría de Python en Chrome:** 13/13 correctas.
+>
+> **Decisiones**
+> - ¿Se borra la carpeta con `git rm`? → Sí (decidió Julio).
+> - ¿A dónde apunta el guion? → Al lab del aula; la página de GitHub Pages sigue como reserva (decidió Claude).
+> - ¿Se cambia la mención a `apps-script/` en `aula-interactiva/docs/HISTORIA.md`? → No, cuenta lo que se hizo en noviembre (decidió Claude).
+>
+> **Pendiente**
+> - El proyecto de Apps Script de la versión suelta sigue existien…
+
+**Decisiones**
+- El entorno no me deja ejecutar «git rm -r recursos/python-basico/apps-script» sin aprobación. ¿Autorizas el borrado? → A Sí: permitir ese git rm y que termine la tarea (borrado + docs/MAPA.md en un commit) (decidió Julio)
+- Tu autorización llegó, pero los permisos de la sesión siguen bloqueando «git rm». ¿Cómo hacemos el borrado? → A Lo ejecutas tú en el worktree de la tarea: git rm -r recursos/python-basico/apps-script y luego git commit -m "Quitar la versión suelta de Python (apps-script/)"; después reanudas la tarea para rep… (decidió Julio)
+- ¿Se cambian también otros sitios que usaban apps-script/ y no estaban en el encargo? → Sí: herramientas/telemetria-chromium.js y docs/RETOS-PROPIOS.md (decidió Claude)
+- ¿A dónde apunta ahora GUION.md en vez de a la webapp suelta? → Al lab «Python básico» del Aula interactiva, con la nota en la pestaña «Progreso» (decidió Claude)
+- ¿Se corrige la mención a apps-script/ en aula-interactiva/docs/HISTORIA.md? → No (decidió Claude)
 ## 2026-12-24 20:09 · Cargar y resolver retos propios en el lab de Linux
 
 - Hecho por: Dukas (tarea tfc399ee7523b) · Hito: Creación de retos personalizados (para el 2026-12-24)
@@ -2750,6 +2780,19 @@ aula-interactiva/src/Tareas.gs                     |  25 +-
 <details><summary>Archivos</summary>
 
 ```
+aula-interactiva/desplegar.js                      |    2 +-
+ aula-interactiva/docs/DEFENSAS.md                  |    2 +-
+ aula-interactiva/docs/RETOS-PROPIOS.md             |    2 +-
+ aula-interactiva/herramientas/probar.js            |    8 +-
+ .../herramientas/telemetria-chromium.js            |    2 +-
+ docs/MAPA.md                                       |   10 +-
+ recursos/python-basico/GUION.md                    |    4 +-
+ recursos/python-basico/apps-script/.claspignore    |    4 -
+ recursos/python-basico/apps-script/Codigo.gs       |  120 --
+ recursos/python-basico/apps-script/Index.html      | 1616 --------------------
+ recursos/python-basico/apps-script/LEEME.md        |   12 -
+ recursos/python-basico/apps-script/appsscript.json |   12 -
+ 12 files changed, 13 insertions(+), 1781 deletions(-)
 aula-interactiva/LEEME.md                          |   2 +
  aula-interactiva/docs/RETOS-PROPIOS.md             |  32 +-
  .../herramientas/crear-reto-chromium.js            |  11 +

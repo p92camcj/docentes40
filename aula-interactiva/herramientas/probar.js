@@ -818,9 +818,8 @@ function ronda() {
     vm.runInContext(html.slice(ini, fin) + '\nwindow.res = probarGemelos(); window.n = RETOS.filter(r => r.gemelo).length;', ctxL);
     const malos = ctxL.window.res.filter(r => !r.ok).map(r => r.nombre + ': ' + r.msg);
     igual([ctxL.window.res.length, ctxL.window.n, malos], [16, 16, []]);
-    /* Python (necesita Pyodide: su autoprueba se pasa en Chromium): un gemelo por reto y las dos copias iguales */
-    const py = fs.readFileSync(path.join(RAIZ, 'python-basico', 'apps-script', 'Index.html'), 'utf8');
-    igual(py, fs.readFileSync(path.join(RAIZ, 'python-basico', 'index.html'), 'utf8'), 'las dos copias de Python');
+    /* Python (necesita Pyodide: su autoprueba se pasa en Chromium): un gemelo por reto */
+    const py = fs.readFileSync(path.join(RAIZ, 'python-basico', 'index.html'), 'utf8');
     const bloque = py.slice(py.indexOf('const GEMELOS = {'), py.indexOf('const DEFENSA'));
     const ids = (bloque.match(/^  (\w+): \{ t: /gm) || []).map(x => x.trim().split(':')[0]);
     igual(ids, ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine', 'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
@@ -3322,9 +3321,8 @@ function ronda() {
     como(DOCENTE);
     if (h.doGet({ parameter: { r: 'linux', defensa: '1' } }).html.indexOf('__aulaTel =') >= 0) throw new Error('telemetría en defensa');
     como('ficticio@g.educaand.es');
-    /* El lab de Python avisa al recolector del reto abierto, de la teoría y de cada «Comprobar» (las dos copias iguales) */
+    /* El lab de Python avisa al recolector del reto abierto, de la teoría y de cada «Comprobar» */
     const py = fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'index.html'), 'utf8');
-    if (py !== fs.readFileSync(path.join(__dirname, '..', '..', 'recursos', 'python-basico', 'apps-script', 'Index.html'), 'utf8')) throw new Error('apps-script/Index.html no es copia de index.html');
     ['t.reto(actual)', 't.reto(null)', 't.teoria(true)', 't.teoria(false)', 't.intento(id, ok, cod, puntos)', 'telIntento(r.id, !fallo, cod'].forEach(s => {
       if (py.indexOf(s) < 0) throw new Error('el lab de Python no llama a ' + s);
     });

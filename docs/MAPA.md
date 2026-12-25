@@ -1,7 +1,7 @@
 # Mapa del proyecto
 Qué hay y dónde. Lo ponen al día las tareas que añaden, cambian o quitan algo de esta lista, en el mismo commit.
 
-El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en GitHub Pages, raíz y `comun/`), la **app del GT** (`app/`, Apps Script), el **Aula interactiva** (`aula-interactiva/`, Apps Script, con sus propias reglas en `aula-interactiva/CLAUDE.md` y `LEEME.md`) y los **Labs** (`recursos/<lab>/`, páginas que el aula sirve dentro de su webapp), más tres versiones sueltas antiguas de los Labs con cuenta educaand (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`).
+El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en GitHub Pages, raíz y `comun/`), la **app del GT** (`app/`, Apps Script), el **Aula interactiva** (`aula-interactiva/`, Apps Script, con sus propias reglas en `aula-interactiva/CLAUDE.md` y `LEEME.md`) y los **Labs** (`recursos/<lab>/`, páginas que el aula sirve dentro de su webapp), más dos versiones sueltas antiguas de los Labs con cuenta educaand (`linux-tic/`, `von-neumann-tic/`).
 
 ## Pantallas
 
@@ -56,7 +56,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Terminal Linux (`linux`, 16 retos en 2 sesiones, gemelos para defensa; retos propios: los aprobados en su sesión y los de práctica en «🧩 Mis retos», sin nota) — `recursos/linux-terminal/index.html`
 - Máquina de von Neumann (`vonneumann`, 10 retos, capturas) — `recursos/von-neumann/index.html`
 - Binario y ASCII (`binario`, 6 niveles de la escalera, capturas por medalla, sin telemetría) — `recursos/binario-ascii/index.html`
-- Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos; retos propios: los aprobados en su sesión (los evaluables, en su nota) y los de práctica en «🧩 Mis retos», sin nota) — `recursos/python-basico/index.html`, igual que `apps-script/Index.html`, que es la que copia el aula (+ `GUION.md`)
+- Python básico (`python`, 26 retos en 3 sesiones, Pyodide, gemelos; retos propios: los aprobados en su sesión (los evaluables, en su nota) y los de práctica en «🧩 Mis retos», sin nota) — `recursos/python-basico/index.html` (+ `GUION.md`)
 - Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
 - Labs propios del docente (`?r=LP-…`): página única para enlace (instrucciones, abrir la web y «Hecho»), tarea escrita (preguntas, mínimo de palabras, borrador y envío) y test (opción única, varias correctas y verdadero/falso, con intentos; lo corrige el servidor) — `src/LabPropio.html`, `LabsPropios.gs` (`fichaLabPropio_`, `accionLabPropio_`)
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
@@ -65,7 +65,6 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 ### Versiones sueltas antiguas de los Labs (Apps Script propio, hoja del profesor)
 - Terminal Linux con cuenta educaand — `linux-tic/src/Codigo.gs` (sirve `Terminal.html` copiado por `linux-tic/desplegar.js`)
 - Von Neumann con cuenta educaand — `von-neumann-tic/src/Codigo.gs` (sirve `Simulador.html`)
-- Python básico con cuenta educaand — `recursos/python-basico/apps-script/Codigo.gs` + `Index.html`
 
 ## Datos
 
@@ -112,7 +111,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 
 ### Labs y versiones sueltas
 - `localStorage` del navegador — progreso de cada lab (prefijo del `CATALOGO`, p. ej. `linux-terminal-`); dentro del aula, copia en `PROGRESO.local_json`
-- Hojas del profesor de las versiones sueltas — correo, nombre, grupo, retos y nota — escriben `linux-tic`, `von-neumann-tic` y `python-basico/apps-script` («Python básico · retos (datos)»)
+- Hojas del profesor de las versiones sueltas — correo, nombre, grupo, retos y nota — escriben `linux-tic` y `von-neumann-tic`; la de Python, «Python básico · retos (datos)», es de la versión archivada, cuyo código ya solo está en el historial de git
 
 ## Servidor y lógica
 
@@ -183,8 +182,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - `PROGRESO.nota` (texto por sesión del lab) y las notas por criterio: la primera es la nota provisional del lab; la que cuenta para la evaluación es la de los criterios.
 - LABS_PROPIOS (`LabsPropios.gs`) y RETOS_PROPIOS (`RetosPropios.gs`): los primeros son labs enteros que crea el docente y se asignan a sesiones; los segundos, retos sueltos de Python o Linux que se hacen dentro de esos labs.
 - «Recursos» en la app del GT (hoja RECURSOS: recursos que comparte el profesorado) y «recursos» en el aula (`Recursos.gs`, `rec_id`: los Labs). Mismo nombre, cosas distintas.
-- Labs del aula (`recursos/<lab>/`) y versiones sueltas (`linux-tic/`, `von-neumann-tic/`, `recursos/python-basico/apps-script/`): las sueltas son anteriores al aula y guardan en su propia hoja; según el diario el alumnado entra siempre por el aula. No está claro en el repositorio si las sueltas siguen desplegadas.
-- `recursos/python-basico/index.html` y `recursos/python-basico/apps-script/Index.html`: **duplicado** mantenido a mano; el diario los cambia siempre a la vez («iguales»).
+- Labs del aula (`recursos/<lab>/`) y versiones sueltas (`linux-tic/`, `von-neumann-tic/`; la de Python se archivó el 2026-12-24): las sueltas son anteriores al aula y guardan en su propia hoja; según el diario el alumnado entra siempre por el aula. No está claro en el repositorio si las sueltas siguen desplegadas.
 - Avisos del aula (hoja AVISOS) e issues de GitHub con etiqueta `aviso`: la misma cosa sincronizada en los dos sentidos cada hora (`Github.gs`). Las issues `lab a medida` son otra cosa: encargos del docente, sin sincronización.
 - Pruebas locales: `app/herramientas/simular-apps-script.js` y `aula-interactiva/herramientas/probar.js` simulan Apps Script cada una para su app; no se comparten.
 - Despliegue: `app/desplegar.js`, `aula-interactiva/desplegar.js`, `linux-tic/desplegar.js`, `von-neumann-tic/desplegar.js`, uno por proyecto de Apps Script.
