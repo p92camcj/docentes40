@@ -3032,3 +3032,33 @@ aula-interactiva/LEEME.md               |  24 +++--
  8 files changed, 326 insertions(+), 25 deletions(-)
 ```
 </details>
+
+## 2026-12-25 02:45 · Añadir la tarjeta «Mi profesor particular» en la portada del alumno
+
+- Hecho por: Dukas (tarea t1616619bf346, urgente) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> La tarjeta «🎓 Mi profesor particular» ya está en la portada del alumno, solo para quien tenga habilitada la función en pruebas `tutor`. Es la versión 1.72.0.117 del aula (commit `0e06f69`), sin desplegar. **Todo se ha probado con la IA simulada: aún no se ha visto ninguna respuesta real.** **Qué hace** - **Chat:** el alumno elige lab y reto, solo de sus sesiones abiertas, y escribe su duda. En un desplegable puede pegar código o un error. Ve la espera con los segundos, su conversación de la semana y «Te quedan N preguntas». - **«Mis notas» y «Mis retos»:** los calcula el aula, sin IA y sin g…
+
+**Decisiones**
+- ¿La tarjeta «Mi profesor particular» sale cerrada o con el chat ya abierto al entrar en el aula? → A Cerrada, con su aviso y un botón «Abrir» (decidió Julio)
+- Durante una defensa en curso, ¿el alumno puede ver en la tarjeta su conversación anterior, sus notas y sus retos? → A No: se cierra entera hasta que termine la defensa (decidió Julio)
+- ¿Qué preguntas anteriores tiene en cuenta la IA? → Las del mismo lab y reto, hasta que se pulsa «Conversación nueva» (decidió Claude)
+- ¿De dónde saca la tarjeta sus datos? → De una función nueva, aulaTutorDatos, que se llama al abrirla (decidió Claude)
+- ¿Se puede pegar código aparte de la pregunta? → Sí, en un desplegable bajo la caja de texto (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                       |  19 +-
+ aula-interactiva/docs/HISTORIA.md               |   2 +-
+ aula-interactiva/herramientas/probar.js         |  44 ++++
+ aula-interactiva/herramientas/tutor-chromium.js | 295 ++++++++++++++++++++++++
+ aula-interactiva/src/Beta.gs                    |   2 +-
+ aula-interactiva/src/Interfaz.html              | 244 +++++++++++++++++++-
+ aula-interactiva/src/Panel.gs                   |   2 +
+ aula-interactiva/src/Tutor.gs                   |  82 ++++++-
+ aula-interactiva/src/Versiones.gs               |   3 +-
+ docs/MAPA.md                                    |   7 +-
+ 10 files changed, 686 insertions(+), 14 deletions(-)
+```
+</details>
