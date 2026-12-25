@@ -11,12 +11,15 @@ cómo contesta de verdad.
 |---|---|---|
 | 1. Desplegar, fuera de clase | `cd aula-interactiva && node desplegar.js` | Si nadie lo ha tocado antes, sale **apagado** y sin ningún alumno habilitado |
 | 2. Poner la clave y saldo | Editor de Apps Script → Configuración del proyecto → Propiedades del script: `ANTHROPIC_API_KEY` | En la consola de Anthropic, conviene un límite de gasto mensual |
-| 3. Encender | Panel del docente → «Profesor particular» → «Encender» | Solo contesta al docente mientras no haya nadie en «Alumnado beta tester» |
-| 4. Hacer las 16 preguntas | «Ver como alumno» → «🎓 Mi profesor particular» | El Taller necesita los cuatro labs en sesiones abiertas. Con las 20 de la semana llega; para repetirlas, date preguntas extra |
-| 5. Apuntar los resultados | La tabla del final | El gasto sale en la pestaña «Profesor particular» |
+| 3. Encender | Hoja AJUSTES del libro «Aula interactiva (datos)»: `tutor_activo` = `sí` (si no está la fila, añádela: `clave` y `valor`) | Solo contesta al docente mientras no haya nadie en «Alumnado beta tester» |
+| 4. Hacer las 16 preguntas | «Ver como alumno» → «🎓 Mi profesor particular» | El Taller necesita los cuatro labs en sesiones abiertas. Con las 20 de la semana llega; para repetirlas, sube `tutor_preguntas_semana` en AJUSTES (vale para todos: déjalo después en 20) |
+| 5. Apuntar los resultados | La tabla del final | El gasto, en la hoja TUTOR_CUOTA: columna `coste` (euros) de la fila `TOTAL` de esta semana (`semana` es su lunes) |
 | 6. Elegir al alumnado | «Labs» → «🧪 Alumnado beta tester» | Lo decide Julio, con lo de protección de datos resuelto (LEEME.md, «Condiciones de uso con menores») |
 
-Si algo va mal, «Apagar» en la pestaña: no hace falta volver a desplegar.
+Si algo va mal, `tutor_activo` = `no`: vale desde la siguiente pregunta, sin volver a desplegar.
+
+**Con la pestaña «Profesor particular» del panel** (aula 1.73.0.118, aún sin fusionar cuando se escribió esto) no hay que tocar las
+hojas: tiene «Encender» y «Apagar», las preguntas extra de cada uno y el gasto de la semana. Si no sale en tu panel, usa las hojas.
 
 ## Las 16 preguntas
 
