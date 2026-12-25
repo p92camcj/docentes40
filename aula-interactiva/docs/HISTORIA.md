@@ -126,7 +126,7 @@ de la raíz y en `Versiones.gs`.)
 
 ## 3. Estado actual (a 2026-12-04)
 
-> Esta sección es una foto del 4 de diciembre. A 2026-12-24 el código va por: **aula 1.71.6.116**, **Linux 1.10.1.18** y
+> Esta sección es una foto del 4 de diciembre. A 2026-12-25 el código va por: **aula 1.72.0.117**, **Linux 1.10.1.18** y
 > **Python 1.18.0.32** (las versiones al día, siempre en `src/Versiones.gs`).
 
 Versiones en `src/Versiones.gs`: **aula 1.8.2.14**, **Linux 1.4.0.7**, **von Neumann 1.1.1.3**,
