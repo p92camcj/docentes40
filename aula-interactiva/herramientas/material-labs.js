@@ -20,7 +20,7 @@ const PAGINAS = {
   linux: 'linux-terminal/index.html',
   vonneumann: 'von-neumann/index.html',
   binario: 'binario-ascii/index.html',
-  python: 'python-basico/apps-script/Index.html'
+  python: 'python-basico/index.html'
 };
 
 /**
