@@ -162,7 +162,6 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 ### Raíz
 - QR de un recurso hacia su página del site — `herramientas/qr.py`
 - Diario del proyecto — `docs/DIARIO.md`
-- Comprobación temporal de captura de un informe — `.chk-informe/` (su propio comentario dice «no se commitea», pero está en git)
 
 ## Cosas que se parecen
 - RETO_CRITERIOS y RETOS_CRITERIOS: hojas distintas; la primera guarda excepciones del mapa automático (sí/no), la segunda la lista marcada a mano. Desde aula 1.25.0.42 hay **una sola pantalla** («SdA y sesiones» → criterios de cada reto) y una sola función que decide (`criteriosFinalesLab_`); `retosCriteriosDatos`/`guardarRetoCriterio` siguen en el servidor sin pantalla. Hubo dos pantallas duplicadas: no volver a crear otra.
