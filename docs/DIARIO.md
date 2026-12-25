@@ -3151,3 +3151,43 @@ aula-interactiva/LEEME.md                       |  19 +-
  10 files changed, 686 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-25 07:14 · Probar el profesor particular completo, documentarlo y desplegarlo en pruebas
+
+- Hecho por: Dukas (tarea t087247f80964, urgente) · Hito: Asistente profesor particular (para el 2026-12-27)
+
+> **El fallo era cierto y está arreglado** (commit `f48554d`). La puesta en marcha mandaba a la pestaña «Profesor particular», que solo existe en la rama `orq/t8a3958e3be36` (aula 1.73.0.118) y sigue sin llegar a main.
+>
+> **Qué cambia en `docs/PROFESOR-PARTICULAR.md`**
+> - **Encender y apagar:** en la hoja AJUSTES, `tutor_activo` = `sí` o `no`. Vale desde la siguiente pregunta, porque esa hoja no se guarda en caché.
+> - **Repetir las preguntas:** se sube `tutor_preguntas_semana` en AJUSTES. Vale para todos, así que después hay que dejarlo en 20.
+> - **Ver el gasto:** en la hoja TUTOR_CUOTA, columna `coste` de la fila `TOTAL` de esa semana.
+> - **Cuando llegue la pestaña:** una nota explica que hace lo mismo sin tocar las hojas. En la otra rama comprobé que la pestaña, «Encender», «Apagar» y las preguntas extra se llaman así.
+>
+> **Qué no he hecho de lo propuesto**
+> - **Fusionar la otra rama:** en esta tarea solo puedo traer main.
+> - **Añadir aquí un botón de encender:** duplicaría el que ya está hecho en esa rama.
+>
+> **Comprobación, con la IA simulada:** `probar.js` da 222/222 y la tarjeta del alumno en Chrome, 94/94. Los pasos con las hojas los he contrastado con el código, no en el aula real.
+>
+> **Pendiente**
+> 1. **Fusionar la rama de la pestaña**, mejor antes que esta. Ya no es imprescindible para encender el profesor particular, como dije en el resumen anterior. Al juntarlas hay un conflicto en `Versiones.gs`: se dejan las dos líneas, primero la 1.73.0.118 y después la 1.73.1.119.
+> 2. **Hacer …
+
+**Decisiones**
+- ¿Cómo se deja preparada la prueba con la IA real, que aquí no se puede hacer? → Con un documento nuevo, aula-interactiva/docs/PROFESOR-PARTICULAR.md: puesta en marcha, 16 preguntas con lo que tiene que pasar en cada una y tabla de resultados vacía (decidió Claude)
+- ¿Se cambian las instrucciones de la IA sin haber visto respuestas reales? → Solo una línea: las notas y los retos de otras personas son privados (decidió Claude)
+- ¿Qué versión lleva este cambio, si la 1.73.0.118 (pestaña del docente) aún no está en main? → 1.73.1.119 (decidió Claude)
+
+<details><summary>Archivos</summary>
+
+```
+aula-interactiva/LEEME.md                    |  2 +-
+ aula-interactiva/docs/PROFESOR-PARTICULAR.md | 63 ++++++++++++++++++++++++++++
+ aula-interactiva/herramientas/probar.js      | 36 ++++++++++++++++
+ aula-interactiva/src/Tutor.gs                |  1 +
+ aula-interactiva/src/Versiones.gs            |  3 +-
+ docs/MAPA.md                                 |  2 +-
+ 6 files changed, 104 insertions(+), 3 deletions(-)
+```
+</details>
