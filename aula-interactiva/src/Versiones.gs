@@ -155,7 +155,8 @@ var VERSIONES = {
     { v: '1.2.0.4', fecha: '2026-12-04', cambios: 'Pistas en dos pasos: la 1 no resta y lleva al apartado de la teoría; la 2 ayuda más y resta lo que diga el profesor.' },
     { v: '1.3.0.5', fecha: '2026-12-12', cambios: 'Aviso de las tareas de Classroom: entregada, sus retos pasan a modo práctica sin nota; con todos hechos, enlace «Entregar en Classroom».' },
     { v: '1.3.1.6', fecha: '2026-12-12', cambios: 'El aviso de las tareas de Classroom va arriba en su sitio y ya no tapa el menú del lab.' },
-    { v: '1.4.0.7', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas) para que tu profesor vea cómo te ha ido.' }
+    { v: '1.4.0.7', fecha: '2026-12-12', cambios: 'Dentro del aula, el lab anota cómo trabajas cada reto (tiempo, intentos, si miras la teoría, lo que escribes y pegas) para que tu profesor vea cómo te ha ido.' },
+    { v: '1.4.1.8', fecha: '2026-12-25', cambios: 'En «Retos» ya no sale el aviso «¿Tienes cuenta @g.educaand.es? Entra aquí»: dentro del aula ya estás con tu cuenta y tus retos se guardan solos.' }
   ] },
   binario: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-12', cambios: 'Primera versión.' },
