@@ -3151,3 +3151,15 @@ aula-interactiva/LEEME.md                       |  19 +-
  10 files changed, 686 insertions(+), 14 deletions(-)
 ```
 </details>
+
+## 2026-12-31 20:50 · Panel del aula en el móvil: cargar SdA y pedir labs a Dukas
+
+- Hecho por: hilo de Claude «Gestionar el aula desde el móvil»
+
+> Aula 1.72.1.118. En el móvil, barra inferior («SdA y sesiones», «Abrir sesiones», «Progreso», «Defensas de hoy» y «☰ Más»), última pestaña recordada, botones más altos y sin pantallas que se salgan de ancho («Tareas», «Defensas» y «Labs» se salían). Al importar una SdA se va directo a ella y la lista dice cuáles están ya importadas. La issue de «🛠 Pedir un lab a medida» lleva también el título de la actividad y sus criterios con el texto de la normativa. En `DUKAS.md`, la revisión periódica incluye ya las issues `lab a medida`, que antes no se mencionaban en ella. Comprobado con `probar.js` (220/220), `sesiones-chromium` (67/67), `escrito-chromium` (31/31), `labs-propios-chromium` (80/80 y recorrido 18/18) y un recorrido de todas las pestañas a 390 px con datos inventados. GitHub y el Generador, simulados: aún no se ha creado ninguna issue `lab a medida` real.
+
+**Decisiones**
+- ¿Qué va primero en el móvil? → Cargar SdA nuevas y pedir labs a Dukas (decidió Julio)
+- ¿Qué pestañas van en la barra? → SdA y sesiones, Abrir sesiones, Progreso y Defensas de hoy (decidió Claude)
+
+**Pendiente**: desplegar el aula y hacer el primer pedido real de un lab. Dukas: revisar las issues `lab a medida` en su vuelta periódica (paso 4 de `DUKAS.md`).

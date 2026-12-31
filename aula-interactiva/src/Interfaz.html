@@ -111,6 +111,32 @@
   button.plegar:hover { color:var(--acento); border-color:var(--acento); }
   .tarjeta.plegada > :not(:first-child):not(button.plegar) { display:none !important; }
   .tarjeta.plegada > :first-child { margin-bottom:0; }
+  select, input, textarea { max-width:100%; }
+  .fila > label { min-width:0; max-width:100%; }
+  .nav-mas { display:none; }
+  .sda-nueva { outline:3px solid var(--acento); }
+  /* Panel del docente en el móvil: barra con lo de cada día y «Más» con el resto; botones que se aciertan con el dedo */
+  @media (max-width:899px) {
+    body.docente { padding-bottom:96px; }
+    .docente nav { flex-wrap:wrap; overflow-x:visible; padding-bottom:env(safe-area-inset-bottom); }
+    .docente nav button { flex:1 1 0; min-width:0; min-height:54px; padding:6px 4px; font-size:12.5px; line-height:1.2; white-space:normal; }
+    .docente nav button.nav-mas { display:block; }
+    .docente nav button.nav-resto { display:none; }
+    .docente nav.abierto { max-height:80vh; overflow-y:auto; box-shadow:0 -6px 24px rgba(0,0,0,.25); }
+    .docente nav.abierto button.nav-resto { display:block; order:-1; flex:0 0 50%; font-size:15px; text-align:left; padding:10px 16px; border-bottom:1px solid var(--linea); }
+    .docente nav.abierto button.nav-resto:nth-last-child(2) { flex-basis:100%; }
+    .docente main button, .docente main .boton, .docente main select, .docente main input:not([type=checkbox]):not([type=radio]),
+    .docente .modal button, .docente .modal .boton, .docente .modal select, .docente .modal input:not([type=checkbox]):not([type=radio]) { min-height:40px; }
+    .docente main button.version, .docente main button.enlace { min-height:0; }
+    .docente button.plegar { width:40px; height:40px; top:4px; right:4px; }
+    .docente .tarjeta.plegable { padding-right:14px; }
+    .docente .tarjeta.plegable.fila { padding-right:52px; }
+    .docente .tarjeta.plegable:not(.fila) > h3:first-child, .docente .tarjeta.plegable:not(.fila) > .fila:first-child { padding-right:40px; }
+    .docente .ficha button.quitar, .docente .pedido-lab button { min-width:38px; font-size:15px; }
+    .docente .sesion > input { flex:1 1 100%; }
+    .docente input[type=checkbox], .docente input[type=radio] { width:20px; height:20px; vertical-align:-4px; }
+    .docente .modal-fondo { padding:8px; }
+  }
 </style>
 </head>
 <body>
@@ -123,7 +149,7 @@
 var INICIO = <?!= datos ?>;
 window.__aulaRun = google.script.run;
 /* Recargar tras una versión nueva: dentro del Site solo se refresca la lista (los recursos se abren en otra pestaña) */
-window.__aulaRecargar = function () { if (enSite()) { srv('alumnoDatos').then(pintarAlumno); return; } var a = document.createElement('a'); a.href = INICIO.url; a.target = '_top'; document.body.appendChild(a); a.click(); }; window.__aulaPosAviso = 'right:12px;bottom:70px';
+window.__aulaRecargar = function () { if (enSite()) { srv('alumnoDatos').then(pintarAlumno); return; } var a = document.createElement('a'); a.href = INICIO.url; a.target = '_top'; document.body.appendChild(a); a.click(); }; window.__aulaPosAviso = INICIO.docente && window.innerWidth < 900 ? 'right:12px;top:16px;z-index:2' : 'right:12px;bottom:70px';
 var D = null, PESTANA = 'grupos', GRUPO_SEL = '';
 
 function el(tag, props, hijos) {
@@ -998,13 +1024,35 @@ function pintarMisAvisos(caja, lista) {
 
 /* ---------- Panel del docente ---------- */
 var PESTANAS = [['grupos', 'Grupos'], ['sda', 'SdA y sesiones'], ['abrir', 'Abrir sesiones'], ['tareas', 'Tareas'],['progreso', 'Progreso'], ['avisos', 'Avisos'], ['capturas', 'Capturas y reflexiones'], ['hoy', 'Defensas de hoy'], ['defensas', 'Defensas'], ['pistas', 'Pistas'], ['labs', 'Labs'], ['retos', 'Retos propios'], ['alumno', 'Ver como alumno']];
+/* En el móvil, las cuatro de NAV_MOVIL van en la barra y las demás en «Más»; en el PC el menú las enseña todas.
+   En el móvil el panel vuelve a la última pestaña usada en ese dispositivo (la primera vez, «SdA y sesiones»). */
+var NAV_MOVIL = ['sda', 'abrir', 'progreso', 'hoy'];
+function esMovil() { return window.innerWidth < 900; }
+function pestanaInicial() {
+  if (!esMovil()) return;
+  var p = '';
+  try { p = localStorage.getItem('aula_pestana') || ''; } catch (e) {}
+  PESTANA = p !== 'alumno' && PESTANAS.some(function (x) { return x[0] === p; }) ? p : 'sda';
+}
+function irA(p) {
+  PESTANA = p;
+  try { localStorage.setItem('aula_pestana', p); } catch (e) {}
+  pintar();
+  if (esMovil()) window.scrollTo(0, 0);
+}
 function pintarMenu() {
-  var m = vaciar(document.getElementById('menu')); m.hidden = false;
+  var m = vaciar(document.getElementById('menu')); m.hidden = false; m.classList.remove('abierto');
+  var enMas = 0, activaEnMas = '';
   PESTANAS.forEach(function (p) {
     var n = p[0] === 'avisos' ? D.avisos_nuevos : p[0] === 'capturas' ? D.entregas_pendientes : 0;
     var texto = n ? p[1] + ' (' + n + ')' : p[1];
-    m.appendChild(el('button', { clase: p[0] === PESTANA ? 'activa' : '', texto: texto, onclick: function () { PESTANA = p[0]; pintar(); } }));
+    var resto = NAV_MOVIL.indexOf(p[0]) < 0;
+    if (resto) { enMas += n || 0; if (p[0] === PESTANA) activaEnMas = p[1]; }
+    m.appendChild(el('button', { clase: (resto ? 'nav-resto' : 'nav-barra') + (p[0] === PESTANA ? ' activa' : ''), texto: texto, onclick: function () { irA(p[0]); } }));
   });
+  m.appendChild(el('button', { clase: 'nav-mas' + (activaEnMas ? ' activa' : ''), 'aria-expanded': 'false', texto: '☰ ' + (activaEnMas || 'Más') + (enMas ? ' (' + enMas + ')' : ''), onclick: function (e) {
+    e.currentTarget.setAttribute('aria-expanded', m.classList.toggle('abierto') ? 'true' : 'false');
+  } }));
   var act = m.querySelector('.activa'); if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
 }
 function recargar() { return srv('panelDatos').then(function (d) { D = d; window.__aulaVersion = 'Aula interactiva · v' + d.versiones[0].version; VERSIONES = d.versiones; ponerVersionAula(d.versiones[0].version); if (!GRUPO_SEL && d.grupos.length) GRUPO_SEL = d.grupos[0].grupo_id; pintar(); }); }
@@ -1095,6 +1143,15 @@ function tarjetaAjustesTareas() {
   ]);
 }
 
+/* Tras importar: a la SdA recién leída, marcada un momento, para añadir o pedir sus labs */
+function irASda(sdaId) {
+  var t = Array.prototype.filter.call(document.querySelectorAll('.tarjeta-sda'), function (x) { return x.getAttribute('data-sda') === sdaId; })[0];
+  if (!t) return;
+  t.style.scrollMarginTop = document.querySelector('header').offsetHeight + 8 + 'px';
+  t.scrollIntoView({ block: 'start' });
+  t.classList.add('sda-nueva');
+  setTimeout(function () { t.classList.remove('sda-nueva'); }, 3000);
+}
 function pintarSdA(v) {
   var caja = el('div', { clase: 'tarjeta' });
   caja.appendChild(el('button', { clase: 'principal', texto: 'Importar del Generador de SdA', onclick: function (e) {
@@ -1103,20 +1160,25 @@ function pintarSdA(v) {
       vaciar(caja);
       lista.forEach(function (x) {
         var botonImportar = function (pos, titulo) {
-          return el('div', { clase: 'fila' }, [el('span', { clase: 'crece', texto: titulo }),
-            el('button', { texto: 'Importar', onclick: function (ev) { ev.target.disabled = true;
-              srv('importarSdA', x.id, pos).then(function (r) { aviso(r.actividades + ' actividades y ' + r.criterios + ' criterios'); recargar(); }); } })]);
+          var sdaId = x.tipo === 'programacion' ? x.id + ':' + pos : x.id, ya = D.sdas.some(function (s) { return s.sda_id === sdaId; });
+          return el('div', { clase: 'fila bloque importable', 'data-sda': sdaId }, [el('span', { clase: 'crece' }, [titulo, ya ? el('span', { clase: 'abierta', texto: ' · ✓ ya importada' }) : null]),
+            el('button', { clase: ya ? '' : 'principal', texto: ya ? 'Volver a leer' : 'Importar', onclick: function (ev) { ev.target.disabled = true;
+              srv('importarSdA', x.id, pos).then(function (r) {
+                aviso(r.actividades + ' actividades y ' + r.criterios + ' criterios');
+                return recargar().then(function () { irASda(r.sda_id); });
+              }, function () { ev.target.disabled = false; }); } })]);
         };
         if (x.tipo === 'programacion') {
           caja.appendChild(el('h3', { texto: x.titulo + ' (' + x.curso + ')' }));
           x.sdas.forEach(function (s) { caja.appendChild(botonImportar(s.pos, (s.pos + 1) + '. ' + s.titulo)); });
         } else caja.appendChild(botonImportar(0, x.titulo + ' (' + x.curso + ')'));
       });
-    });
+      if (!lista.length) caja.appendChild(el('p', { texto: 'No hay ninguna SdA tuya en el Generador.' }));
+    }, function () { e.target.disabled = false; });
   } }));
   v.appendChild(caja);
   D.sdas.forEach(function (s) {
-    var t = el('div', { clase: 'tarjeta' }, [el('h3', { texto: s.titulo }), el('p', { clase: 'suave', texto: s.curso })]);
+    var t = el('div', { clase: 'tarjeta tarjeta-sda', 'data-sda': s.sda_id }, [el('h3', { texto: s.titulo }), el('p', { clase: 'suave', texto: s.curso })]);
     D.actividades.filter(function (a) { return a.sda_id === s.sda_id; }).forEach(function (a) {
       t.appendChild(el('p', {}, [el('b', { texto: a.act + ' · ' + a.titulo }), ' ', el('span', { clase: 'suave', texto: a.criterios || 'sin criterios' })]));
       var caja = el('div', { clase: 'sesiones-act', 'data-act': a.act });
@@ -4062,7 +4124,7 @@ function vigilarPlegables() {
   repasar();
 }
 
-if (INICIO.docente) { document.getElementById('quien').textContent = 'Panel del docente'; vigilarPlegables(); recargar(); }
+if (INICIO.docente) { document.getElementById('quien').textContent = 'Panel del docente'; document.body.classList.add('docente'); vigilarPlegables(); pestanaInicial(); recargar(); }
 else srv('alumnoDatos').then(pintarAlumno);
 </script>
 <script>

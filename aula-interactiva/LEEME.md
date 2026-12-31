@@ -317,3 +317,7 @@ Qué permite la API de Classroom (crear tareas, leer entregas, notas, devolver, 
 ## Avisos en GitHub (Dukas)
 
 `src/Github.gs`: cada hora (disparador `sincronizarAvisos`, se crea solo al abrir el docente la URL) cada aviso abierto se publica como issue en `p92camcj/docentes40` con la etiqueta `aviso`, con el seudónimo, los nombres y correos tapados y sin capturas, y los cambios van y vienen entre la issue y el aula. Necesita la propiedad del script `GITHUB_TOKEN` (token de grano fino solo para este repositorio, permiso Issues: lectura y escritura); sin ella no hace nada. El resultado de la última vuelta queda en la propiedad `GH_AVISOS_ULTIMA`. Convenciones para Dukas en [DUKAS.md](DUKAS.md).
+
+## Panel del docente en el móvil
+
+Aula 1.72.1.118. Por debajo de 900 px (`body.docente`, `Interfaz.html`): barra inferior con las pestañas de `NAV_MOVIL` y las demás en «☰ Más» (todas siguen en `#menu`); vuelve a la última pestaña usada en ese dispositivo (`aula_pestana` en localStorage) y la primera vez abre «SdA y sesiones»; botones y campos de 40 px de alto como mínimo. Al importar una SdA, `irASda` lleva a ella. En el PC, el menú y la pestaña inicial no cambian.

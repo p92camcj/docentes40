@@ -32,7 +32,7 @@ La sincronización tarda como mucho una hora en llevar cada cambio al aula, y al
 
 El docente los pide desde «SdA y sesiones» → «+ Añadir lab» → «🛠 Pedir un lab a medida». La issue dice qué debe practicar el
 alumnado, curso, SdA, sesión, retos de ejemplo y fecha deseada. **No es un aviso**: no lleva `aviso`, no se sincroniza y sus
-comentarios no llegan a ningún alumno. La sesión lo enseña como «🛠 Pedido» (solo al docente) hasta que exista el lab.
+comentarios no llegan a ningún alumno. Trae también la actividad y sus criterios de evaluación, con el texto de la normativa. La sesión lo enseña como «🛠 Pedido» (solo al docente) hasta que exista el lab.
 
 Al programarlo: entrada nueva en `CATALOGO` (`src/Config.gs`) con `pedido: <número de la issue>` (o una lista, si atiende
 varias), su historial en `Versiones.gs` y, tras desplegar, cerrar la issue a mano. Con `pedido`, la sesión deja de enseñarlo
@@ -57,7 +57,10 @@ planned» y díselo a Julio: el pedido se quita con su ✕ en la sesión.
    Quita `respuesta-alumno`.
 3. Decide qué entra ya y qué espera: lo que se hará más adelante, `planificado`. Lo que no se hará: comentario
    `Motivo: …` y cierra como «not planned».
-4. Agrupa avisos del mismo Lab y resuélvelos juntos cuando te convenga (ver abajo).
+4. Issues abiertas con `lab a medida` y sin `en-revision`: son encargos de Julio para programar un lab nuevo. Comenta que
+   lo coges, ponles `en-revision` y prográmalo como dice «Labs a medida»; primero las que tengan antes la fecha deseada.
+   Si falta algo para empezar, pregúntaselo a Julio. El alumnado no ve el lab hasta que Julio lo añade a una sesión.
+5. Agrupa avisos del mismo Lab y resuélvelos juntos cuando te convenga (ver abajo).
 
 ## Resolver uno o varios avisos
 

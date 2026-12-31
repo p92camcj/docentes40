@@ -5521,8 +5521,9 @@ function ronda() {
     e.alumnos['777'] = [ANA];
     h.anadirGrupo('777', 'TIC I');
     f('ALUMNADO', ['correo'], { correo: ANA, nombre: 'Ana Zurbarán' });
-    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'Bases de datos', curso: 'TIC I' });
-    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: '' });
+    f('SDA', ['sda_id'], { sda_id: 'S', titulo: 'Bases de datos', curso: 'TIC I', materia_key: 'M' });
+    f('ACTIVIDADES', ['sda_id', 'act'], { sda_id: 'S', act: 'A1', titulo: 'Act', sesiones: '2', criterios: 'C.1,C.2' });
+    f('CRITERIOS', ['materia_key', 'curso', 'codigo'], { materia_key: 'M', curso: 'TIC I', codigo: 'C.1', ce: '1', texto: 'Consultar datos' });
     ['ALUMNADO', 'ACTIVIDADES'].forEach(x => h.olvidarHoja_(x, true));
     const s1 = h.guardarSesion({ sda_id: 'S', act: 'A1', n: 1, titulo: 'SQL', recursos: ['linux'] });
     h.abrirSesion('G777', s1);
@@ -5549,7 +5550,7 @@ function ronda() {
     const r = h.pedirLabAMedida(pide('P1')), i = gh.issues[0];
     igual([gh.issues.length, i.labels.map(l => l.name), gh.etiquetas.indexOf('lab a medida') >= 0, r.tapado], [1, ['lab a medida'], true, true]);
     igual(i.title, 'Lab a medida · TIC I · Consultas SQL. A [nombre] ([correo]) le cuesta');
-    ['> Consultas SQL.\n> A [nombre]', '**Curso:** TIC I', '**SdA:** Bases de datos', 'A1, sesión 1: SQL', '2099-01-15', '> SELECT simple\n> WHERE'].forEach(t => { if (i.body.indexOf(t) < 0) throw new Error('falta «' + t + '» en ' + i.body); });
+    ['> Consultas SQL.\n> A [nombre]', '**Curso:** TIC I', '**SdA:** Bases de datos', 'A1, sesión 1: SQL', '2099-01-15', '**Título de la actividad:** Act', '- **C.1**: Consultar datos\n- **C.2**\n', '> SELECT simple\n> WHERE'].forEach(t => { if (i.body.indexOf(t) < 0) throw new Error('falta «' + t + '» en ' + i.body); });
     if (/zurbar|ana@/i.test(i.title + i.body)) throw new Error('se cuela un dato del alumnado');
     /* La sesión lo enseña al docente, con sus labs intactos; el alumnado no lo ve */
     igual(deSesion(1), { ses_id: s1, sda_id: 'S', act: 'A1', n: '1', titulo: 'SQL', recursos: ['linux'],
