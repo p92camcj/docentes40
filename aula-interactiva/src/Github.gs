@@ -302,6 +302,11 @@ function pedirLabAMedida(o) {
   /* Falla aquí, antes de crear la issue, si la sesión no existe */
   var ses = prepararLabsSesiones_([destino]).salida[0];
   var sda = leer_('SDA').filter(function (x) { return x.sda_id === destino.sda_id; })[0];
+  var actividad = leer_('ACTIVIDADES').filter(function (x) { return x.sda_id === destino.sda_id && x.act === destino.act; })[0] || {};
+  /* Los criterios de la actividad, con su texto literal de la normativa: es lo que tiene que evaluar el lab */
+  var textosCr = {};
+  if (sda) leer_('CRITERIOS').forEach(function (c) { if (c.materia_key === sda.materia_key && c.curso === sda.curso) textosCr[c.codigo] = c.texto; });
+  var criterios = String(actividad.criterios || '').split(',').filter(String).map(function (c) { return '- **' + c + '**' + (textosCr[c] ? ': ' + textosCr[c] : ''); });
   var palabras = palabrasNombres_(), tapado = false;
   var limpio = function (t) { var r = tapar_(t, palabras); if (r !== t) tapado = true; return r; };
   var cita = function (t) { return limpio(t).split('\n').map(function (x) { return '> ' + x; }).join('\n'); };
@@ -312,6 +317,8 @@ function pedirLabAMedida(o) {
     '', '### Qué debe practicar el alumnado', '', cita(practicar),
     '', '### Dónde se usará', '', '- **Curso:** ' + limpio(curso), '- **SdA:** ' + limpio(sda ? sda.titulo : destino.sda_id),
     '- **Actividad y sesión:** ' + destino.act + ', sesión ' + destino.n + ': ' + limpio(ses.titulo), '- **Fecha deseada:** ' + (fecha || 'sin fecha'),
+    '- **Título de la actividad:** ' + limpio(actividad.titulo || destino.act),
+    '', '### Criterios de evaluación de la actividad', '', criterios.length ? criterios.join('\n') : '(sin criterios en la SdA)',
     '', '### Retos de ejemplo', '', retos ? cita(retos) : '(ninguno)',
     '', '---',
     '_Al programarlo: poner el número de esta issue en `pedido`, en su entrada de `CATALOGO` (aula-interactiva/src/Config.gs). ' +

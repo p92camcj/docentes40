@@ -127,7 +127,8 @@ var VERSIONES = {
     { v: '1.71.4.114', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar la teoría y los enunciados de los labs, sin las soluciones (sigue apagado y no se ve nada nuevo).' },
     { v: '1.71.5.115', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya puede consultar tus retos y, si están publicadas, tus notas (aún no se ve nada nuevo).' },
     { v: '1.71.6.116', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya sabe contestar dudas de los labs con las reglas de tu profesor: te guía sin darte la solución (sigue apagado y no se ve nada nuevo).' },
-    { v: '1.72.0.117', fecha: '2026-12-24', cambios: 'Nueva tarjeta «Mi profesor particular» en tu portada, solo para quien la prueba: preguntas tus dudas de los labs a una IA, ves lo que has preguntado esta semana y cuántas preguntas te quedan, y consultas tus notas y tus retos sin gastar ninguna.' }
+    { v: '1.72.0.117', fecha: '2026-12-24', cambios: 'Nueva tarjeta «Mi profesor particular» en tu portada, solo para quien la prueba: preguntas tus dudas de los labs a una IA, ves lo que has preguntado esta semana y cuántas preguntas te quedan, y consultas tus notas y tus retos sin gastar ninguna.' },
+    { v: '1.72.1.118', fecha: '2026-12-31', cambios: 'Panel del profesor más cómodo en el móvil: barra con lo de cada día y «Más», botones más grandes y pantallas que ya no se salen; al importar una SdA se va directo a ella y los labs a medida se piden con los criterios de su actividad.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
