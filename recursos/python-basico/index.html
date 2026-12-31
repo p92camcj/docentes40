@@ -131,7 +131,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
 <div class="env">
   <header>
     <div><h1>🐍 Python básico</h1><div class="estado-py" id="estado-py">Cargando Python… (la primera vez tarda unos segundos)</div></div>
-    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 26</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
+    <div class="quien"><span id="quien-txt"></span><button class="btn peq" id="cambiar">Mis datos</button><span class="pildora" id="nota-cab">0 / 36</span><button class="btn peq" id="tema" aria-label="Cambiar tema">Tema</button><label for="estilo-cod" class="oculto-sr">Colores del código</label><select id="estilo-cod" class="btn peq" title="Colores del código"></select><label for="fondo-cod" class="oculto-sr">Fondo del editor</label><select id="fondo-cod" class="btn peq" title="Fondo del editor"></select></div>
   </header>
   <nav role="tablist">
     <button role="tab" data-vista="teoria">📖 Teoría</button>
@@ -139,6 +139,7 @@ table.res { border-collapse: collapse; width: 100%; font-size: .92rem; } table.r
     <button role="tab" data-vista="s1">Retos · Sesión 1</button>
     <button role="tab" data-vista="s2">Retos · Sesión 2</button>
     <button role="tab" data-vista="s3">Retos · Sesión 3</button>
+    <button role="tab" data-vista="s4">Retos · Sesión 4</button>
     <button role="tab" data-vista="propios" id="tab-propios" hidden>🧩 Mis retos</button>
     <button role="tab" data-vista="nota">Mi nota</button>
   </nav>
@@ -205,6 +206,22 @@ if "Ana" in edad:
 for nombre, e in edad.items():
     print(nombre, e)</pre>
       </details>
+      <details><summary>Funciones</summary><pre>def area(base, altura=1):
+    return base * altura
+
+print(area(3, 4))   # 12
+print(area(5))      # 5</pre>
+      <p><code>return</code> devuelve el resultado; sin él, la función da <code>None</code>.</p></details>
+      <details><summary>Módulos: random, math y datetime</summary><pre>import random
+random.randint(1, 6)
+random.choice(lista)
+random.shuffle(lista)
+import math
+math.sqrt(16)   math.pi
+math.ceil(2.1)  math.floor(2.9)
+from datetime import date
+hoy = date.today()
+(date(2027, 6, 23) - hoy).days</pre></details>
 <p class="pista">Lo que va dentro del <code>if</code> o del <code>for</code> lleva 4 espacios delante (la tecla Tab los pone; Shift+Tab los quita).</p>
     </div>
     <div class="tarjeta">
@@ -220,7 +237,7 @@ for nombre, e in edad.items():
     </div>
   </section>
 
-  <!-- RETOS (las tres sesiones comparten la vista) -->
+  <!-- RETOS (todas las sesiones comparten la vista) -->
   <section id="v-retos" class="rejilla" hidden>
     <div class="tarjeta"><h2 id="retos-titulo"></h2><p class="pista" id="retos-sub"></p><div class="lista-retos" id="lista-retos"></div></div>
     <div class="tarjeta">
@@ -285,6 +302,33 @@ function subsecuencia(hay, buscadas) { let i = 0; for (const l of hay) { if (l =
 function unaPalabra(op, buena) { return s => { const p = palabras(s); return p.includes(buena) && op.filter(o => o !== buena).every(o => !p.includes(o)); }; }
 
 /* ---------- Retos ---------- */
+/* Retos de funciones (sesión 4): la prueba lleva f, una llamada que el corrector hace después de ejecutar el programa.
+   El primer argumento de ok sigue siendo lo que escribe el programa; res.outf es lo que escribe esa llamada y res.ret,
+   lo que devuelve: { t: tipo de Python, v: valor }. */
+function enPython(v) { return typeof v === 'boolean' ? (v ? 'True' : 'False') : typeof v === 'string' ? '"' + v + '"' : String(v); }
+function devuelve(res, v) {
+  const r = res && res.ret; if (!r) return false;
+  return typeof v === 'number' ? (r.t === 'int' || r.t === 'float') && cerca(r.v, v) : r.v === v && r.t === (typeof v === 'boolean' ? 'bool' : 'str');
+}
+/* Prueba con los datos e: el programa escribe esp (lo mira ok) y la llamada f devuelve v */
+function conLlamada(e, esp, ok, f, v) { return { e: e.map(String), f, dev: true, esp: 'el programa escribe ' + esp + ' y ' + f + ' devuelve ' + enPython(v), ok: (s, res) => ok(s) && devuelve(res, v) }; }
+/* Días desde hoy hasta una fecha (negativo si ya pasó), con el calendario del ordenador, como date.today() */
+function diasHasta(d, m, a) { const h = new Date(); return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5); }
+/* ¿Pasa la prueba i? En la primera de un reto de funciones, el propio programa tiene que llamar a la función (res.usada) */
+function pasaPrueba(p, res, i) { return !res.err && (!p.f || i > 0 || res.usada) && p.ok(res.out, res); }
+function dibujo(s) { return String(s).split('\n').map(x => x.replace(/\s+/g, '')).filter(Boolean); }
+/* Partida al azar: tras cada jugada, lo que saca la máquina y el resultado que le toca; al final, el total de aciertos */
+function partidaBien(s, jugadas, opciones, regla, buena) {
+  const res = [...new Set([].concat(...opciones.map(a => opciones.map(b => regla(a, b)))))].map(norm);
+  const p = palabras(s).filter(w => opciones.includes(w) || res.includes(w));
+  let n = 0;
+  const bien = p.length === jugadas.length * 2 && jugadas.every((j, i) => { const m = p[2 * i]; if (!opciones.includes(m)) return false; const r = regla(j, m); if (r === buena) n++; return p[2 * i + 1] === norm(r); });
+  return bien && cerca(ultimo(s), n) && (jugadas.length < 20 || new Set(p.filter((w, i) => i % 2 === 0)).size > 1);
+}
+function reglaPPT(a, b) { return a === b ? 'Empate' : a + b === 'piedratijera' || a + b === 'papelpiedra' || a + b === 'tijerapapel' ? 'Ganas' : 'Pierdes'; }
+function reglaMoneda(a, b) { return a === b ? 'Aciertas' : 'Fallas'; }
+const PPT = ['piedra', 'papel', 'tijera'], CARACRUZ = ['cara', 'cruz'];
+const PUNTOS_DADO = [1, 2, 3, 4, 5, 6];
 const RETOS_BASE = [
   { id: 'hola', s: 1, t: 'Hola, mundo', e: 'Escribe un programa que muestre en pantalla el mensaje <code>Hola, mundo</code>.',
     ej: 'Hola, mundo', ini: '# Escribe tu código debajo\n', pista: 'Usa print("…") con el texto entre comillas.',
@@ -384,6 +428,46 @@ const RETOS_BASE = [
     pr: [[['Ana 600111222', 'Luis 611333444'], 'Luis', '611333444'], [['Eva 655000111'], 'Ana', ''], [[], 'Ana', ''], [['Leo 600000001', 'Mar 600000002', 'Leo 699999999'], 'Leo', '699999999'], [['Sol 622123456', 'Mar 633654321'], 'Sol', '622123456']].map(([l, n, r]) => ({
       e: l.concat(['fin', n]), esp: r ? r : 'No está',
       ok: s => { const p = palabras(s), est = p.includes('no') && p.includes('esta'); return r ? lineas(s).some(x => x.replace(/\D/g, '') === r) && !est : est && !/\d{6}/.test(s); } })) },
+  { id: 'fsaluda', s: 4, t: 'Tu primera función', e: 'Define una función <code>saluda(nombre)</code> que escriba <code>¡Hola, Ana!</code> con el nombre que recibe. Después, en el programa principal, pide un nombre con <code>input</code> y llama a la función con él.',
+    ej: 'Nombre: <b>Ana</b>\n¡Hola, Ana!\n&gt;&gt;&gt; saluda("Luis")\n¡Hola, Luis!', ini: '# La función\ndef saluda(nombre):\n    \n\n# El programa principal (sin sangría)\n', pista: 'Dentro de la función, con sangría: print(f"¡Hola, {nombre}!"). Fuera, sin sangría: n = input("Nombre: ") y saluda(n).', req: ['def', 'input'],
+    pr: [['Ana', 'Luis'], ['Carmen', 'Eva'], ['Leo', 'Marta']].map(([a, b]) => ({ e: [a], f: 'saluda("' + b + '")', esp: '¡Hola, ' + a + '! y, al llamar a saluda("' + b + '"), que escriba ¡Hola, ' + b + '!',
+      ok: (s, res) => [[s, a], [res.outf, b]].every(([t, n]) => lineas(t).filter(l => palabras(l).join(' ') === 'hola ' + norm(n)).length === 1) })) },
+  { id: 'fahrenheit', s: 4, t: 'De Celsius a Fahrenheit', e: 'Define una función <code>a_fahrenheit(c)</code> que <b>devuelva</b> con <code>return</code> los grados Fahrenheit: los Celsius por 9, entre 5 y más 32. En el programa principal, pide los grados Celsius (pueden tener decimales), llama a la función y escribe el resultado.',
+    ej: 'Grados Celsius: <b>25</b>\nSon 77.0 grados Fahrenheit\n&gt;&gt;&gt; a_fahrenheit(100)\n212.0', ini: 'def a_fahrenheit(c):\n    \n\n', pista: 'La función solo tiene una línea: return c * 9 / 5 + 32. En el programa: c = float(input("Grados Celsius: ")) y print("Son", a_fahrenheit(c), "grados Fahrenheit").', req: ['def', 'return'],
+    pr: [[25, 100], [0, -40], [36.5, 10], [-10, 21.5]].map(([a, b]) => { const g = c => Math.round((c * 9 / 5 + 32) * 100) / 100; return conLlamada([a], g(a), s => numeros(s).some(n => cerca(n, g(a))), 'a_fahrenheit(' + b + ')', g(b)); }) },
+  { id: 'rectangulo', s: 4, t: 'Dibuja un rectángulo', e: 'Define una función <code>rectangulo(ancho, alto, simbolo="*")</code> que dibuje un rectángulo relleno con ese símbolo: <code>alto</code> filas y <code>ancho</code> símbolos en cada una. El símbolo tiene un <b>valor por defecto</b>, el asterisco. En el programa principal, pide el ancho y el alto y llama a la función sin decirle el símbolo.',
+    ej: 'Ancho: <b>5</b>\nAlto: <b>2</b>\n*****\n*****\n&gt;&gt;&gt; rectangulo(3, 2, "#")\n###\n###', ini: 'def rectangulo(ancho, alto, simbolo="*"):\n    \n\n', pista: 'Dentro de la función: for i in range(alto): print(simbolo * ancho). En el programa: pide a y b con int(input(…)) y llama a rectangulo(a, b).', req: ['def', 'for'],
+    pr: [[5, 2, 3, 2, '"#"'], [3, 4, 6, 1, 'simbolo="o"'], [1, 1, 2, 5, '"@"']].map(([a, b, c, d, x]) => { const y = x.slice(-2, -1), f = 'rectangulo(' + c + ', ' + d + ', ' + x + ')', filas = (n, m, z) => Array(m).fill(z.repeat(n));
+      return { e: [String(a), String(b)], f, esp: b + (b === 1 ? ' fila' : ' filas') + ' de ' + a + ' «*» y, al llamar a ' + f + ', ' + d + (d === 1 ? ' fila' : ' filas') + ' de ' + c + ' «' + y + '»',
+        ok: (s, res) => dibujo(s).filter(l => l.includes('*')).join() === filas(a, b, '*').join() && dibujo(res.outf).join() === filas(c, d, y).join() }; }) },
+  { id: 'segura', s: 4, t: '¿Es segura la contraseña?', e: 'Define una función <code>es_segura(clave)</code> que devuelva <code>True</code> si la contraseña tiene 8 caracteres o más <b>y</b> al menos una cifra, y <code>False</code> si no. En el programa principal, pide una contraseña y, usando la función en un <code>if</code>, escribe <code>Segura</code> o <code>No es segura</code>.',
+    ej: 'Contraseña: <b>girasol2027</b>\nSegura\n&gt;&gt;&gt; es_segura("gato7")\nFalse', ini: 'def es_segura(clave):\n    \n\n', pista: 'Dentro de la función: if len(clave) < 8: return False. Después, for letra in clave: if letra in "0123456789": return True. Al final, ya fuera del for: return False. En el programa: if es_segura(c): …', req: ['def', 'return', 'if'],
+    pr: [['girasol2027', 'gato7'], ['girasoles', '12345678'], ['abc123', 'abcdefg1'], ['', 'sincifrasaqui'], ['1abcdefgh', 'abcdef1']].map(([a, b]) => { const v = c => c.length >= 8 && /\d/.test(c);
+      return conLlamada([a], v(a) ? 'Segura' : 'No es segura', s => { const p = palabras(s); return p.includes('segura') && p.includes('no') !== v(a); }, 'es_segura("' + b + '")', v(b)); }) },
+  { id: 'codifica', s: 4, t: 'Mensaje en clave', e: 'Define una función <code>codifica(texto)</code> que devuelva el texto con las letras cambiadas por números: <code>a</code> por <code>4</code>, <code>e</code> por <code>3</code>, <code>i</code> por <code>1</code> y <code>o</code> por <code>0</code>. Lo demás se queda igual. En el programa principal, pide un mensaje (en minúsculas y sin tildes) y escribe el resultado.',
+    ej: 'Mensaje: <b>nos vemos a las tres</b>\nn0s v3m0s 4 l4s tr3s\n&gt;&gt;&gt; codifica("hola")\n\'h0l4\'', ini: 'def codifica(texto):\n    resultado = ""\n    \n\n', pista: 'Un diccionario cambios = {"a": "4", "e": "3", "i": "1", "o": "0"}. Recorre el texto: si la letra está en cambios, resultado = resultado + cambios[letra]; si no, resultado = resultado + letra. Al acabar el for, return resultado.', req: ['def', 'return'],
+    pr: [['nos vemos a las tres', 'hola'], ['murcielago', 'uh, tu'], ['python', 'aeiou aeiou'], ['mi clave es 42', '']].map(([a, b]) => { const v = t => t.replace(/[aeio]/g, x => ({ a: '4', e: '3', i: '1', o: '0' })[x]);
+      return conLlamada([a], v(a), s => lineas(s).some(l => l.endsWith(v(a))), 'codifica("' + b + '")', v(b)); }) },
+  { id: 'dados', s: 4, t: 'Tirar dados', e: 'Importa el módulo <code>random</code> y define una función <code>tirada()</code>, sin parámetros, que devuelva un número entero al azar del 1 al 6. En el programa principal, pide cuántas tiradas hay que hacer, escribe el resultado de cada una en una línea y, al final, la suma de todas.',
+    ej: '¿Cuántas tiradas? <b>3</b>\n4\n1\n6\nSuma: 11\n&gt;&gt;&gt; tirada()\n2', ini: 'import random\n\ndef tirada():\n    \n\n', pista: 'La función: return random.randint(1, 6). En el programa, dentro del for: t = tirada(), print(t) y suma += t. Guarda la tirada en una variable: si llamas dos veces a tirada(), salen dos números distintos.', req: ['import', 'def', 'return'],
+    pr: [3, 1, 100].map(n => ({ e: [String(n)], f: 'tirada()', dev: true, esp: n + (n === 1 ? ' tirada' : ' tiradas, una por línea,') + ' del 1 al 6' + (n > 50 ? ' (con tantas, salen los seis números)' : '') + ' y su suma; y tirada() devuelve un entero del 1 al 6',
+      ok: (s, res) => { const v = lineas(s).filter(l => /\d/.test(l)).map(ultimo), t = v.slice(0, -1), r = res.ret; return t.length === n && t.every(x => PUNTOS_DADO.includes(x)) && cerca(v[n], t.reduce((a, b) => a + b, 0)) && (n < 50 || new Set(t).size === 6) && !!r && r.t === 'int' && PUNTOS_DADO.includes(r.v); } })) },
+  { id: 'generador', s: 4, t: 'Generador de contraseñas', e: 'Define una función <code>genera(n)</code> que devuelva una contraseña de <code>n</code> caracteres elegidos al azar entre las letras minúsculas (de la <code>a</code> a la <code>z</code>, sin la ñ) y las cifras. En el programa principal, pide la longitud y escribe la contraseña.',
+    ej: 'Longitud: <b>10</b>\nk3x0qp7bza\n&gt;&gt;&gt; genera(4)\n\'w8fa\'', ini: 'import random\n\nCARACTERES = "abcdefghijklmnopqrstuvwxyz0123456789"\n\ndef genera(n):\n    \n\n', pista: 'Dentro de la función: clave = "", for i in range(n): clave = clave + random.choice(CARACTERES) y, ya fuera del for, return clave.', req: ['random', 'def', 'return'],
+    pr: [[10, 'genera(4)', r => /^[a-z0-9]{4}$/.test(r), 'un texto de 4 caracteres'], [1, 'genera(60)', r => /^[a-z0-9]{60}$/.test(r) && new Set(r).size > 5, 'un texto de 60 caracteres variados'], [16, 'genera(12) == genera(12)', r => r === false, 'False: cada contraseña sale distinta']].map(([n, f, v, x]) => ({
+      e: [String(n)], f, dev: true, esp: 'una contraseña de ' + n + (n === 1 ? ' carácter' : ' caracteres') + '; y ' + f + ' devuelve ' + x, ok: (s, res) => new RegExp('(^|\\s)[a-z0-9]{' + n + '}$').test(String(s).trim()) && !!res.ret && v(res.ret.v) })) },
+  { id: 'distancia', s: 4, t: 'Distancia entre dos puntos', e: 'Define una función <code>distancia(x1, y1, x2, y2)</code> que devuelva la distancia entre dos puntos: la raíz cuadrada de (x2 − x1)² + (y2 − y1)². Usa <code>math.sqrt</code>. El programa principal ya está escrito: léelo para ver cómo llama a tu función.',
+    ej: 'Punto A (x y): <b>0 0</b>\nPunto B (x y): <b>3 4</b>\nDistancia: 5.0\n&gt;&gt;&gt; distancia(1, 1, 4, 5)\n5.0', ini: 'import math\n\ndef distancia(x1, y1, x2, y2):\n    \n\n# Programa principal (ya está hecho)\na = input("Punto A (x y): ").split()\nb = input("Punto B (x y): ").split()\nd = distancia(float(a[0]), float(a[1]), float(b[0]), float(b[1]))\nprint("Distancia:", round(d, 2))\n', pista: 'return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2). Cuidado con los paréntesis: primero las restas, después los cuadrados y al final la raíz.', req: ['def', 'return', 'sqrt'],
+    pr: [[[0, 0, 3, 4], [1, 1, 4, 5]], [[-2, 3, 4, -5], [0, 0, 1, 1]], [[2, 2, 2, 2], [5, 0, 0, 12]], [[1.5, 0, 0, 2], [-1, -1, -4, -5]]].map(([p, q]) => { const v = x => Math.round(Math.hypot(x[2] - x[0], x[3] - x[1]) * 100) / 100;
+      return conLlamada([p[0] + ' ' + p[1], p[2] + ' ' + p[3]], v(p), s => cerca(ultimo(s), v(p)), 'distancia(' + q.join(', ') + ')', v(q)); }) },
+  { id: 'vividos', s: 4, t: 'Días vividos', e: 'Define una función <code>dias_vividos(dia, mes, anio)</code> que devuelva cuántos días han pasado desde esa fecha hasta hoy, con el módulo <code>datetime</code>. En el programa principal, pide el día, el mes y el año de nacimiento (tres preguntas) y escribe los días vividos. (El ejemplo está hecho el 1 de enero de 2027: hoy salen más.)',
+    ej: 'Día: <b>15</b>\nMes: <b>3</b>\nAño: <b>2011</b>\nHas vivido 5771 días\n&gt;&gt;&gt; dias_vividos(1, 1, 2000)\n9862', ini: 'from datetime import date\n\ndef dias_vividos(dia, mes, anio):\n    \n\n', pista: 'Dentro de la función: nacimiento = date(anio, mes, dia), con el año primero, y return (date.today() - nacimiento).days.', req: ['datetime', 'def', 'return'],
+    pr: [[[15, 3, 2011], [1, 1, 2000]], [[29, 2, 2008], [31, 12, 1999]], [[4, 7, 2010], [12, 10, 1992]]].map(([p, q]) => ({ e: p.map(String), f: 'dias_vividos(' + q.join(', ') + ')', dev: true,
+      get esp() { return -diasHasta(...p) + ' días; y dias_vividos(' + q.join(', ') + ') devuelve ' + -diasHasta(...q); }, ok: (s, res) => numeros(s).includes(-diasHasta(...p)) && devuelve(res, -diasHasta(...q)) })) },
+  { id: 'ppt', s: 4, t: 'Reto final: piedra, papel o tijera', e: 'Juega contra la máquina. Define <code>resultado(tu, maquina)</code>, que devuelva <code>"Ganas"</code>, <code>"Pierdes"</code> o <code>"Empate"</code> (la piedra gana a la tijera, la tijera al papel y el papel a la piedra). En el programa principal, pide tu jugada hasta que escribas <code>fin</code>. En cada ronda la máquina elige al azar: escribe lo que saca, como <code>Máquina: papel</code>, y el resultado. Al terminar, escribe cuántas veces has ganado.',
+    ej: 'Tu jugada: <b>piedra</b>\nMáquina: tijera\nGanas\nTu jugada: <b>papel</b>\nMáquina: papel\nEmpate\nTu jugada: <b>fin</b>\nVictorias: 1\n&gt;&gt;&gt; resultado("tijera", "piedra")\n\'Pierdes\'', ini: 'import random\n\nJUGADAS = ["piedra", "papel", "tijera"]\n\ndef resultado(tu, maquina):\n    \n\n# Programa principal\nvictorias = 0\n', pista: 'En la función: if tu == maquina: return "Empate"; después un if con los tres casos en que ganas, unidos con or (tu == "piedra" and maquina == "tijera" …): return "Ganas"; y al final return "Pierdes". En el while True: pide la jugada, break si es fin, maquina = random.choice(JUGADAS), r = resultado(tu, maquina), los dos print y, si r == "Ganas", victorias += 1.', req: ['random', 'def', 'return', 'while'],
+    pr: [].concat(...['piedra', 'papel', 'tijera'].map((a, i, l) => l.map(b => [a, b]))).map(([a, b], i) => { const j = i === 0 ? ['piedra', 'papel'] : i === 1 ? [] : i === 2 ? Array.from({ length: 20 }, (x, k) => PPT[k % 3]) : [a, b, a];
+      return conLlamada(j.concat(['fin']), (j.length ? 'en cada ronda la jugada de la máquina y su resultado, y al final ' : '') + 'las victorias', s => partidaBien(s, j, PPT, reglaPPT, 'Ganas'), 'resultado("' + a + '", "' + b + '")', reglaPPT(a, b)); }) },
 ];
 /* ---------- Retos gemelos (solo en el modo defensa) ----------
    El mismo concepto con otros datos y otra salida esperada. Clave: id del reto. Sin gemelo, la defensa usa el original.
@@ -510,7 +594,56 @@ const GEMELOS = {
     pr: [[['pan 1.2', 'leche 0.95'], 'pan', 1.2], [['agua 0.5'], 'zumo', null], [[], 'pan', null], [['sal 0.6', 'arroz 1.1', 'sal 0.75'], 'sal', 0.75], [['huevos 2.5', 'aceite 7'], 'aceite', 7]].map(([l, n, r]) => ({
       e: l.concat(['fin', n]), esp: r === null ? 'No lo tenemos' : String(r),
       ok: s => { const p = palabras(s), no = p.includes('no') && p.includes('tenemos'); return r === null ? no && !numeros(s).length : !no && cerca(ultimo(s), r); } })),
-    sol: 'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")' }
+    sol: 'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")' },
+  fsaluda: { t: 'Función de despedida', e: 'Define una función <code>despide(nombre)</code> que escriba <code>Adiós, Ana. ¡Hasta pronto!</code> con el nombre que recibe. Después, en el programa principal, pide un nombre con <code>input</code> y llama a la función con él.',
+    ej: 'Nombre: <b>Ana</b>\nAdiós, Ana. ¡Hasta pronto!\n&gt;&gt;&gt; despide("Luis")\nAdiós, Luis. ¡Hasta pronto!', ini: '# La función\ndef despide(nombre):\n    \n\n# El programa principal (sin sangría)\n', pista: 'Dentro de la función, con sangría: print(f"Adiós, {nombre}. ¡Hasta pronto!"). Fuera: n = input("Nombre: ") y despide(n).', req: ['def', 'input'],
+    pr: [['Ana', 'Luis'], ['Pablo', 'Sol'], ['Mar', 'Iker']].map(([a, b]) => ({ e: [a], f: 'despide("' + b + '")', esp: 'Adiós, ' + a + '. ¡Hasta pronto! y, al llamar a despide("' + b + '"), que escriba Adiós, ' + b + '. ¡Hasta pronto!',
+      ok: (s, res) => [[s, a], [res.outf, b]].every(([t, n]) => lineas(t).filter(l => palabras(l).join(' ') === 'adios ' + norm(n) + ' hasta pronto').length === 1) })),
+    sol: 'def despide(nombre):\n    print(f"Adiós, {nombre}. ¡Hasta pronto!")\n\nn = input("Nombre: ")\ndespide(n)' },
+  fahrenheit: { t: 'De kilos a libras', e: 'Define una función <code>a_libras(kilos)</code> que <b>devuelva</b> con <code>return</code> las libras: los kilos por 2.2. En el programa principal, pide los kilos (pueden tener decimales), llama a la función y escribe el resultado.',
+    ej: 'Kilos: <b>10</b>\nSon 22.0 libras\n&gt;&gt;&gt; a_libras(5)\n11.0', ini: 'def a_libras(kilos):\n    \n\n', pista: 'La función solo tiene una línea: return kilos * 2.2. En el programa: k = float(input("Kilos: ")) y print("Son", a_libras(k), "libras").', req: ['def', 'return'],
+    pr: [[10, 5], [0, 100], [62.5, 1], [3, 7.5]].map(([a, b]) => { const g = k => Math.round(k * 220) / 100; return conLlamada([a], g(a), s => numeros(s).some(n => cerca(n, g(a))), 'a_libras(' + b + ')', g(b)); }),
+    sol: 'def a_libras(kilos):\n    return kilos * 2.2\n\nk = float(input("Kilos: "))\nprint("Son", a_libras(k), "libras")' },
+  rectangulo: { t: 'Levanta una pared', e: 'Define una función <code>pared(filas, largo, ladrillo="=")</code> que dibuje una pared: <code>filas</code> filas con <code>largo</code> ladrillos en cada una. El ladrillo tiene un <b>valor por defecto</b>, el signo igual. En el programa principal, pide las filas y el largo y llama a la función sin decirle el ladrillo.',
+    ej: 'Filas: <b>2</b>\nLargo: <b>6</b>\n======\n======\n&gt;&gt;&gt; pared(3, 2, "H")\nHH\nHH\nHH', ini: 'def pared(filas, largo, ladrillo="="):\n    \n\n', pista: 'Dentro de la función: for i in range(filas): print(ladrillo * largo). En el programa: pide las dos medidas con int(input(…)) y llama a pared(f, l).', req: ['def', 'for'],
+    pr: [[2, 6, 3, 2, '"H"'], [4, 3, 1, 5, 'ladrillo="x"'], [1, 1, 5, 2, '"#"']].map(([a, b, c, d, x]) => { const y = x.slice(-2, -1), f = 'pared(' + c + ', ' + d + ', ' + x + ')', filas = (n, m, z) => Array(n).fill(z.repeat(m));
+      return { e: [String(a), String(b)], f, esp: a + (a === 1 ? ' fila' : ' filas') + ' de ' + b + ' «=» y, al llamar a ' + f + ', ' + c + (c === 1 ? ' fila' : ' filas') + ' de ' + d + ' «' + y + '»',
+        ok: (s, res) => dibujo(s).filter(l => l.includes('=')).join() === filas(a, b, '=').join() && dibujo(res.outf).join() === filas(c, d, y).join() }; }),
+    sol: 'def pared(filas, largo, ladrillo="="):\n    for i in range(filas):\n        print(ladrillo * largo)\n\nf = int(input("Filas: "))\nl = int(input("Largo: "))\npared(f, l)' },
+  segura: { t: '¿Vale el nombre de usuario?', e: 'Define una función <code>es_valido(usuario)</code> que devuelva <code>True</code> si el nombre de usuario tiene 12 caracteres o menos <b>y</b> no lleva ningún espacio, y <code>False</code> si no. En el programa principal, pide un nombre de usuario y, usando la función en un <code>if</code>, escribe <code>Disponible</code> o <code>No vale</code>.',
+    ej: 'Usuario: <b>lucia_27</b>\nDisponible\n&gt;&gt;&gt; es_valido("ana ruiz")\nFalse', ini: 'def es_valido(usuario):\n    \n\n', pista: 'Dentro de la función: if len(usuario) > 12: return False. Después, for letra in usuario: if letra == " ": return False. Al final, fuera del for: return True. En el programa: if es_valido(u): …', req: ['def', 'return', 'if'],
+    pr: [['lucia_27', 'ana ruiz'], ['luis perez', 'pepe'], ['supercalifragil', 'doceletras12'], ['iker', 'estenombreeslargo'], ['a b', 'x']].map(([a, b]) => { const v = c => c.length <= 12 && !c.includes(' ');
+      return conLlamada([a], v(a) ? 'Disponible' : 'No vale', s => { const p = palabras(s); return p.includes('disponible') === v(a) && p.includes('vale') !== v(a); }, 'es_valido("' + b + '")', v(b)); }),
+    sol: 'def es_valido(usuario):\n    if len(usuario) > 12:\n        return False\n    for letra in usuario:\n        if letra == " ":\n            return False\n    return True\n\nu = input("Usuario: ")\nif es_valido(u):\n    print("Disponible")\nelse:\n    print("No vale")' },
+  codifica: { t: 'Vocales ocultas', e: 'Define una función <code>oculta(texto)</code> que devuelva el texto con cada vocal cambiada por un guion bajo <code>_</code>. Lo demás se queda igual. En el programa principal, pide una frase (en minúsculas y sin tildes) y escribe el resultado, para que otra persona la adivine.',
+    ej: 'Frase: <b>el sol sale hoy</b>\n_l s_l s_l_ h_y\n&gt;&gt;&gt; oculta("casa")\n\'c_s_\'', ini: 'def oculta(texto):\n    resultado = ""\n    \n\n', pista: 'Recorre el texto letra a letra: if letra in "aeiou": resultado = resultado + "_"; si no, resultado = resultado + letra. Al acabar el for, return resultado.', req: ['def', 'return'],
+    pr: [['el sol sale hoy', 'casa'], ['murcielago', 'rhythm'], ['python', 'aeiou'], ['nos vemos a las 5', '']].map(([a, b]) => { const v = t => t.replace(/[aeiou]/g, '_');
+      return conLlamada([a], v(a), s => lineas(s).some(l => l.endsWith(v(a))), 'oculta("' + b + '")', v(b)); }),
+    sol: 'def oculta(texto):\n    resultado = ""\n    for letra in texto:\n        if letra in "aeiou":\n            resultado = resultado + "_"\n        else:\n            resultado = resultado + letra\n    return resultado\n\nf = input("Frase: ")\nprint(oculta(f))' },
+  dados: { t: 'Lanzar monedas', e: 'Importa el módulo <code>random</code> y define una función <code>moneda()</code>, sin parámetros, que devuelva al azar <code>"cara"</code> o <code>"cruz"</code>. En el programa principal, pide cuántos lanzamientos hay que hacer, escribe el resultado de cada uno en una línea y, al final, cuántas caras han salido.',
+    ej: '¿Cuántos lanzamientos? <b>3</b>\ncara\ncruz\ncara\nTotal: 2\n&gt;&gt;&gt; moneda()\n\'cruz\'', ini: 'import random\n\ndef moneda():\n    \n\n', pista: 'La función: return random.choice(["cara", "cruz"]). En el programa, dentro del for: m = moneda(), print(m) y, si m == "cara", total += 1. Guarda el lanzamiento en una variable: cada llamada a moneda() es un lanzamiento nuevo.', req: ['import', 'def', 'return'],
+    pr: [3, 1, 40].map(n => ({ e: [String(n)], f: 'moneda()', dev: true, esp: n + (n === 1 ? ' lanzamiento' : ' lanzamientos, uno por línea,') + ' (cara o cruz) y cuántas caras; y moneda() devuelve "cara" o "cruz"',
+      ok: (s, res) => { const l = lineas(s), t = l.slice(0, -1).map(x => palabras(x).filter(w => CARACRUZ.includes(w)).join()); return t.length === n && t.every(x => CARACRUZ.includes(x)) && cerca(ultimo(l[n]), t.filter(x => x === 'cara').length) && (n < 40 || new Set(t).size === 2) && !!res.ret && CARACRUZ.includes(res.ret.v); } })),
+    sol: 'import random\n\ndef moneda():\n    return random.choice(["cara", "cruz"])\n\nn = int(input("¿Cuántos lanzamientos? "))\ntotal = 0\nfor i in range(n):\n    m = moneda()\n    print(m)\n    if m == "cara":\n        total += 1\nprint("Total:", total)' },
+  generador: { t: 'Generador de PIN', e: 'Define una función <code>nuevo_pin(n)</code> que devuelva un PIN: un <b>texto</b> de <code>n</code> cifras elegidas al azar del 0 al 9. En el programa principal, pide cuántas cifras tiene y escribe el PIN.',
+    ej: 'Cifras: <b>4</b>\n0793\n&gt;&gt;&gt; nuevo_pin(6)\n\'281605\'', ini: 'import random\n\nCIFRAS = "0123456789"\n\ndef nuevo_pin(n):\n    \n\n', pista: 'Dentro de la función: pin = "", for i in range(n): pin = pin + random.choice(CIFRAS) y, ya fuera del for, return pin.', req: ['random', 'def', 'return'],
+    pr: [[4, 'nuevo_pin(6)', r => /^\d{6}$/.test(r), 'un texto de 6 cifras'], [1, 'nuevo_pin(50)', r => /^\d{50}$/.test(r) && new Set(r).size > 3, 'un texto de 50 cifras variadas'], [8, 'nuevo_pin(15) == nuevo_pin(15)', r => r === false, 'False: cada PIN sale distinto']].map(([n, f, v, x]) => ({
+      e: [String(n)], f, dev: true, esp: 'un PIN de ' + n + (n === 1 ? ' cifra' : ' cifras') + '; y ' + f + ' devuelve ' + x, ok: (s, res) => new RegExp('(^|\\s)[0-9]{' + n + '}$').test(String(s).trim()) && !!res.ret && v(res.ret.v) })),
+    sol: 'import random\n\nCIFRAS = "0123456789"\n\ndef nuevo_pin(n):\n    pin = ""\n    for i in range(n):\n        pin = pin + random.choice(CIFRAS)\n    return pin\n\nn = int(input("Cifras: "))\nprint(nuevo_pin(n))' },
+  distancia: { t: 'Área del círculo', e: 'Define una función <code>area_circulo(radio)</code> que devuelva el área de un círculo: pi por el radio al cuadrado. Usa <code>math.pi</code>. El programa principal ya está escrito: léelo para ver cómo llama a tu función.',
+    ej: 'Radio: <b>2</b>\nÁrea: 12.57\n&gt;&gt;&gt; area_circulo(1)\n3.141592653589793', ini: 'import math\n\ndef area_circulo(radio):\n    \n\n# Programa principal (ya está hecho)\nr = float(input("Radio: "))\nprint("Área:", round(area_circulo(r), 2))\n', pista: 'return math.pi * radio ** 2. La potencia se hace antes que la multiplicación, así que no hacen falta paréntesis.', req: ['def', 'return', 'pi'],
+    pr: [[2, 1], [0, 10], [3.5, 5]].map(([a, b]) => { const v = r => Math.round(Math.PI * r * r * 100) / 100; return conLlamada([a], v(a), s => cerca(ultimo(s), v(a)), 'area_circulo(' + b + ')', v(b)); }),
+    sol: 'import math\n\ndef area_circulo(radio):\n    return math.pi * radio ** 2\n\nr = float(input("Radio: "))\nprint("Área:", round(area_circulo(r), 2))' },
+  vividos: { t: '¿Cuánto falta?', e: 'Define una función <code>dias_para(dia, mes, anio)</code> que devuelva cuántos días faltan desde hoy hasta esa fecha, con el módulo <code>datetime</code>. En el programa principal, pide el día, el mes y el año de una fecha futura (tres preguntas) y escribe los días que faltan. (El ejemplo está hecho el 1 de enero de 2027: hoy salen menos.)',
+    ej: 'Día: <b>1</b>\nMes: <b>1</b>\nAño: <b>2040</b>\nFaltan 4748 días\n&gt;&gt;&gt; dias_para(1, 1, 2050)\n8401', ini: 'from datetime import date\n\ndef dias_para(dia, mes, anio):\n    \n\n', pista: 'Dentro de la función: fecha = date(anio, mes, dia), con el año primero, y return (fecha - date.today()).days.', req: ['datetime', 'def', 'return'],
+    pr: [[[1, 1, 2040], [1, 1, 2050]], [[29, 2, 2036], [24, 12, 2045]], [[23, 6, 2038], [6, 1, 2041]]].map(([p, q]) => ({ e: p.map(String), f: 'dias_para(' + q.join(', ') + ')', dev: true,
+      get esp() { return diasHasta(...p) + ' días; y dias_para(' + q.join(', ') + ') devuelve ' + diasHasta(...q); }, ok: (s, res) => numeros(s).includes(diasHasta(...p)) && devuelve(res, diasHasta(...q)) })),
+    sol: 'from datetime import date\n\ndef dias_para(dia, mes, anio):\n    fecha = date(anio, mes, dia)\n    return (fecha - date.today()).days\n\nd = int(input("Día: "))\nm = int(input("Mes: "))\na = int(input("Año: "))\nprint("Faltan", dias_para(d, m, a), "días")' },
+  ppt: { t: 'Reto final: cara o cruz', e: 'Juega contra la máquina. Define <code>resultado(tu, moneda)</code>, que devuelva <code>"Aciertas"</code> si has dicho lo mismo que sale en la moneda o <code>"Fallas"</code> si no. En el programa principal, pide <code>cara</code> o <code>cruz</code> hasta que escribas <code>fin</code>. En cada ronda la moneda cae al azar: escribe lo que sale, como <code>Moneda: cruz</code>, y el resultado. Al terminar, escribe cuántas veces has acertado.',
+    ej: '¿Cara o cruz? <b>cara</b>\nMoneda: cruz\nFallas\n¿Cara o cruz? <b>cruz</b>\nMoneda: cruz\nAciertas\n¿Cara o cruz? <b>fin</b>\nTotal: 1\n&gt;&gt;&gt; resultado("cara", "cara")\n\'Aciertas\'', ini: 'import random\n\ndef resultado(tu, moneda):\n    \n\n# Programa principal\ntotal = 0\n', pista: 'En la función: if tu == moneda: return "Aciertas"; y al final return "Fallas". En el while True: pide la jugada, break si es fin, moneda = random.choice(["cara", "cruz"]), r = resultado(tu, moneda), los dos print y, si r == "Aciertas", total += 1.', req: ['random', 'def', 'return', 'while'],
+    pr: [['cara', 'cara', 20], ['cara', 'cruz', 0], ['cruz', 'cara', 3], ['cruz', 'cruz', 2]].map(([a, b, n]) => { const j = Array.from({ length: n }, (x, k) => CARACRUZ[k % 2]);
+      return conLlamada(j.concat(['fin']), (n ? 'en cada ronda lo que sale en la moneda y su resultado, y al final ' : '') + 'los aciertos', s => partidaBien(s, j, CARACRUZ, reglaMoneda, 'Aciertas'), 'resultado("' + a + '", "' + b + '")', reglaMoneda(a, b)); }),
+    sol: 'import random\n\ndef resultado(tu, moneda):\n    if tu == moneda:\n        return "Aciertas"\n    return "Fallas"\n\ntotal = 0\nwhile True:\n    tu = input("¿Cara o cruz? ")\n    if tu == "fin":\n        break\n    moneda = random.choice(["cara", "cruz"])\n    r = resultado(tu, moneda)\n    print("Moneda:", moneda)\n    print(r)\n    if r == "Aciertas":\n        total += 1\nprint("Total:", total)' }
 };
 /* Modo defensa: en el aula lo activa «&defensa=1» en la URL del lab; suelto, «#defensa». No guarda nada. */
 const DEFENSA = !!window.__aulaDefensa || /^#defensa/.test(location.hash);
@@ -531,7 +664,7 @@ function informarDefensa(id, ok, cod) {
 function pasaPruebas(g, cod) {
   const sinCom = cod.replace(/#.*$/gm, '');
   if ((g.req || []).some(k => !new RegExp('\\b' + k + '\\b').test(sinCom))) return 'no usa ' + g.req.join(', ');
-  for (const p of g.pr) { const res = ejecutar(cod, p.e, 'reto'); if (res.err || !p.ok(res.out, res)) return 'falla con ' + (p.e.join(' · ') || 'sin datos') + (res.err ? ' (' + res.err + ')' : ': se esperaba ' + p.esp); }
+  for (const [i, p] of g.pr.entries()) { const res = ejecutar(cod, p.e, 'reto', p.f); if (!pasaPrueba(p, res, i)) return 'falla con ' + (p.e.join(' · ') || 'sin datos') + (res.err ? ' (' + res.err + ')' : ': se esperaba ' + p.esp); }
   return '';
 }
 function probarGemelos() {
@@ -574,7 +707,17 @@ const PISTAS1 = {
   frecuencia: ['La palabra es la clave y las veces, el valor. Mira el patrón para contar y cómo se recorren las parejas.', ['Recorrer un diccionario: items()', 'Diccionarios', 'Textos y listas: split() y join()']],
   magico: ['Guarda cada fila como una lista dentro de otra lista y calcula las 8 sumas (3 filas, 3 columnas y 2 diagonales). Si todas son iguales, es mágico.', ['Listas de listas: tablas', 'Textos y listas: split() y join()', 'Recorrer y cambiar listas']],
   palindromo: ['Dale la vuelta a la palabra y compárala con la original. Repasa cómo se saca un trozo de un texto (o el texto entero, al revés).', ['Trozos de una lista: slicing', 'if / elif / else']],
-  agenda: ['Cada línea trae dos datos: sepáralos y guárdalos en el diccionario, con el nombre como clave. Para buscar, mira antes si la clave está.', ['Diccionarios', 'Textos y listas: split() y join()', 'break y continue']]
+  agenda: ['Cada línea trae dos datos: sepáralos y guárdalos en el diccionario, con el nombre como clave. Para buscar, mira antes si la clave está.', ['Diccionarios', 'Textos y listas: split() y join()', 'break y continue']],
+  fsaluda: ['Una función tiene dos partes: definirla (qué hace) y llamarla (cuándo lo hace). Fíjate en qué líneas llevan sangría y cuáles no.', ['Funciones: def', 'Parámetros: los datos que entran']],
+  fahrenheit: ['La función calcula y devuelve; quien escribe en pantalla es el programa principal. Mira qué diferencia hay entre escribir un resultado y devolverlo.', ['return: el resultado que sale', 'print no es return']],
+  rectangulo: ['Un parámetro puede traer ya un valor para cuando no se lo dices. El dibujo es una fila repetida varias veces.', ['Varios parámetros y valores por defecto', 'for con texto']],
+  segura: ['La función responde sí o no. En cuanto sabes la respuesta puedes terminar; piensa qué hay que devolver si llegas al final sin encontrar lo que buscas.', ['Funciones con bucles y condiciones', 'return: el resultado que sale']],
+  codifica: ['Empieza con un texto vacío y ve añadiendo una letra en cada vuelta: la misma o la que la sustituye. Un diccionario guarda bien las parejas.', ['Funciones con bucles y condiciones', 'Diccionarios', 'for con texto']],
+  dados: ['Mira qué función de random da un entero entre dos números. Cada vez que llamas a tu función sale un número nuevo: ¿dónde lo guardas para escribirlo y sumarlo?', ['random: números y elecciones al azar', 'return: el resultado que sale', 'Acumuladores y contadores']],
+  generador: ['Es como el mensaje en clave: un texto que empieza vacío y crece en cada vuelta. Aquí, cada carácter se elige al azar.', ['random: números y elecciones al azar', 'Funciones con bucles y condiciones']],
+  distancia: ['Traduce la fórmula paso a paso: dos restas, sus cuadrados, la suma y la raíz. Para la raíz hay una función en un módulo.', ['math: raíces, pi y redondeos', 'Operadores aritméticos', 'Módulos: import']],
+  vividos: ['Con dos fechas se puede hacer una resta. Cuidado con el orden en que date pide el día, el mes y el año.', ['datetime: fechas', 'Módulos: import']],
+  ppt: ['Divide el problema: una función decide quién gana una ronda y el programa principal repite rondas, elige por la máquina y cuenta. Haz primero la función y pruébala sola.', ['Dividir un problema en funciones', 'random: números y elecciones al azar', 'break y continue']]
 };
 /* Lo que resta la pista 2 en cada reto: lo pone el profesor en el aula (0,25 si no hay aula) */
 function costePista(id) { const c = window.__aulaCostePista ? Number(window.__aulaCostePista(id)) : 0.25; return isNaN(c) ? 0.25 : Math.min(1, Math.max(0, c)); }
@@ -593,12 +736,16 @@ const EJEMPLOS = {
   'split y join': 'frase = input("Frase: ")\npalabras = frase.split()\nprint(len(palabras), "palabras")\nprint(" | ".join(palabras))',
   'Diccionario': 'telefonos = {"Ana": "600111222", "Luis": "611333444"}\nnombre = input("¿De quién? ")\nif nombre in telefonos:\n    print(telefonos[nombre])\nelse:\n    print("No lo tengo")',
   'Lista de listas': 'tabla = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nfor fila in tabla:\n    print(fila, "suma", sum(fila))\nprint("Centro:", tabla[1][1])',
+  'Función con return': 'def area(base, altura):\n    return base * altura\n\nb = float(input("Base: "))\na = float(input("Altura: "))\nprint("Área:", area(b, a))\nprint("Dos iguales:", area(b, a) * 2)',
+  'Función con valor por defecto': 'def titulo(texto, adorno="="):\n    print(adorno * len(texto))\n    print(texto)\n    print(adorno * len(texto))\n\ntitulo("Mi programa")\ntitulo("Resultados", "~")',
+  'Azar con random': 'import random\n\nsecreto = random.randint(1, 10)\nwhile True:\n    n = int(input("Número del 1 al 10: "))\n    if n == secreto:\n        break\n    print("Ese no es")\nprint("¡Acertaste!")',
+  'Fechas con datetime': 'from datetime import date\n\nhoy = date.today()\nfin = date(hoy.year, 12, 31)\nprint("Hoy es", hoy.day, "del", hoy.month)\nprint("Días que quedan de año:", (fin - hoy).days)',
 };
 
 /* ---------- Python (Pyodide) ---------- */
 let py = null;
 const PREPARAR = `
-import sys, json, traceback, js
+import sys, json, traceback, js, random as _azar, math as _mates
 class _Escritor:
     def __init__(s, vis, cap): s.vis, s.cap = vis, cap
     def write(s, t):
@@ -608,6 +755,7 @@ class _Escritor:
     def flush(s): pass
 class _Tarda(BaseException): pass
 class _PideDato(BaseException): pass
+class _InputEnFuncion(BaseException): pass
 _TRAD = {
   'NameError': 'Usas un nombre que Python no conoce (¿mal escrito, o falta crear la variable o poner comillas?)',
   'TypeError': 'Mezclas tipos que no encajan (¿texto con número? Usa int(…) o float(…) con lo que lee input)',
@@ -619,8 +767,24 @@ _TRAD = {
   'EOFError': 'El programa pide más datos (input) de los que tiene esta prueba',
   'IndexError': 'Te sales de la lista o del texto: esa posición no existe',
   'KeyError': 'Buscas en el diccionario una clave que no está (compruébalo antes con in)',
+  'UnboundLocalError': 'Dentro de la función usas una variable que ahí aún no tiene valor (las de fuera no se pueden cambiar desde dentro: pásala como parámetro)',
+  'AttributeError': 'Lo que pides detrás del punto no existe (¿está bien escrito?)',
+  'ModuleNotFoundError': 'Ese módulo no existe aquí (¿está bien escrito?)',
+  'ImportError': 'Ese módulo no tiene lo que quieres importar (¿está bien escrito?)',
+  'RecursionError': 'Una función se llama a sí misma sin parar',
 }
-def _ejecutar(codigo, entradas, modo, limite=400000):
+_MODULOS = ('random', 'math', 'datetime', 'date', 'randint', 'choice', 'shuffle', 'sqrt', 'pi', 'ceil', 'floor')
+def _explica(e):
+    n, s = type(e).__name__, str(e)
+    if n == 'TypeError' and 'positional argument' in s: return 'Llamas a una función con más o menos datos de los que pide (cuenta sus parámetros)'
+    if n == 'TypeError' and 'NoneType' in s: return 'Usas algo que vale None, es decir, nada (¿a una función le falta el return?)'
+    if n == 'TypeError' and 'not callable' in s: return 'Pones paréntesis detrás de algo que no es una función (¿has llamado igual a una variable y a una función?)'
+    if n == 'NameError' and getattr(e, 'name', None) in _MODULOS: return '¿Te falta el import? Python no conoce ' + e.name
+    return _TRAD.get(n, n)
+def _ejecutar(codigo, entradas, modo, llama='', semilla=1, limite=400000):
+    # llama: llamada a una función del alumno que se hace al acabar el programa (retos de funciones)
+    # semilla: la del azar; la consola repite el programa con cada dato y tiene que salir lo mismo
+    _azar.seed(semilla)
     vis, cap = [], []
     pend = list(entradas)
     def _input(msg=''):
@@ -634,20 +798,42 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
         vis.append(('e', r + '\\n'))
         return r
     cuenta = [0]
+    usa = set()
     def traza(frame, ev, arg):
         if frame.f_code.co_filename != '<tu programa>': return None
         cuenta[0] += 1
         if cuenta[0] > limite: raise _Tarda()
+        if ev == 'call': usa.add(frame.f_code.co_name)
         return traza
     viejo = sys.stdout
     sys.stdout = _Escritor(vis, cap)
     err = None
     pide = False
+    ret = None
+    fuera = None
+    usada = True
     g = {'__name__': '__main__', 'input': _input}
     try:
         cod = compile(codigo, '<tu programa>', 'exec')
         sys.settrace(traza)
         exec(cod, g)
+        if llama:
+            nombre = llama.split('(')[0]
+            fuera = len(cap)
+            usada = nombre in usa
+            if not callable(g.get(nombre)):
+                err = 'No encuentro la función ' + nombre + ' (¿la has definido con def y con ese nombre exacto?)'
+            else:
+                def _sin_input(*a): raise _InputEnFuncion()
+                g['input'] = _sin_input
+                antes = ''.join(t for _, t in vis)
+                vis.append(('o', ('\\n' if antes and not antes.endswith('\\n') else '') + '>>> ' + llama + '\\n'))
+                v = eval(compile(llama, '<llamada>', 'eval'), g)
+                simple = isinstance(v, (bool, int, str)) or (isinstance(v, float) and _mates.isfinite(v))
+                ret = {'t': type(v).__name__, 'v': v if simple else repr(v)}
+                if v is not None: vis.append(('o', repr(v) + '\\n'))
+    except _InputEnFuncion:
+        err = 'La función no debe pedir datos con input: le llegan por los paréntesis (sus parámetros)'
     except _Tarda:
         err = 'El programa tarda demasiado (¿un bucle que no termina?)'
     except _PideDato:
@@ -658,11 +844,11 @@ def _ejecutar(codigo, entradas, modo, limite=400000):
     except BaseException as e:
         n = type(e).__name__
         lin = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == '<tu programa>']
-        err = ('Línea ' + str(lin[-1]) + ': ' if lin else '') + _TRAD.get(n, n) + ('\\n(' + n + ': ' + str(e) + ')' if str(e) else '')
+        err = ('Línea ' + str(lin[-1]) + ': ' if lin else '') + _explica(e) + ('\\n(' + n + ': ' + str(e).split('\\n')[0] + ')' if str(e) else '')
     finally:
         sys.settrace(None)
         sys.stdout = viejo
-    return json.dumps({'vis': vis, 'out': ''.join(cap), 'err': err, 'pide': pide})
+    return json.dumps({'vis': vis, 'out': ''.join(cap[:fuera]), 'outf': '' if fuera is None else ''.join(cap[fuera:]), 'ret': ret, 'usada': usada, 'err': err, 'pide': pide})
 def _sintaxis(codigo):
     try:
         compile(codigo, '<tu programa>', 'exec')
@@ -684,10 +870,10 @@ async function iniciarPython() {
 }
 /* Comillas «tipográficas» que ponen el móvil o el Mac (“ ” ‘ ’) → comillas de Python */
 function comillasRectas(c) { return String(c).replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019\u201A]/g, "'"); }
-function ejecutar(codigo, entradas, modo) {
+function ejecutar(codigo, entradas, modo, llama = '', semilla = 1) {
   codigo = comillasRectas(codigo);
   const f = py.globals.get('_ejecutar');
-  const r = JSON.parse(f(codigo, py.toPy(entradas), modo));
+  const r = JSON.parse(f(codigo, py.toPy(entradas), modo, llama, semilla));
   f.destroy();
   return r;
 }
@@ -700,11 +886,12 @@ function pintarSalida(caja, r) {
 
 /* Consola: input() se escribe en la propia salida. Si el programa pide un dato que aún no
    tiene, se para; con cada dato escrito se vuelve a ejecutar desde el principio con todos
-   los datos (los programas del lab no dependen de nada más), así que se ve como una terminal. */
+   los datos, así que se ve como una terminal. El azar lleva una semilla nueva cada vez que se pulsa el botón, la misma
+   en todas las repeticiones: si no, con cada dato cambiarían los números que ya habían salido. */
 function consola(caja, codigo) {
-  const datos = [];
+  const datos = [], semilla = Math.floor(Math.random() * 1e9);
   const paso = () => {
-    const r = ejecutar(codigo, datos, 'practica');
+    const r = ejecutar(codigo, datos, 'practica', '', semilla);
     pintarSalida(caja, r);
     if (!r.pide) return;
     const e = document.createElement('input');
@@ -727,13 +914,14 @@ const CIERRES = ')]}"\'';
 /* Solo lo que se explica en la teoría (si se añade algo aquí, hay que explicarlo allí) */
 const PALABRAS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
   'for', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False',
-  'while', 'break', 'continue', 'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items'];
+  'while', 'break', 'continue', 'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items',
+  'def', 'return', 'None', 'import', 'from', 'random', 'randint', 'choice', 'shuffle', 'math', 'sqrt', 'pi', 'floor', 'ceil', 'datetime', 'date', 'today', 'days', 'year', 'month', 'day'];
 const CON_PARENTESIS = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'lower', 'upper',
-  'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items'];
+  'len', 'append', 'remove', 'max', 'min', 'sum', 'split', 'join', 'items', 'randint', 'choice', 'shuffle', 'sqrt', 'floor', 'ceil', 'date', 'today'];
 /* ---------- Colores del código ---------- */
 const ESTILOS = { noche: 'Noche', monokai: 'Monokai', purpura: 'Púrpura', bosque: 'Bosque', solarizado: 'Solarizado (claro)', papel: 'Papel (claro)', contraste: 'Alto contraste', sin: 'Sin colores' };
 const CLAVES_PY = ['if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'def', 'return', 'import', 'from', 'as', 'break', 'continue', 'pass', 'is'];
-const FUNCS_PY = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'len', 'lower', 'upper', 'abs', 'max', 'min', 'sum', 'append', 'remove', 'split', 'join', 'items'];
+const FUNCS_PY = ['print', 'input', 'int', 'float', 'str', 'range', 'round', 'type', 'len', 'lower', 'upper', 'abs', 'max', 'min', 'sum', 'append', 'remove', 'split', 'join', 'items', 'randint', 'choice', 'shuffle', 'sqrt', 'floor', 'ceil', 'date', 'today'];
 const TOKEN_PY = /(#[^\n]*)|([rRbBfF]{0,2}(?:"[^"\n]*"?|'[^'\n]*'?))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)|([=+\-*\/%<>!:]+)/g;
 function colorear(codigo) {
   const f = document.createDocumentFragment(); let i = 0, m;
@@ -1059,7 +1247,7 @@ function notaSesion(s) { const rs = retosNota(s); return Math.round(rs.reduce((t
    …» y los de práctica del alumno, en «🧩 Mis retos». El código va en su propia clave del navegador (y con ella, en la
    copia del aula). Lo superado en los aprobados se guarda además en la cuenta, como los del lab. En la nota de su sesión
    cuentan los que el aula da con nota «cuenta»; «practica» es evaluable, pero ya había terminado la sesión o entregado su
-   tarea cuando se aprobó (su nota no cambia). Las medallas y el «n / 26» son solo de los retos del lab. Las pruebas
+   tarea cuando se aprobó (su nota no cambia). Las medallas y el «n / 36» son solo de los retos del lab. Las pruebas
    declarativas se convierten aquí en { e, esp, ok } como las de RETOS_BASE y los textos se pintan con textContent
    (markdown limitado: párrafos, listas con «- », `código` y **negrita**), nunca como HTML. */
 let PROPIOS = [];
@@ -1172,7 +1360,7 @@ function ejemploPropio(texto) {
 }
 window.__retosPropios = { convertir: retoPropio, prueba: pruebaPropia };
 
-const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante'], [26, '📒', 'Maestro de los diccionarios']];
+const MEDALLAS = [[4, '🥉', 'Aprendiz'], [8, '🔀', 'Maestro del if'], [12, '🔁', 'Domador de bucles'], [16, '🏆', 'Pythonista'], [20, '🔄', 'Rey del while'], [24, '💎', 'Pythonista de diamante'], [26, '📒', 'Maestro de los diccionarios'], [31, '🧰', 'Artesano de funciones'], [36, '🚀', 'Programador de módulos']];
 
 function pintarCabecera() {
   $('quien-txt').textContent = (alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Sin nombre') + (correo ? ' · ' + correo : '');
@@ -1233,7 +1421,7 @@ function resumenPropuestos(l, cuentan) {
   return ' · 🧩 ' + l.filter(estaHecho).length + ' de ' + l.length + (uno ? ' reto propuesto, que ' : ' retos propuestos, que ') + (cuentan ? (uno ? 'cuenta' : 'cuentan') : (uno ? 'no cuenta' : 'no cuentan')) + ' para la nota';
 }
 function pintarRetos(s) {
-  $('retos-titulo').textContent = { 1: 'Sesión 1: entrada, salida y condicionales', 2: 'Sesión 2: bucles for', 3: 'Sesión 3: while, listas y diccionarios', p: '🧩 Mis retos (para practicar)' }[s];
+  $('retos-titulo').textContent = { 1: 'Sesión 1: entrada, salida y condicionales', 2: 'Sesión 2: bucles for', 3: 'Sesión 3: while, listas y diccionarios', 4: 'Sesión 4: funciones y módulos', p: '🧩 Mis retos (para practicar)' }[s];
   const deS = retosDe(s), delLab = deS.filter(r => !r.propio), prop = deS.filter(r => r.propio);
   $('retos-sub').textContent = s === 'p'
     ? prop.filter(estaHecho).length + ' de ' + prop.length + ' superados. Son los retos que has creado: sirven para practicar y no cuentan para la nota.'
@@ -1370,15 +1558,15 @@ $('comprobar-reto').addEventListener('click', () => {
   const falta = (r.req || []).filter(k => !new RegExp('\\b' + k + '\\b').test(sinCom));
   if (falta.length) { $('sal-reto').textContent = ''; mensaje('aviso', 'Este reto tiene que usar: ' + falta.join(', ')); informarDefensa(r.id, false, cod); telIntento(r.id, false, cod, 0); return; }
   let pasadas = 0, fallo = null;
-  for (const p of r.pr) {
-    const res = ejecutar(cod, p.e, 'reto');
-    if (!res.err && p.ok(res.out, res)) { pasadas++; continue; }
-    if (!fallo) fallo = { p, res };
+  for (const [i, p] of r.pr.entries()) {
+    const res = ejecutar(cod, p.e, 'reto', p.f);
+    if (pasaPrueba(p, res, i)) { pasadas++; continue; }
+    if (!fallo) fallo = { p, res, i };
   }
   /* Puntos del intento: parte de las pruebas que pasa (1 si las pasa todas) */
   telIntento(r.id, !fallo, cod, r.pr.length ? Math.round(pasadas / r.pr.length * 100) / 100 : (fallo ? 0 : 1));
   if (!fallo) {
-    pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto'));
+    pintarSalida($('sal-reto'), ejecutar(cod, r.pr[0].e, 'reto', r.pr[0].f));
     if (r.propio) {
       /* Reto propio: en su clave del navegador y, si está aprobado, también en la cuenta (el aula sabe si le cuenta) */
       const nuevo = !estaHecho(r), ahora = new Date().toISOString();
@@ -1402,7 +1590,7 @@ $('comprobar-reto').addEventListener('click', () => {
     pintarSalida($('sal-reto'), fallo.res);
     const datos = fallo.p.e.length ? 'Datos de la prueba: ' + fallo.p.e.join(' · ') + '\n' : '';
     mensaje('mal', '✗ Aún no: con algunos datos tu programa no hace lo que se pide. Arriba ves con cuáles falla.',
-      datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp));
+      datos + (fallo.res.err ? 'Error: ' + fallo.res.err : 'Se esperaba: ' + fallo.p.esp + (fallo.p.dev && fallo.res.ret && fallo.res.ret.t === 'NoneType' ? '\nTu función devuelve None (nada): ¿le falta el return?' : '') + (fallo.p.f && fallo.i === 0 && !fallo.res.usada ? '\nTu programa principal no llama a la función ' + fallo.p.f.split('(')[0] + ': úsala para obtener el resultado.' : '')));
     informarDefensa(r.id, false, cod);
   }
 });
@@ -1518,6 +1706,45 @@ const TEORIA = [
   { s: 3, t: 'Errores con bucles y colecciones', p: ['<b>Bucle infinito</b>: la condición del while nunca se hace falsa. Aquí sale «El programa tarda demasiado».', '<b>IndexError</b>: pides una posición que no existe. En una lista de 3, la última es <code>lista[2]</code> (o <code>lista[-1]</code>), no <code>lista[3]</code>.', '<b>KeyError</b>: pides una clave que no está en el diccionario. Compruébalo antes con <code>if clave in dic:</code>.', '<b>ValueError</b> con remove: quitas algo que no está en la lista.', 'Lista entre corchetes <code>[ ]</code> y diccionario entre llaves <code>{ }</code>; para leer un elemento, los dos usan corchetes: <code>lista[0]</code>, <code>dic["clave"]</code>.'],
     cod: 'notas = [7, 5, 9]\nprint(notas[3])',
     l: ['Posiciones 0, 1 y 2', 'IndexError: no hay posición 3. Arreglo: notas[2] o notas[-1]'] },
+  { s: 4, t: 'Funciones: def', p: ['Una <b>función</b> es un trozo de programa <b>con nombre</b> que puedes usar todas las veces que quieras. Ya usas muchas: <code>print</code>, <code>input</code>, <code>len</code>… Ahora vas a crear las tuyas.', 'Se <b>define</b> con <code>def</code>, el nombre, paréntesis y dos puntos. Lo que hace va debajo, <b>con sangría</b>.', 'Definirla <b>no la ejecuta</b>: solo la prepara. Se ejecuta al <b>llamarla</b>: su nombre con paréntesis, <code>linea()</code>.', 'Primero se define y después se llama. Las funciones van <b>arriba</b> y el programa principal, debajo y sin sangría.', 'Ventajas: no repites código, si hay que cambiar algo lo cambias en un solo sitio y el programa se lee mejor.'],
+    cod: 'def linea():\n    print("-" * 20)\n\nlinea()\nprint("MENÚ DEL DÍA")\nlinea()',
+    l: ['Define la función linea (aún no escribe nada)', 'Con sangría: lo que hace cada vez que se la llama', '', 'Primera llamada: escribe 20 guiones', 'Una línea normal del programa principal', 'Segunda llamada: otros 20 guiones, sin repetir el código'] },
+  { s: 4, t: 'Parámetros: los datos que entran', p: ['Un <b>parámetro</b> es una variable entre los paréntesis del <code>def</code>: recibe el dato con el que trabaja la función.', 'El valor se da al llamarla: en <code>anima("Betis")</code>, el parámetro <code>equipo</code> vale <code>"Betis"</code>.', 'Con cada llamada puede valer una cosa distinta: la misma función sirve para muchos datos.', 'También puedes darle una variable: <code>anima(e)</code>. No hace falta que se llame igual que el parámetro.', '⚠ Los datos le llegan por los paréntesis: dentro de la función <b>no hace falta</b> pedirlos con <code>input</code>.'],
+    cod: 'def anima(equipo):\n    print("¡Vamos,", equipo + "!")\n\nanima("Betis")\nanima("Cádiz")\ne = input("Tu equipo: ")\nanima(e)',
+    l: ['equipo es el parámetro: aún no tiene valor', 'Usa el parámetro como una variable más', '', 'equipo vale "Betis" → ¡Vamos, Betis!', 'equipo vale "Cádiz" → ¡Vamos, Cádiz!', 'El input va en el programa principal…', '…y el dato entra en la función por los paréntesis'] },
+  { s: 4, t: 'return: el resultado que sale', p: ['<code>return</code> <b>devuelve</b> un resultado a quien ha llamado a la función. Es la salida de la función, como los parámetros son la entrada.', 'La llamada <b>vale</b> lo que devuelve: se puede guardar (<code>p = con_iva(10)</code>), escribir (<code>print(con_iva(10))</code>) o usar en una cuenta (<code>con_iva(10) * 3</code>).', 'Al llegar a un <code>return</code>, la función <b>termina</b>: lo que haya debajo no se ejecuta.', 'En los retos de esta sesión, el corrector ejecuta tu programa y después <b>llama a tu función</b> con otros datos. Lo verás así: <code>&gt;&gt;&gt; con_iva(100)</code> y debajo lo que devuelve. Por eso el nombre tiene que ser <b>exactamente</b> el del enunciado.'],
+    cod: 'def con_iva(precio):\n    total = precio * 1.21\n    return total\n\np = con_iva(100)\nprint("Con IVA:", p)\nprint("Tres iguales:", con_iva(100) * 3)',
+    l: ['Recibe un precio', 'Calcula', 'Devuelve el resultado y termina', '', 'La llamada vale 121.0 y se guarda en p', 'Con IVA: 121.0', 'También se usa dentro de una cuenta: 363.0'] },
+  { s: 4, t: 'print no es return', p: ['<code>print</code> <b>enseña</b> algo en la pantalla: el programa no lo puede volver a usar.', '<code>return</code> <b>entrega</b> el resultado al programa, que decide qué hacer con él. No escribe nada.', 'Una función <b>sin return</b> devuelve <code>None</code>, que en Python significa «nada».', 'Si te sale <code>None</code> donde esperabas un resultado, casi siempre es que falta el <code>return</code>.', 'Costumbre útil: la función calcula y devuelve; el programa principal pide los datos y escribe.'],
+    cod: 'def mitad_mal(n):\n    print(n / 2)\n\ndef mitad(n):\n    return n / 2\n\na = mitad_mal(10)\nb = mitad(10)\nprint(a)\nprint(b + 1)',
+    l: ['Esta función solo escribe', 'Enseña 5.0 en la pantalla', '', 'Esta función devuelve', 'Entrega el resultado', '', 'Escribe 5.0, pero no devuelve nada: a vale None', 'No escribe nada: b vale 5.0', 'None', '6.0. Con a + 1 saldría un TypeError'] },
+  { s: 4, t: 'Varios parámetros y valores por defecto', p: ['Puede haber varios parámetros, separados por <b>comas</b>. Al llamar, los datos se reparten <b>en el mismo orden</b>.', 'Un parámetro puede llevar un <b>valor por defecto</b>: <code>def precio(personas, menu=12)</code>. Si no se lo das, usa ese.', 'Los que tienen valor por defecto van <b>al final</b>.', 'Al llamar puedes decir el nombre del parámetro: <code>precio(4, menu=15)</code>. Así se entiende mejor.', 'Si das datos de más o de menos, sale un <b>TypeError</b>.'],
+    cod: 'def precio(personas, menu=12):\n    return personas * menu\n\nprint(precio(4))\nprint(precio(4, 10))\nprint(precio(2, menu=20))',
+    l: ['menu vale 12 si no se dice otra cosa', 'Usa los dos parámetros', '', 'Solo personas: menu vale 12 → 48', 'En orden: personas 4 y menu 10 → 40', 'Diciendo el nombre: menu vale 20 → 40'] },
+  { s: 4, t: 'Variables de dentro y de fuera', p: ['Las variables que creas <b>dentro</b> de una función son <b>locales</b>: solo existen ahí y desaparecen cuando termina.', 'Por eso dos funciones pueden usar el mismo nombre (<code>total</code>, <code>i</code>) sin molestarse.', 'Desde fuera no se ven: si las usas en el programa principal, sale un <b>NameError</b>. Lo que haga falta fuera se saca con <code>return</code>.', 'Dentro sí se puede <b>leer</b> una variable de fuera, pero no cambiarla. Mejor pasarla como parámetro.', 'Lo que no cambia en todo el programa (una <b>constante</b>) se suele escribir arriba y en mayúsculas: <code>IVA = 1.21</code>.'],
+    cod: 'PUNTOS_POR_VIDA = 100\n\ndef puntuacion(monedas, vidas):\n    total = monedas + vidas * PUNTOS_POR_VIDA\n    return total\n\nfinal = puntuacion(35, 2)\nprint(final)\nprint(total)',
+    l: ['Constante: la pueden leer todas las funciones', '', 'Dos parámetros', 'total es local: solo existe aquí dentro', 'Sale su valor, no la variable', '', 'El valor devuelto se guarda en otra variable', '235', 'NameError: fuera de la función no hay ninguna variable total'] },
+  { s: 4, t: 'Funciones con bucles y condiciones', p: ['Dentro de una función vale todo lo que ya sabes: <code>if</code>, <code>for</code>, <code>while</code>, listas… Solo hay que sumar una sangría más.', 'Un <code>return</code> dentro de un <code>if</code> o de un bucle <b>termina la función en ese momento</b>, como un break, pero de toda la función.', 'Una función que devuelve <code>True</code> o <code>False</code> responde a una pregunta y se usa en un if: <code>if hay_suspenso(notas):</code>.', '⚠ El <code>return False</code> del final va <b>fuera del for</b>: solo se sabe que no hay ninguno después de mirarlos todos.', 'Para construir un texto se empieza con <code>""</code> (vacío) y en cada vuelta se le une algo: <code>r = r + letra</code>. Es un acumulador, pero de texto.'],
+    cod: 'def hay_suspenso(notas):\n    for n in notas:\n        if n < 5:\n            return True\n    return False\n\ndef separa(palabra):\n    r = ""\n    for letra in palabra:\n        r = r + letra + "."\n    return r\n\nprint(hay_suspenso([7, 4, 9]))\nprint(separa("sol"))',
+    l: ['Pregunta: ¿hay algún suspenso?', 'Mira las notas una a una', '¿Es un suspenso?', 'Ya sabe la respuesta: devuelve True y termina', 'Ha mirado todas y no había ninguno (fuera del for)', '', 'Devuelve un texto nuevo', 'Empieza vacío', 'Letra a letra', 'Une lo que llevaba, la letra y un punto', 'Al acabar el for, devuelve el texto completo', '', 'True (por el 4)', 's.o.l.'] },
+  { s: 4, t: 'Dividir un problema en funciones', p: ['Un problema grande se resuelve mejor partido en <b>problemas pequeños</b>: una función para cada uno, con un nombre que diga lo que hace.', 'Una función puede <b>llamar a otra</b>.', 'Prueba cada función por separado, con datos de los que sepas la respuesta, antes de juntarlas.', 'El programa principal queda corto y se lee como un resumen: pide, llama y escribe.', 'Buenos nombres: un verbo si hace algo (<code>dibuja</code>, <code>calcula_media</code>) y <code>es_</code> o <code>hay_</code> si responde sí o no.'],
+    cod: 'def media(notas):\n    return sum(notas) / len(notas)\n\ndef mensaje(notas):\n    if media(notas) >= 5:\n        return "Aprobado"\n    return "A recuperar"\n\nana = [6, 7, 8]\nleo = [3, 5, 4]\nprint("Ana:", mensaje(ana))\nprint("Leo:", mensaje(leo))',
+    l: ['Función pequeña: solo calcula la media', 'Devuelve un número', '', 'Otra función: decide el mensaje', 'Llama a media: no hace falta repetir la cuenta', 'Si se cumple, devuelve esto y termina', 'Solo llega aquí si no se cumplía: no hace falta else', '', 'Datos de prueba', 'Más datos', 'Ana: Aprobado (media 7)', 'Leo: A recuperar (media 4)'] },
+  { s: 4, t: 'Módulos: import', p: ['Un <b>módulo</b> es un archivo con funciones ya hechas. Python trae muchos: <code>random</code> (azar), <code>math</code> (matemáticas), <code>datetime</code> (fechas)…', 'Se cargan con <code>import</code>, <b>una vez y arriba del todo</b>. Después se usan con el nombre del módulo y un punto: <code>math.sqrt(16)</code>.', 'Con <code>from math import sqrt</code> traes solo esa función y la usas sin el nombre delante: <code>sqrt(16)</code>.', 'Sin el import sale un <b>NameError</b>, aunque el nombre esté bien escrito.', 'Tus propias funciones también pueden ir en un módulo: así se reparten los programas grandes en varios archivos.'],
+    cod: 'import math\nfrom random import randint\n\nprint(math.sqrt(16))\nprint(randint(1, 10))',
+    l: ['Carga el módulo math entero', 'Del módulo random, trae solo randint', '', 'Con el nombre del módulo y un punto: 4.0', 'Sin nombre delante: un número al azar del 1 al 10'] },
+  { s: 4, t: 'random: números y elecciones al azar', p: ['<code>random.randint(a, b)</code> da un <b>entero</b> al azar entre a y b, <b>los dos incluidos</b> (no como en range).', '<code>random.choice(lista)</code> elige un elemento de una lista, o una letra de un texto: <code>random.choice("aeiou")</code>.', '<code>random.shuffle(lista)</code> <b>desordena</b> la lista, como barajar. Cambia la propia lista y no devuelve nada.', '<code>random.random()</code> da un decimal entre 0 y 1.', '⚠ Cada llamada da un valor <b>nuevo</b>. Si lo necesitas dos veces (para escribirlo y para sumarlo), guárdalo en una variable.'],
+    cod: 'import random\nn = random.randint(1, 100)\nprint("Número premiado:", n)\nclase = ["Ana", "Luis", "Eva", "Leo"]\nprint("Sale a la pizarra:", random.choice(clase))\nrandom.shuffle(clase)\nprint("Orden de exposición:", clase)',
+    l: ['Carga el módulo', 'Un entero del 1 al 100, guardado en n', 'Cada vez que ejecutas sale uno distinto', 'Una lista', 'Elige a uno de los cuatro', 'Desordena la lista (la cambia por dentro)', 'Los cuatro, en otro orden'] },
+  { s: 4, t: 'math: raíces, pi y redondeos', p: ['<code>math.sqrt(x)</code> es la <b>raíz cuadrada</b>. Da siempre un decimal: <code>math.sqrt(9)</code> es <code>3.0</code>.', '<code>math.pi</code> es el número pi (3.14159…). Es un valor, no una función: va <b>sin paréntesis</b>.', '<code>math.floor(x)</code> redondea <b>hacia abajo</b> y <code>math.ceil(x)</code>, <b>hacia arriba</b>.', 'Sin módulo ya tenías <code>round(x, 2)</code>, que redondea al más cercano, y <code>**</code> para las potencias.'],
+    cod: 'import math\nlado = math.sqrt(49)\nprint(lado)\nprint(round(2 * math.pi * 10, 2))\nalumnos = 27\nprint(math.ceil(alumnos / 4))\nprint(math.floor(alumnos / 4))',
+    l: ['Carga el módulo', 'El lado de un cuadrado de área 49', '7.0', 'Longitud de una circunferencia de radio 10: 62.83', '', 'Mesas de 4 para que quepan todos: 6.75 → 7', 'Mesas que se llenan del todo: 6.75 → 6'] },
+  { s: 4, t: 'datetime: fechas', p: ['Para trabajar con fechas: <code>from datetime import date</code>.', '<code>date.today()</code> es la fecha de hoy. <code>date(2027, 6, 23)</code> crea una fecha: <b>año, mes y día</b>, en ese orden.', 'De una fecha se sacan sus partes: <code>f.year</code> (año), <code>f.month</code> (mes) y <code>f.day</code> (día).', 'Al <b>restar</b> dos fechas sale el tiempo que hay entre ellas; con <code>.days</code> tienes el número de días.', '⚠ Una fecha imposible, como <code>date(2027, 2, 30)</code>, da un <b>ValueError</b>.'],
+    cod: 'from datetime import date\ninicio = date(2026, 9, 15)\nfin = date(2027, 6, 23)\nprint("El curso dura", (fin - inicio).days, "días")\nhoy = date.today()\nprint("Hoy es", hoy.day, "del", hoy.month, "de", hoy.year)',
+    l: ['Trae date del módulo datetime', 'Año, mes, día', 'Otra fecha', 'Resta entre paréntesis y .days: 281 días', 'La fecha de hoy', 'Sus partes, en el orden que tú quieras'] },
+  { s: 4, t: 'Errores con funciones y módulos', p: ['<b>No pasa nada</b>: has definido la función, pero no la llamas. Falta una línea sin sangría con su nombre y paréntesis.', '<b>Sale None</b>: la función escribe con print o calcula, pero le falta el <code>return</code>.', '<b>NameError</b>: llamas a la función antes de definirla, usas fuera una variable de dentro o falta el <code>import</code>.', '<b>TypeError</b> «missing … argument»: le das menos datos de los que pide. «takes … but … were given»: le das de más.', '<b>AttributeError</b>: lo que pides detrás del punto no existe en ese módulo (<code>math.raiz</code> en vez de <code>math.sqrt</code>).', '<b>ModuleNotFoundError</b>: el nombre del módulo está mal escrito.'],
+    cod: 'def suma(a, b):\n    a + b\n\nprint(suma(2, 3))\nprint(suma(2))',
+    l: ['Recibe dos números', 'Calcula, pero no devuelve nada: falta return', '', 'Escribe None. Arreglo: return a + b', 'TypeError: missing 1 required positional argument. Arreglo: suma(2, 3)'] },
 ];
 let diapo = Math.min(leer('diapo', 0), TEORIA.length - 1);
 function pintarDiapo() {

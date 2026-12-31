@@ -216,7 +216,7 @@ Pruebas 88 a 91 (la API, simulada).
 **Material de los labs** (aula 1.71.4.114). `materialLab_({ lab, reto?, sesion?, max? })` (`Tutor.gs`) devuelve en texto la teoría y los enunciados que necesita la IA:
 
 - Con `reto` (índice desde 0 o, en Python, su id): su enunciado y los apartados de teoría que recomienda su pista 1. Sin él: los títulos de los retos y la teoría, entera o de una `sesion`.
-- `max`: 24.000 caracteres si no se dice otro; hoy cabe entero cualquier lab (Python, el mayor, unos 20.000). Lo que no cabe se queda fuera por apartados enteros y se dice cuáles.
+- `max`: 40.000 caracteres si no se dice otro; hoy cabe entero cualquier lab (Python, el mayor, unos 33.000). Lo que no cabe se queda fuera por apartados enteros y se dice cuáles.
 - `null` si el lab no tiene material (la reflexión y los labs propios). **No mira si el alumno tiene abierto el lab**: lo tiene que hacer quien la llame.
 - **De dónde sale**: `desplegar.js` lo saca de las páginas de `recursos/` con `herramientas/material-labs.js` y lo deja en `src/R_material.html` (no está en git, como los demás `R_*.html`). No hay que mantenerlo a mano: al cambiar un lab, cambia en el siguiente despliegue. Para verlo: `node herramientas/material-labs.js python`.
 - **Qué no lleva**: pistas (ni el texto de la 1), soluciones, pruebas ocultas, retos gemelos ni bancos de preguntas.

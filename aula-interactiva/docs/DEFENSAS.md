@@ -97,7 +97,7 @@ repetir de memoria la solución que ya entregó.
 | linux:14 | Permisos | Permisos de la copia | `copia.sh` ejecutable y quitar la lectura al **grupo** (`g-r`) |
 | linux:15 | Caza del tesoro | La llave perdida | `find` en `~/edificio`, copiar `llave.txt` |
 
-### Python básico (16 de 16) — `recursos/python-basico/index.html`, objeto `GEMELOS`
+### Python básico (36 de 36) — `recursos/python-basico/index.html`, objeto `GEMELOS`
 
 | Reto | Original | Gemelo | Qué cambia |
 |---|---|---|---|
@@ -117,6 +117,8 @@ repetir de memoria la solución que ya entregó.
 | python:13 (vocales) | Cuenta vocales | Cuenta las aes | Solo la letra `a` |
 | python:14 (triangulo) | Triángulo de asteriscos | Triángulo al revés | Filas de más a menos |
 | python:15 (fizz) | FizzBuzz | PingPong | Múltiplos de 2 y 7 (14 para los dos) |
+
+De `python:16` a `python:35` (sesiones 3 y 4), los títulos de los gemelos están en `GEMELOS_DEFENSA` (`DefensasPropuesta.gs`). En la sesión 4 el gemelo pide otra función, con otro nombre y otros datos.
 
 ### Sin gemelo (por ahora)
 

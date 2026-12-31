@@ -52,7 +52,17 @@ var SOLUCIONES_DEFENSA = {
     'votos = {}\nwhile True:\n    v = input("Voto: ")\n    if v == "fin":\n        break\n    if v in votos:\n        votos[v] += 1\n    else:\n        votos[v] = 1\nfor nombre, n in votos.items():\n    print(f"{nombre}: {n}")',
     'tablero = []\nfor f in range(3):\n    tablero.append(input(f"Fila {f + 1}: ").split())\nlineas = []\nfor f in range(3):\n    lineas.append(tablero[f])\nfor c in range(3):\n    lineas.append([tablero[0][c], tablero[1][c], tablero[2][c]])\nlineas.append([tablero[0][0], tablero[1][1], tablero[2][2]])\nlineas.append([tablero[0][2], tablero[1][1], tablero[2][0]])\nganador = "Nadie"\nfor l in lineas:\n    if l == ["X", "X", "X"]:\n        ganador = "X"\n    if l == ["O", "O", "O"]:\n        ganador = "O"\nif ganador == "Nadie":\n    print("Nadie gana")\nelse:\n    print("Gana", ganador)',
     'numero = input("Número: ")\nif numero == numero[::-1]:\n    print("Es capicúa")\nelse:\n    print("No es capicúa")',
-    'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")'
+    'precios = {}\nwhile True:\n    linea = input("Producto: ")\n    if linea == "fin":\n        break\n    partes = linea.split()\n    precios[partes[0]] = float(partes[1])\np = input("Buscar: ")\nif p in precios:\n    print(precios[p])\nelse:\n    print("No lo tenemos")',
+    'def despide(nombre):\n    print(f"Adiós, {nombre}. ¡Hasta pronto!")\n\nn = input("Nombre: ")\ndespide(n)',
+    'def a_libras(kilos):\n    return kilos * 2.2\n\nk = float(input("Kilos: "))\nprint("Son", a_libras(k), "libras")',
+    'def pared(filas, largo, ladrillo="="):\n    for i in range(filas):\n        print(ladrillo * largo)\n\nf = int(input("Filas: "))\nl = int(input("Largo: "))\npared(f, l)',
+    'def es_valido(usuario):\n    if len(usuario) > 12:\n        return False\n    for letra in usuario:\n        if letra == " ":\n            return False\n    return True\n\nu = input("Usuario: ")\nif es_valido(u):\n    print("Disponible")\nelse:\n    print("No vale")',
+    'def oculta(texto):\n    resultado = ""\n    for letra in texto:\n        if letra in "aeiou":\n            resultado = resultado + "_"\n        else:\n            resultado = resultado + letra\n    return resultado\n\nf = input("Frase: ")\nprint(oculta(f))',
+    'import random\n\ndef moneda():\n    return random.choice(["cara", "cruz"])\n\nn = int(input("¿Cuántos lanzamientos? "))\ntotal = 0\nfor i in range(n):\n    m = moneda()\n    print(m)\n    if m == "cara":\n        total += 1\nprint("Total:", total)',
+    'import random\n\nCIFRAS = "0123456789"\n\ndef nuevo_pin(n):\n    pin = ""\n    for i in range(n):\n        pin = pin + random.choice(CIFRAS)\n    return pin\n\nn = int(input("Cifras: "))\nprint(nuevo_pin(n))',
+    'import math\n\ndef area_circulo(radio):\n    return math.pi * radio ** 2\n\nr = float(input("Radio: "))\nprint("Área:", round(area_circulo(r), 2))',
+    'from datetime import date\n\ndef dias_para(dia, mes, anio):\n    fecha = date(anio, mes, dia)\n    return (fecha - date.today()).days\n\nd = int(input("Día: "))\nm = int(input("Mes: "))\na = int(input("Año: "))\nprint("Faltan", dias_para(d, m, a), "días")',
+    'import random\n\ndef resultado(tu, moneda):\n    if tu == moneda:\n        return "Aciertas"\n    return "Fallas"\n\ntotal = 0\nwhile True:\n    tu = input("¿Cara o cruz? ")\n    if tu == "fin":\n        break\n    moneda = random.choice(["cara", "cruz"])\n    r = resultado(tu, moneda)\n    print("Moneda:", moneda)\n    print(r)\n    if r == "Aciertas":\n        total += 1\nprint("Total:", total)'
   ],
   vonneumann: [
     '+ @12\n+ @13\nM @14\nfin',
@@ -114,7 +124,17 @@ var RESPUESTAS_YSI = {
     'No: «Hola» y «hola» son claves distintas. Se arregla pasando cada palabra a minúsculas con lower() antes de contarla.',
     'Los range(3) pasarían a range(4), cada fila y columna tendría 4 casillas y las diagonales también; mejor recorrerlas con bucles que escribir las casillas a mano.',
     'Diría que no lo es, porque «R» y «r» son letras distintas. Se arregla pasando la palabra a minúsculas con lower() antes de compararla con su vuelta.',
-    'Se queda el último: asignar a una clave que ya existe cambia su valor, porque en un diccionario cada clave está una sola vez.'
+    'Se queda el último: asignar a una clave que ya existe cambia su valor, porque en un diccionario cada clave está una sola vez.',
+    'NameError: Python lee de arriba abajo y al llegar a la llamada aún no conoce la función.',
+    'La función escribiría el número y devolvería None, así que además saldría «None» donde iba el resultado.',
+    'TypeError, porque falta un argumento. Se evita dándole los dos datos o poniendo también un valor por defecto a ese parámetro.',
+    'Otra comprobación dentro de la función: recorrer las letras y ver si alguna está en "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; si no hay ninguna, devolver False. El programa principal no cambia.',
+    'Las vocales mayúsculas no se cambiarían, porque «A» y «a» son distintas. Se arregla recorriendo texto.lower() (o añadiendo también las mayúsculas).',
+    'Serían dos resultados distintos, porque cada llamada es nueva: el total no coincidiría con lo escrito. Hay que guardarlo en una variable.',
+    'Comprobar antes de unirlo que no está ya (if c in clave: continue, con un while hasta llegar a n) o desordenar una lista de caracteres con shuffle y coger los n primeros.',
+    'Se perderían decimales: si después se usa en otra cuenta, el error crece. Mejor devolver el valor exacto y redondear al escribir.',
+    'ValueError: esa fecha no existe y date no la puede crear.',
+    'La función la trata como una jugada que no gana (Pierdes o Fallas). Se arregla en el programa principal: si no está en la lista de jugadas, avisar y continue.'
   ]
 };
 

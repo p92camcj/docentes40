@@ -3163,3 +3163,16 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Qué pestañas van en la barra? → SdA y sesiones, Abrir sesiones, Progreso y Defensas de hoy (decidió Claude)
 
 **Pendiente**: desplegar el aula y hacer el primer pedido real de un lab. Dukas: revisar las issues `lab a medida` en su vuelta periódica (paso 4 de `DUKAS.md`).
+
+## 2026-12-31 23:45 · Sesión 4 del lab de Python: funciones y módulos
+
+- Hecho por: hilo de Claude «Ampliar laboratorio de Python a sesión 4»
+
+> Lab de Python 1.19.0.33 y aula 1.73.0.119. 13 diapositivas (def, parámetros, return, print no es return, valores por defecto, variables locales, dividir un problema, import, random, math, datetime y errores), 10 retos nuevos al final (27-36), sus gemelos, banco de preguntas, soluciones, «¿Y si…?», chuleta, 4 ejemplos y 2 medallas (31 y 36 retos). Novedad en el corrector: una prueba puede llevar `f`, una llamada a la función del alumno que se hace después de su programa (`res.ret`, lo que devuelve; `res.outf`, lo que escribe); en la primera prueba, además, el programa tiene que usar la función. En la consola, el azar lleva una semilla por ejecución: sin ella, cada dato de `input()` cambiaría los números ya escritos. Errores de funciones y módulos explicados en español. `MAX_MATERIAL_TUTOR` sube a 40.000 caracteres para que siga cabiendo la teoría entera de Python. Comprobado con `probar.js` y en Chromium con Pyodide 0.26.4: los 10 retos se superan con su solución y no con el código inicial, los 36 gemelos pasan su autoprueba, 19 programas con fallos típicos no superan el reto, todos los ejemplos de la teoría se ejecutan y la página cabe en 390 px.
+
+**Decisiones**
+- ¿Qué entra en la sesión 4? → Funciones, return, módulos e import con random, math y datetime (decidió Julio)
+- ¿Cómo se corrige una función? → Se mira lo que escribe el programa y, además, se llama a la función con otros datos (decidió Claude)
+- ¿Cuánto dura? → El guion la reparte en dos clases, con corte antes de los módulos (propuesta de Claude)
+
+**Pendiente**: desplegar el aula y que Julio la abra a su grupo de Creación Digital. Después, Python gráfico y criptografía, que se apoyan en esta sesión.

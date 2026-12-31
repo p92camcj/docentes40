@@ -1,21 +1,22 @@
-# Python básico · Creación Digital — guion de 3 sesiones (1 h cada una)
+# Python básico · Creación Digital — guion de 4 sesiones (1 h cada una)
 
 **Recurso (con cuenta educaand, guarda la nota):** el lab «Python básico» del Aula interactiva; el alumnado lo abre desde su sesión.
 **De reserva, sin registro:** https://p92camcj.github.io/docentes40/recursos/python-basico/
 (Python funciona en el navegador; no hay que instalar nada. Sirve en el PC y en el móvil.)
 En el aula, cada alumno entra con su cuenta @g.educaand.es y sus retos se guardan solos; el avance y la nota de cada sesión se ven en la pestaña «Progreso» del panel del docente. Puede seguir desde cualquier ordenador.
 
-**Teoría para proyectar:** pestaña **📖 Teoría** (32 diapositivas; flechas ← → y «Pantalla completa»). Cada diapositiva explica una instrucción y su código línea a línea; «Probar este código» lo ejecuta en Práctica libre.
+**Teoría para proyectar:** pestaña **📖 Teoría** (45 diapositivas; flechas ← → y «Pantalla completa»). Cada diapositiva explica una instrucción y su código línea a línea; «Probar este código» lo ejecuta en Práctica libre.
 - Sesión 1: diapositivas 1-13 (programa, el editor, print, variables, tipos, input, conversión, f-strings, operadores, if, elif/else, and/or, errores).
 - Sesión 2: diapositivas 14-21 (bucle, range, anatomía del for, acumuladores, seguir un bucle a mano, for con texto, for + input, for + if).
 - Sesión 3: diapositivas 22-32 (while, while para pedir datos, break y continue, listas, recorrer y cambiar listas, slicing, split y join, diccionarios, items(), listas de listas, errores con colecciones).
+- Sesión 4: diapositivas 33-45 (def, parámetros, return, print no es return, varios parámetros y valores por defecto, variables locales, funciones con bucles, dividir un problema, import, random, math, datetime, errores con funciones y módulos).
 
 **Antes de clase (profesor)**
 - Abre la página una vez en el PC del aula: la primera carga baja Python (unos 10 MB) y tarda unos segundos.
 - Crea en Classroom una tarea «Retos de Python» para que suban la captura o el texto de **Mi nota** al final de la sesión 2.
 - Los retos se guardan en el navegador de cada alumno: que usen siempre el mismo ordenador o su perfil de Chrome con la cuenta educaand.
 
-**Nota:** 24 retos (8 por sesión). Nota = retos superados × 10 / 24. Medallas a los 4, 8, 12, 16, 20 y 24 retos.
+**Nota:** 36 retos (8, 8, 10 y 10). Cada sesión tiene su propia nota sobre 10 con sus retos; abrir una sesión nueva no cambia la de las anteriores. Medallas a los 4, 8, 12, 16, 20, 24, 26, 31 y 36 retos.
 Cada reto se corrige solo con varias pruebas fijas (datos distintos) y algunos exigen usar `if` o `for`.
 
 ---
@@ -59,7 +60,25 @@ Cada reto se corrige solo con varias pruebas fijas (datos distintos) y algunos e
 
 **Preguntas para la clase:** ¿Qué pasa si dentro del while no vuelves a pedir el dato? ¿En qué se diferencian break y continue? ¿Por qué `notas[3]` da error si la lista tiene 3 notas?
 **Para los rápidos:** en Adivina el número, como mucho 7 intentos; en Cuenta palabras, que «Hola» y «hola» cuenten como la misma.
-**Lo que viene después (sesión 4):** funciones, `return`, módulos e `import` (`random`, `math`). Las matrices con `numpy`, `matplotlib` y `fpdf` se dejan para cuando veamos modelos de IA.
+
+## Sesión 4 · Funciones y módulos
+
+Da para 1 h con los retos 27-32; con toda la teoría y los 10 retos, mejor dos clases (el corte natural es antes de los módulos).
+
+| Min | Qué se hace |
+|---|---|
+| 0-5 | Pregunta: ¿qué hacen `print`, `len` o `input`? Son funciones que ha escrito otra persona. Hoy escribimos las nuestras. |
+| 5-18 | **Teoría, diapositivas 33-37.** `def` y la llamada, parámetros, `return`. Parar en la 36 (**print no es return**): es donde más se equivocan. |
+| 18-35 | **Retos 27-29** (Tu primera función, Celsius a Fahrenheit, Rectángulo). Enseñar las líneas `>>>`: el corrector llama a su función con otros datos. |
+| 35-42 | **Teoría, diapositivas 38-40.** Variables locales, `return` dentro de un bucle y dividir un problema. |
+| 42-60 | **Retos 30-31** (¿Es segura la contraseña?, Mensaje en clave). |
+| 60-72 | **Teoría, diapositivas 41-45.** `import`, `random`, `math`, `datetime`. |
+| 72-115 | **Retos 32-36** (Dados, Generador de contraseñas, Distancia, Días vividos y, de reto final, Piedra, papel o tijera). |
+| 115-120 | «Mi nota». Cierre: ¿qué función de hoy volverías a usar en otro programa? |
+
+**Preguntas para la clase:** ¿Por qué sale `None`? ¿Qué pasa si llamo a la función antes de definirla? ¿Por qué `randint(1, 6)` llega al 6 y `range(1, 6)` no?
+**Para los rápidos:** en el Mensaje en clave, una función `descodifica` que lo deshaga (¿se puede siempre?); en Piedra, papel o tijera, que gane quien llegue antes a 3 victorias.
+**Lo que prepara:** los parámetros con medidas (Rectángulo, Distancia) son la base de Python gráfico, y las funciones que transforman un texto (Mensaje en clave), la de criptografía. Las matrices con `numpy`, `matplotlib` y `fpdf` se dejan para cuando veamos modelos de IA.
 
 ---
 
