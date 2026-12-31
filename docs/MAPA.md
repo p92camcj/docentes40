@@ -57,6 +57,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - Máquina de von Neumann (`vonneumann`, 10 retos, capturas) — `recursos/von-neumann/index.html`
 - Binario y ASCII (`binario`, 6 niveles de la escalera, capturas por medalla, sin telemetría) — `recursos/binario-ascii/index.html`
 - Python básico (`python`, 36 retos en 4 sesiones, Pyodide, gemelos; en los de funciones, la prueba lleva una llamada `f` que hace el corrector; retos propios: los aprobados en su sesión (los evaluables, en su nota) y los de práctica en «🧩 Mis retos», sin nota) — `recursos/python-basico/index.html` (+ `GUION.md`)
+- Prototipos por validar, fuera del aula y sin enlazar (Python gráfico con tortuga propia y Pillow; «Entrena tu IA» con scikit-learn reducido) — `recursos/prototipos/` (`py.js`: Python y módulos propios)
 - Reflexión Talent Land 2026 (`talentland`, sin retos, reflexión escrita) — `recursos/talent-land/index.html`
 - Labs propios del docente (`?r=LP-…`): página única para enlace (instrucciones, abrir la web y «Hecho»), tarea escrita (preguntas, mínimo de palabras, borrador y envío) y test (opción única, varias correctas y verdadero/falso, con intentos; lo corrige el servidor) — `src/LabPropio.html`, `LabsPropios.gs` (`fichaLabPropio_`, `accionLabPropio_`)
 - Puente del aula dentro de cada lab (`window.__aulaTareas`, `__aulaTel`, `__aulaDefensa`, aviso de tareas) — `Recursos.gs`, `TareasBloqueo.gs` (`tareasJs_`), `Telemetria.gs` (`telemetriaJs_`)
