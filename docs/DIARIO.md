@@ -3188,3 +3188,14 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Biblioteca completa o reducida? → Reducida en el lab, con los mismos nombres (propuesta de Claude)
 
 **Pendiente**: que Julio pruebe los tres prototipos. Después, integrarlos con 10 retos por sesión, teoría y guardado del aula. Siguientes prototipos: Wordle de colores, SQL y redes.
+
+## 2027-01-01 00:05 · Prototipo del Wordle de colores (TIC 1)
+
+- Hecho por: hilo de Claude «Idear labs para las SdA pendientes»
+
+> `recursos/prototipos/wordle-colores.html`, sin integrar en el aula y sin enlazar. Tres partes: jugar (con modo sin ver el color), aprender hexadecimal y RGB, y montar el juego en 10 retos con fórmulas de verdad en español (EXTRAE, HEX.A.DEC, ABS, SI, Y, SI.ERROR, BUSCARV con dólares y SPARKLINE). Cada fórmula se calcula con HyperFormula 3.0.0 (jsdelivr, licencia GPL-3), se copia a la fila de abajo y se prueba con otros datos. HyperFormula no conoce SPARKLINE: ese reto se corrige comparando la fórmula. Además, el juego terminado está en una hoja de Google en la carpeta del proyecto, solo con funciones y sin Apps Script. Comprobado en Chromium a 390 y 1280 px: las 10 soluciones superan su reto y 18 respuestas erróneas no. En la hoja real, con dos intentos de ejemplo, se calculan los decimales, las pistas y los colores.
+
+**Decisiones**
+- ¿Wordle de palabras o de colores? → De colores RGB y hexadecimal (idea de Julio)
+
+**Pendiente**: que Julio lo pruebe. Siguientes prototipos: SQL y redes.
