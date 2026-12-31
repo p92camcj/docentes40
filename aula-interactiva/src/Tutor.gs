@@ -316,9 +316,9 @@ function preguntarClaudeTutor_(d) {
 /* ---------- Material de los labs ---------- */
 /**
  * Caracteres de materialLab_ si no se pide otro máximo: cabe la teoría entera de cualquier lab de hoy (la de Python, unos
- * 20.000) y deja sitio para las instrucciones y la conversación en MAX_ENTRADA_CLAUDE.
+ * 33.000) y deja sitio para las instrucciones y la conversación en MAX_ENTRADA_CLAUDE.
  */
-var MAX_MATERIAL_TUTOR = 24000;
+var MAX_MATERIAL_TUTOR = 40000;
 
 /**
  * Teoría y enunciados de un lab, en texto, para dárselos a la IA. d: { lab, reto? (índice desde 0 o, en Python, su id),

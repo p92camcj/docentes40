@@ -32,7 +32,8 @@ var GEMELOS_DEFENSA = {
     'Billete de autobús', 'Del 5 al 15', 'Tabla de sumar', 'Producto hasta n', 'Cuenta atrás hasta 0', 'Gasto medio',
     'Cuenta las aes', 'Triángulo al revés', 'Reto final: PingPong',
     'PIN del móvil', 'Adivina el año', 'Cuenta los pares', 'Lista de invitados', 'Temperaturas', 'Siglas', 'Recuento de votos', 'Tres en raya',
-    'Capicúa', 'Reto final: precios de la tienda']
+    'Capicúa', 'Reto final: precios de la tienda',
+    'Función de despedida', 'De kilos a libras', 'Levanta una pared', '¿Vale el nombre de usuario?', 'Vocales ocultas', 'Lanzar monedas', 'Generador de PIN', 'Área del círculo', '¿Cuánto falta?', 'Reto final: cara o cruz']
 };
 
 /** Plantillas de preguntas. {t}: título del reto que defiende (el gemelo si lo hay). */
@@ -94,7 +95,17 @@ var PREGUNTAS_YSI = {
     '¿Y si escribes la misma palabra una vez en mayúscula y otra en minúscula? ¿Cuenta como la misma? ¿Cómo lo arreglarías?',
     '¿Y si el tablero fuera de 4 × 4? ¿Qué partes de tu programa tendrías que cambiar?',
     '¿Y si el usuario escribiera la palabra con alguna mayúscula, como «Radar»? ¿Qué diría tu programa y cómo lo arreglarías?',
-    '¿Y si se escribe dos veces el mismo nombre con datos distintos? ¿Cuál se queda en el diccionario y por qué?'
+    '¿Y si se escribe dos veces el mismo nombre con datos distintos? ¿Cuál se queda en el diccionario y por qué?',
+    '¿Y si escribieras la llamada antes que el def? ¿Qué pasaría?',
+    '¿Y si cambiaras return por print dentro de la función? ¿Qué se vería al escribir el resultado?',
+    '¿Y si llamaras a la función con un solo dato? ¿Qué error sale y cómo lo evitarías?',
+    '¿Y si quisieras exigir también que haya alguna letra mayúscula? ¿Qué añadirías a la función?',
+    '¿Y si el mensaje llevara mayúsculas? ¿Qué haría tu función y cómo lo arreglarías?',
+    '¿Y si llamaras a tu función una vez para escribir el resultado y otra para contarlo? ¿Qué fallaría?',
+    '¿Y si quisieras que ningún carácter saliera dos veces? ¿Cómo lo harías?',
+    '¿Y si la función redondeara el resultado antes de devolverlo? ¿Qué inconveniente tendría?',
+    '¿Y si alguien escribe el 30 de febrero? ¿Qué pasa y por qué?',
+    '¿Y si el usuario escribe una jugada que no existe? ¿Qué hace tu programa y cómo lo arreglarías?'
   ]
 };
 

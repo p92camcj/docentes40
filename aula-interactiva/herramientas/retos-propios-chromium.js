@@ -199,7 +199,7 @@ async function escena(p, comprobar) {
   comprobar('nota: la sesión 2, 0,75 de 9 (con la pista 2); la 1 no cambia con el exento', (await nota(2)) === 0.8 && (await nota(1)) === 1.1, [await nota(1), await nota(2)]);
   await clic('nav button[data-vista="nota"]'); await esperar(200);
   comprobar('«Mi nota»: 1 de 9 retos en las sesiones 1 y 2, y los que cuentan en la tabla', /1 de 9 retos.*1 de 9 retos.*0 de 10 retos/.test(await texto('#nota-num')) && /🧩 Los tres primeros del 3/.test(await texto('#tabla-res')) && !/El exento/.test(await texto('#tabla-res')), await texto('#nota-num'));
-  comprobar('el recuento «n / 26» del lab no cambia', (await texto('#nota-cab')) === notaAntes, [notaAntes, await texto('#nota-cab')]);
+  comprobar('el recuento «n / 36» del lab no cambia', (await texto('#nota-cab')) === notaAntes, [notaAntes, await texto('#nota-cab')]);
   comprobar('lo superado y el código se guardan en «python-basico-propios»', await js('(() => { const o = JSON.parse(localStorage.getItem("python-basico-propios")); return !!(o["RP-PRACT001"].h && o["RP-PRACT002"].h && o["RP-APROB003"].h && /range\\(2, n \\+ 1, 2\\)/.test(o["RP-PRACT001"].c) && o["RP-PRACT001"].p === 2); })()'));
   /* Telemetría: intentos con el reto_id y nada de guardarRetoPython / usarPistaPython para ellos */
   await js('window.__aulaTel.enviar()'); await esperar(500);

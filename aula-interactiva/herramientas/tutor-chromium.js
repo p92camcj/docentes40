@@ -156,7 +156,7 @@ async function recorrido([tam, ancho, alto]) {
     const visible = () => js('document.querySelector(\'.tutor select[aria-label="Reto"]\').offsetParent !== null');
     comprobar('sin lab, no se pide reto', !(await visible()));
     await elegir('Lab', 'G774|python');
-    comprobar('con Python, sus 26 retos por sesiones', await visible() && await js('document.querySelectorAll(\'.tutor select[aria-label="Reto"] option\').length') === 27 && await js('document.querySelectorAll(".tutor optgroup").length') === 3);
+    comprobar('con Python, sus 36 retos por sesiones', await visible() && await js('document.querySelectorAll(\'.tutor select[aria-label="Reto"] option\').length') === 37 && await js('document.querySelectorAll(".tutor optgroup").length') === 4);
     await elegir('Reto', 'doble');
 
     /* 3. Preguntar: espera a la vista y respuesta hostil como texto, con su bloque de código */
@@ -199,7 +199,7 @@ async function recorrido([tam, ancho, alto]) {
     await foto('notas');
     await pulsar('🧩 Mis retos'); await hasta('document.querySelector(".consulta-tutor b").textContent.indexOf("Mis retos") >= 0');
     x = await js('document.querySelector(".consulta-tutor").textContent');
-    comprobar('«Mis retos»: por materia, 2 de 26 en Python y cada reto con su estado', x.indexOf('2 de 26 retos') >= 0 && x.indexOf('✔ 1. Hola, mundo') >= 0 && x.indexOf('○ 3. El doble') >= 0 && x.indexOf('CDyPC I') >= 0, x.slice(0, 400));
+    comprobar('«Mis retos»: por materia, 2 de 36 en Python y cada reto con su estado', x.indexOf('2 de 36 retos') >= 0 && x.indexOf('✔ 1. Hola, mundo') >= 0 && x.indexOf('○ 3. El doble') >= 0 && x.indexOf('CDyPC I') >= 0, x.slice(0, 400));
     await js('document.querySelector(".consulta-tutor details").open = true');
     await foto('retos');
     comprobar('no gastan pregunta ni llaman a la IA', ia.vistas.length === 3 && await quedan() === 'Te quedan 2 preguntas esta semana');

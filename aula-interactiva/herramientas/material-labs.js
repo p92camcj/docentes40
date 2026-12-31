@@ -179,5 +179,5 @@ if (require.main === module) {
   const m = construirMaterial(), lab = process.argv[2];
   if (lab) m[lab].teoria.concat(m[lab].retos).forEach(a => console.log('## ' + a.t + '\n' + a.x + '\n'));
   else Object.keys(m).forEach(k => console.log(k + ': ' + m[k].teoria.length + ' apartados, ' + m[k].teoria.reduce((n, a) => n + a.x.length, 0) + ' caracteres (sesiones: ' +
-    [1, 2, 3].map(s => m[k].teoria.filter(a => a.s === s).reduce((n, a) => n + a.x.length, 0)).join(', ') + '); ' + m[k].retos.length + ' retos, ' + m[k].retos.reduce((n, a) => n + a.x.length, 0)));
+    [1, 2, 3, 4].map(s => m[k].teoria.filter(a => a.s === s).reduce((n, a) => n + a.x.length, 0)).join(', ') + '); ' + m[k].retos.length + ' retos, ' + m[k].retos.reduce((n, a) => n + a.x.length, 0)));
 }

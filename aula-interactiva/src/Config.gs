@@ -49,13 +49,15 @@ var CATALOGO = {
     /* Entrega con capturas (Entregas.gs): la nota sale de la medalla de los «retos de pizarra», como en el lab (decisión de Julio) */
     medallas: [{ nota: 0, texto: 'Sin medalla' }, { nota: 5, texto: '🥉 Bronce' }, { nota: 6, texto: '🥈 Plata' }, { nota: 7, texto: '🥇 Oro' },
       { nota: 8, texto: '💠 Platino' }, { nota: 9, texto: '💎 Diamante' }, { nota: 10, texto: '💎 Diamante y 4 aciertos más' }] },
-  python: { titulo: 'Python básico', descripcion: 'Programas en Python en el navegador: print, input, condiciones, bucles y listas.',archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
-    retos: 26, sesiones: [8, 8, 10], ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
+  python: { titulo: 'Python básico', descripcion: 'Programas en Python en el navegador: print, input, condiciones, bucles, listas, funciones y módulos.',archivo: 'R_python', prefijo: 'python-basico-', servidor: 'python',
+    retos: 36, sesiones: [8, 8, 10, 10], ids: ['hola', 'saludo', 'doble', 'rect', 'par', 'mayor', 'nota', 'cine',
       'contar', 'tabla', 'suma', 'despegue', 'media', 'vocales', 'triangulo', 'fizz',
-      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda'],
+      'clave', 'adivina', 'positivos', 'compra', 'maximo', 'reves', 'frecuencia', 'magico', 'palindromo', 'agenda',
+      'fsaluda', 'fahrenheit', 'rectangulo', 'segura', 'codifica', 'dados', 'generador', 'distancia', 'vividos', 'ppt'],
     nombres: ['Hola, mundo', 'Saludo personal', 'El doble', 'Área del rectángulo', 'Par o impar', 'El mayor de dos', 'Calificación', 'Entrada de cine',
       'Cuenta hasta 10', 'Tabla de multiplicar', 'Suma hasta n', 'Cuenta atrás', 'Media de notas', 'Cuenta vocales', 'Triángulo de asteriscos', 'Reto final: FizzBuzz',
-      'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Cuadrado mágico', 'Palíndromo', 'Reto final: agenda de teléfonos'] },
+      'Contraseña', 'Adivina el número', 'Suma los positivos', 'Lista de la compra', 'Mayor, menor y media', 'Frase al revés', 'Cuenta palabras', 'Cuadrado mágico', 'Palíndromo', 'Reto final: agenda de teléfonos',
+      'Tu primera función', 'De Celsius a Fahrenheit', 'Dibuja un rectángulo', '¿Es segura la contraseña?', 'Mensaje en clave', 'Tirar dados', 'Generador de contraseñas', 'Distancia entre dos puntos', 'Días vividos', 'Reto final: piedra, papel o tijera'] },
   /* Reflexión escrita: el docente la lee en «Capturas» y pone la nota (Reflexion.gs) */
   talentland: { titulo: 'Reflexión Talent Land 2026', descripcion: 'Reflexión escrita sobre Talent Land, sin retos: la corrige el docente.',archivo: 'R_talentland', prefijo: 'talent-land-', servidor: 'reflexion', retos: 0 }
 };
