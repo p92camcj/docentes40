@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Python gráfico (prototipo)</title><link rel="stylesheet" href="estilo.css">
+<style>
+.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 12px; align-items: start; }
+.retos { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; } .retos button { flex: none; } .retos .hecho::after { content: ' ✓'; }
+#lienzo { width: 100%; aspect-ratio: 1; display: block; background: #fff; border: 1px solid var(--linea); border-radius: 10px; }
+.lado { position: sticky; top: 10px; } #solucion { display: block; } details { margin-top: 10px; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+@media (max-width: 860px) { .dos { grid-template-columns: minmax(0, 1fr); } .lado { position: static; } }
+</style></head><body><div class="env">
+<h1>Python gráfico</h1><p class="suave">Prototipo: 7 retos de muestra. El modelo sale en gris claro y tu dibujo, encima.</p>
+<nav class="retos" id="retos" aria-label="Retos"></nav>
+<div class="dos"><section class="tarjeta"><h2 id="tit"></h2><p id="enun"></p>
+<textarea id="cod" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Tu programa"></textarea>
+<div class="fila"><button class="prim" id="probar" disabled>Cargando Python…</button><button id="vuelta">Empezar de cero</button></div>
+<div id="res" aria-live="polite"></div>
+<details><summary>Órdenes que puedes usar</summary><p class="peq" id="chuleta"></p></details>
+<details><summary>Ver una solución (solo en el prototipo)</summary><pre id="sol"></pre><button id="usar">Ponerla en el editor</button></details></section>
+<section class="tarjeta lado"><canvas id="lienzo" width="800" height="800" role="img" aria-label="Tu dibujo y el modelo"></canvas>
+<div class="fila"><button id="modelo" aria-pressed="true">Ver el modelo</button><button id="bajar">Descargar el dibujo</button></div></section></div></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script><script src="py.js"></script>
+<script>
+const $ = i => document.getElementById(i);
+const TORT = '<code>forward(100)</code> avanza · <code>left(90)</code> y <code>right(90)</code> giran · <code>penup()</code> y <code>pendown()</code> suben y bajan el lápiz · <code>goto(x, y)</code> va a un punto · <code>color("red")</code> · <code>pensize(3)</code> · <code>begin_fill()</code> y <code>end_fill()</code> rellenan · <code>circle(radio, grados)</code> dibuja un arco. El centro es (0, 0) y el lienzo mide 400 × 400.';
+const FOTO = '<code>Image.open("foto.png")</code> abre la foto · <code>foto.size</code> da ancho y alto · <code>foto.getpixel((x, y))</code> da los tres números del color · <code>foto.putpixel((x, y), (r, g, b))</code> lo cambia · <code>foto.show()</code> la enseña.';
+const RETOS = [
+  { t: 'Cuadrado', e: 'Dibuja un cuadrado de 120 de lado. Usa un bucle <code>for</code>.', pide: ['for'], ini: 'import turtle\n\nturtle.forward(120)\n', sol: 'import turtle\n\nfor i in range(4):\n    turtle.forward(120)\n    turtle.left(90)\n' },
+  { t: 'Estrella', e: 'Dibuja una estrella de 5 puntas rellena de color <code>gold</code>. Cada línea mide 200 y en cada punta se gira 144 grados a la derecha.', pide: ['for'], color: true, ini: 'import turtle\n\nturtle.color("gold")\nturtle.begin_fill()\n\nturtle.end_fill()\n', sol: 'import turtle\n\nturtle.color("gold")\nturtle.begin_fill()\nfor i in range(5):\n    turtle.forward(200)\n    turtle.right(144)\nturtle.end_fill()\n' },
+  { t: 'Polígonos', e: 'Crea la función <code>poligono(lados, largo)</code> y úsala tres veces, desde el mismo punto, para dibujar un triángulo, un cuadrado y un hexágono de 90 de lado.', pide: ['for', 'def'], ini: 'import turtle\n\ndef poligono(lados, largo):\n    pass\n\npoligono(3, 90)\n', sol: 'import turtle\n\ndef poligono(lados, largo):\n    for i in range(lados):\n        turtle.forward(largo)\n        turtle.left(360 / lados)\n\nfor n in [3, 4, 6]:\n    poligono(n, 90)\n' },
+  { t: 'Rosetón', e: 'Dibuja 12 cuadrados de 100 de lado. Después de cada uno, gira 30 grados. Necesitas un bucle dentro de otro.', pide: ['for2'], ini: 'import turtle\n\nfor i in range(12):\n    pass\n', sol: 'import turtle\n\nfor i in range(12):\n    for j in range(4):\n        turtle.forward(100)\n        turtle.left(90)\n    turtle.left(30)\n' },
+  { t: 'Espiral de Fibonacci', e: 'Dibuja 10 cuartos de círculo seguidos con <code>circle(radio, 90)</code>. Los radios son 2, 2, 4, 6, 10, 16…: cada uno es la suma de los dos anteriores.', pide: ['for'], ini: 'import turtle\n\na = 2\nb = 2\nfor i in range(10):\n    turtle.circle(a, 90)\n', sol: 'import turtle\n\na = 2\nb = 2\nfor i in range(10):\n    turtle.circle(a, 90)\n    a, b = b, a + b\n' },
+  { t: 'Árbol fractal', e: 'Dibuja un árbol con una función que se llama a sí misma. El tronco mide 90; cada rama mide 0,7 veces la anterior y se abre 30 grados a cada lado. Las ramas de menos de 10 no se dibujan.', pide: ['def', 'recursiva'], ini: 'import turtle\n\ndef rama(largo):\n    if largo < 10:\n        return\n    turtle.forward(largo)\n    # aquí van las dos ramas\n    turtle.backward(largo)\n\nturtle.left(90)\nrama(90)\n', sol: 'import turtle\n\ndef rama(largo):\n    if largo < 10:\n        return\n    turtle.forward(largo)\n    turtle.left(30)\n    rama(largo * 0.7)\n    turtle.right(60)\n    rama(largo * 0.7)\n    turtle.left(30)\n    turtle.backward(largo)\n\nturtle.left(90)\nrama(90)\n' },
+  { t: 'Foto en negativo', foto: true, e: 'Convierte la foto en su negativo, píxel a píxel. Cada número del color pasa a ser 255 menos ese número.', pide: ['for2'], ini: 'from PIL import Image\n\nfoto = Image.open("foto.png")\nancho, alto = foto.size\n\nfor x in range(ancho):\n    for y in range(alto):\n        r, g, b = foto.getpixel((x, y))\n        foto.putpixel((x, y), (r, g, b))\n\nfoto.show()\n', sol: 'from PIL import Image\n\nfoto = Image.open("foto.png")\nancho, alto = foto.size\n\nfor x in range(ancho):\n    for y in range(alto):\n        r, g, b = foto.getpixel((x, y))\n        foto.putpixel((x, y), (255 - r, 255 - g, 255 - b))\n\nfoto.show()\n' },
+  { t: 'Lienzo libre', libre: true, e: 'Dibuja lo que quieras. Cuando te guste, descárgalo.', pide: [], ini: 'import turtle\n\nturtle.bgcolor("midnightblue")\ncolores = ["cyan", "deeppink", "gold"]\nfor i in range(120):\n    turtle.color(colores[i % 3])\n    turtle.forward(i * 2)\n    turtle.left(121)\n', sol: '' }];
+const AVISO = { for: 'Falta usar un bucle.', for2: 'Hacen falta dos bucles, uno dentro del otro.', def: 'Falta crear una función con def.', recursiva: 'La función tiene que llamarse a sí misma.' };
+let n = 0, listo = false, mio = [], ref = [], conModelo = true, anim = 0;
+const guardado = (k, v) => { try { if (v === undefined) return localStorage.getItem('proto-grafico-' + k); localStorage.setItem('proto-grafico-' + k, v); } catch (e) { return null; } };
+/* Dibuja una lista de trazos. unidades → píxeles: escala e; dx, dy en unidades. gris: el modelo */
+function pinta(c, ops, e, dx = 0, dy = 0, gris) {
+  const T = c.canvas.width / 2, X = x => T + (x + dx) * e, Y = y => T - (y + dy) * e; c.lineCap = c.lineJoin = 'round';
+  for (const o of ops) {
+    if (o[0] === 'b') { if (!gris) { c.fillStyle = o[1]; c.fillRect(0, 0, T * 2, T * 2); } }
+    else if (o[0] === 'l') { c.strokeStyle = gris || o[5]; c.lineWidth = gris === '#000' ? 3 : Math.max(o[6], gris ? 6 : 1.2) * e; c.beginPath(); c.moveTo(X(o[1]), Y(o[2])); c.lineTo(X(o[3]), Y(o[4])); c.stroke(); }
+    else if (o[0] === 'f') { c.fillStyle = gris || o[2]; c.beginPath(); o[1].forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.fill('evenodd'); }
+    else if (o[0] === 'd') { c.fillStyle = gris || o[4]; c.beginPath(); c.arc(X(o[1]), Y(o[2]), o[3] / 2 * e, 0, 7); c.fill(); }
+    else if (o[0] === 't') { c.fillStyle = gris || o[4]; c.font = o[5] * e + 'px sans-serif'; c.fillText(o[3], X(o[1]), Y(o[2])); }
+    else if (o[0] === 'i') { const b = atob(o[3]), k = document.createElement('canvas'); k.width = o[1]; k.height = o[2]; const d = new ImageData(o[1], o[2]); for (let i = 0, j = 0; i < b.length; i += 3) { d.data[j++] = b.charCodeAt(i); d.data[j++] = b.charCodeAt(i + 1); d.data[j++] = b.charCodeAt(i + 2); d.data[j++] = 255; } k.getContext('2d').putImageData(d, 0, 0); const z = Math.min(T * 2 / o[1], T * 2 / o[2]); c.imageSmoothingEnabled = false; c.drawImage(k, T - o[1] * z / 2, T - o[2] * z / 2, o[1] * z, o[2] * z); }
+  }
+}
+function caja(ops) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const p = (x, y) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }; ops.forEach(o => { if (o[0] === 'l') { p(o[1], o[2]); p(o[3], o[4]); } else if (o[0] === 'f') o[1].forEach(q => p(...q)); else if (o[0] === 'd') p(o[1], o[2]); }); return c < a ? null : { w: c - a, h: d - b, x: (a + c) / 2, y: (b + d) / 2 }; }
+const centro = () => { const k = caja(ref); return k ? [-k.x, -k.y] : [0, 0]; };
+function escena(hasta) {
+  const c = $('lienzo').getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 800, 800);
+  const r = RETOS[n], ops = mio.slice(0, hasta), img = ops.some(o => o[0] === 'i');
+  const q = r.foto ? null : caja(ref), fuera = q && (Math.abs(q.x) + q.w / 2 > 190 || Math.abs(q.y) + q.h / 2 > 190), [dx, dy] = fuera ? centro() : [0, 0];
+  if (conModelo && ref.length && !r.foto) pinta(c, ref, 2, dx, dy, '#d5dbe8'); else if (conModelo && r.foto && !img) pinta(c, ref, 2);
+  pinta(c, ops, 2, dx, dy);
+}
+function animar() { cancelAnimationFrame(anim); if (matchMedia('(prefers-reduced-motion: reduce)').matches || mio.length < 2) return escena(); const t0 = performance.now(), dura = Math.min(2500, mio.length * 120); const f = t => { const p = Math.min(1, (t - t0) / dura); escena(Math.ceil(p * mio.length)); if (p < 1) anim = requestAnimationFrame(f); }; anim = requestAnimationFrame(f); }
+/* Compara la tinta de los dos dibujos, centrados, admitiendo 4 unidades de separación */
+function tinta(ops) { const k = caja(ops), c = document.createElement('canvas'); c.width = c.height = 420; const x = c.getContext('2d', { willReadFrequently: true }); pinta(x, ops, .7, -k.x, -k.y, '#000'); const d = x.getImageData(0, 0, 420, 420).data, r = new Uint8Array(420 * 420); for (let i = 0; i < r.length; i++) r[i] = d[i * 4 + 3] > 100 ? 1 : 0; return r; }
+function cubre(a, b) { let t = 0, s = 0; const R = 3; for (let i = 0; i < a.length; i++) if (a[i]) { t++; const x = i % 420, y = (i - x) / 420; busca: for (let v = Math.max(0, y - R); v <= Math.min(419, y + R); v++) for (let u = Math.max(0, x - R); u <= Math.min(419, x + R); u++) if (b[v * 420 + u]) { s++; break busca; } } return t ? s / t : 0; }
+function colorRGB(c) { const k = colorRGB.c = colorRGB.c || document.createElement('canvas').getContext('2d'); k.fillStyle = '#000'; k.fillStyle = c; return k.fillStyle; }
+const colores = ops => new Set(ops.filter(o => 'lfd'.includes(o[0])).map(o => colorRGB(o[0] === 'l' ? o[5] : o[0] === 'f' ? o[2] : o[4])));
+function corrige(r, x) {
+  if (x.err) return x.err;
+  if (r.foto) { const a = x.ops.filter(o => o[0] === 'i').pop(), b = ref[0]; if (!a) return 'No has enseñado ninguna imagen: falta foto.show().'; if (a[1] !== b[1] || a[2] !== b[2]) return 'La imagen no tiene el mismo tamaño que la original.'; const p = atob(a[3]), q = atob(b[3]); let mal = 0; for (let i = 0; i < p.length; i += 3) if ([0, 1, 2].some(k => Math.abs(p.charCodeAt(i + k) - q.charCodeAt(i + k)) > 2)) mal++; if (mal) return `Hay ${mal} píxeles de ${p.length / 3} que no coinciden con el negativo.`; }
+  else {
+    const a = caja(x.ops), b = caja(ref); if (!a) return 'No has dibujado nada todavía.';
+    if (Math.abs(a.w - b.w) > 6 || Math.abs(a.h - b.h) > 6) return `Tu dibujo ocupa ${Math.round(a.w)} × ${Math.round(a.h)} y el modelo, ${Math.round(b.w)} × ${Math.round(b.h)}.`;
+    const p = tinta(x.ops), q = tinta(ref), falta = cubre(q, p), sobra = cubre(p, q); if (falta < .985) return 'Falta una parte del dibujo: mira qué queda en gris claro.'; if (sobra < .985) return 'Hay trazos que no están en el modelo.';
+    if (r.color) { const u = colores(x.ops), v = colores(ref); if (u.size !== v.size || [...v].some(c => !u.has(c))) return 'La forma está bien, pero el color no es el que se pide.'; if (ref.some(o => o[0] === 'f') && !x.ops.some(o => o[0] === 'f' && o[1].length > 2)) return 'La forma está bien, pero falta rellenarla.'; }
+  }
+  for (const k of r.pide) if (!(k === 'for2' ? x.usa.for >= 2 : x.usa[k])) return 'El dibujo está bien. ' + AVISO[k];
+  return '';
+}
+async function abre(i) {
+  n = i; const r = RETOS[i]; cancelAnimationFrame(anim); mio = []; ref = []; $('tit').textContent = r.t; $('enun').innerHTML = r.e; $('chuleta').innerHTML = r.foto ? FOTO : TORT; $('cod').value = guardado('c' + i) ?? r.ini; $('sol').textContent = r.sol; $('sol').parentElement.hidden = $('modelo').hidden = !!r.libre; $('res').textContent = '';
+  [...$('retos').children].forEach((b, k) => { b.setAttribute('aria-pressed', k === i); b.className = guardado('h' + k) ? 'hecho' : ''; }); escena();
+  if (!listo) return; if (r.foto) { $('probar').disabled = true; $('probar').textContent = 'Cargando imágenes…'; try { await iniciarImagen(); } catch (e) { $('res').textContent = 'No se han podido cargar las imágenes. Revisa la conexión.'; return; } finally { boton(); } if (n !== i) return; }
+  if (r.sol) ref = correrPy(r.sol).ops; escena();
+}
+function boton() { $('probar').disabled = false; $('probar').textContent = 'Dibujar y comprobar'; }
+$('probar').onclick = async () => {
+  const r = RETOS[n], x = correrPy($('cod').value), d = $('res'); mio = x.ops; animar(); d.textContent = ''; if (x.out) { const p = document.createElement('pre'); p.textContent = x.out; d.append(p); }
+  const m = r.libre ? x.err : corrige(r, x), p = document.createElement('p'); p.style.whiteSpace = 'pre-wrap'; p.className = m ? 'mal' : 'bien'; p.textContent = m || (r.libre ? 'Dibujado.' : 'Reto superado.'); d.append(p); if (!m && !r.libre) { guardado('h' + n, '1'); $('retos').children[n].className = 'hecho'; }
+};
+$('cod').oninput = () => guardado('c' + n, $('cod').value); $('vuelta').onclick = () => { $('cod').value = RETOS[n].ini; $('cod').oninput(); }; $('usar').onclick = () => { $('cod').value = RETOS[n].sol; $('cod').oninput(); };
+$('modelo').onclick = e => { conModelo = !conModelo; e.target.setAttribute('aria-pressed', conModelo); escena(); };
+$('bajar').onclick = () => { const v = conModelo; conModelo = false; cancelAnimationFrame(anim); escena(); $('lienzo').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi-dibujo.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); conModelo = v; escena(); }); };
+RETOS.forEach((r, i) => { const b = document.createElement('button'); b.textContent = r.libre ? r.t : (i + 1) + '. ' + r.t; b.onclick = () => abre(i); $('retos').append(b); }); editorPy($('cod')); abre(0);
+iniciarPy().then(() => { listo = true; boton(); abre(n); }).catch(() => { $('probar').textContent = 'No se ha podido cargar Python'; });
+</script></body></html>

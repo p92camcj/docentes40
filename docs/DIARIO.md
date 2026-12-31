@@ -3176,3 +3176,15 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Cuánto dura? → El guion la reparte en dos clases, con corte antes de los módulos (propuesta de Claude)
 
 **Pendiente**: desplegar el aula y que Julio la abra a su grupo de Creación Digital. Después, Python gráfico y criptografía, que se apoyan en esta sesión.
+
+## 2026-12-31 23:55 · Prototipos de Python gráfico y «Entrena tu IA»
+
+- Hecho por: hilo de Claude «Idear labs para las SdA pendientes»
+
+> Dos páginas de prueba en `recursos/prototipos/`, sin integrar en el aula y sin enlazar. **Python gráfico**: 7 retos de muestra y lienzo libre; Pyodide no trae `turtle`, así que `py.js` lleva una tortuga propia con las mismas órdenes que dibuja en la página, y se corrige comparando la tinta con la del modelo. **Entrena tu IA**: se enseña con dibujos, se examina, se engaña con ejemplos sesgados y se repite en Python con `sklearn`. Es una versión reducida (vecinos más cercanos, separar y acierto), porque la de verdad baja unos 89 MB por alumno. Comprobado en Chromium con Pyodide 0.26.4: las 7 soluciones superan su reto y los códigos iniciales no; los 5 retos de la IA se superan a 390 px; con 24 dibujos y 1 a 5 vecinos, la versión reducida predice lo mismo que scikit-learn 1.4.2. Hay además un prototipo de taller 3D como artefacto.
+
+**Decisiones**
+- ¿Cómo se cubren los criterios de IA de Creación Digital? → Con un lab y scikit-learn sencillo, si Julio lo valida (idea de Julio)
+- ¿Biblioteca completa o reducida? → Reducida en el lab, con los mismos nombres (propuesta de Claude)
+
+**Pendiente**: que Julio pruebe los tres prototipos. Después, integrarlos con 10 retos por sesión, teoría y guardado del aula. Siguientes prototipos: Wordle de colores, SQL y redes.
