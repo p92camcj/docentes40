@@ -784,18 +784,22 @@ var MAX_RETOS_PROPIOS_LAB = 40;
 var RE_RETO_PROPIO_ID = /^RP-[A-Z0-9]{4,12}$/;
 
 /** Filas de RETOS_PROPIOS (sin el JSON) que salen en el lab, con su tipo y su sesión. Lectura ligera y en caché. */
-function filasRetosPropiosLab_(yo, rec, probar) {
+function filasRetosPropiosLab_(yo, rec, probar, ocultos) {
   var lab = LAB_RETOS_PROPIOS[rec];
   if (!lab) return [];
   var quien = quienRetoPropio_(yo), beta = esBeta_('crear-retos'), nSes = (CATALOGO[rec].sesiones || [CATALOGO[rec].retos]).length;
+  /* Los de una sesión del lab que aún no está abierta en su grupo no salen (SesionesLab.gs); sus ids, en «ocultos» */
+  var hasta = yo.docente ? nSes : hastaSesionLab_(yo.grupo_id, rec);
   var salen = [];
   leer_('RETOS_PROPIOS').forEach(function (f) {
     if (f.lab !== lab || !RE_RETO_PROPIO_ID.test(String(f.reto_id))) return;
     var mio = quien.seudonimos.indexOf(f.autor) >= 0;
-    var paraMiGrupo = f.estado === ESTADO_RP_APROBADO && (yo.docente || gruposRetoPropio_(f).indexOf(String(yo.grupo_id)) >= 0);
+    var suyo = f.estado === ESTADO_RP_APROBADO && (yo.docente || gruposRetoPropio_(f).indexOf(String(yo.grupo_id)) >= 0);
+    var paraMiGrupo = suyo && sesionRetoPropio_(f.sesion, nSes) <= hasta;
     if (yo.docente && probar && f.reto_id === probar) salen.push({ fila: f, tipo: 'practica', sesion: null, mio: mio, probar: true });
     else if (paraMiGrupo) salen.push({ fila: f, tipo: 'sesion', sesion: sesionRetoPropio_(f.sesion, nSes), mio: mio });
     else if (mio && beta) salen.push({ fila: f, tipo: 'practica', sesion: null, mio: true });
+    else if (suyo && ocultos) ocultos.push(f.reto_id);
   });
   /* Si no caben todos, se quedan fuera los de práctica, nunca los aprobados para su grupo */
   var orden = function (s) { return s.probar ? 0 : s.tipo === 'sesion' ? 1 : 2; };
@@ -819,8 +823,8 @@ function propuestoPorRP_(f, mio, yo) {
  * Los retos propios del lab con su JSON saneado: [{ reto_id, tipo, sesion, propuesto, reto, nota, hecho }]. d: su
  * PROGRESO.datos_json. nota: 'cuenta' | 'practica' (evaluable, pero ya había terminado o entregado) | 'no'; hecho: fecha o ''.
  */
-function retosPropiosLab_(yo, rec, probar, d) {
-  var salen = filasRetosPropiosLab_(yo, rec, yo.docente ? String(probar || '') : '');
+function retosPropiosLab_(yo, rec, probar, d, ocultos) {
+  var salen = filasRetosPropiosLab_(yo, rec, yo.docente ? String(probar || '') : '', ocultos);
   if (!salen.length) return [];
   var filas = buscarFilas_('RETOS_PROPIOS', ['reto_id'], salen.map(function (s) { return { reto_id: s.fila.reto_id }; }));
   var lista = [], hechos = d && d.hechos && !Array.isArray(d.hechos) ? d.hechos : {};

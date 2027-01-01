@@ -1246,7 +1246,10 @@ const RETOS = RETOS_BASE.map((r, i) => DEFENSA && GEMELOS[i] ? Object.assign({},
 /* Defensa en curso (abierta desde el apartado «Defensa» del aula): solo los retos de la defensa del alumno,
    y cada «Comprobar» se apunta en su defensa (nunca en su progreso). MIOS: los retos que se pueden abrir. */
 const CITA = DEFENSA && Array.isArray(window.__aulaDefensaRetos) ? window.__aulaDefensaRetos.map(Number).filter(i => RETOS_BASE[i]) : null;
-const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map((_, i) => i);
+/* Retos de una sesión que el aula aún no ha abierto en su grupo (lo dice el puente del aula; suelto, ninguno) */
+function cerrado(i) { return !DEFENSA && typeof window.__aulaCerrado === 'function' && window.__aulaCerrado(i); }
+const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map((_, i) => i).filter(i => !cerrado(i));
+function sesionCerrada(s) { return !DEFENSA && !RETOS_BASE.some((r, i) => r.s === s && MIOS.includes(i)); }
 /* Autoprueba de un reto (gemelo o propio): no se supera sin hacer nada y sí con sus órdenes de solución, sol(st) → [órdenes] */
 function autoprueba(g, sol) {
   try {
@@ -1524,6 +1527,8 @@ const TEORIA = [
   { s: 2, t: 'Resumen de la sesión 2', p: ['Leer: `head` `tail` `wc`. Buscar: `grep` `find`. Combinar: `|` `>` `>>` `sort`. Permisos: `ls -l` `chmod`. Administrar: `sudo` `apt`. Ayuda: `man`.', 'Ahora: practica en la máquina virtual y haz los **retos 9 a 16**. Al acabar, mira tu nota en «Mi nota».'],
     ej: ['grep -i linux Documentos/noticias.txt | sort | head -n 2'] }
 ];
+/* Sin la teoría de las sesiones que su grupo aún no tiene abiertas */
+TEORIA.splice(0, TEORIA.length, ...TEORIA.filter(d => !sesionCerrada(d.s)));
 let diapo = 0;
 function pintarRico(el, t) {
   t.split(/(`[^`]+`|\*\*[^*]+\*\*)/).forEach(tr => {
@@ -1570,6 +1575,7 @@ function pintarDiapo() {
 function irDiapo(n) { diapo = Math.max(0, Math.min(TEORIA.length - 1, n)); pintarDiapo(); }
 function prepararTeoria() {
   const sel = $('diapo-sel');
+  $('diapo-s2').hidden = sesionCerrada(2);
   TEORIA.forEach((d, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = 'S' + d.s + ' · ' + (i + 1) + '. ' + d.t; sel.appendChild(o); });
   sel.addEventListener('change', () => irDiapo(Number(sel.value)));
   $('diapo-ant').addEventListener('click', () => irDiapo(diapo - 1));
@@ -1751,6 +1757,7 @@ function pintarMapa() {
     b.addEventListener('click', () => abrirReto(i));
     $('mapa-' + r.s).appendChild(b);
   });
+  if (sesionCerrada(2)) $('mapa-2').textContent = '🔒 Tu profesor aún no ha abierto esta sesión.';
   pintarMapaPropios();
   if (CITA) {
     /* En la defensa: solo cuántos de sus retos lleva, sin nota; y sin la sesión que no tenga ninguno */
@@ -1759,7 +1766,7 @@ function pintarMapa() {
     return;
   }
   $('n-hechos').textContent = progreso.hechos.length; $('n-total').textContent = RETOS.length;
-  $('nota-mini').textContent = 'S1 ' + fmt(miNota(1)) + ' · S2 ' + fmt(miNota(2));
+  $('nota-mini').textContent = 'S1 ' + fmt(miNota(1)) + (sesionCerrada(2) ? '' : ' · S2 ' + fmt(miNota(2)));
 }
 /* Los propios: los aprobados, detrás de los de su sesión; los de práctica, en su pestaña */
 function pintarMapaPropios() {
@@ -1950,7 +1957,7 @@ function pintarNota() {
   const m = mascara();
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : '';
   $('quien').textContent = (alumno ? '· ' + alumno.nombre : '') + (GAS ? ' ' + nube : '');
-  [1, 2].forEach(n => { $('nota-s' + n).textContent = fmt(miNota(n)); $('nota-s' + n + '-n').textContent = contar(m, n) + ' de 8 retos'; });
+  [1, 2].forEach(n => { const c = sesionCerrada(n); $('nota-s' + n).textContent = c ? '—' : fmt(miNota(n)); $('nota-s' + n + '-n').textContent = c ? '🔒 Sin abrir' : contar(m, n) + ' de 8 retos'; });
   const md = $('medallas'); md.textContent = '';
   MEDALLAS.forEach(x => { const s = document.createElement('span'); s.className = 'medalla' + (progreso.hechos.length >= x.retos ? ' ganada' : ''); s.textContent = x.icono + ' ' + x.nombre + ' (' + x.retos + ')'; md.appendChild(s); });
 }
@@ -1987,7 +1994,8 @@ function cargarPropios() {
     const lista = res && Array.isArray(res.retos) ? res.retos : [];
     PROPIOS = lista.filter(x => x && x.reto && /^RP-[A-Z0-9]{4,12}$/.test(String(x.reto_id)) && Array.isArray(x.reto.pruebas)).map(retoPropio);
     /* Lo de retos que ya no le salen se olvida */
-    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k)) delete propios[k]; });
+    const sinAbrir = res && Array.isArray(res.sin_abrir) ? res.sin_abrir : []; /* los de una sesión sin abrir se guardan para cuando se abra */
+    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k) && !sinAbrir.includes(k)) delete propios[k]; });
     guardarPropios(); pintarMapa();
     if (!esPropio(RETO0) || retoActual !== 0) return;
     /* Al entrar estaba en un reto propio y no se ha movido: se vuelve a él */
@@ -1999,7 +2007,7 @@ function cargarPropios() {
 }
 (function inicio() {
   const t = leer('tema', null); if (t) document.documentElement.setAttribute('data-theme', t);
-  if (!RETOS[retoActual]) retoActual = 0;
+  if (!RETOS[retoActual] || !MIOS.includes(retoActual)) retoActual = MIOS[0];
   prepararTeoria(); abrirReto(retoActual); pintarNota();
   if (DEFENSA) {
     /* Solo retos, sin pistas ni nota: cada reto con gemelo sale con otros datos */
@@ -2038,7 +2046,7 @@ function cargarPropios() {
     (r.hechos || []).forEach(n => { if (!progreso.hechos.includes(n)) progreso.hechos.push(n); });
     progreso.hechos.sort((a, b) => a - b); guardar('progreso', progreso);
     juntarPistas(r.pistas);
-    Object.keys(pistas).filter(k => !r.pistas || !r.pistas[k] || (+r.pistas[k].n || 0) < pistas[k].n).forEach(k => subirPista(+k, pistas[k].n));
+    Object.keys(pistas).filter(k => !cerrado(k)).filter(k => !r.pistas || !r.pistas[k] || (+r.pistas[k].n || 0) < pistas[k].n).forEach(k => subirPista(+k, pistas[k].n));
     nube = '☁️✔'; pintarMapa(); pintarNota();
     if (!alumno) abrirAlumno(); else sincronizar();
   }).withFailureHandler(() => { nube = '⚠️ sin conexión'; pintarNota(); if (!alumno) abrirAlumno(); }).aulaEstado();
