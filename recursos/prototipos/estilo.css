@@ -18,3 +18,13 @@ pre { background: var(--sutil); border-radius: 8px; padding: 10px; margin: 8px 0
 code { font-family: var(--mono); font-size: .92em; }
 .bien { color: var(--ok); font-weight: 600; } .mal { color: var(--mal); font-weight: 600; }
 [hidden] { display: none !important; }
+/* Motor de retos */
+.pestanas { margin: 10px 0; } .mapa { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.mapa button { display: grid; gap: 0; padding: 4px 10px; min-width: 66px; line-height: 1.25; text-align: center; max-width: 220px; } .mapa b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mapa small { font-weight: 500; font-size: .8rem; }
+.mapa .hecho { border-color: var(--ok); } .mapa .hecho:not([aria-pressed=true]) b { color: var(--ok); }
+.reto { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 12px; align-items: start; } @media (max-width: 860px) { .reto { grid-template-columns: minmax(0, 1fr); } }
+.nivel { font-size: .9rem; font-weight: 600; color: var(--suave); margin: 0 0 4px; } ul { padding-left: 20px; margin: 4px 0 10px; } .pistas { border-top: 1px solid var(--linea); margin-top: 10px; padding-top: 8px; }
+.res { overflow-wrap: anywhere; } .res .bien, .res .mal { white-space: pre-wrap; } .teoria h2 { margin-top: 20px; } .teoria h2:first-child { margin-top: 0; } .teoria p, .teoria ul { max-width: 72ch; }
+.rotulo { display: block; font-weight: 600; margin: 10px 0; } .rotulo textarea, .rotulo select { display: block; margin-top: 4px; font-weight: 400; } textarea.corto { min-height: 96px; white-space: pre-wrap; }
+input[type=text], input[type=number] { font: 600 16px var(--mono); min-height: 44px; padding: 6px 10px; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); color: var(--tinta); }
+.tabla { overflow-x: auto; margin: 8px 0; } table { border-collapse: collapse; font-size: .95rem; } td, th { border: 1px solid var(--linea); padding: 5px 10px; height: 34px; text-align: center; } th { background: var(--sutil); color: var(--suave); font-weight: 600; }

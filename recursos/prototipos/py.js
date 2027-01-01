@@ -1,11 +1,11 @@
 /* Python en el navegador (Pyodide) para los prototipos: carga, módulos propios y ejecución con límite.
-   iniciarPy() → promesa · correrPy(codigo, vars) → { out, err, ops, usa } */
+   iniciarPy() → promesa · correrPy(codigo, vars) → { out, err, ops, usa, px }. Solo deja importar los módulos del laboratorio y no deja llegar a la página ni al sistema */
 const VERSION_PY = '0.26.4';
 let motorPy = null, cargaPy = null;
 const BASE_PY = `
 import sys, json, ast, traceback, types, math
 class _Tarda(BaseException): pass
-_OPS = []
+
 _USA = {}
 _TRAD = {
  'NameError': 'Usas un nombre que Python no conoce. ¿Está mal escrito o falta crearlo?',
@@ -16,28 +16,55 @@ _TRAD = {
  'ModuleNotFoundError': 'Ese módulo no está en el laboratorio',
  'ImportError': 'Eso no está en el módulo. ¿Está bien escrito?',
  'RecursionError': 'La función se llama a sí misma sin parar: falta la condición para terminar',
+ 'ValueError': 'Un dato no vale',
  'IndexError': 'Esa posición no existe',
 }
+_PERMITIDOS = ('turtle', 'pixel', 'math', 'random', 'sklearn')
+_VETADOS = {'eval', 'exec', 'compile', 'open', 'getattr', 'setattr', 'delattr', 'globals', 'locals', 'vars', 'breakpoint', 'help', 'exit', 'quit', 'BaseException', 'BaseExceptionGroup', 'sys', 'os', 'builtins', 'modules', 'io', 'js', 'pyodide', 'pyodide_js', 'types'}
+class _NoVale(Exception): pass
+def _revisa(arbol):
+    def nombre(t, x):
+        if (t.startswith('_') and t != '_') or t in _VETADOS or t[:3] in ('gi_', 'cr_', 'ag_', 'tb_') or (t[:2] == 'f_' and isinstance(x, ast.Attribute)): raise _NoVale(getattr(x, 'lineno', 0), 'aquí no se puede usar «' + t + '»')
+        if t == 'input' and isinstance(x, ast.Name): raise _NoVale(x.lineno, 'en este laboratorio no hay input(): usa variables')
+    for x in ast.walk(arbol):
+        if isinstance(x, (ast.Import, ast.ImportFrom)):
+            for t in ([a.name for a in x.names] if isinstance(x, ast.Import) else [x.module or '']):
+                if t.split('.')[0] not in _PERMITIDOS: raise _NoVale(x.lineno, 'el módulo «' + t + '» no está en el laboratorio. Hay: turtle, pixel, math, random y sklearn')
+        if isinstance(x, ast.Try) and x.finalbody: raise _NoVale(x.lineno, 'aquí no se puede usar finally')
+        if isinstance(x, ast.ExceptHandler) and x.type is None: x.type = ast.copy_location(ast.Name('Exception', ast.Load()), x)
+        for c, v in ast.iter_fields(x):
+            if isinstance(x, ast.Constant) or c == 'type_comment': continue
+            for t in (v if isinstance(v, list) else [v]):
+                if isinstance(t, str): nombre(t, x)
+def _anidado(x): return any(isinstance(y, (ast.For, ast.While)) for h in x.body for y in ast.walk(h))
+class _Ops(list):
+    def append(s, v):
+        if len(s) >= 20000: raise _Tarda()
+        list.append(s, v)
+_OPS = _Ops()
 def _punto(t): return t if t.endswith('?') else t + '.'
 def _correr(codigo, vars_json, limite=600000):
-    _OPS.clear(); _USA.clear()
+    _OPS.clear(); _USA.clear(); datos = json.loads(vars_json); sys.modules['pixel']._nuevo(datos.pop('imagen', None))
     if 'turtle' in sys.modules: sys.modules['turtle']._nuevo()
     out, n, err = [], [0], ''
     class S:
-        def write(s, t): out.append(t); return len(t)
+        def write(s, t):
+            if len(out) < 2000: out.append(str(t)[:4000])
+            return len(t)
         def flush(s): pass
     def traza(f, ev, a):
         if f.f_code.co_filename != '<tu programa>': return None
         n[0] += 1
         if n[0] > limite: raise _Tarda()
         return traza
-    g = {'__name__': '__main__'}; g.update(json.loads(vars_json))
+    g = {'__name__': '__main__'}; g.update(datos)
     viejo = sys.stdout; sys.stdout = S()
-    info = {'for': 0, 'def': 0, 'recursiva': False, 'ordenes': 0}
+    info = {'for': 0, 'for2': 0, 'if': 0, 'def': 0, 'recursiva': False, 'ordenes': 0}
     try:
-        arbol = ast.parse(codigo, '<tu programa>')
+        arbol = ast.parse(codigo, '<tu programa>'); _revisa(arbol)
         for x in ast.walk(arbol):
-            if isinstance(x, (ast.For, ast.While)): info['for'] += 1
+            if isinstance(x, (ast.For, ast.While)): info['for'] += 1; info['for2'] += _anidado(x)
+            if isinstance(x, (ast.If, ast.IfExp)): info['if'] += 1
             if isinstance(x, ast.Call): info['ordenes'] += 1
             if isinstance(x, ast.FunctionDef):
                 info['def'] += 1
@@ -45,6 +72,7 @@ def _correr(codigo, vars_json, limite=600000):
         cod = compile(arbol, '<tu programa>', 'exec')
         sys.settrace(traza); exec(cod, g)
     except _Tarda: err = 'El programa tarda demasiado. ¿Hay un bucle que no termina?'
+    except _NoVale as e: err = 'Línea ' + str(e.args[0]) + ': ' + _punto(e.args[1])
     except SyntaxError as e:
         k = type(e).__name__; err = 'Línea ' + str(e.lineno) + ': ' + _punto(_TRAD.get(k, k)) + '\\n(' + k + ': ' + str(e.msg) + ')'
     except BaseException as e:
@@ -52,7 +80,7 @@ def _correr(codigo, vars_json, limite=600000):
         err = ('Línea ' + str(l[-1]) + ': ' if l else '') + _punto(_TRAD.get(k, k)) + '\\n(' + k + ': ' + str(e) + ')'
     finally:
         sys.settrace(None); sys.stdout = viejo
-    return json.dumps({'out': ''.join(out), 'err': err, 'ops': _OPS, 'usa': dict(info, **_USA)})
+    return json.dumps({'out': ''.join(out)[:20000], 'err': err, 'ops': _OPS, 'usa': dict(info, **_USA), 'px': sys.modules['pixel']._foto()})
 `;
 /* Tortuga propia: las mismas órdenes que turtle, pero apunta los trazos en _OPS y los dibuja la página */
 const TORTUGA_PY = `
@@ -190,26 +218,43 @@ def _crear_sklearn():
         if '.' in n: setattr(sys.modules['sklearn'], n.split('.')[1], m)
 _crear_sklearn()
 `;
-/* Pillow: show() enseña la imagen en la página, y foto.png ya está creada */
-const IMAGEN_PY = `
-from PIL import Image as _I, ImageDraw as _D
-import base64
-def _ver(s, *a, **k):
-    im = s.convert('RGB'); _OPS.append(['i', im.width, im.height, base64.b64encode(im.tobytes()).decode()])
-_I.Image.show = _ver
-_f = _I.new('RGB', (120, 90)); _d = _D.Draw(_f)
-for _y in range(90): _d.line([(0, _y), (120, _y)], fill=(255 - _y, 150 + _y // 2, 90 + _y * 3 // 2))
-_d.ellipse([78, 12, 100, 34], fill=(255, 244, 190))
-_d.polygon([(0, 62), (28, 30), (52, 58), (74, 38), (120, 66), (120, 90), (0, 90)], fill=(70, 74, 120))
-_d.rectangle([0, 66, 120, 90], fill=(28, 96, 128))
-for _y in range(68, 90, 4): _d.line([(84 - (_y - 66), _y), (94 + (_y - 66), _y)], fill=(255, 214, 150))
-_f.save('foto.png')
+/* Lienzo de píxeles: el (0, 0) está arriba a la izquierda */
+const PIXEL_PY = `
+def _crear_pixel():
+    m = types.ModuleType('pixel')
+    NOMBRES = dict(white=(255,255,255), black=(0,0,0), red=(255,0,0), green=(0,128,0), lime=(0,255,0), blue=(0,0,255), yellow=(255,255,0), orange=(255,165,0), purple=(128,0,128), pink=(255,192,203), brown=(165,42,42), gray=(128,128,128), cyan=(0,255,255), magenta=(255,0,255), gold=(255,215,0), navy=(0,0,128), skyblue=(135,206,235), lightgray=(211,211,211))
+    LETRAS = {'.': 'white', '#': 'black', 'r': 'red', 'g': 'green', 'b': 'blue', 'y': 'yellow', 'o': 'orange', 'p': 'pink', 'm': 'brown', 'c': 'cyan'}
+    E = {'w': 0, 'h': 0, 'd': []}
+    def col(c):
+        if isinstance(c, str):
+            if c.lower() not in NOMBRES: raise ValueError('no conozco el color ' + repr(c) + '. Hay: ' + ', '.join(NOMBRES))
+            return NOMBRES[c.lower()]
+        if not isinstance(c, (tuple, list)) or len(c) != 3 or any(not isinstance(v, (int, float)) or v < 0 or v > 255 for v in c): raise ValueError('un color es un nombre o tres números de 0 a 255')
+        return tuple(int(v) for v in c)
+    def sitio(x, y):
+        if not isinstance(x, int) or not isinstance(y, int): raise TypeError('x e y tienen que ser números enteros')
+        if not E['w']: raise ValueError('primero crea el lienzo con pixel.lienzo(ancho, alto)')
+        if not (0 <= x < E['w'] and 0 <= y < E['h']): raise IndexError('el punto (' + str(x) + ', ' + str(y) + ') se sale del lienzo de ' + str(E['w']) + ' x ' + str(E['h']))
+        return y * E['w'] + x
+    def lienzo(ancho, alto, color='white'):
+        if not isinstance(ancho, int) or not isinstance(alto, int) or not (1 <= ancho <= 64 and 1 <= alto <= 64): raise ValueError('el lienzo mide de 1 a 64 puntos de ancho y de alto')
+        E['w'], E['h'], E['d'] = ancho, alto, [col(color)] * (ancho * alto)
+    def pinta(x, y, color): E['d'][sitio(x, y)] = col(color)
+    def lee(x, y): return E['d'][sitio(x, y)]
+    def ancho(): return E['w']
+    def alto(): return E['h']
+    m.lienzo, m.pinta, m.lee, m.ancho, m.alto = lienzo, pinta, lee, ancho, alto
+    m.__all__ = ['lienzo', 'pinta', 'lee']
+    def nuevo(filas):
+        E['w'], E['h'], E['d'] = (len(filas[0]), len(filas), [NOMBRES[LETRAS[c]] for f in filas for c in f]) if filas else (0, 0, [])
+    m._nuevo = nuevo
+    m._foto = lambda: {'w': E['w'], 'h': E['h'], 'd': [v[0] * 65536 + v[1] * 256 + v[2] for v in E['d']]}
+    sys.modules['pixel'] = m
+_crear_pixel()
 `;
 function iniciarPy() {
-  return cargaPy = cargaPy || (async () => { motorPy = await loadPyodide(); motorPy.runPython(BASE_PY + TORTUGA_PY + SKLEARN_PY); })();
+  return cargaPy = cargaPy || (async () => { motorPy = await loadPyodide(); motorPy.runPython(BASE_PY + TORTUGA_PY + PIXEL_PY + SKLEARN_PY); })();
 }
-let conImagen = null;
-function iniciarImagen() { return conImagen = conImagen || iniciarPy().then(async () => { await motorPy.loadPackage('pillow'); motorPy.runPython(IMAGEN_PY); }); }
 function correrPy(codigo, vars) {
   codigo = codigo.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
   const f = motorPy.globals.get('_correr'), r = JSON.parse(f(codigo, JSON.stringify(vars || {}))); f.destroy(); return r;
