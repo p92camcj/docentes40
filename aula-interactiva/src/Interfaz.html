@@ -1084,6 +1084,7 @@ function pintarGrupos(v) {
   if (!D.grupos.length) v.appendChild(el('p', { texto: 'Empieza añadiendo el Taller y tus grupos desde Classroom.' }));
   else v.appendChild(el('p', { clase: 'suave', texto: 'El alumnado se actualiza solo cada mañana a las 7:00' +
     (D.ultima_sincronizacion ? ' (última vez: ' + new Date(D.ultima_sincronizacion).toLocaleString('es-ES') + ').' : '.') }));
+  (D.errores_alumnado || []).forEach(function (x) { v.appendChild(el('p', { clase: 'aviso-def', texto: '⚠ ' + x.grupo + ': la última actualización de las 7:00 falló. ' + x.error })); });
   D.grupos.forEach(function (g) {
     var nivel = el('select', { onchange: function () { srv('cambiarGrupo', g.grupo_id, { nivel: nivel.value }).then(recargar); } });
     ['básico', 'ampliado'].forEach(function (n) { var o = el('option', { value: n, texto: 'Nivel ' + n }); if (n === g.nivel) o.selected = true; nivel.appendChild(o); });
@@ -2096,6 +2097,26 @@ function pintarTareasDatos(caja, T) {
     el('div', { clase: 'fila' }, [publicar, msg])
   ]));
 
+  /* Sincronización con Classroom (TareasAlDia.gs): cuándo se leyó, qué falló y leer ahora */
+  function pintarSincro(S) {
+    var bot = el('button', { clase: 'sincronizar', texto: '↻ Sincronizar ahora', title: 'Lee en Classroom las entregas, los plazos y las tareas borradas de todos los grupos. No cambia nada allí.' });
+    bot.addEventListener('click', function () {
+      bot.disabled = true; bot.textContent = 'Leyendo Classroom…';
+      srv('sincronizarEntregas', 'panel').then(function (r) {
+        aviso(r.errores.length ? 'Classroom ha dado errores: mira el detalle' : r.tareas + (r.tareas === 1 ? ' tarea abierta leída' : ' tareas abiertas leídas') + ', ' + r.nuevas + (r.nuevas === 1 ? ' cambio nuevo' : ' cambios nuevos'));
+        recargarT();
+      }, function () { bot.disabled = false; bot.textContent = '↻ Sincronizar ahora'; });
+    });
+    var c = el('div', { clase: 'tarjeta' }, [el('div', { clase: 'fila' }, [el('h3', { clase: 'crece', texto: 'Sincronización con Classroom' }), bot])]);
+    c.appendChild(el('p', { clase: S.parada ? 'aviso-def' : 'suave', texto: S.parada
+      ? '⚠ Las entregas se leen solas cada 15 minutos, pero ' + (S.fecha ? 'la última vez fue el ' + fechaCorta(S.fecha) : 'aún no se han leído nunca') + '. Pulsa «Sincronizar ahora»; si vuelve a pararse, recarga el aula y acepta los permisos que pida Google.'
+      : '✓ Última lectura: ' + fechaCorta(S.fecha) + ' · ' + S.tareas + (S.tareas === 1 ? ' tarea abierta' : ' tareas abiertas') + '. Si cambias el plazo o el título en Classroom, el aula lo copia.' }));
+    S.errores.forEach(function (x) { c.appendChild(el('p', { clase: 'aviso-def', texto: '⚠ ' + x })); });
+    if (S.sin_alumno) c.appendChild(el('p', { clase: 'suave', texto: S.sin_alumno + (S.sin_alumno === 1 ? ' entrega es' : ' entregas son') + ' de alguien que no está en el alumnado del aula. Si es un alta reciente, pulsa «Actualizar alumnado» en «Grupos».' }));
+    return c;
+  }
+  if (T.sincro) caja.appendChild(pintarSincro(T.sincro));
+
   var lt = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Tareas de este grupo (' + T.tareas.length + ')' })]);
   if (!T.tareas.length) lt.appendChild(el('p', { clase: 'suave', texto: 'Todavía no hay ninguna.' }));
   function fechaCorta(iso) { return iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'sin fecha'; }
@@ -2170,6 +2191,15 @@ function pintarTareasDatos(caja, T) {
       ]),
       prorr, informe
     ]));
+    if (t.borrada) {
+      var quitarT = el('button', { texto: 'Quitar del aula' });
+      quitarT.addEventListener('click', function () {
+        if (!confirm('¿Quitar «' + (t.titulo || t.tarea_id) + '» del aula? Dejan de contar sus notas de tarea y el alumnado deja de ver su informe. Sus retos quedan libres para otra tarea. El progreso en el lab no cambia.')) return;
+        quitarT.disabled = true;
+        srv('quitarTarea', t.tarea_id).then(function () { aviso('Tarea quitada del aula'); recargarT(); }, function () { quitarT.disabled = false; });
+      });
+      prorr.parentNode.insertBefore(el('div', { clase: 'fila' }, [el('span', { clase: 'aviso-def crece', texto: '⚠ Borrada en Classroom. Aquí siguen sus entregas y sus notas.' }), quitarT]), prorr);
+    }
     pintarProrrogas(prorr, t, false);
     botonP.addEventListener('click', function () { pintarProrrogas(prorr, t, true); });
     botonI.addEventListener('click', function () {

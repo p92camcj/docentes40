@@ -26,10 +26,20 @@ function cacheEntregas_() {
   try { return typeof CacheService === 'undefined' ? null : CacheService.getScriptCache(); } catch (e) { return null; }
 }
 
-/** Global para el disparador periódico y para probar desde el editor: sincroniza todas las tareas abiertas. */
-function sincronizarEntregas() {
+/**
+ * Global para el disparador periódico, «↻ Sincronizar ahora» (origen «panel»: además repone los disparadores que falten)
+ * y el editor: primero los plazos, títulos y borrados de Classroom (TareasAlDia.gs) y luego las entregas.
+ */
+function sincronizarEntregas(origen) {
   exigirDocente_();
+  if (origen === 'panel') repararDisparadoresTareas_();
+  var dia;
+  try { dia = ponerAlDiaTareas_(); } catch (e) { dia = { cambiadas: [], borradas: [], liberadas: [], errores: [errorCorto_(e)] }; }
   var res = sincronizarEntregas_({});
+  res.cambiadas = dia.cambiadas.length; res.borradas = dia.borradas.length; res.liberadas = dia.liberadas.length;
+  /* Un mismo fallo de Classroom, una vez por tarea */
+  var conError = res.errores.map(function (x) { return x.split(': ')[0]; });
+  res.errores = dia.errores.filter(function (x) { return conError.indexOf(x.split(': ')[0]) < 0; }).concat(res.errores).map(errorCorto_).slice(0, 10);
   try { PropertiesService.getScriptProperties().setProperty('ENTREGAS_ULTIMA', ahora_() + ' · ' + JSON.stringify(res)); } catch (e) { /* solo informativo */ }
   return res;
 }
@@ -43,7 +53,7 @@ function sincronizarEntregas_(op) {
   var cache = cacheEntregas_(), grupos = {};
   leer_('GRUPOS').forEach(function (g) { grupos[g.grupo_id] = g; });
   var tareas = leer_('TAREAS').filter(function (t) {
-    return t.tarea_id && t.coursework_id && t.estado === 'abierta' && grupos[t.grupo_id] && grupos[t.grupo_id].classroom_id &&
+    return t.tarea_id && t.coursework_id && t.estado === 'abierta' && t.en_classroom !== TAREA_BORRADA && grupos[t.grupo_id] && grupos[t.grupo_id].classroom_id &&
       (!op.grupo_id || t.grupo_id === op.grupo_id) && (!op.rec_id || t.rec_id === op.rec_id);
   });
   var res = { tareas: 0, nuevas: 0, sin_alumno: 0, saltadas: 0, errores: [] };

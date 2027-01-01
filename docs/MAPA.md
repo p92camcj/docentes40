@@ -123,6 +123,7 @@ El repositorio tiene cuatro partes: la **web del GT** (páginas estáticas en Gi
 - `doGet` — entrada única por rol; `?r=<lab>` sirve un lab, `&defensa=` modo defensa; crea los disparadores al abrir el docente — `Panel.gs`
 - Identidad, roles, `conBloqueo_`, saneado — `Utiles.gs`; lecturas y guardados (`leer_`, `buscarFila(s)_`, `guardarFilas_`, caché) — `Hojas.gs`
 - Grupos y alumnado de Classroom (`cursosClassroom`, `anadirGrupo`, `sincronizarAlumnado`, `cambiarGrupo`) — `Grupos.gs`
+- Sincronización con Classroom: plazo, título y borrados de las tareas, estado para «Tareas» (`ponerAlDiaTareas_`, `estadoSincronizacion_`, `quitarTarea`) — `TareasAlDia.gs`
 - SdA del Generador (`listarSdA`, `importarSdA`) — `Generador.gs`
 - Sesiones y aperturas (`guardarSesion`, `anadirSesion`, `quitarSesion`, `copiarLabsSesion` y el guardado en lote `guardarLabsSesiones_`, impacto de cambiar labs `impactoLabsSesiones`/`impactoLabs_` (solo lee), vista por lab `labsSesiones`/`resumenLabs_` y `asignarLabSesiones`, `abrirSesion`, `cerrarSesion`, `progresoGrupo`, `labsDelGrupo`) — `Sesiones.gs`
 - Puente de los labs (`aulaRecurso`, `aulaGuardarLocal`, `aulaTareasLab`, `alumnoDatos`) — `Recursos.gs`

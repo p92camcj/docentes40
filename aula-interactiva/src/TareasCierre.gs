@@ -67,14 +67,20 @@ function cerrarTareasVencidas_(op) {
   var inicio = new Date().getTime(), limite = op.limiteMs != null ? op.limiteMs : LIMITE_CIERRE_MS, ahora = ahoraMs_();
   var grupos = {};
   leer_('GRUPOS').forEach(function (g) { grupos[g.grupo_id] = g; });
+  /* Antes de cerrar, el plazo que tiene ahora en Classroom (el docente puede haberlo alargado allí; TareasAlDia.gs) */
+  var dia = ponerAlDiaTareas_({ vencidas: true });
   var tareas = leer_('TAREAS').filter(function (t) {
     var v = new Date(t.vencimiento).getTime();
-    return t.tarea_id && t.estado === 'abierta' && !isNaN(v) && v <= ahora && (!op.tarea_id || t.tarea_id === op.tarea_id);
+    return t.tarea_id && t.estado === 'abierta' && t.en_classroom !== TAREA_BORRADA && !isNaN(v) && v <= ahora && (!op.tarea_id || t.tarea_id === op.tarea_id);
   });
   var res = { tareas: 0, cerradas: 0, alumnos: 0, pendientes: 0, errores: [] };
   tareas.forEach(function (t) {
     if (res.tareas > 0 && new Date().getTime() - inicio > limite) { res.pendientes++; return; }
     res.tareas++;
+    /* Sin saber su plazo de Classroom no se cierra (salvo que haga más de un día que venció) */
+    if (dia.fallos[t.tarea_id] && ahora - new Date(t.vencimiento).getTime() < MARGEN_CLASSROOM_CIERRE_MS) {
+      res.errores.push(t.tarea_id + ': Classroom: ' + dia.fallos[t.tarea_id]); res.pendientes++; return;
+    }
     try {
       var r = cerrarTarea_(t, grupos[t.grupo_id], ahora);
       res.alumnos += r.alumnos;
@@ -109,6 +115,8 @@ function cerrarTarea_(t, grupo, ahora) {
   /* Notas por criterio de la tarea y de su SdA (NotasCriterio.gs): los retos sin hacer ya cuentan 0 */
   if (nuevas) recalcularNotasTareas_(cambios.map(function (c) { return c.alu_id; }));
   if (nuevas) recalcularAnalisisSeguro_([t.tarea_id]);
+  /* Última vez que se mira: repasa también las de quien ya entregó, por si al anotar su entrega no se pudieron guardar */
+  if (!quedan && hist.length) recalcularNotasTareas_(hist.map(function (f) { return f.alu_id; }));
   if (!quedan) conBloqueo_(function () { guardarFila_('TAREAS', ['tarea_id'], { tarea_id: t.tarea_id, estado: 'cerrada' }); });
   return { alumnos: nuevas, cerrada: !quedan };
 }

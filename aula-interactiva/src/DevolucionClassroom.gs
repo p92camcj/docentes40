@@ -215,7 +215,7 @@ function devolverInformesPendientes_(op) {
   var hist = leer_('HISTORIAL_ENTREGAS'), alumnado = leer_('ALUMNADO');
   var res = { automaticas: 0, completadas: 0, pendientes: 0, errores: [] }, hechas = 0;
   leer_('TAREAS').forEach(function (t) {
-    if (!t.tarea_id || (t.estado !== 'abierta' && t.estado !== 'cerrada')) return;
+    if (!t.tarea_id || t.en_classroom === TAREA_BORRADA || (t.estado !== 'abierta' && t.estado !== 'cerrada')) return;
     var auto;
     if (!t.devuelta) {
       /* Retirada por el docente (ya tuvo devolución): no se vuelve a devolver sola */

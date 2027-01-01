@@ -20,12 +20,12 @@ function retosDeTarea_(t) {
   return r.map(Number);
 }
 
-/** Tareas guardadas de un grupo (todas, de cualquier estado): [{ tarea_id, rec_id, retos, titulo, vencimiento, … }]. */
+/** Tareas guardadas de un grupo (de cualquier estado menos «borrada», que deja libres sus retos): [{ tarea_id, rec_id, retos, titulo, vencimiento, … }]. */
 function tareasDeGrupo_(grupoId) {
-  return leer_('TAREAS').filter(function (t) { return t.tarea_id && t.grupo_id === grupoId; }).map(function (t) {
+  return leer_('TAREAS').filter(function (t) { return t.tarea_id && t.grupo_id === grupoId && t.estado !== TAREA_BORRADA; }).map(function (t) {
     return { tarea_id: t.tarea_id, rec_id: t.rec_id, lab: tituloRecurso_(t.rec_id), retos: retosDeTarea_(t), titulo: t.titulo,
       coursework_id: t.coursework_id, enlace: t.enlace, apertura: t.apertura, vencimiento: t.vencimiento, estado: t.estado,
-      devuelta: t.devuelta || '' };
+      devuelta: t.devuelta || '', borrada: t.en_classroom === TAREA_BORRADA };
   });
 }
 
@@ -161,6 +161,7 @@ function tareasPanel(grupoId, recId) {
     .map(function (a) { return { alu_id: a.alu_id, nombre: a.nombre || a.alu_id }; })
     .sort(function (x, y) { return x.nombre.localeCompare(y.nombre, 'es'); });
   r.enlace = enlaceLabTarea_(rec, g.grupo_id);
+  r.sincro = estadoSincronizacion_(leer_('TAREAS'));
   /* El alumnado solo entra por el enlace si el lab está abierto en alguna sesión del grupo */
   r.lab_abierto = recursoAbierto_(g.grupo_id, rec);
   return r;

@@ -130,7 +130,8 @@ var VERSIONES = {
     { v: '1.72.0.117', fecha: '2026-12-24', cambios: 'Nueva tarjeta «Mi profesor particular» en tu portada, solo para quien la prueba: preguntas tus dudas de los labs a una IA, ves lo que has preguntado esta semana y cuántas preguntas te quedan, y consultas tus notas y tus retos sin gastar ninguna.' },
     { v: '1.72.1.118', fecha: '2026-12-31', cambios: 'Panel del profesor más cómodo en el móvil: barra con lo de cada día y «Más», botones más grandes y pantallas que ya no se salen; al importar una SdA se va directo a ella y los labs a medida se piden con los criterios de su actividad.' },
     { v: '1.73.0.119', fecha: '2026-12-31', cambios: 'El lab de Python pasa a 36 retos: sesión 4 con funciones y módulos (random, math y datetime), con sus gemelos, preguntas de defensa y medallas nuevas.' },
-    { v: '1.74.0.120', fecha: '2027-01-01', cambios: 'Cada grupo llega solo hasta la sesión del lab que tiene abierta: con la sesión 1 ya no se puede entrar en los retos de la 2, la 3 ni la 4. En «Abrir sesiones» se ve y se cambia hasta qué sesión de Python o de Linux abre cada una.' }
+    { v: '1.74.0.120', fecha: '2027-01-01', cambios: 'Cada grupo llega solo hasta la sesión del lab que tiene abierta: con la sesión 1 ya no se puede entrar en los retos de la 2, la 3 ni la 4. En «Abrir sesiones» se ve y se cambia hasta qué sesión de Python o de Linux abre cada una.' },
+    { v: '1.75.0.121', fecha: '2027-01-01', cambios: 'Si tu profesor cambia en Classroom el plazo de una tarea, el aula lo copia y no la cierra antes de tiempo. En el panel del profesor, estado de la sincronización con Classroom, «Sincronizar ahora» y tareas borradas allí.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },

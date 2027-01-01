@@ -90,6 +90,14 @@ function entorno() {
         const o = Object.assign({ id: 'CW' + (est.coursework.length + 1), courseId: id, alternateLink: 'https://classroom.google.com/c/' + id + '/a/CW' + (est.coursework.length + 1) }, JSON.parse(JSON.stringify(cw)));
         est.coursework.push(o); return o;
       },
+      /* Tareas del curso, de 2 en 2 (TareasAlDia.gs): est.trabajosFalla simula un error solo aquí */
+      list: (cid, op) => {
+        if (est.classroomFalla || est.trabajosFalla) throw new Error('Classroom no responde');
+        est.listasTrabajos = (est.listasTrabajos || 0) + 1;
+        const l = est.coursework.filter(c => c.courseId === cid && op.courseWorkStates.indexOf(c.state) >= 0), i = Number(op.pageToken || 0);
+        return { courseWork: JSON.parse(JSON.stringify(l.slice(i, i + 2))), nextPageToken: i + 2 < l.length ? String(i + 2) : undefined };
+      },
+      get: (cid, id) => { const c = est.coursework.filter(x => x.id === id)[0]; if (!c) throw new Error(est.getFalla || 'Requested entity was not found.'); return c; },
       /* Entregas de cada courseWork: est.entregas[cwId] = [{ userId, state, submissionHistory }]; de 2 en 2 páginas */
       StudentSubmissions: { list: (cid, cwId, op) => {
         if (est.classroomFalla) throw new Error('Classroom no responde');
@@ -1847,7 +1855,7 @@ function ronda() {
     m.doGet({ parameter: {} });
     igual(l.hojas.map(h => h.nombre).sort(), Object.keys(m.ESQUEMA).sort(), 'todas las hojas');
     if (l.hojas.length <= antes) throw new Error('no ha creado hojas');
-    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace', 'anuncio_id', 'devolucion'], 'columnas nuevas al final');
+    igual(vieja.d[0], ['tarea_id', 'grupo_id', 'rec_id', 'mi_nota', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace', 'anuncio_id', 'devolucion', 'en_classroom'], 'columnas nuevas al final');
     igual(vieja.d[1], ['T1', 'G1', 'linux', 'ojo'], 'datos de TAREAS');
     igual(l.getSheetByName('GRUPOS').d[1][1], 'TIC I A');
     igual(rc.d.length, 2, 'RETO_CRITERIOS intacta');
@@ -1866,7 +1874,7 @@ function ronda() {
     if (l.getSheetByName('AJUSTES')) throw new Error('migró sin cambiar el esquema');
     e.props.ESQUEMA_FIRMA = 'vieja'; m.hojasListas_ = {}; m.doGet({ parameter: {} });
     if (!l.getSheetByName('AJUSTES')) throw new Error('no migró con un esquema nuevo');
-    igual(vieja.d[0].length, 14, 'sin columnas repetidas');
+    igual(vieja.d[0].length, 15, 'sin columnas repetidas');
   });
   prueba('43. Plazo por defecto: segundo domingo siguiente a las 23:59 (hora local), con fin de mes y de año y cambios de hora', () => {
     const p = a => g.plazoPorDefecto_(a);
@@ -2376,12 +2384,94 @@ function ronda() {
     /* Si Classroom falla: el disparador lo anota y el lab se abre igual */
     e.classroomFalla = true; e.cache = {};
     r = h.sincronizarEntregas();
-    igual([r.tareas, r.errores.length, /Classroom no responde/.test(r.errores[0])], [0, 1, true]);
+    igual([r.tareas, r.errores.length, /Classroom no responde/.test(r.errores[0])], [0, 2, true], 'uno por clase');
     e.activo = 'ana@g.educaand.es';
     if (!h.doGet({ parameter: { r: 'linux' } }).html) throw new Error('el lab debe abrirse aunque Classroom falle');
     falla(() => h.sincronizarEntregas(), 'Solo para el docente');
     e.activo = DOCENTE; e.classroomFalla = false;
     sinDuplicados();
+  });
+  prueba('100. Lo que se cambia a mano en Classroom llega al aula: plazo (también al cerrar y en una ya cerrada), título y tareas borradas; si Classroom falla no se cierra ni se da de baja a nadie, y el panel lo dice', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const reloj = iso => { h.ahoraMs_ = () => Date.parse(iso); };
+    e.alumnos['777'] = ['ana@g.educaand.es', 'luis@g.educaand.es', 'eva@g.educaand.es'];
+    h.anadirGrupo('777', 'TIC I');
+    reloj('2026-12-10T09:00:00Z');
+    const crear = (retos, v) => h.crearTareaClassroom({ grupo_id: 'G777', rec_id: 'linux', retos, vencimiento: v });
+    const t = crear([0, 1], '2026-12-20T23:59'), t2 = crear([2], '2026-12-20T23:59'), t3 = crear([3], '2026-12-20T23:59');
+    const fila = x => h.leer_('TAREAS').filter(f => f.tarea_id === x.tarea_id)[0], hist = x => h.leer_('HISTORIAL_ENTREGAS').filter(f => f.tarea_id === x.tarea_id);
+    const [cw, cw2, cw3] = e.coursework;
+    /* Sin cambios en Classroom: no se toca nada */
+    let r = h.sincronizarEntregas();
+    igual([r.cambiadas, r.borradas, r.liberadas, r.errores, fila(t).vencimiento], [0, 0, 0, [], '2026-12-20T22:59:00.000Z']);
+    /* Plazo alargado a la 1:00 (00:00 UTC: Classroom omite los ceros) y otro título, justo antes de cerrar */
+    cw.dueDate = { year: 2026, month: 12, day: 28 }; cw.dueTime = {}; cw.title = '=Linux';
+    reloj('2026-12-20T23:30:00Z');
+    r = h.cerrarTareasVencidas();
+    igual([fila(t).estado, fila(t).vencimiento, fila(t).titulo, hist(t).length], ['abierta', '2026-12-28T00:00:00.000Z', "'=Linux", 0], 'no se cierra con el plazo viejo');
+    igual([fila(t2).estado, hist(t2).map(f => f.estado)], ['cerrada', Array(3).fill('CERRADA_POR_PLAZO')], 'las demás sí se cierran');
+    r = h.sincronizarEntregas(); igual([r.cambiadas, fila(t).titulo], [0, "'=Linux"], 'repetirlo no cambia nada');
+    /* Una ya cerrada con plazo nuevo futuro se vuelve a abrir y sus retos se desbloquean */
+    const ana = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0].alu_id;
+    igual(h.retosBloqueados_(ana, 'G777', 'linux'), { 2: t2.tarea_id, 3: t3.tarea_id });
+    cw2.dueDate = { year: 2026, month: 12, day: 30 };
+    r = h.sincronizarEntregas();
+    igual([r.cambiadas, fila(t2).estado, h.retosBloqueados_(ana, 'G777', 'linux')], [1, 'abierta', { 3: t3.tarea_id }]);
+    /* Sin fecha en Classroom: sin plazo en el aula */
+    delete cw2.dueDate; delete cw2.dueTime;
+    h.sincronizarEntregas(); igual(fila(t2).vencimiento, '');
+    h.tareasPanel('G777', 'linux');
+    /* Borrada sin entregas (DELETED o ya sin rastro): sus retos quedan libres */
+    const t4 = crear([4], '2027-01-10T23:59'), t5 = crear([5], '2027-01-10T23:59');
+    e.coursework[3].state = 'DELETED';
+    /* No sale en la lista, pero preguntar por ella da otro error: no se da por borrada */
+    const sinT5 = e.coursework.pop(); e.getFalla = 'Internal error';
+    r = h.sincronizarEntregas();
+    igual([r.liberadas, fila(t4).estado, fila(t5).estado, r.errores.length > 0], [1, 'borrada', 'abierta', true]);
+    e.getFalla = ''; r = h.sincronizarEntregas();
+    igual([r.liberadas, fila(t5).estado, r.errores], [1, 'borrada', []]);
+    let p = h.tareasPanel('G777', 'linux');
+    igual([p.retos[4].ocupado, p.retos[5].ocupado, p.tareas.length], ['', '', 3]);
+    /* Borrada con entregas: se conservan, no se lee ni se devuelve sola, y el docente la quita */
+    falla(() => h.quitarTarea(t3.tarea_id), 'sigue en Classroom');
+    cw3.state = 'DELETED';
+    const notas = () => h.leer_('NOTAS').filter(n => n.tarea_id === t3.tarea_id && n.nota !== '').length, antes = notas(), anuncios = (e.anuncios || []).length;
+    r = h.sincronizarEntregas();
+    igual([r.borradas, r.errores, fila(t3).estado, notas()], [1, [], 'cerrada', antes]);
+    reloj('2027-01-05T12:00:00Z');
+    h.devolverInformesPendientes();
+    igual([(e.anuncios || []).length, fila(t3).devuelta], [anuncios, '']);
+    igual(h.tareasPanel('G777', 'linux').tareas.map(x => x.borrada), [false, false, true]);
+    h.quitarTarea(t3.tarea_id);
+    igual([fila(t3).estado, notas(), hist(t3).length, h.tareasPanel('G777', 'linux').retos[3].ocupado], ['borrada', 0, 3, '']);
+    /* No se puede leer el plazo: la tarea vencida espera (el resto de Classroom sí responde) */
+    const t6 = crear([6], '2027-01-06T10:00');
+    reloj('2027-01-06T10:00:00Z'); e.trabajosFalla = true;
+    r = h.cerrarTareasVencidas();
+    igual([fila(t6).estado, r.pendientes > 0, r.errores.some(x => x.indexOf(t6.tarea_id) === 0)], ['abierta', true, true]);
+    /* El panel: errores con el título y aviso si la lectura automática está parada */
+    h.sincronizarEntregas();
+    e.props.ENTREGAS_ULTIMA = '2027-01-06T09:50:00.000Z' + e.props.ENTREGAS_ULTIMA.slice(24);
+    let s = h.tareasPanel('G777', 'linux').sincro;
+    igual([s.parada, s.errores.length > 0, s.errores.some(x => /T-[A-Z0-9]{8}/.test(x))], [false, true, false]);
+    reloj('2027-01-06T12:00:00Z');
+    igual(h.tareasPanel('G777', 'linux').sincro.parada, true);
+    /* «Sincronizar ahora» repone el disparador que falte, sin repetir los demás */
+    e.trabajosFalla = false;
+    e.disparadores = e.disparadores.filter(x => x !== 'sincronizarEntregas'); const n = e.disparadores.length;
+    h.sincronizarEntregas('panel'); h.sincronizarEntregas('panel');
+    igual(e.disparadores.length, n + 1);
+    /* Alumnado: una clase que llega vacía no da de baja a nadie, y el fallo de la mañana sale en el panel */
+    e.alumnos['777'] = [];
+    falla(() => h.sincronizarAlumnado('G777'), 'no se ha dado de baja');
+    h.actualizarAlumnadoDiario();
+    igual([h.panelDatos().grupos[0].alumnos, h.panelDatos().errores_alumnado.map(x => x.grupo)], [3, ['TIC I A']]);
+    e.alumnos['777'] = ['ana@g.educaand.es'];
+    h.actualizarAlumnadoDiario();
+    igual([h.panelDatos().grupos[0].alumnos, h.panelDatos().errores_alumnado], [1, []], 'las bajas de verdad sí');
+    e.activo = 'ana@g.educaand.es';
+    falla(() => h.quitarTarea(t.tarea_id), 'Solo para el docente');
   });
   prueba('66. Retos terminados: al superar o entregar todos sus retos la cita pasa a «retos_hechos» con la hora; al cerrarla (Terminar, Cerrar todas o el estado) queda «hecha» sin oral pendiente', () => {
     const { ctx: h, est: e } = entorno();
