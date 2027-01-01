@@ -34,23 +34,31 @@ function anadirGrupo(classroomId, curso) {
   return sincronizarAlumnado(gid);
 }
 
+/* Con este alumnado activo o más, una clase que llega vacía de Classroom se toma por un fallo, no por bajas */
+var MIN_ACTIVOS_SIN_LISTA = 3;
+
 /** Vuelve a leer el alumnado del curso: altas nuevas con seudónimo, bajas marcadas como inactivas. */
 function sincronizarAlumnado(grupoId) {
   exigirDocente_();
   grupoId = idSeguro_(grupoId);
   var g = leer_('GRUPOS').filter(function (x) { return x.grupo_id === grupoId; })[0];
   if (!g) throw new Error('Grupo desconocido.');
-  var lista = [], token;
+  var lista = [], sinCorreo = 0, token;
   do {
     var r = Classroom.Courses.Students.list(g.classroom_id, { pageSize: 100, pageToken: token });
     (r.students || []).forEach(function (s) {
       var correo = String((s.profile && s.profile.emailAddress) || '').toLowerCase();
       var n = (s.profile && s.profile.name) || {};
       var ap = [String(n.familyName || '').trim(), String(n.givenName || '').trim()].filter(String).join(', ');
-      if (correo) lista.push({ correo: correo, nombre: String(n.fullName || ''), apellidos_nombre: ap });
+      if (correo) lista.push({ correo: correo, nombre: String(n.fullName || ''), apellidos_nombre: ap }); else sinCorreo++;
     });
     token = r.nextPageToken;
   } while (token);
+  /* Classroom a medias (sin permiso para los correos, o una clase que sale vacía de golpe): mejor no tocar nada que dar
+     de baja a toda la clase y dejarla sin poder entrar */
+  var activos = leer_('ALUMNADO').filter(function (a) { return a.grupo_id === grupoId && a.activo !== 'no'; }).length;
+  if (sinCorreo && !lista.length) throw new Error('Classroom no da los correos del alumnado (falta el permiso): no se ha cambiado nada.');
+  if (!lista.length && activos >= MIN_ACTIVOS_SIN_LISTA) throw new Error('Classroom dice que la clase está vacía y en el aula hay ' + activos + ' alumnos: no se ha dado de baja a nadie.');
   return conBloqueo_(function () {
     var todos = leer_('ALUMNADO'), previos = todos.filter(function (a) { return a.grupo_id === grupoId; });
     var usados = todos.map(function (a) { return a.alu_id; });
@@ -63,14 +71,15 @@ function sincronizarAlumnado(grupoId) {
       filas.push({ alu_id: id, grupo_id: grupoId, correo: s.correo, nombre: textoSeguro_(s.nombre, 80), activo: 'sí', actualizado: ahora_(),
         apellidos_nombre: textoSeguro_(s.apellidos_nombre, 80) });
     });
-    previos.forEach(function (a) {
+    /* Si a alguien le falta el correo, no se sabe quién se ha ido de verdad */
+    if (!sinCorreo) previos.forEach(function (a) {
       if (a.activo !== 'no' && !lista.some(function (s) { return s.correo === a.correo; })) {
         filas.push({ alu_id: a.alu_id, activo: 'no', actualizado: ahora_() });
         bajas++;
       }
     });
     guardarFilas_('ALUMNADO', ['alu_id'], filas);
-    return { alumnos: lista.length, altas: altas, bajas: bajas };
+    return { alumnos: lista.length, altas: altas, bajas: bajas, sin_correo: sinCorreo };
   });
 }
 
@@ -102,7 +111,10 @@ function actualizarAlumnadoDiario() {
     try { var r = sincronizarAlumnado(g.grupo_id); r.grupo = g.nombre; return r; }
     catch (e) { return { grupo: g.nombre, error: String(e && e.message || e) }; }
   });
-  PropertiesService.getScriptProperties().setProperty('ULTIMA_SINCRONIZACION', ahora_());
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty('ULTIMA_SINCRONIZACION', ahora_());
+  /* Los grupos que han fallado, para el panel */
+  p.setProperty('ALUMNADO_ERRORES', JSON.stringify(res.filter(function (r) { return r.error; }).map(function (r) { return { grupo: r.grupo, error: r.error.slice(0, 200) }; })));
   return res;
 }
 

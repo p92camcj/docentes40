@@ -50,14 +50,15 @@ var ESQUEMA = {
   /*
    * Tareas con plazo (Tareas.gs). Una fila por tarea de un grupo sobre un lab. retos: JSON con los índices de los retos
    * que entran ([] = todos); coursework_id: la tarea de Classroom, si se crea; apertura y vencimiento en ISO
-   * (vencimiento por defecto: plazoPorDefecto_); estado: borrador | abierta | cerrada; devuelta: fecha ISO en que se
+   * (vencimiento por defecto: plazoPorDefecto_); estado: borrador | abierta | cerrada | borrada; devuelta: fecha ISO en que se
    * devolvió (vacía si no; desde entonces el alumno ve su informe formativo, InformeAlumno.gs); titulo: el de la tarea en Classroom; enlace: su dirección en Classroom (alternateLink).
    * Las tareas que se crean desde el panel (TareasClassroom.gs) llevan siempre la lista de retos elegidos.
    * anuncio_id: el anuncio de la clase publicado al devolverla (una vez); devolucion: JSON con el resumen de la última
    * devolución en Classroom (DevolucionClassroom.gs: fecha, origen, devueltas, alumnos hechos, errores, completa…).
+   * en_classroom: «borrada» si el docente la borró en Classroom (TareasAlDia.gs).
    */
   TAREAS: ['tarea_id', 'grupo_id', 'rec_id', 'retos', 'coursework_id', 'apertura', 'vencimiento', 'estado', 'devuelta', 'titulo', 'enlace',
-    'anuncio_id', 'devolucion'],
+    'anuncio_id', 'devolucion', 'en_classroom'],
   /*
    * Mapa reto → criterios o saberes de las tareas: una fila por lab, reto (índice desde 0) y código (criterio o saber).
    * Sin pesos: la nota de un criterio es siempre la media aritmética de sus notas, cada reto pesa lo mismo.

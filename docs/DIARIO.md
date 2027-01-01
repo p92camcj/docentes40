@@ -3210,3 +3210,15 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Hay que haber hecho la 2 y la 3 para entrar en la 4? → No: manda lo que abre el docente (elegido por Claude, a falta de que Julio diga otra cosa)
 
 **Pendiente**: que Julio mire en «Abrir sesiones» hasta dónde llega cada sesión; no se ha podido ver qué tiene abierto cada grupo.
+
+## 2027-01-01 04:45 · Revisión de la sincronización con Classroom
+
+- Hecho por: hilo de Claude «Revisar sincronización con Google Classroom»
+
+> Revisado el recorrido entero (crear tarea, alumnado, entregas, cierre por plazo, devolución y anuncio). Fallos encontrados y arreglados (`TareasAlDia.gs`): el aula no se enteraba si se cambiaba el plazo en Classroom y cerraba la tarea con el antiguo; una tarea borrada en Classroom dejaba sus retos ocupados y podía ponerse a cero a quien no entregó; una lectura vacía del alumnado daba de baja a toda la clase, y los fallos de la lectura automática no se veían en ningún sitio. Ahora hay un cuadro «Sincronización con Classroom» en «Tareas», con «↻ Sincronizar ahora». Comprobado con `probar.js` (prueba 100 nueva) y la pestaña en Chromium a 390 px, con Classroom simulado. Aula 1.75.0.121.
+
+**Decisiones**
+- ¿Qué plazo manda si se cambia en Classroom? → El de Classroom; las prórrogas individuales siguen igual (decidió Claude)
+- ¿Tarea borrada en Classroom con entregas? → Se conservan sus notas hasta que el docente pulse «Quitar del aula» (decidió Claude)
+
+**Pendiente**: que Julio pulse «↻ Sincronizar ahora» con los datos reales; desde el hilo no se ha podido leer el Classroom ni la hoja del aula.

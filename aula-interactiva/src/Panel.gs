@@ -67,6 +67,8 @@ var FUNCIONES_GLOBALES = [
   'tareasPanel', 'crearTareaClassroom',
   /* estado de las entregas de las tareas de Classroom: disparador periódico (docente, EntregasClassroom.gs) */
   'sincronizarEntregas',
+  /* quitar del aula una tarea borrada en Classroom (docente, TareasAlDia.gs) */
+  'quitarTarea',
   /* cierre de las tareas al vencer: disparador cada hora y prórrogas individuales (docente, TareasCierre.gs) */
   'cerrarTareasVencidas', 'prorrogaTarea',
   /* telemetría de los retos: lotes desde los labs (alumnado) y lectura con el texto pegado (docente, Telemetria.gs) */
@@ -147,6 +149,7 @@ function panelDatos() {
     versiones: versionesLista_(),
     entregas_pendientes: leer_('ENTREGAS').filter(function (a) { return (a.estado || 'pendiente') === 'pendiente'; }).length,
     ultima_sincronizacion: PropertiesService.getScriptProperties().getProperty('ULTIMA_SINCRONIZACION') || '',
+    errores_alumnado: json_(PropertiesService.getScriptProperties().getProperty('ALUMNADO_ERRORES'), []),
     grupos: leer_('GRUPOS').map(function (g) {
       return { grupo_id: g.grupo_id, nombre: g.nombre, es_taller: g.es_taller === 'sí', nivel: g.nivel || 'básico',
         alumnos_ven_notas: g.alumnos_ven_notas === 'sí',
