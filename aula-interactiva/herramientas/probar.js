@@ -4717,7 +4717,7 @@ function ronda() {
     ['ana@g.educaand.es', 'bea@g.educaand.es'].forEach(c => h.guardarBeta('crear-retos', c, true));
     const filaAna = h.leer_('ALUMNADO').filter(a => a.correo === 'ana@g.educaand.es')[0], ana = filaAna.alu_id, grupo = filaAna.grupo_id;
     h.conBloqueo_(() => {
-      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python,linux' });
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python,linux', sesiones_lab: 'python:4,linux:2' });
       h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: grupo, ses_id: 'X-A1-S1', estado: 'abierta' });
     });
     const pedir = () => h.aulaRecurso('python', 'retosPropiosPython', [], grupo).retos;
@@ -4833,7 +4833,7 @@ function ronda() {
     h.guardarBeta('crear-retos', ANA, true);
     const fila = c => h.leer_('ALUMNADO').filter(a => a.correo === c)[0], ana = fila(ANA).alu_id, g1 = fila(ANA).grupo_id, g2 = fila(LEO).grupo_id;
     h.conBloqueo_(() => {
-      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python' });
+      h.guardarFila_('SESIONES', ['ses_id'], { ses_id: 'X-A1-S1', sda_id: 'X', act: 'A1', n: '1', titulo: 'Python', recursos: 'python', sesiones_lab: 'python:4' });
       [g1, g2].forEach(g => h.guardarFila_('APERTURAS', ['grupo_id', 'ses_id'], { grupo_id: g, ses_id: 'X-A1-S1', estado: 'abierta' }));
     });
     const como = (c, fn) => { e.activo = c; try { return fn(); } finally { e.activo = DOCENTE; } };
@@ -6210,7 +6210,7 @@ function ronda() {
   const conPreguntas = () => {
     const t = conClaude(), { h, ANA, BEA, como, ids, api, bien } = t, f = (hoja, claves, filas) => h.conBloqueo_(() => h.guardarFilas_(hoja, claves, filas));
     const alus = h.leer_('ALUMNADO'), grupo = a => alus.filter(x => x.alu_id === a)[0].grupo_id, [A1, A2] = ids(ANA), B = ids(BEA)[0], g1 = grupo(A1), g2 = grupo(A2);
-    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', n: '1', recursos: 'python' }, { ses_id: 'C1', sda_id: 'C', act: 'A1', n: '1', recursos: 'linux,talentland' }]);
+    f('SESIONES', ['ses_id'], [{ ses_id: 'S1', sda_id: 'S', act: 'A1', n: '1', recursos: 'python', sesiones_lab: 'python:4' }, { ses_id: 'C1', sda_id: 'C', act: 'A1', n: '1', recursos: 'linux,talentland', sesiones_lab: 'linux:2' }]);
     f('APERTURAS', ['grupo_id', 'ses_id'], [{ grupo_id: g1, ses_id: 'S1', estado: 'abierta' }, { grupo_id: g2, ses_id: 'C1', estado: 'abierta' }]);
     api.sale = bien('Piensa qué guarda la variable.');
     /* El docente queda puesto al salir, también si falla */
@@ -6380,6 +6380,49 @@ function ronda() {
     h.guardarBeta('tutor', BEA, false); falla(() => datos(BEA), 'está en pruebas');
     falla(() => datos('nadie@g.educaand.es'), 'No estás en ningún grupo');
     if (!Array.isArray(datos(DOCENTE).labs)) throw new Error('el docente');
+  });
+  prueba('99. Sesiones del lab: el grupo solo llega hasta la sesión del lab abierta; la página, guardar, pistas, copia y tutor; lo superado y las tareas no se cierran; ajuste del docente', () => {
+    const { ctx: h, est: e } = entorno();
+    h.doGet({ parameter: {} });
+    const ANA = 'ana@g.educaand.es', G = 'G777', S = n => 'S-A1-S' + n;
+    e.alumnos['777'] = [ANA]; h.anadirGrupo('777', 'TIC I');
+    h.conBloqueo_(() => h.guardarFilas_('SESIONES', ['ses_id'], [10, 2, 1, 3].map(n => ({ ses_id: S(n), sda_id: 'S', act: 'A1', n: String(n), titulo: 'Sesión ' + n, recursos: n === 2 ? 'python,linux' : 'python' }))));
+    const como = (c, fn) => { e.activo = c; try { return fn(); } finally { e.activo = DOCENTE; } };
+    const reto = id => como(ANA, () => h.aulaRecurso('python', 'guardarRetoPython', [id, 'x'], G)), ids = h.CATALOGO.python.ids;
+    const cerradas = rec => como(ANA, () => { const m = /"sin_abrir":(\{[^}]*\})/.exec(h.doGet({ parameter: { r: rec, g: G } }).html); return [...new Set(Object.values(JSON.parse(m[1])))]; });
+    /* El orden es el número de sesión (10 va detrás de 3) y el tope, las sesiones del lab */
+    igual([1, 2, 3, 10].map(n => h.topesLab_('python')[S(n)].n), [1, 2, 3, 4]);
+    h.abrirSesion(G, S(1));
+    /* Lo que vio Julio: con la sesión 1 abierta no se llega a la 2, 3 ni 4 */
+    igual(cerradas('python'), [2, 3, 4]);
+    reto(ids[0]);
+    [8, 16, 26, 35].forEach(i => falla(() => reto(ids[i]), 'aún no ha abierto'));
+    falla(() => como(ANA, () => h.aulaRecurso('python', 'usarPistaPython', [ids[26], 1], G)), 'aún no ha abierto');
+    const hechos = JSON.stringify({ [ids[0]]: 'f', [ids[30]]: 'f' });
+    igual(como(ANA, () => h.aulaGuardarLocal('python', { 'python-basico-hechos': hechos }, G)), { rechazados: [ids[30]] });
+    igual(como(ANA, () => h.alumnoDatos().sesiones[0].recursos.map(r => [r.hasta, r.sesiones_lab])), [[1, 4]]);
+    como(ANA, () => falla(() => h.contextoTutor_({ lab: 'python', grupo: G, reto: ids[26] }), 'aún no ha abierto'));
+    igual(como(ANA, () => h.labsTutor_(h.exigirAlumno_()).map(l => l.sesiones.map(s => s.length))), [[8, 0, 0, 0]]);
+    /* Al abrir la 2, hasta la 2 (aunque se cierre la 1) y Linux solo en su sesión 1 */
+    h.abrirSesion(G, S(2)); h.cerrarSesion(G, S(1));
+    igual([cerradas('python'), cerradas('linux')], [[3, 4], [2]]);
+    reto(ids[8]);
+    igual(como(ANA, () => h.aulaRecurso('linux', 'aulaGuardar', [{ hechos: [0, 9] }], G)), { hechos: [0], rechazados: [9] });
+    /* Lo ya superado sigue a su alcance; una tarea publicada abre sus retos */
+    h.cerrarSesion(G, S(2)); h.abrirSesion(G, S(1)); reto(ids[8]);
+    h.conBloqueo_(() => h.guardarFila_('TAREAS', ['tarea_id'], { tarea_id: 'T1', grupo_id: G, rec_id: 'python', retos: '[26]', estado: 'abierta' }));
+    reto(ids[26]); falla(() => reto(ids[27]), 'aún no ha abierto');
+    /* Ajuste del docente en «Abrir sesiones», y vuelta a automático */
+    h.guardarSesionLab(S(1), 'python', 3);
+    igual([cerradas('python'), h.panelDatos().sesiones_lab[S(1)].python], [[4], { n: 3, auto: 1, manual: true, total: 4 }]);
+    h.guardarSesionLab(S(1), 'python', 0);
+    igual(h.panelDatos().sesiones_lab[S(1)].python, { n: 1, auto: 1, manual: false, total: 4 });
+    falla(() => h.guardarSesionLab(S(1), 'linux', 2), 'no lleva ese lab');
+    falla(() => h.guardarSesionLab(S(1), 'binario', 1), 'no está dividido');
+    falla(() => h.guardarSesionLab(S(1), 'python', 5), 'fuera de rango');
+    falla(() => como(ANA, () => h.guardarSesionLab(S(1), 'python', 4)), 'Solo para el docente');
+    /* El docente, todo abierto */
+    igual(/"sin_abrir":\{\}/.test(h.doGet({ parameter: { r: 'python' } }).html), true);
   });
 }
 

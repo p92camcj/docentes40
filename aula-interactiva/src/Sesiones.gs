@@ -363,7 +363,7 @@ function alumnoDatos() {
         recursos: s.recursos.split(',').filter(String).map(function (r) {
           var p = prog.filter(function (x) { return x.rec_id === r; })[0], cfg = labDe_(r);
           return { id: r, titulo: cfg ? cfg.titulo : r, retos: p ? Number(p.retos) || 0 : 0,
-            total: cfg ? cfg.retos : 0, version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0, propio: cfg && cfg.propio ? cfg.tipo : '',
+            total: cfg ? cfg.retos : 0, sesiones_lab: numSesionesLab_(r), hasta: yo.docente ? numSesionesLab_(r) : hastaSesionLab_(f.grupo_id, r), version: cfg ? versionDe_(r) : '', entrega: tipoEntrega_(r), telemetria: labsTelemetria_().indexOf(r) >= 0, propio: cfg && cfg.propio ? cfg.tipo : '',
             hecho: cfg && cfg.propio && p ? hechoEnLabPropio_(json_(p.datos_json, {})) : '' };
         }) });
     });

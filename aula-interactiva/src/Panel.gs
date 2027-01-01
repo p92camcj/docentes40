@@ -6,7 +6,7 @@ var FUNCIONES_GLOBALES = [
   'doGet', 'instalar',
   /* docente */
   'panelDatos', 'cursosClassroom', 'anadirGrupo', 'sincronizarAlumnado', 'cambiarGrupo', 'actualizarAlumnadoDiario', 'sincronizarAvisos',
-  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'copiarLabsSesion', 'labsSesiones', 'asignarLabSesiones', 'impactoLabsSesiones', 'abrirSesion', 'cerrarSesion', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
+  'listarSdA', 'importarSdA', 'guardarSesion', 'anadirSesion', 'quitarSesion', 'copiarLabsSesion', 'labsSesiones', 'asignarLabSesiones', 'impactoLabsSesiones', 'abrirSesion', 'cerrarSesion', 'guardarSesionLab', 'progresoGrupo', 'labsDelGrupo', 'tablaNotasGrupo', 'notasCompetenciasGrupo',
   /* alumnado (y docente en el Taller) */
   'avisosLista', 'cambiarAviso', 'responderAviso', 'entregasLista', 'entregaCaptura', 'completarEntrega', 'reabrirEntrega',
   'guardarFormula',
@@ -156,6 +156,7 @@ function panelDatos() {
     actividades: leer_('ACTIVIDADES').map(function (a) {
       return { sda_id: a.sda_id, act: a.act, titulo: a.titulo, sesiones: a.sesiones, criterios: a.criterios };
     }),
+    sesiones_lab: sesionesLabPanel_(),
     sesiones: leer_('SESIONES').map(function (s) {
       return { ses_id: s.ses_id, sda_id: s.sda_id, act: s.act, n: s.n, titulo: s.titulo, recursos: s.recursos.split(',').filter(String), pedidos: pedidosSesion_(s) };
     }),

@@ -3199,3 +3199,14 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Wordle de palabras o de colores? → De colores RGB y hexadecimal (idea de Julio)
 
 **Pendiente**: que Julio lo pruebe. Siguientes prototipos: SQL y redes.
+
+## 2027-01-01 04:20 · Cada grupo llega solo hasta la sesión del lab que tiene abierta
+
+- Hecho por: hilo de Claude «sesión 4 de Python»
+
+> Julio vio que con la sesión 1 abierta se llegaba a cualquier reto de la 4. Era así: el aula solo miraba si el lab estaba en alguna sesión abierta. Ahora (`SesionesLab.gs`) cada sesión del aula abre Python o Linux hasta una de sus sesiones: en automático, la primera de la SdA hasta la 1, la segunda hasta la 2…, y se cambia en «Abrir sesiones» (columna nueva `SESIONES.sesiones_lab`). Lo cerrado sale con candado, y el servidor lo rechaza (retos, pistas, copia del navegador, retos propios y profesor particular). Lo superado y los retos de una tarea publicada no se cierran. Comprobado: `probar.js` 222/222 (prueba 99 nueva) y en Chromium, como alumno y como docente, los dos labs y «Abrir sesiones». Aula 1.74.0.120.
+
+**Decisiones**
+- ¿Hay que haber hecho la 2 y la 3 para entrar en la 4? → No: manda lo que abre el docente (elegido por Claude, a falta de que Julio diga otra cosa)
+
+**Pendiente**: que Julio mire en «Abrir sesiones» hasta dónde llega cada sesión; no se ha podido ver qué tiene abierto cada grupo.

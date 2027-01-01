@@ -129,7 +129,8 @@ var VERSIONES = {
     { v: '1.71.6.116', fecha: '2026-12-24', cambios: '«Mi profesor particular» ya sabe contestar dudas de los labs con las reglas de tu profesor: te guía sin darte la solución (sigue apagado y no se ve nada nuevo).' },
     { v: '1.72.0.117', fecha: '2026-12-24', cambios: 'Nueva tarjeta «Mi profesor particular» en tu portada, solo para quien la prueba: preguntas tus dudas de los labs a una IA, ves lo que has preguntado esta semana y cuántas preguntas te quedan, y consultas tus notas y tus retos sin gastar ninguna.' },
     { v: '1.72.1.118', fecha: '2026-12-31', cambios: 'Panel del profesor más cómodo en el móvil: barra con lo de cada día y «Más», botones más grandes y pantallas que ya no se salen; al importar una SdA se va directo a ella y los labs a medida se piden con los criterios de su actividad.' },
-    { v: '1.73.0.119', fecha: '2026-12-31', cambios: 'El lab de Python pasa a 36 retos: sesión 4 con funciones y módulos (random, math y datetime), con sus gemelos, preguntas de defensa y medallas nuevas.' }
+    { v: '1.73.0.119', fecha: '2026-12-31', cambios: 'El lab de Python pasa a 36 retos: sesión 4 con funciones y módulos (random, math y datetime), con sus gemelos, preguntas de defensa y medallas nuevas.' },
+    { v: '1.74.0.120', fecha: '2027-01-01', cambios: 'Cada grupo llega solo hasta la sesión del lab que tiene abierta: con la sesión 1 ya no se puede entrar en los retos de la 2, la 3 ni la 4. En «Abrir sesiones» se ve y se cambia hasta qué sesión de Python o de Linux abre cada una.' }
   ] },
   linux: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-29', cambios: 'Terminal Linux simulada con práctica libre y 16 retos.' },
@@ -149,7 +150,8 @@ var VERSIONES = {
     { v: '1.9.1.15', fecha: '2026-12-12', cambios: '«man orden»: «orden» es un hueco que cambias por el nombre de una orden (man ls, man cd…); ahora el lab te lo explica.', avisos: ['AV-MXKR791L-G8LS'] },
     { v: '1.9.2.16', fecha: '2026-12-14', cambios: '«Mi nota» enseña la nota de cada sesión por separado (cada una sobre 10 con sus 8 retos).' },
     { v: '1.10.0.17', fecha: '2026-12-24', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven en la terminal igual que los demás y aún no cuentan para la nota.' },
-    { v: '1.10.1.18', fecha: '2026-12-24', cambios: 'Arreglado: con muchos retos abiertos, el aula podía dejar de guardar cómo tenías la terminal. Ahora cabe siempre; de los retos superados se guarda que lo están, pero la terminal puede empezar de nuevo.' }
+    { v: '1.10.1.18', fecha: '2026-12-24', cambios: 'Arreglado: con muchos retos abiertos, el aula podía dejar de guardar cómo tenías la terminal. Ahora cabe siempre; de los retos superados se guarda que lo están, pero la terminal puede empezar de nuevo.' },
+    { v: '1.10.2.19', fecha: '2027-01-01', cambios: 'La sesión 2 (teoría y retos) sale con un candado hasta que tu profesor la abre en tu grupo. Lo que ya tenías superado sigue ahí.' }
   ] },
   vonneumann: { historial: [
     { v: '1.0.0.1', fecha: '2026-11-16', cambios: 'Simulador con vista binaria y codificada, programas propios y retos.' },
@@ -204,7 +206,8 @@ var VERSIONES = {
     { v: '1.17.0.30', fecha: '2026-12-22', cambios: 'Retos propios: los que crees con «🧩 Crear un reto con IA» salen en «🧩 Mis retos» para practicarlos, y los que apruebe tu profesor para tu grupo, en su sesión con «Propuesto por …». Se resuelven igual que los demás y aún no cuentan para la nota.' },
     { v: '1.17.1.31', fecha: '2026-12-24', cambios: 'Cuando el profesor prueba un reto de práctica de un alumno, el lab dice de quién es. No cambia nada en tu pantalla.' },
     { v: '1.18.0.32', fecha: '2026-12-24', cambios: 'Los retos propuestos dicen si cuentan para la nota. Los que cuentan son un reto más de su sesión (y con la pista 2 valen menos, como los demás); si ya habías terminado la sesión o entregado su tarea, son solo para practicar y tu nota no cambia.' },
-    { v: '1.19.0.33', fecha: '2026-12-31', cambios: 'Sesión 4: funciones (def, parámetros y return) y módulos (random, math y datetime). 13 diapositivas de teoría, 10 retos nuevos (hasta un piedra, papel o tijera contra la máquina), sus gemelos para la defensa y dos medallas más. En estos retos, al comprobar, el lab también llama a tu función con otros datos. Los errores de funciones y módulos se explican en español.' }
+    { v: '1.19.0.33', fecha: '2026-12-31', cambios: 'Sesión 4: funciones (def, parámetros y return) y módulos (random, math y datetime). 13 diapositivas de teoría, 10 retos nuevos (hasta un piedra, papel o tijera contra la máquina), sus gemelos para la defensa y dos medallas más. En estos retos, al comprobar, el lab también llama a tu función con otros datos. Los errores de funciones y módulos se explican en español.' },
+    { v: '1.19.1.34', fecha: '2027-01-01', cambios: 'Las sesiones que tu profesor aún no ha abierto en tu grupo salen con un candado. Lo que ya tenías superado sigue ahí.' }
   ] },
   talentland: { historial: [
     { v: '1.0.0.1', fecha: '2026-12-10', cambios: 'Primera versión en el aula: reflexión sobre la excursión a Talent Land (TIC o Creación Digital, fueras o no), con borrador guardado y nota del profesor.' },

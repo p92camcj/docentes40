@@ -443,6 +443,7 @@ function contextoTutor_(d) {
     return { lab: lab, reto: reto, material: materialLab_({ lab: lab, sesion: s.sesion }), ficha: 'Reto propuesto «' + v.reto.titulo + '»\n' + v.reto.enunciado };
   }
   if (!sinReto && !claveReto_(lab, reto)) throw new Error('Ese reto no existe.');
+  if (!sinReto && retosSinAbrir_(yo, lab).hasOwnProperty(claveReto_(lab, reto))) throw new Error(MENSAJE_RETO_SIN_ABRIR);
   var material = materialLab_({ lab: lab, reto: reto });
   if (material) return { lab: lab, reto: reto, material: material, ficha: '' };
   return { lab: lab, reto: reto, ficha: 'Lab «' + cfg.titulo + '»\n' + (cfg.descripcion || ''),
@@ -527,10 +528,10 @@ function labsTutor_(yo) {
         var cfg = labDe_(rec), k = f.grupo_id + '|' + rec;
         if (!cfg || vistos[k]) return;
         vistos[k] = true;
-        var claves = cfg.retos && !cfg.propio ? clavesRetos_(rec) : [];
+        var claves = cfg.retos && !cfg.propio ? clavesRetos_(rec) : [], sinAbrir = retosSinAbrir_(quien, rec);
         lista.push({ lab: rec, titulo: cfg.titulo, grupo_id: f.grupo_id, grupo: g ? g.nombre : '',
           sesiones: claves.length ? tramosSesiones_(rec).map(function (t) {
-            return claves.slice(t.de, t.a).map(function (c) { return { id: c, titulo: tituloRetoTutor_(rec, c) }; });
+            return claves.slice(t.de, t.a).filter(function (c) { return !sinAbrir.hasOwnProperty(c); }).map(function (c) { return { id: c, titulo: tituloRetoTutor_(rec, c) }; });
           }) : [],
           propuestos: filasRetosPropiosLab_(quien, rec).map(function (x) { return { id: x.fila.reto_id, titulo: x.fila.titulo }; }) });
       });

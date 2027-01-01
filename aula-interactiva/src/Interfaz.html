@@ -206,6 +206,7 @@ function pintarAlumno(datos) {
       t.appendChild(el('div', { clase: 'fila' }, [
         el('span', { clase: 'crece' }, [el('span', { clase: 'lab', texto: '🧪 Lab' }), r.titulo + ' ', r.version ? el('button', { clase: 'version', title: 'Ver qué ha cambiado', texto: 'v' + r.version, onclick: function () { verVersiones(r.id); } }) : null,
           r.total ? ' · ' + (r.propio !== 'test' ? r.retos + ' de ' + r.total + ' retos' : r.hecho ? r.retos + ' de ' + r.total + (r.total === 1 ? ' acierto' : ' aciertos') : cuantosRetos({ propio: 'test', retos: r.total })) : '',
+          r.total && r.hasta < r.sesiones_lab ? el('small', { clase: 'suave', style: 'display:block', texto: r.hasta > 1 ? 'Abierto hasta la sesión ' + r.hasta + ' del lab' : 'Abierta la sesión 1 del lab' }) : null,
           r.entrega === 'capturas' ? el('small', { clase: 'suave', style: 'display:block', texto: '¿Ya lo hiciste antes? Entra y pulsa «📷 Sube tus capturas».' }) : r.entrega === 'reflexion' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Escribe tu reflexión: tu profesor la leerá y le pondrá la nota.' }) : null,
           r.hecho ? el('small', { clase: 'abierta', style: 'display:block', texto: r.hecho === 'entregada' ? '✓ Entregada' : r.hecho === 'test' ? '✓ Enviado' : '✓ Hecho' })
             : r.entrega === 'escrita' ? el('small', { clase: 'suave', style: 'display:block', texto: 'Tarea escrita: tu profesor la leerá y le pondrá la nota.' }) : null]),
@@ -1978,15 +1979,29 @@ function elegirCopiaLabs(sdaId, a, n, sesion, labs, copiar) {
   var primero = caja.querySelector('.fila button.principal') || caja.querySelector('summary'); if (primero) primero.focus();
 }
 
+/* «Abrir sesiones»: hasta qué sesión llega cada lab con varias (Python, Linux) en esta sesión del aula (SesionesLab.gs) */
+function selectoresSesionLab(s) {
+  var x = (D.sesiones_lab || {})[s.ses_id] || {};
+  return Object.keys(x).map(function (rec) {
+    var c = D.catalogo.filter(function (y) { return y.id === rec; })[0], t = x[rec], nombre = c ? c.titulo : rec;
+    var sel = el('select', { 'aria-label': nombre + ': hasta qué sesión del lab abre ' + s.titulo, onchange: function () { sel.disabled = true;
+      srv('guardarSesionLab', s.ses_id, rec, Number(sel.value)).then(recargar, function () { sel.disabled = false; sel.value = String(t.manual ? t.n : 0); }); } });
+    sel.appendChild(el('option', { value: '0', texto: 'automático: ' + (t.auto > 1 ? 'hasta la sesión ' : 'solo la sesión ') + t.auto }));
+    for (var i = 1; i <= t.total; i++) sel.appendChild(el('option', { value: String(i), texto: i > 1 ? 'hasta la sesión ' + i : 'solo la sesión 1' }));
+    sel.value = String(t.manual ? t.n : 0);
+    return el('label', { clase: 'suave sesion-lab', style: 'display:block' }, ['🧪 ' + nombre + ', abre ', sel]);
+  });
+}
 function pintarAbrir(v) {
   if (!D.grupos.length || !D.sesiones.length) { v.appendChild(el('p', { texto: 'Primero añade grupos y guarda alguna sesión.' })); return; }
   v.appendChild(el('div', { clase: 'fila' }, [el('span', { texto: 'Grupo:' }), selectorGrupo(pintar)]));
+  v.appendChild(el('p', { clase: 'suave', texto: 'En los labs con varias sesiones, el grupo llega hasta la más alta de sus sesiones abiertas. En automático, la primera sesión de la SdA con el lab abre su sesión 1, la segunda hasta la 2, y así. Este ajuste vale para todos los grupos que abran esa sesión. Lo ya superado y los retos de una tarea publicada no se cierran.' }));
   D.sesiones.forEach(function (s) {
     var ap = D.aperturas.filter(function (a) { return a.grupo_id === GRUPO_SEL && a.ses_id === s.ses_id; })[0];
     var abierta = ap && ap.estado === 'abierta';
     v.appendChild(el('div', { clase: 'tarjeta fila' }, [
       el('span', { clase: 'crece' }, [el('b', { texto: s.titulo }), ' ', el('span', { clase: abierta ? 'abierta' : 'suave', texto: abierta ? 'abierta' : 'cerrada' }),
-        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin laboratorios' })]),
+        el('div', { clase: 'suave', texto: s.recursos.map(function (r) { var c = D.catalogo.filter(function (x) { return x.id === r; })[0]; return c ? c.titulo : r; }).join(', ') || 'sin laboratorios' })].concat(selectoresSesionLab(s))),
       el('button', { clase: abierta ? '' : 'principal', texto: abierta ? 'Cerrar' : 'Abrir', onclick: function (e) { e.target.disabled = true;
         srv(abierta ? 'cerrarSesion' : 'abrirSesion', GRUPO_SEL, s.ses_id).then(recargar); } })
     ]));

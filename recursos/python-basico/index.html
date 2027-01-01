@@ -651,7 +651,10 @@ const RETOS = RETOS_BASE.map(r => DEFENSA && GEMELOS[r.id] ? Object.assign({}, r
 /* Defensa en curso (abierta desde el apartado «Defensa» del aula): solo los retos de la defensa del alumno (por índice,
    como «python:índice»), sin su código guardado, y cada «Comprobar» se apunta en su defensa. MIOS: ids que se pueden abrir. */
 const CITA = DEFENSA && Array.isArray(window.__aulaDefensaRetos) ? window.__aulaDefensaRetos.map(Number).filter(i => RETOS_BASE[i]).map(i => RETOS_BASE[i].id) : null;
-const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map(r => r.id);
+/* Retos de una sesión que el aula aún no ha abierto en su grupo (lo dice el puente del aula; suelto, ninguno) */
+function cerrado(id) { return !DEFENSA && typeof window.__aulaCerrado === 'function' && window.__aulaCerrado(id); }
+const MIOS = CITA && CITA.length ? CITA : RETOS_BASE.map(r => r.id).filter(id => !cerrado(id));
+function sesionCerrada(s) { return !DEFENSA && RETOS_BASE.some(r => r.s === s) && !RETOS_BASE.some(r => r.s === s && MIOS.includes(r.id)); }
 function informarDefensa(id, ok, cod) {
   if (!CITA || !window.__aulaDefensaResultado) return;
   window.__aulaDefensaResultado(RETOS_BASE.findIndex(r => r.id === id), { superado: !!ok, respuesta: cod }, (bien, x) => {
@@ -1227,9 +1230,9 @@ async function cargarDelServidor() {
     if (e.alumno) { alumno = e.alumno; guardar('alumno', alumno); }
     Object.assign(codigos, e.codigos || {});
     juntarPistas(e.pistas);
-    Object.keys(pistas).filter(id => !bloqueado(id) && (!e.pistas || !e.pistas[id] || (+e.pistas[id].n || 0) < pistas[id].n)).forEach(id => subirPista(id, pistas[id].n));
+    Object.keys(pistas).filter(id => !bloqueado(id) && !cerrado(id) && (!e.pistas || !e.pistas[id] || (+e.pistas[id].n || 0) < pistas[id].n)).forEach(id => subirPista(id, pistas[id].n));
     /* Los de retos propios los sube cargarPropios, solo si le siguen saliendo */
-    Object.keys(hechos).filter(id => !e.hechos[id] && !/^RP-/.test(id)).forEach(id => { if (bloqueado(id)) delete hechos[id]; else subirReto(id, codigos[id] || ''); });
+    Object.keys(hechos).filter(id => !e.hechos[id] && !/^RP-/.test(id)).forEach(id => { if (bloqueado(id) || cerrado(id)) delete hechos[id]; else subirReto(id, codigos[id] || ''); });
     hechos = Object.assign({}, hechos, e.hechos); guardar('hechos', hechos); guardar('codigos', codigos);
     avisoGuardado(true);
   } catch (err) { avisoGuardado(false); }
@@ -1290,7 +1293,8 @@ function cargarPropios() {
     const lista = res && Array.isArray(res.retos) ? res.retos : [];
     PROPIOS = lista.filter(x => x && x.reto && /^RP-[A-Z0-9]{4,12}$/.test(String(x.reto_id)) && Array.isArray(x.reto.pruebas)).map(retoPropio);
     /* Lo de retos que ya no le salen se olvida */
-    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k)) delete propios[k]; });
+    const sinAbrir = res && Array.isArray(res.sin_abrir) ? res.sin_abrir : []; /* los de una sesión sin abrir se guardan para cuando se abra */
+    Object.keys(propios).forEach(k => { if (!PROPIOS.some(r => r.id === k) && !sinAbrir.includes(k)) delete propios[k]; });
     guardarPropios();
     /* Lo superado en los aprobados: lo del aula vale aquí, y lo que se hizo sin que llegara al aula se sube */
     lista.forEach(x => {
@@ -1387,6 +1391,8 @@ function esVistaRetos(v) { return /^s\d$/.test(v) || v === 'propios'; }
 function mostrar(v) {
   /* «🧩 Mis retos» sin retos de práctica (aún sin cargar, o ya no hay): a la sesión 1 */
   if (v === 'propios' && !PROPIOS.some(r => r.s === 'p')) v = 's1';
+  /* Estaba en una sesión que ya no está abierta en su grupo */
+  if (/^s\d$/.test(v) && sesionCerrada(+v.slice(1))) v = 's1';
   vista = v; guardar('vista', v);
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v ? 'true' : 'false'));
   $('v-practica').hidden = v !== 'practica';
@@ -1746,6 +1752,8 @@ const TEORIA = [
     cod: 'def suma(a, b):\n    a + b\n\nprint(suma(2, 3))\nprint(suma(2))',
     l: ['Recibe dos números', 'Calcula, pero no devuelve nada: falta return', '', 'Escribe None. Arreglo: return a + b', 'TypeError: missing 1 required positional argument. Arreglo: suma(2, 3)'] },
 ];
+/* Sin la teoría de las sesiones que su grupo aún no tiene abiertas */
+TEORIA.splice(0, TEORIA.length, ...TEORIA.filter(d => !sesionCerrada(d.s)));
 let diapo = Math.min(leer('diapo', 0), TEORIA.length - 1);
 function pintarDiapo() {
   const d = TEORIA[diapo], c = $('diapo'); c.textContent = '';
@@ -1787,8 +1795,8 @@ function pintarNota() {
   SESIONES.forEach(ses => {
     const rs = retosNota(ses), d = document.createElement('div');
     const t = document.createElement('div'); t.className = 'pista'; t.textContent = 'Sesión ' + ses;
-    const g = document.createElement('div'); g.className = 'nota-grande'; g.textContent = String(notaSesion(ses)).replace('.', ',');
-    const c = document.createElement('div'); c.className = 'pista'; c.textContent = rs.filter(r => hechos[r.id]).length + ' de ' + rs.length + ' retos';
+    const g = document.createElement('div'); g.className = 'nota-grande'; g.textContent = sesionCerrada(ses) ? '—' : String(notaSesion(ses)).replace('.', ',');
+    const c = document.createElement('div'); c.className = 'pista'; c.textContent = sesionCerrada(ses) ? '🔒 Sin abrir' : rs.filter(r => hechos[r.id]).length + ' de ' + rs.length + ' retos';
     d.append(t, g, c); caja.appendChild(d);
   });
   $('nota-quien').textContent = alumno ? alumno.nombre + ' · ' + alumno.grupo : 'Escribe tu nombre en «Mis datos»';
@@ -1835,6 +1843,10 @@ if (DEFENSA) {
     p.hidden = false;
   });
 }
+document.querySelectorAll('nav button').forEach(b => {
+  const s = /^s(\d)$/.exec(b.dataset.vista || '');
+  if (s && sesionCerrada(+s[1])) { b.disabled = true; b.textContent = '🔒 Sesión ' + s[1]; b.title = 'Tu profesor aún no ha abierto esta sesión'; b.style.opacity = '.55'; b.style.cursor = 'not-allowed'; }
+});
 pintarCabecera(); mostrar(vista);
 if (SRV) { cargarDelServidor(); cargarPropios(); } else if (!alumno) abrirAlumno();
 iniciarPython();

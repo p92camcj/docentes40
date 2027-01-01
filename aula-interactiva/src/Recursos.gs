@@ -48,13 +48,15 @@ function paginaRecurso_(rec, docente, alumno, grupoId, defensa, probar) {
     try { tareas = tareasParaLab_(docente ? 'DOCENTE' : alumno.alu_id, docente ? grupoTaller_() : alumno.grupo_id, rec, json_(p && p.datos_json, {})); } catch (e) { tareas = null; }
   }
   if (tareas && !tareas.tareas.length) tareas = null;
+  /* Retos de las sesiones del lab que su grupo aún no tiene abiertas (SesionesLab.gs) */
+  var sinAbrir = defensa || docente ? {} : retosSinAbrir_(alumno, rec, json_(p && p.datos_json, {}));
   probar = defensa ? '' : retoAProbar_(rec, docente, probar);
   var local = json_(p && p.local_json, {});
   if (probar) local = localParaProbar_(rec, cfg.prefijo, local, probar);
   var html = HtmlService.createHtmlOutputFromFile(cfg.archivo).getContent();
   var puente = '<script>' + puenteJs_({ rec: rec, prefijo: cfg.prefijo, url: urlApp_(), local: local, probar: probar || undefined, grupo: docente || cita ? '' : alumno.grupo_id, version: cfg.titulo + (cfg.propio ? '' : ' · v' + versionDe_(rec)),
     entrega: defensa ? null : estadoEntrega_(docente ? 'DOCENTE' : alumno.alu_id, rec), costes: costesDeLab_(rec), defensa: defensa,
-    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas,
+    cita: cita ? { def_id: cita.def_id, nombre: cita.nombre, retos: cita.retos } : null, tareas: tareas, sin_abrir: sinAbrir,
     lab: cfg.propio ? fichaLabPropio_(docente ? { alu_id: 'DOCENTE', grupo_id: '' } : alumno, rec, cfg, p) : undefined }) + '\n' +
     /* Defensa en curso: pantalla completa, marco verde (rojo parpadeante al final) y temporizador (DefensasPantalla.gs) */
     (cita ? defensaPantallaJs_(cita.def_id, cita.pantalla) + '\n' : '') + avisosJs_() +
@@ -97,6 +99,8 @@ function puenteJs_(datos) {
     /* Tareas de Classroom: retos bloqueados (modo práctica en el lab) y aviso con el enlace para entregar (tareasJs_) */
     '  window.__aulaTareas = AULA.tareas || null;',
     '  window.__aulaBloqueado = function (clave) { var t = window.__aulaTareas; return !!(t && t.bloqueados && Object.prototype.hasOwnProperty.call(t.bloqueados, String(clave))); };',
+    /* Sesiones del lab que su grupo aún no tiene abiertas: la página no enseña esos retos ni su teoría */
+    '  window.__aulaCerrado = function (clave) { return Object.prototype.hasOwnProperty.call(AULA.sin_abrir || {}, String(clave)); };',
     '  function trasGuardar(metodo, args, r) { try { if (window.__aulaTrasGuardar) window.__aulaTrasGuardar(metodo, args, r); } catch (e) {} }',
     '  function foto() { var o = {}; claves().forEach(function (c) { o[c] = ls.getItem(c); }); return o; }',
     '  function subir() { if (espera) { clearTimeout(espera); espera = null; } if (!sucio) return; sucio = false;',
@@ -156,10 +160,13 @@ function aulaRecurso(rec, metodo, args, grupoId) {
   }
   if (accion === 'alumnoPython') return true; /* el nombre y el grupo los pone el aula */
   /* Retos propios que le tocan en este lab: los aprobados para su grupo y los suyos de práctica (RetosPropios.gs) */
-  if (accion === 'retosPropios') return { retos: retosPropiosLab_(yo, rec, args[0], datos) };
+  if (accion === 'retosPropios') {
+    var ocultos = [], propiosLab = retosPropiosLab_(yo, rec, args[0], datos, ocultos);
+    return ocultos.length ? { retos: propiosLab, sin_abrir: ocultos } : { retos: propiosLab };
+  }
 
   /* Retos de una tarea entregada o cerrada: no cambian (ni superados, ni código, ni pistas) (TareasBloqueo.gs) */
-  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
+  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [], sinAbrir = retosSinAbrir_(yo, rec, datos);
   /* Retos propios (RetosPropios.gs), antes del bloqueo: qué evaluables hay y si «RP-…» es de los aprobados que le salen */
   var ctxPropios = LAB_PROPIOS_EN_NOTA[rec] ? contextoPropios_() : null, idPropio = '';
   if ((accion === 'retoPython' || accion === 'pista') && RE_RETO_PROPIO_ID.test(String(args[0]))) {
@@ -171,7 +178,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       var ya = hechosLista_(d.hechos, cfg), nuevos = hechosLista_((args[0] && Array.isArray(args[0].hechos)) ? args[0].hechos : [], cfg);
       /* Los nuevos de retos bloqueados no entran; el resto, sí (no se lanza error: el lab volvería a intentarlo sin fin) */
       nuevos = nuevos.filter(function (n) {
-        if (ya.indexOf(n) >= 0 || !bloq.hasOwnProperty(String(n))) return true;
+        if (ya.indexOf(n) >= 0 || !(bloq.hasOwnProperty(String(n)) || sinAbrir.hasOwnProperty(String(n)))) return true;
         rechazados.push(n); return false;
       });
       d.hechos = hechosLista_(ya.concat(nuevos), cfg);
@@ -180,6 +187,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       var id = String(args[0]);
       if (cfg.ids.indexOf(id) < 0 && id !== idPropio) throw new Error('Reto desconocido.');
       if (bloq.hasOwnProperty(id)) throw new Error(MENSAJE_RETO_BLOQUEADO);
+      if (sinAbrir.hasOwnProperty(id)) throw new Error(MENSAJE_RETO_SIN_ABRIR);
       d.hechos = d.hechos && typeof d.hechos === 'object' && !Array.isArray(d.hechos) ? d.hechos : {};
       d.codigos = d.codigos && typeof d.codigos === 'object' ? d.codigos : {};
       if (!d.hechos[id]) d.hechos[id] = ahora_();
@@ -190,6 +198,7 @@ function aulaRecurso(rec, metodo, args, grupoId) {
       var pid = idPropio || claveReto_(rec, args[0]), n = Number(args[1]);
       if (!pid || (n !== 1 && n !== 2)) throw new Error('Pista no válida.');
       if (bloq.hasOwnProperty(pid)) throw new Error(MENSAJE_RETO_BLOQUEADO);
+      if (sinAbrir.hasOwnProperty(pid)) throw new Error(MENSAJE_RETO_SIN_ABRIR);
       /* En un reto propio que no le cuenta, las pistas no restan: no se anotan */
       if (idPropio && idsPropiosSesion_(propiosQueCuentan_(yo.alu_id, rec, d, ctxPropios)).indexOf(idPropio) < 0) return true;
       d.pistas = d.pistas && typeof d.pistas === 'object' ? d.pistas : {};
@@ -227,10 +236,11 @@ function aulaGuardarLocal(rec, foto, grupoId) {
     if (String(k).indexOf(cfg.prefijo) === 0 && String(k).length <= 80) limpio[k] = String(foto[k] == null ? '' : foto[k]);
   });
   /* Retos de una tarea entregada o cerrada: en la copia se quedan como en el servidor (TareasBloqueo.gs) */
-  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [];
-  if (Object.keys(bloq).length) {
-    var p = progresoDe_(yo.alu_id, rec);
-    rechazados = localSinCambiosBloqueados_(rec, limpio, bloq, json_(p && p.datos_json, {}));
+  var bloq = retosBloqueados_(yo.alu_id, yo.grupo_id, rec), rechazados = [], aMedias = !yo.docente && hastaSesionLab_(yo.grupo_id, rec) < numSesionesLab_(rec);
+  if (aMedias || Object.keys(bloq).length) {
+    var p = progresoDe_(yo.alu_id, rec), d = json_(p && p.datos_json, {});
+    /* Igual con los de las sesiones del lab sin abrir (SesionesLab.gs) */
+    rechazados = localSinCambiosBloqueados_(rec, limpio, Object.assign({}, aMedias ? retosSinAbrir_(yo, rec, d) : {}, bloq), d);
   }
   var texto = JSON.stringify(limpio);
   if (texto.length > MAX_LOCAL) throw new Error('El progreso ocupa demasiado para guardarlo.');
