@@ -3222,3 +3222,16 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Tarea borrada en Classroom con entregas? → Se conservan sus notas hasta que el docente pulse «Quitar del aula» (decidió Claude)
 
 **Pendiente**: que Julio pulse «↻ Sincronizar ahora» con los datos reales; desde el hilo no se ha podido leer el Classroom ni la hoja del aula.
+
+## 2027-01-01 04:00 · Dos opciones de cada próximo lab, para elegir
+
+- Hecho por: hilo de Claude «Idear labs para las SdA pendientes»
+
+> `recursos/prototipos/index.html` compara ocho prototipos, sin integrar: 3D (Tinkercad con STL / construir en el lab), IA (dibujos con scikit-learn / reglas con tablas), Python gráfico (tortuga / píxeles) y Wordle (colores / palabras). Cada uno tiene 10 retos (3 iniciales, 4 medios y 3 difíciles), teoría, pistas y «Crear un reto con IA». `motor.js` habla con el aula como los labs de tipo `hechos`. Los retos de serie y los de la IA usan el mismo JSON, que se valida y se resuelve antes de guardarlo; Python solo importa módulos de una lista y no llega a la página.
+>
+> Comprobado en Chromium a 390 y 1280 px: los 80 retos pasan el validador, su solución los supera y el inicio no; más de 100 respuestas alternativas bien clasificadas; y, con el puente y el servidor reales sobre el Apps Script simulado, nota, pistas, otro dispositivo, defensa, tarea entregada y retos de la IA válidos, maliciosos y sin solución. Fallos corregidos por el camino: retos que salían con una regla tonta, el progreso que no cabía en el aula al crear retos con IA y cilindros de Tinkercad de 20 lados dados por malos.
+
+**Decisiones**
+- ¿Cómo se eligen los labs? → Entre dos opciones por tema (decidió Julio)
+
+**Pendiente**: que Julio elija. Después, al aula: CATALOGO, validadores de los tipos nuevos en `RetosPropios.gs` (hoy solo Python y Linux), gemelos de defensa, y quitar las dobles barras de los textos de `pixel-python.html` y las URL. Sin probar: un STL salido de Tinkercad, la impresora del centro y los retos redactados por una IA de verdad. Siguientes: SQL y redes.

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Próximos labs: elige entre dos</title><link rel="stylesheet" href="estilo.css">
+<style>
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 30px; } @media (max-width: 700px) { .par { grid-template-columns: minmax(0, 1fr); } }
+.op { display: flex; flex-direction: column; } .op h3 { margin: 0 0 4px; font-size: 1.15rem; } .op a { align-self: flex-start; margin-top: auto; display: inline-block; background: var(--acento); color: var(--papel); text-decoration: none; font-weight: 600; border-radius: 10px; padding: 10px 16px; } .op dl { margin: 0 0 12px; } .op dt { font-weight: 600; margin-top: 8px; } .op dd { margin: 0; } .creo { color: var(--ok); font-weight: 600; margin: 0; } h2 { margin: 0 0 4px; }
+</style></head><body><div class="env">
+<h1>Próximos labs: elige entre dos</h1>
+<p>Ocho prototipos, dos por tema. Todos tienen 10 retos de tres niveles, teoría, pistas, nota sobre 10 y «Crear un reto con IA».</p>
+
+<h2>Modelado e impresión 3D</h2><p class="suave">Creación Digital. Las mismas diez piezas, hechas de dos maneras.</p>
+<div class="par"><section class="tarjeta op"><h3>A. Taller 3D con Tinkercad</h3><p>La pieza se hace en Tinkercad, se exporta en STL y se sube. El aula compara la forma.</p><dl><dt>A favor</dt><dd>Aprenden una herramienta real. También revisa cualquier pieza antes de imprimirla.</dd><dt>En contra</dt><dd>Hace falta ordenador, y cada intento es exportar y subir. Falta probarlo con un STL salido de Tinkercad.</dd></dl><a href="taller-3d.html">Probar A</a></section>
+<section class="tarjeta op"><h3>B. Construye en 3D</h3><p class="creo">La que propongo para empezar</p><p>La pieza se construye en el propio lab, uniendo y restando formas con medidas. Se descarga para imprimirla.</p><dl><dt>A favor</dt><dd>Sin cuentas ni archivos, funciona en el móvil y obliga a pensar en coordenadas.</dd><dt>En contra</dt><dd>Se modela con números, no arrastrando. No hay textos ni formas curvas libres.</dd></dl><a href="construye-3d.html">Probar B</a></section></div>
+
+<h2>Inteligencia artificial</h2><p class="suave">Creación Digital. Entrenar, examinar, sobreajuste o vecinos, y sesgo.</p>
+<div class="par"><section class="tarjeta op"><h3>A. Entrena tu IA con dibujos</h3><p class="creo">La que propongo</p><p>Dibujan figuras, corrigen etiquetas, engañan a la IA y le quitan un sesgo. Los tres últimos retos son con scikit-learn.</p><dl><dt>A favor</dt><dd>Es la más visual y la única con Python.</dd><dt>En contra</dt><dd>Los resultados dependen de cómo dibuje cada uno. Los retos 8 a 10 piden bucles y listas.</dd></dl><a href="entrena-ia.html">Probar A</a></section>
+<section class="tarjeta op"><h3>B. La máquina que aprende con datos</h3><p>Escriben reglas para separar correos basura, becas o estafas, y se examinan con datos que no ven.</p><dl><dt>A favor</dt><dd>Casos reales de justicia y de errores graves. No hace falta programar.</dd><dt>En contra</dt><dd>Hace el trabajo de la IA a mano: no llega a entrenar un modelo de verdad.</dd></dl><a href="ia-tablas.html">Probar B</a></section></div>
+
+<h2>Python gráfico</h2><p class="suave">Creación Digital, después de la sesión 4 de Python.</p>
+<div class="par"><section class="tarjeta op"><h3>A. Dibuja con Python</h3><p>Una tortuga propia, con las mismas órdenes que Turtle: polígonos, gráficos de barras, árbol fractal y copo de nieve.</p><dl><dt>A favor</dt><dd>El resultado se ve enseguida y el código sirve fuera del aula.</dd><dt>En contra</dt><dd>Los tres difíciles dependen de la geometría y la recursividad.</dd></dl><a href="python-grafico.html">Probar A</a></section>
+<section class="tarjeta op"><h3>B. Píxeles con Python</h3><p class="creo">La que propongo</p><p>Pintan punto a punto: banderas, un sprite, un espejo, un contagio y el juego de la vida.</p><dl><dt>A favor</dt><dd>Cada programa se prueba con varios datos, así que no vale copiar números. Cubre la simulación, que hoy no está en ninguna sesión.</dd><dt>En contra</dt><dd>El módulo de dibujo es propio: fuera del aula se usaría Pillow.</dd></dl><a href="pixel-python.html">Probar B</a></section></div>
+
+<h2>Wordle en una hoja de cálculo</h2><p class="suave">TIC 1. Solo con fórmulas de Hojas de cálculo de Google.</p>
+<div class="par"><section class="tarjeta op"><h3>A. Wordle de colores</h3><p class="creo">La que propongo</p><p>Hay que adivinar un color por sus códigos RGB y hexadecimal. Pide referencias fijas, condiciones y búsquedas.</p><dl><dt>A favor</dt><dd>Une la hoja de cálculo con el color digital y el hexadecimal. Ya hay una hoja de Google montada.</dd><dt>En contra</dt><dd>El hexadecimal hay que explicarlo antes.</dd></dl><a href="wordle-colores.html">Probar A</a></section>
+<section class="tarjeta op"><h3>B. Wordle de palabras</h3><p>El juego de siempre, con cinco letras. Pide separar textos, contar y combinar condiciones.</p><dl><dt>A favor</dt><dd>Todos conocen el juego, así que se entiende a la primera.</dd><dt>En contra</dt><dd>Las reglas de las letras repetidas complican los últimos retos.</dd></dl><a href="wordle-palabras.html">Probar B</a></section></div>
+</div></body></html>
