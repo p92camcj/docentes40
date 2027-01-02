@@ -3351,3 +3351,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 **Decisiones**: marcas y personas inventadas, sin imitar ninguna red social ni marca real (Claude).
 
 **Pendiente**: probar con personas los tres juegos nuevos (Año 2050, varita, ¿Dónde has mirado?) en un móvil y en un HP 250 G7.
+
+## 2027-01-02 15:02 · Imágenes hechas con IA para «¿Dónde has mirado?»
+
+- Hecho por: Claude en Minis-Julio (Remote Control), generador local en `C:\Users\p92ca\generador-imagenes`
+
+> 12 JPG en `recursos/prototipos/mirada/img/` (rama `claude/imagenes-ia`), generados en el PC con Z-Image Turbo. Personas y productos inventados. Revisados uno a uno a ojo; menos de 250 KB y sin metadatos personales.
+
+**Decisiones**: dejar el estilo tal cual aunque recuerde a marcas, con fines didácticos (Julio). Los JPG van limpios y el sello «IA» lo dibuja el juego (Claude).
+
+**Pendiente**: faltan crema-v, crema-h, movil-v, movil-h y zumboB-v; se generan en cola cuando el PC está libre.
