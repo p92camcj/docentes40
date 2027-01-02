@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Te leo la mente</title><link rel="stylesheet" href="mirada.css">
+<style>
+:root { --fondo: #0f3a2c; --papel: #14493a; --tinta: #f6efdc; --suave: #b6cdbb; --acento: #e9b44c; --sobre: #1c1607; --linea: #3c7460; --titulos: Georgia, 'Times New Roman', serif; }
+.mesa { background: radial-gradient(ellipse at 50% 45%, #1b5a45 0, #0f3a2c 70%); }
+.hueco { position: absolute; transform: translate(-50%, -50%); transition: left .7s cubic-bezier(.2, .8, .2, 1), top .7s cubic-bezier(.2, .8, .2, 1), opacity .4s; display: flex; gap: 6px; }
+.hueco.cuatro { display: grid; grid-template-columns: 1fr 1fr; }
+.carta { --a: min(24vw, 23vh); width: var(--a); height: calc(var(--a) * 1.42); perspective: 700px; } .cuatro .carta { --a: min(16vw, 13vh); }
+.carta div { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; } .carta.vuelta div { transform: rotateY(180deg); }
+.carta span { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 9%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
+.cara { background: #fbf7ec; color: #1d2422; display: grid; place-items: center; align-content: center; line-height: 1; font-family: var(--titulos); font-weight: 700; } .cara.roja { color: #b3261e; }
+.cara b { font-size: calc(var(--a) * .46); } .cara i { font-style: normal; font-size: calc(var(--a) * .5); }
+.reves { transform: rotateY(180deg); background: #7c1f2a repeating-linear-gradient(45deg, transparent 0 7px, rgba(255, 255, 255, .13) 7px 9px); border: 4px solid #fbf7ec; }
+.centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 52vw); text-align: center; font-family: var(--titulos); font-size: clamp(1.15rem, 3.4vw, 1.8rem); line-height: 1.25; }
+.centro small { display: block; font: 1rem/1.4 system-ui, sans-serif; color: var(--suave); margin-top: 6px; } .centro .mir-fila { justify-content: center; margin: 14px 0 0; font: 17px system-ui, sans-serif; }
+.final .centro { top: 78%; width: 92vw; } .final .elegida { --a: min(44vw, 34vh); }
+canvas.ondas { display: block; margin: 10px auto 0; width: 100%; height: 54px; }
+</style></head><body><main id="juego" class="mesa"></main><script src="mirada.js"></script><script>
+'use strict';
+(() => {
+  const M = Mirada, $ = M.el, mesa = document.getElementById('juego');
+  const ESQ = [[-0.72, -0.62], [0.72, -0.62], [-0.72, 0.62], [0.72, 0.62]], PALOS = ['♠', '♥', '♣', '♦'], FIG = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  let centro = null, cartas = 4, turno = 0, midiendo = null, marcador = M.recordar('mente', { si: 0, total: 0 });
+  const baraja = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const a = l[i]; l[i] = l[j]; l[j] = a; } return l; };
+  const naipe = c => $('div', { className: 'carta' }, $('div', {}, $('span', { className: 'cara' + (c.p % 2 ? ' roja' : ''), ariaLabel: FIG[c.n] + ' de ' + PALOS[c.p] }, $('b', {}, FIG[c.n]), $('i', {}, PALOS[c.p])), $('span', { className: 'reves' })));
+  const di = (t, peq, ...mas) => { centro.textContent = ''; centro.append(t, peq ? $('small', {}, peq) : '', ...mas); };
+  const grupos = montones => montones.map((m, i) => { const h = $('div', { className: 'hueco' + (m.length > 1 ? ' cuatro' : ''), style: 'left:50%;top:50%' }, ...m.map(c => { const n = naipe(c); n.classList.add('vuelta'); return n; })); mesa.append(h); requestAnimationFrame(() => requestAnimationFrame(() => { h.style.left = (ESQ[i][0] + 1) * 50 + '%'; h.style.top = (ESQ[i][1] + 1) * 50 + '%'; })); return h; });
+
+  /* Espera que se detiene con la pausa; si empieza otra ronda, corta la anterior */
+  const espera = (ms, t) => new Promise((ok, mal) => { let q = ms, a = performance.now(); const r = setInterval(() => { const n = performance.now(); if (turno !== t) { clearInterval(r); mal(new Error('otra ronda')); return; } if (M.activo) q -= n - a; a = n; if (q <= 0) { clearInterval(r); ok(); } }, 40); });
+  M.al('mirada', p => { if (midiendo && M.activo && !M.fuera) { ESQ.forEach((e, i) => { midiendo.v[i] += Math.exp(-(Math.pow(p.x - Math.sign(e[0]) * 0.75, 2) + Math.pow(p.y - Math.sign(e[1]) * 0.7, 2)) / 0.5); }); midiendo.n++; } });
+
+  async function lee(t, frase, peq) {
+    const onda = $('canvas', { className: 'ondas', width: 440, height: 54 }); di(frase, peq, onda);
+    const g = onda.getContext('2d'); let viva = true;
+    (function pinta() { if (!viva || turno !== t) return; requestAnimationFrame(pinta); const s = performance.now() / 1000; g.clearRect(0, 0, 440, 54); g.strokeStyle = '#e9b44c'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= 440; x += 4) { const e = Math.sin(x / 440 * Math.PI); g.lineTo(x, 27 + e * (13 * Math.sin(x / 17 + s * 7) + 9 * Math.sin(x / 7 - s * 11)) * (M.cerrado ? .2 : 1)); } g.stroke(); })();
+    try {
+      await espera(900, t); midiendo = { v: [0, 0, 0, 0], n: 0 }; M.tono(110, 2.6, { hasta: 190, vol: .06, tipo: 'triangle' });
+      await espera(2400, t);
+      const seguro = () => { const o = midiendo.v.slice().sort((a, b) => b - a), s = o.reduce((a, b) => a + b, 0); return midiendo.n >= 10 && s > 0 && (o[0] - o[1]) / s > 0.3; };
+      if (!seguro()) { centro.firstChild.textContent = 'Hay ruido en tu mente. Mírala fijamente…'; await espera(2600, t); }
+      if (midiendo.n < 5) return -1;
+      return midiendo.v.indexOf(Math.max(...midiendo.v));
+    } finally { viva = false; midiendo = null; }
+  }
+
+  async function ronda() {
+    const t = ++turno; mesa.textContent = ''; mesa.classList.remove('final'); centro = $('div', { className: 'centro', role: 'status' }); mesa.append(centro);
+    try {
+      const todo = []; for (let p = 0; p < 4; p++) for (let n = 0; n < 13; n++) todo.push({ p, n });
+      let mazo = baraja(todo).slice(0, cartas);
+      if (cartas === 4) mazo = baraja([0, 1, 2, 3].map(p => ({ p, n: [0, 11, 12, 6, 8, 10][Math.floor(Math.random() * 6)] })));
+      const montones = cartas === 4 ? mazo.map(c => [c]) : [0, 1, 2, 3].map(i => mazo.slice(i * 4, i * 4 + 4));
+      let hs = grupos(montones); di('Voy a leerte la mente'); M.ruido(.25, { f: 2400, vol: .07 }); await espera(1100, t);
+      hs.forEach(h => h.querySelectorAll('.carta').forEach(c => c.classList.remove('vuelta')));
+      for (let s = 5; s > 0; s--) { di('Elige una carta y no la digas', 'Empiezo en ' + s); await espera(1000, t); }
+      const a = await lee(t, cartas === 4 ? 'Mira tu carta y piensa en ella' : 'Mira el montón donde está tu carta'); let carta = null;
+      if (a < 0) { noVeo(); return; }
+      if (cartas === 4) carta = mazo[a];
+      else {
+        di('Ya casi…'); hs.forEach(h => { h.style.left = h.style.top = '50%'; h.style.opacity = 0; }); await espera(700, t); hs.forEach(h => h.remove());
+        /* cada carta del montón elegido va a un montón distinto: la segunda mirada la señala */
+        const nuevos = [0, 1, 2, 3].map(i => baraja(montones.map(m => m[i])));
+        hs = grupos(nuevos); await espera(700, t); hs.forEach(h => h.querySelectorAll('.carta').forEach(c => c.classList.remove('vuelta')));
+        for (let s = 5; s > 0; s--) { di('Las he mezclado. Busca tu carta', 'Sigo en ' + s); await espera(1000, t); }
+        const b = await lee(t, 'Mira el montón donde está ahora'); if (b < 0) { noVeo(); return; }
+        carta = montones[a][b];
+      }
+      di('Ya la tengo'); hs.forEach(h => h.querySelectorAll('.carta').forEach(c => c.classList.add('vuelta'))); await espera(700, t);
+      hs.forEach(h => { h.style.left = h.style.top = '50%'; }); M.ruido(.4, { f: 1800, vol: .08 }); await espera(800, t); hs.forEach(h => h.remove());
+      mesa.classList.add('final'); const sola = naipe(carta), h = $('div', { className: 'hueco', style: 'left:50%;top:38%' }, sola); sola.classList.add('elegida', 'vuelta'); mesa.append(h);
+      di('Estabas pensando en…'); for (let i = 0; i < 14; i++) M.ruido(.07, { f: 300, vol: .05 + i * .008 }), await espera(95, t);
+      sola.classList.remove('vuelta'); [523, 659, 784, 1046].forEach((f, i) => M.tono(f, .5, { en: i * .09 })); await espera(700, t); pregunta();
+    } catch (e) { if (e.message !== 'otra ronda') throw e; }
+  }
+  const otra = () => { const b = (n, t) => $('button', { type: 'button', className: cartas === n ? 'prim' : '', onclick: () => { cartas = n; ronda(); } }, t); return $('div', { className: 'mir-fila' }, b(4, 'Otra con 4 cartas'), b(16, 'Otra con 16 cartas')); };
+  function pregunta() {
+    const r = ok => () => { marcador.total++; if (ok) marcador.si++; M.guardar('mente', marcador); di(ok ? 'Lo sabía' : 'Tu mente se resiste', 'Aciertos: ' + marcador.si + ' de ' + marcador.total, otra()); };
+    di('¿Era esta?', '', $('div', { className: 'mir-fila' }, $('button', { type: 'button', className: 'prim', onclick: r(true) }, 'Sí, era esa'), $('button', { type: 'button', onclick: r(false) }, 'No')));
+  }
+  const noVeo = () => { midiendo = null; mesa.querySelectorAll('.hueco').forEach(h => h.remove()); di('He perdido la señal', 'No te he visto los ojos. Ponte de frente y repetimos.', otra()); };
+  M.arrancar({
+    titulo: 'Te leo la mente', lema: 'Piensa en una carta. No la digas, no la toques. Yo te digo cuál es.',
+    pasos: ['Colócate de frente y sigue la luz para que sintonice contigo.', 'Elige una carta en silencio.', 'Mírala mientras piensas en ella.'],
+    calibrar: { inicio: 'Estoy sintonizando con tu mente. Sigue la luz' },
+    truco: 'No lee la mente: la cámara ve hacia qué esquina miran tus ojos. Las cartas están en las cuatro esquinas porque así basta con distinguir cuatro direcciones. Con 16 cartas lo hace dos veces: primero el montón y, después de repartirlas, la esquina.',
+    ajustes: c => c.append($('button', { type: 'button', onclick: () => { marcador = { si: 0, total: 0 }; M.guardar('mente', marcador); } }, 'Poner los aciertos a cero')),
+    alEmpezar: ronda
+  });
+})();
+</script></body></html>

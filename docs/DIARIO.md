@@ -3261,3 +3261,17 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Ya hecho por la IA o programado por el alumnado? → Programado, con la IA como ayuda (propuesta de Claude a partir de lo que pidió Julio)
 
 **Pendiente**: que Julio lo pruebe. Sin probar en un móvil real ni con una respuesta de una IA de verdad. Para integrarlo: CATALOGO, validador en `RetosPropios.gs` y gemelos de defensa.
+
+## 2027-01-02 02:51 · Cuatro juegos que se controlan con la mirada
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> `recursos/prototipos/mirada/`, separado del aula: «Te leo la mente» (4 o 16 cartas), «Duelo de miradas», «Escribir sin manos» y «No parpadees» (terror). Motor común en `mirada.js` (cámara, calibración de cinco puntos, mirada, parpadeo, menú) y `cara.js` (MediaPipe Face Landmarker en un trabajador aparte). Se puede jugar con los ojos, con la cabeza (lo que sale por defecto en el móvil) o sin cámara. La librería y el modelo van en `lib/`, y la política de la página no le deja conectarse a ninguna otra web. Enseña la resolución real de la cámara y los análisis por segundo.
+>
+> Comprobado en Chromium con una cara simulada (una foto con los iris, los párpados y la nariz movidos por programa): calibración, zonas, parpadeos, dos cartas adivinadas de dos, HOLA escrito, partida de duelo y de terror, sin WebGL, sin trabajador, cámara denegada, incrustado en un marco como el de Google Sites, y pantallas de 390×844, 844×390 y 1366×768. Ninguna petición a otra web.
+
+**Decisiones**
+- ¿Dentro del Google Site? → No se puede: su marco no cede la cámara (visto en el Site del aula). Incrustado sale la portada, que abre el juego en otra pestaña (decidió Claude)
+- ¿MediaPipe 1.5.0 o 0.10.21? → La 0.10.21: la nueva manda estadísticas de uso a Google y no trae variante para navegadores antiguos (decidió Claude)
+
+**Pendiente**: probarlo con personas y cámaras de verdad, sobre todo en un HP 250 G7 y en móviles con iPhone y Android. No se sabe aún cuánto acierta con ojos reales.
