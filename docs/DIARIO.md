@@ -3261,3 +3261,15 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Ya hecho por la IA o programado por el alumnado? → Programado, con la IA como ayuda (propuesta de Claude a partir de lo que pidió Julio)
 
 **Pendiente**: que Julio lo pruebe. Sin probar en un móvil real ni con una respuesta de una IA de verdad. Para integrarlo: CATALOGO, validador en `RetosPropios.gs` y gemelos de defensa.
+
+## 2027-01-02 03:10 · Los ocho labs propuestos, al nivel del banco de peces
+
+- Hecho por: hilo de Claude «Idear labs para las SdA pendientes»
+
+> Julio preguntó si los ocho labs por elegir eran tan completos como el banco de peces. No lo eran: todos sus retos eran de «haz esto», ninguno tenía ensayo de la defensa y los dos de IA no tenían modo libre. Ahora los ocho tienen retos de predecir, completar, arreglar y crear (o explicar lo hecho), preguntas de comprensión, ensayo de la defensa con una tarjeta por reto y una guía para el docente, y modo libre: «Tu propia IA» (clases y dibujos propios), «Tus datos» (pegar una tabla y que la máquina busque las reglas) y «Hoja libre» en los dos Wordle. «Crear un reto con IA» admite también los tipos nuevos.
+>
+> Lo común está en `motor.js`: `conPreguntas` añade a cualquier tipo `prediccion`, `pregunta`, `explicar` y `predecir`; `ensayoDefensa` usa `defensa: { id: [{ cambia, pregunta, fijate }] }`. Cada tipo aporta `fijo(r)` y `paraIA(r, v)`; con `libre: true` no se compara con el modelo. El banco trae los suyos y no cambia.
+>
+> Comprobado en Chromium a 390 y 1280 px con las bibliotecas servidas desde npm: 80 de 80 retos con el formato válido, su solución supera y el punto de partida no; unas 90 respuestas alternativas, erróneas o peligrosas bien clasificadas; una tarjeta de defensa por reto; nota, pistas, otro dispositivo, defensa y tarea entregada con el servidor del aula simulado; y los 10 retos del banco siguen saliendo. Salen de la lista, para dejar sitio, los más repetidos: ficha, escalera, copo de Koch, diagonal, degradado, demasiados círculos, día o noche, hexadecimal a decimal, vale o no vale, mayúsculas y palabra del día.
+
+**Pendiente**: que Julio elija entre las dos opciones de cada tema. Sin probar: STL salido de Tinkercad, impresora, móvil real y un reto redactado por una IA de verdad. Al integrar hay que llevar los campos nuevos a `RetosPropios.gs`.
