@@ -3361,3 +3361,11 @@ aula-interactiva/LEEME.md                       |  19 +-
 **Decisiones**: dejar el estilo tal cual aunque recuerde a marcas, con fines didácticos (Julio). Los JPG van limpios y el sello «IA» lo dibuja el juego (Claude).
 
 **Pendiente**: faltan crema-v, crema-h, movil-v, movil-h y zumboB-v; se generan en cola cuando el PC está libre.
+
+## 2027-01-02 15:30 · Completadas las imágenes de «¿Dónde has mirado?»
+
+- Hecho por: Claude en Minis-Julio (Remote Control), generador local en `C:\Users\p92ca\generador-imagenes`
+
+> Añadidas crema-v, crema-h, movil-v, movil-h y zumboB-v; brisa-h se cambia por otra con la zapatilla a la izquierda y la mitad derecha libre. Revisadas una a una a ojo; menos de 250 KB y sin metadatos personales.
+
+**Pendiente**: usarlas en el juego y que este dibuje el sello «IA».
