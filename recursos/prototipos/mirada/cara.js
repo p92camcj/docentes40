@@ -3,6 +3,7 @@
 (function (g) {
   'use strict';
   const enTrabajador = typeof document === 'undefined';
+  let pide = {}, tinte = null, lt = null, ltc = null;
   let vision = null, ficheros = null, detector = null, motor = '';
 
   const punto = (p, w, h) => [p.x * w, p.y * h];
@@ -13,11 +14,11 @@
     return [(x * dx + y * dy) / (l * l), (y * dx - x * dy) / (l * l), l];
   }
 
-  function leer(res, w, h) {
-    const lm = res.faceLandmarks && res.faceLandmarks[0];
+  function leer(res, w, h, cual) {
+    cual = cual || 0; const lm = res.faceLandmarks && res.faceLandmarks[cual];
     if (!lm || lm.length < 478) return null;
     const P = i => punto(lm[i], w, h), b = {};
-    res.faceBlendshapes[0].categories.forEach(c => { b[c.categoryName] = c.score; });
+    res.faceBlendshapes[cual].categories.forEach(c => { b[c.categoryName] = c.score; });
     const o1 = relativo(P(33), P(133), P(468)), o2 = relativo(P(362), P(263), P(473));
     const cara = relativo(P(234), P(454), P(1)), alto = Math.hypot(P(10)[0] - P(152)[0], P(10)[1] - P(152)[1]) || 1;
     const m = medio(P(10), P(152)), u = relativo(P(234), P(454), [P(1)[0] - m[0] + medio(P(234), P(454))[0], P(1)[1] - m[1] + medio(P(234), P(454))[1]]);
@@ -26,7 +27,7 @@
       mirH: (b.eyeLookInLeft + b.eyeLookOutRight - b.eyeLookOutLeft - b.eyeLookInRight) / 2,
       mirV: (b.eyeLookUpLeft + b.eyeLookUpRight - b.eyeLookDownLeft - b.eyeLookDownRight) / 2,
       giro: cara[0], cabeceo: u[1] * cara[2] / alto,
-      parpado: (b.eyeBlinkLeft + b.eyeBlinkRight) / 2, boca: b.jawOpen,
+      parpado: (b.eyeBlinkLeft + b.eyeBlinkRight) / 2, boca: b.jawOpen, cejas: Math.max(b.browInnerUp, (b.browOuterUpLeft + b.browOuterUpRight) / 2), sonrisa: (b.mouthSmileLeft + b.mouthSmileRight) / 2,
       ancho: cara[2] / w, cx: m[0] / w, cy: m[1] / h,
       ojos: [33, 133, 362, 263, 468, 473].map(i => [lm[i].x, lm[i].y])
     };
@@ -51,23 +52,45 @@
 
   const crear = d => vision.FaceLandmarker.createFromOptions(ficheros, {
     baseOptions: { modelAssetPath: new URL('lib/face_landmarker.task', g.CARA_BASE || g.location.href).href, delegate: d },
-    runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true
+    runningMode: 'VIDEO', numFaces: pide.caras || 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: !!pide.malla
   });
 
-  async function preparar(cual) {
+  async function preparar(cual, opciones) {
+    pide = opciones || {};
     vision = g.exports;
     ficheros = await vision.FilesetResolver.forVisionTasks(new URL('lib', g.CARA_BASE || g.location.href).href);
     detector = await crear(cual); motor = cual;
     return motor;
   }
 
-  let ultimo = 0;
+  let ultimo = 0, msPelo = 0, turno = 0;
   function detectar(img, t, w, h) {
     t = Math.max(ultimo + 1, t); ultimo = t;
     const a = performance.now(), res = detector.detectForVideo(img, t);
     const cara = leer(res, w, h);
     if (cara) cara.trozo = trozo(img, res.faceLandmarks[0], w, h);
-    return { ms: performance.now() - a, motor, cara };
+    const r = { motor, cara };
+    if (pide.caras > 1) r.caras = (res.faceLandmarks || []).map((_, i) => leer(res, w, h, i)).filter(Boolean);
+    if (pide.malla && cara) {
+      const lm = res.faceLandmarks[0], m = new Float32Array(lm.length * 3); lm.forEach((p, i) => { m[i * 3] = p.x; m[i * 3 + 1] = p.y; m[i * 3 + 2] = p.z; });
+      r.malla = m; r.matriz = Array.from(res.facialTransformationMatrixes[0].data);
+    }
+    /* si va lento, el pelo se busca uno de cada tres fotogramas */
+    if (tinte && (msPelo < 25 || ++turno % 3 === 0)) { const b = performance.now(); r.pelo = mascaraPelo(img, w, h, t); msPelo += (performance.now() - b - msPelo) * .3; }
+    r.ms = performance.now() - a; return r;
+  }
+
+  /* Dónde está el pelo: otro modelo de Google, que solo se carga si alguien prueba un tinte */
+  async function cargarPelo(si) {
+    if (!si) { if (tinte) tinte.close(); tinte = null; return; }
+    if (!tinte) tinte = await vision.ImageSegmenter.createFromOptions(ficheros, { baseOptions: { modelAssetPath: new URL('lib/hair_segmenter.tflite', g.CARA_BASE || g.location.href).href, delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+  }
+  function mascaraPelo(img, w, h, t) {
+    const e = 256 / Math.max(w, h), W = Math.round(w * e), H = Math.round(h * e);
+    if (!lt || lt.width !== W || lt.height !== H) { lt = enTrabajador ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H }); ltc = lt.getContext('2d'); }
+    ltc.drawImage(img, 0, 0, W, H); let r = null;
+    tinte.segmentForVideo(lt, t, res => { const m = res.confidenceMasks[res.confidenceMasks.length - 1], f = m.getAsFloat32Array(), d = new Uint8Array(f.length); for (let i = 0; i < f.length; i++) d[i] = f[i] * 255; r = { w: m.width, h: m.height, d }; });
+    return r;
   }
 
   /* En un equipo lento se prueba la tarjeta gráfica y se queda el motor más rápido que siga viendo la cara */
@@ -87,7 +110,7 @@
     return motor;
   }
 
-  g.Cara = { preparar, detectar, probarGrafica };
+  g.Cara = { preparar, detectar, probarGrafica, cargarPelo };
   if (!enTrabajador) return;
 
   g.exports = {};
@@ -95,7 +118,8 @@
   g.onmessage = async e => {
     const d = e.data;
     try {
-      if (d.que === 'preparar') g.postMessage({ que: 'listo', motor: await preparar(d.motor) });
+      if (d.que === 'preparar') g.postMessage({ que: 'listo', motor: await preparar(d.motor, d.pide) });
+      if (d.que === 'pelo') { await cargarPelo(d.si); g.postMessage({ que: 'pelo', si: d.si }); }
       if (d.que === 'foto') { const r = detectar(d.img, d.t, d.w, d.h); d.img.close(); r.que = 'cara'; g.postMessage(r); }
       if (d.que === 'grafica') { const m = await probarGrafica(d.img, d.w, d.h, d.ms); d.img.close(); g.postMessage({ que: 'grafica', motor: m }); }
     } catch (err) { g.postMessage({ que: 'fallo', texto: String(err && err.message || err) }); }

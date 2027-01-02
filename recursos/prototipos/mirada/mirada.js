@@ -87,9 +87,10 @@
         if (d.que === 'listo') { clearTimeout(plazo); trab = t; motor = d.motor; ok(); }
         else if (d.que === 'cara') { ocupado = false; recibe(d); }
         else if (d.que === 'grafica') { ocupado = false; motor = d.motor; tiempos.length = marcas.length = 0; }
+        else if (d.que === 'pelo') avisa('pelo', d.si);
         else if (d.que === 'fallo') { clearTimeout(plazo); ocupado = false; if (trab) falloMotor = d.texto; else { t.terminate(); mal(new Error(d.texto)); } }
       };
-      t.postMessage({ que: 'preparar', motor: cual });
+      t.postMessage({ que: 'preparar', motor: cual, pide: cfg.pide });
     });
   }
   async function preparaMotor() {
@@ -100,20 +101,24 @@
     }
     /* dentro de una función, para que los cientos de nombres de la librería no pisen los de la página */
     window.exports = {}; new Function('exports', await (await fetch('lib/vision_bundle.js')).text())(window.exports); await cargaGuion('cara.js?v=' + window.VERSION_MIRADA);
-    motor = await window.Cara.preparar(cual);
+    motor = await window.Cara.preparar(cual, cfg.pide);
   }
 
+  /* Con «cuadro», el fotograma que ve el juego es exactamente el que se ha analizado: lo que se pinta encima no baila */
+  let cuadroA = document.createElement('canvas'), cuadroB = document.createElement('canvas');
+  const copiaCuadro = (w, h) => { if (!cfg.cuadro) return; if (cuadroB.width !== w || cuadroB.height !== h) { cuadroB.width = w; cuadroB.height = h; } cuadroB.getContext('2d').drawImage(video, 0, 0, w, h); };
+  M.tinte = si => { if (trab) trab.postMessage({ que: 'pelo', si }); else if (window.Cara) window.Cara.cargarPelo(si).then(() => avisa('pelo', si)); };
   async function foto() {
     const w = video.videoWidth, h = video.videoHeight, t = performance.now();
     if (!w) return;
-    ocupado = true;
+    ocupado = true; copiaCuadro(w, h);
     try {
       if (!trab) {
-        lienzo.width = w; lienzo.height = h; lienzo.getContext('2d').drawImage(video, 0, 0);
+        lienzo.width = w; lienzo.height = h; lienzo.getContext('2d').drawImage(cfg.cuadro ? cuadroB : video, 0, 0);
         const r = window.Cara.detectar(lienzo, t, w, h); recibe(r);
         setTimeout(() => { ocupado = false; }, Math.min(80, r.ms)); return;
       }
-      const img = await createImageBitmap(video);
+      const img = await createImageBitmap(cfg.cuadro ? cuadroB : video);
       if (!trab) { img.close(); return; }
       if (!graficaProbada && tiempos.length >= 12) { graficaProbada = true; if (ms() > 55) { trab.postMessage({ que: 'grafica', img, w, h, ms: ms() }, [img]); return; } }
       trab.postMessage({ que: 'foto', img, t, w, h }, [img]);
@@ -140,7 +145,8 @@
     tiempos.push(r.ms); if (tiempos.length > 25) tiempos.shift();
     marcas.push(ahora); if (marcas.length > 25) marcas.shift();
     cara = M.cara = r.cara; M.hayCara = !!cara;
-    avisa('cara', cara);
+    if (cfg.cuadro) { const c = cuadroA; cuadroA = cuadroB; cuadroB = c; M.cuadro = cuadroA; }
+    M.ultimo = r; avisa('cara', cara); avisa('analisis', r);
     if (!cara) { if (M.cerrado) { M.cerrado = false; avisa('abre', 0); } M.fuera = ahora - ultimaCara > 300; return; }
     ultimaCara = ahora;
     if (!cal) return;
@@ -189,12 +195,12 @@
       $('ol', {}, ...cfg.pasos.map(p => $('li', {}, p))), cfg.aviso ? $('p', { className: 'mir-mal' }, cfg.aviso) : null,
       $('div', { className: 'mir-fila' },
         tapado ? $('a', { className: 'boton prim', href: location.href, target: '_blank', rel: 'noopener' }, 'Abrir el juego') : $('button', { type: 'button', className: 'prim', clic: () => { abreAudio(); conCamara(); } }, 'Empezar con la cámara'),
-        $('button', { type: 'button', clic: () => { abreAudio(); sinCamara(); } }, movil ? 'Probar con el dedo' : 'Probar con el ratón')),
+        cfg.soloCamara ? null : $('button', { type: 'button', clic: () => { abreAudio(); sinCamara(); } }, movil ? 'Probar con el dedo' : 'Probar con el ratón')),
       $('p', { className: 'mir-suave' }, tapado ? 'Se abre en otra pestaña porque dentro de esta página el navegador no deja usar la cámara.' : 'El vídeo se analiza en tu dispositivo: no se graba ni se envía. La primera vez se descargan unos 7 MB.'), $('p', { className: 'mir-suave' }, 'Versión ' + window.VERSION_MIRADA));
   }
 
   const estado = t => { ponCapa(false, $('h2', {}, t), $('p', { className: 'mir-suave', role: 'status' }, 'La primera vez puede tardar un poco.')); };
-  const falla = t => { cierraCamara(); ponCapa(false, $('h2', {}, 'No se puede empezar'), $('p', {}, t), $('div', { className: 'mir-fila' }, $('button', { type: 'button', className: 'prim', clic: () => location.reload() }, 'Volver a intentarlo'), $('button', { type: 'button', clic: sinCamara }, movil ? 'Probar con el dedo' : 'Probar con el ratón'))); };
+  const falla = t => { cierraCamara(); ponCapa(false, $('h2', {}, 'No se puede empezar'), $('p', {}, t), $('div', { className: 'mir-fila' }, $('button', { type: 'button', className: 'prim', clic: () => location.reload() }, 'Volver a intentarlo'), cfg.soloCamara ? null : $('button', { type: 'button', clic: sinCamara }, movil ? 'Probar con el dedo' : 'Probar con el ratón'))); };
 
   async function conCamara() {
     estado('Abriendo la cámara…');
@@ -215,7 +221,7 @@
     if (todo < 12) return ['mal', 'La imagen está negra. ¿Está cerrada la tapa de la cámara?'];
     if (!cara) return ['mal', 'No te veo la cara. Ponte de frente, a la altura de la cámara.'];
     const luz = nd ? dentro / nd : todo;
-    if (cara.ancho < (video.videoWidth < video.videoHeight ? 0.3 : 0.2)) return ['mal', 'Acércate un poco: a unos ' + (movil ? 30 : 50) + ' cm de la pantalla.'];
+    if (cara.ancho < (cfg.pide && cfg.pide.caras > 1 ? 0.1 : video.videoWidth < video.videoHeight ? 0.3 : 0.2)) return ['mal', 'Acércate un poco: a unos ' + (movil ? 30 : 50) + ' cm de la pantalla.'];
     if (cara.ancho > 0.72) return ['mal', 'Aléjate un poco.'];
     if (luz < 55) return ['mal', 'Hay poca luz en tu cara. Enciende una luz o ponte frente a una ventana.'];
     if (luz < todo * 0.6) return ['mal', 'Tienes la luz detrás. Gírate para que te dé de frente.'];
@@ -225,11 +231,12 @@
   function comprueba() {
     const marco = $('canvas', {}), mini = $('canvas', { width: 32, height: 24 }), ctx = mini.getContext('2d', { willReadFrequently: true });
     const texto = $('p', { role: 'status' }, 'Buscando tu cara…'), datos = $('p', { className: 'mir-suave' });
-    const sigue = $('button', { type: 'button', className: 'prim', disabled: true, clic: () => { clearInterval(reloj); calibra(); } }, 'Calibrar');
+    const sigue = $('button', { type: 'button', className: 'prim', disabled: true, clic: () => { clearInterval(reloj); if (cfg.sinCalibrar) { quitaCapa(); empiezaJuego(); } else calibra(); } }, cfg.sinCalibrar ? 'Empezar' : 'Calibrar');
+    const salta = cfg.saltable ? $('button', { type: 'button', clic: () => { clearInterval(reloj); cal = null; M.conMirada = false; quitaCapa(); empiezaJuego(); } }, cfg.saltable) : null;
     const ayuda = $('p', { className: 'mir-suave' });
     const bs = ['ojos', 'cabeza'].map(m => $('button', { type: 'button', clic: () => pon(m) }, m === 'ojos' ? 'Con los ojos' : 'Con la cabeza'));
     const pon = m => { M.modo = m; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(m === ['ojos', 'cabeza'][i]))); ayuda.textContent = m === 'ojos' ? (movil ? 'Apoya el móvil en algo, a la altura de los ojos y a unos 30 cm. ' + (cfg.tumbado ? 'Este juego va mejor con el móvil tumbado.' : 'No lo sostengas con la mano.') : 'Mantén la cabeza quieta y mueve solo los ojos. Las gafas con reflejos lo dificultan.') : 'Apunta con la nariz a donde quieras ir. Es lo más fiable si los ojos fallan.'; };
-    ponCapa(false, $('h2', {}, 'Colócate'), $('div', { className: 'mir-video' }, marco), texto, $('p', { style: 'margin-bottom:6px' }, '¿Cómo quieres jugar?'), $('div', { className: 'mir-fila', style: 'margin-bottom:8px' }, ...bs), ayuda, $('div', { className: 'mir-fila' }, sigue), datos);
+    ponCapa(false, $('h2', {}, 'Colócate'), $('div', { className: 'mir-video' }, marco), texto, ...(cfg.sinCalibrar ? [] : [$('p', { style: 'margin-bottom:6px' }, '¿Cómo quieres jugar?'), $('div', { className: 'mir-fila', style: 'margin-bottom:8px' }, ...bs), ayuda]), $('div', { className: 'mir-fila' }, sigue, salta), datos);
     pon(M.modo);
     (function dibuja() {
       if (!capa || !capa.contains(marco)) return;
@@ -308,7 +315,7 @@
       if (!l || !l.length) { noTeVeo(); return; }
       const q = l.map(m => predice(m.c)); pruebas.push({ t: EXAMEN[i], p: [mediana(q.map(a => a[0])), mediana(q.map(a => a[1]))], q }); ex.push(...l); M.tono(700 + i * 60, 0.1);
     }
-    todas = ms.concat(ex); reaprende(); sitio = postura(ex); M.x = M.y = 0;
+    todas = ms.concat(ex); M.conMirada = true; reaprende(); sitio = postura(ex); M.x = M.y = 0;
     resultados(pruebas, veces);
   }
   const reaprende = () => { cal = A.ajusta(todas.concat(cabeceos), eleccion.tipo); previas = []; corr = [{ a: 0, b: 1 }, { a: 0, b: 1 }]; if (recientes) corr = A.corrige(recientes.map(l => { const q = l.map(m => A.predice(m.c, cal)); return { p: [mediana(q.map(a => a[0])), mediana(q.map(a => a[1]))], t: [l[0].x, l[0].y] }; })); };
@@ -367,7 +374,7 @@
     if (!menu) {
       menu = $('button', { type: 'button', className: 'mir-menu', clic: abreMenu }, 'Menú'); tira = $('div', { className: 'mir-datos' }); aviso = $('div', { className: 'mir-datos mir-movido', role: 'status' }, 'Te has movido. Vuelve a tu sitio o pulsa «Menú» y «Ajustar a mi postura».'); aviso.hidden = true; document.body.append(menu, tira, aviso);
       setInterval(() => { aviso.hidden = !M.movido || !M.activo; tira.hidden = !verDatos || !!capa; if (verDatos) tira.textContent = M.datos(); }, 500); tira.hidden = true;
-      addEventListener('resize', () => { const f = innerWidth > innerHeight ? 'h' : 'v'; if (M.conCamara && (M.activo || ajustando) && f !== formato) { vuelta++; pausa(); M.cartel('Has girado la pantalla', ['Hay que volver a calibrar para que la mirada coincida.'], [['Calibrar', calibra]]); } });
+      addEventListener('resize', () => { const f = innerWidth > innerHeight ? 'h' : 'v'; if (cal && (M.activo || ajustando) && f !== formato) { vuelta++; pausa(); M.cartel('Has girado la pantalla', ['Hay que volver a calibrar para que la mirada coincida.'], [['Calibrar', calibra]]); } });
       document.addEventListener('visibilitychange', () => { if (document.hidden && M.activo) abreMenu(); });
     }
     if (empezado) { sigueJuego(); return; }
@@ -386,7 +393,7 @@
     const ajustes = $('div', { className: 'mir-col' }); if (cfg.ajustes) cfg.ajustes(ajustes); pinta();
     const c = ponCapa(true, $('h2', {}, 'En pausa'), $('div', { className: 'mir-col' },
       $('button', { type: 'button', className: 'prim', clic: () => { quitaCapa(); sigueJuego(); } }, 'Seguir'),
-      M.conCamara ? b('Ajustar a mi postura', centra) : null, M.conCamara ? b('Volver a colocarme y calibrar', comprueba) : null, ajustes, M.conCamara ? aj : null, son, dat, b('Salir y apagar la cámara', () => { cierraCamara(); location.reload(); })),
+      cal ? b('Ajustar a mi postura', centra) : null, M.conCamara ? b(cfg.sinCalibrar ? 'Volver a colocarme' : 'Volver a colocarme y calibrar', comprueba) : null, ajustes, cal ? aj : null, son, dat, b('Salir y apagar la cámara', () => { cierraCamara(); location.reload(); })),
       cfg.truco ? $('details', { style: 'margin-top:14px' }, $('summary', {}, '¿Cómo funciona?'), $('p', { style: 'margin-top:8px' }, cfg.truco)) : null, $('p', { className: 'mir-suave', style: 'margin:14px 0 0' }, 'Versión ' + window.VERSION_MIRADA));
     return c;
   }

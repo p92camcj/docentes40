@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" data-v="1.3.0.5"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Telequinesis</title><link rel="stylesheet" href="mirada.css?v=1.3.0.5">
+<style>
+:root { --fondo: #10222b; --papel: #1b3540; --tinta: #eef6f4; --suave: #a9c3c4; --acento: #8be04e; --sobre: #0c1a08; --linea: #41626c; --titulos: Georgia, serif; }
+#video, #tres { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; } #video { object-fit: cover; transform: scaleX(-1); filter: brightness(.82); }
+.orden { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); width: max-content; max-width: 92vw; margin: 0; padding: 8px 16px; border-radius: 10px; background: rgba(16, 34, 43, .82); text-align: center; font-weight: 650; }
+</style></head><body><main id="juego"><canvas id="video" aria-hidden="true"></canvas><canvas id="tres" role="img" aria-label="Tres objetos sobre una mesa que flotan cuando levantas las cejas"></canvas><p class="orden" id="o" role="status"></p></main><script src="version.js?v=1.3.0.5"></script><script src="aprende.js?v=1.3.0.5"></script><script src="mirada.js?v=1.3.0.5"></script><script type="module">
+import { THREE, entorno, azar } from './escena3d.js';
+const M = Mirada, vid = document.getElementById('video'), vg = vid.getContext('2d'), orden = document.getElementById('o'), lienzo = document.getElementById('tres');
+let R = null, escena, cam, objetos = [], trozos = [], sel = 1, neutro = null, muestras = [], fuerza = 0, boca = false, bocaAntes = false, rotos = 0, hechos = {}, antes = 0, sacude = 0, tiempo = 0, aura, mesa, luz, x = 0;
+const di = t => { if (orden.textContent !== t) orden.textContent = t; }, mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .5 }, o)), malla = (g, m, x, y, z) => { const k = new THREE.Mesh(g, m); k.position.set(x || 0, y || 0, z || 0); k.castShadow = k.receiveShadow = true; return k; };
+const gira = (p, n) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n || 48);
+const HACE = {
+  taza() { const g = new THREE.Group(), m = mat('#e9e4d8', { roughness: .22 }); g.add(malla(gira([[0, 0], [.42, 0], [.46, .05], [.5, .9], [.46, .9], [.42, .1], [0, .08]]), m), malla(new THREE.TorusGeometry(.24, .06, 14, 32), m, .58, .48, 0), malla(new THREE.CylinderGeometry(.44, .44, .02, 40), mat('#3b2011', { roughness: .15 }), 0, .78, 0)); g.userData = { col: ['#e9e4d8', '#3b2011'], alto: .9 }; return g; },
+  bombilla() { const g = new THREE.Group(), v = new THREE.MeshPhysicalMaterial({ color: '#fff4cf', roughness: .05, transparent: true, opacity: .5, emissive: '#ffcf5a', emissiveIntensity: 0 }); g.add(malla(gira([[.17, .3], [.2, .42], [.4, .72], [.43, .95], [.34, 1.18], [.16, 1.3], [0, 1.33]]), v), malla(gira([[0, 0], [.1, .01], [.17, .08], [.19, .1], [.16, .14], [.19, .18], [.16, .22], [.19, .26], [.17, .32]]), mat('#b9bec4', { metalness: .9, roughness: .3 }))); const f = malla(new THREE.TorusGeometry(.1, .014, 8, 24, 4.6), mat('#ffb43a', { emissive: '#ff9a1f', emissiveIntensity: .2 }), 0, .85, 0); g.add(f); g.userData = { col: ['#fff4cf', '#b9bec4'], alto: 1.33, luce: [v, f.material] }; return g; },
+  cubo() { const g = new THREE.Group(), C = ['#d62828', '#f77f00', '#fcbf49', '#2a9d3f', '#1d5fbf', '#f4f4f4'], r = azar(7); for (let i = 0; i < 27; i++) { const p = [i % 3 - 1, Math.floor(i / 3) % 3 - 1, Math.floor(i / 9) - 1]; if (p.every(v => !v)) continue; g.add(malla(new THREE.BoxGeometry(.29, .29, .29), mat('#151515', { roughness: .4 }), p[0] * .3, p[1] * .3 + .46, p[2] * .3)); p.forEach((v, e) => { if (!v) return; const q = malla(new THREE.PlaneGeometry(.25, .25), mat(C[Math.floor(r() * 6)], { roughness: .3 })), d = [0, 0, 0]; d[e] = v; q.position.set(p[0] * .3 + d[0] * .147, p[1] * .3 + .46 + d[1] * .147, p[2] * .3 + d[2] * .147); q.lookAt(q.position.x + d[0], q.position.y + d[1], q.position.z + d[2]); g.add(q); }); } g.rotation.y = .6; g.userData = { col: C, alto: .92 }; return g; },
+  sandia() { const g = new THREE.Group(), l = document.createElement('canvas'); l.width = 512; l.height = 256; const k = l.getContext('2d'), r = azar(3); k.fillStyle = '#2f7d32'; k.fillRect(0, 0, 512, 256); for (let i = 0; i < 9; i++) { k.fillStyle = '#123f17'; k.beginPath(); const X = i * 57 + 20; k.moveTo(X, 0); for (let y = 0; y <= 256; y += 12) k.lineTo(X + 9 + r() * 10, y); for (let y = 256; y >= 0; y -= 12) k.lineTo(X - 9 - r() * 10, y); k.fill(); } const t = new THREE.CanvasTexture(l); t.colorSpace = THREE.SRGBColorSpace; const s = malla(new THREE.SphereGeometry(.56, 40, 28), mat('#ffffff', { map: t, roughness: .35 }), 0, .5, 0); s.scale.set(1, .9, 1); g.add(s, malla(new THREE.CylinderGeometry(.025, .04, .16, 8), mat('#6b5a2b'), 0, 1.05, 0)); g.userData = { col: ['#d7263d', '#d7263d', '#2f7d32', '#1c1c1c'], alto: 1 }; return g; },
+  cactus() { const g = new THREE.Group(), v = mat('#3f8f4a', { roughness: .8 }); g.add(malla(gira([[0, 0], [.3, 0], [.38, .42], [.42, .42], [.42, .52], [0, .5]]), mat('#c0623a', { roughness: .85 })), malla(new THREE.CapsuleGeometry(.2, .55, 8, 20), v, 0, .95, 0), malla(new THREE.CapsuleGeometry(.1, .2, 6, 14), v, .33, 1.05, 0), malla(new THREE.CapsuleGeometry(.1, .14, 6, 14), v, -.32, .9, 0), malla(new THREE.SphereGeometry(.1, 16, 12), mat('#ff5d8f'), 0, 1.45, 0)); g.userData = { col: ['#3f8f4a', '#c0623a', '#ff5d8f'], alto: 1.5 }; return g; }
+};
+const NOMBRES = Object.keys(HACE); let siguiente = 0;
+function nace(i) { const o = { m: HACE[NOMBRES[siguiente++ % NOMBRES.length]](), y: 3.5, v: 0, i, flota: 0, g: 0 }; o.m.position.x = (i - 1) * hueco(); escena.add(o.m); objetos[i] = o; }
+const hueco = () => Math.min(2.1, cam.userData.ancho * .31);
+function monta() {
+  R = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true }); R.shadowMap.enabled = true; R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; escena = new THREE.Scene(); escena.environment = entorno(R); cam = new THREE.PerspectiveCamera(38, 1, .1, 60);
+  luz = new THREE.DirectionalLight('#fff3dd', 1.6); luz.position.set(-3, 7, 5); luz.castShadow = true; luz.shadow.mapSize.set(1024, 1024); luz.shadow.camera.left = -5; luz.shadow.camera.right = 5; escena.add(luz);
+  const l = document.createElement('canvas'); l.width = l.height = 512; const k = l.getContext('2d'), r = azar(11); k.fillStyle = '#7a4a28'; k.fillRect(0, 0, 512, 512); for (let i = 0; i < 260; i++) { k.strokeStyle = 'rgba(' + (r() > .5 ? '40,20,8,' : '170,115,70,') + (.06 + r() * .16) + ')'; k.lineWidth = .6 + r() * 2.4; const y = r() * 512; k.beginPath(); k.moveTo(0, y); k.bezierCurveTo(170, y + r() * 16 - 8, 340, y + r() * 16 - 8, 512, y); k.stroke(); } const t = new THREE.CanvasTexture(l); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1);
+  mesa = malla(new THREE.BoxGeometry(30, 6, 3.2), mat('#ffffff', { map: t, roughness: .45 }), 0, -3, 0); escena.add(mesa);
+  aura = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = new THREE.Mesh(new THREE.TorusGeometry(.75 + i * .1, .012, 8, 60), new THREE.MeshBasicMaterial({ color: '#b9ff7a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); aura.add(a); } escena.add(aura); mide(); for (let i = 0; i < 3; i++) nace(i);
+}
+function mide() { if (!R) return; const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); R.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, 2.3, w < h ? 12 : 9); cam.lookAt(0, w < h ? 2.4 : 1.75, 0); cam.updateProjectionMatrix(); cam.userData.ancho = 2 * Math.tan(19 * Math.PI / 180) * cam.position.z * cam.aspect; objetos.forEach(o => { o.m.position.x = (o.i - 1) * hueco(); }); }
+addEventListener('resize', mide);
+function explota(o) {
+  const p = o.m.position.clone(); p.y += o.m.userData.alto / 2; escena.remove(o.m); objetos[o.i] = null; rotos++; sacude = .35; M.ruido(.6, { f: 700, vol: .5 }); M.ruido(.25, { f: 3200, vol: .2 }); M.tono(120, .5, { hasta: 35, tipo: 'triangle', vol: .3 });
+  for (let i = 0; i < 46; i++) { const c = o.m.userData.col, k = .05 + Math.random() * .17, m = malla(i % 2 ? new THREE.TetrahedronGeometry(k) : new THREE.BoxGeometry(k * 1.3, k * .5, k), mat(c[i % c.length], { roughness: .4 })); m.position.copy(p); const a = Math.random() * 6.28, b = Math.random() * 2 - .7, v = 2.5 + Math.random() * 5; trozos.push({ m, v: new THREE.Vector3(Math.cos(a) * v, b * v, Math.sin(a) * v * .8 + 1), r: Math.random() * 9, t: 2.2 }); escena.add(m); }
+  setTimeout(() => { const pon = () => { if (M.activo) nace(o.i); else setTimeout(pon, 400); }; pon(); }, 1300);
+}
+M.al('analisis', r => {
+  const q = M.cuadro; if (q) { if (vid.width !== q.width || vid.height !== q.height) { vid.width = q.width; vid.height = q.height; } vg.drawImage(q, 0, 0); }
+  const c = r.cara; if (!c || !M.activo) { fuerza = 0; return; }
+  if (!neutro) { muestras.push(c); if (muestras.length >= 22) { const md = k => muestras.map(m => m[k]).sort((a, b) => a - b)[11]; neutro = { giro: md('giro'), mirH: md('mirH'), cejas: md('cejas'), boca: md('boca') }; M.tono(660, .2); } return; }
+  /* la nariz y los ojos a la vez: basta con volverse un poco hacia el objeto */
+  const v = -(c.giro - neutro.giro) / .075 + (c.mirH - neutro.mirH) / .7; x += (v - x) * .35;
+  const f = Math.max(0, Math.min(1, (c.cejas - neutro.cejas - .12) / Math.max(.2, .75 - neutro.cejas))); fuerza += (f - fuerza) * .5; boca = c.boca - neutro.boca > .38;
+});
+function paso(a) {
+  requestAnimationFrame(paso); const dt = Math.min(.05, (a - antes) / 1000); antes = a; if (!R) return;
+  if (M.activo) {
+    tiempo += dt; const sube = fuerza > .12, o0 = objetos[sel];
+    if (!(o0 && o0.y > .25)) sel = x < -.55 ? 0 : x > .55 ? 2 : Math.abs(x) < .42 ? 1 : sel;
+    objetos.forEach((o, i) => {
+      if (!o) return; const mio = i === sel && sube; if (mio) { const meta = .7 + fuerza * 2.4 + Math.sin(tiempo * 2.1) * .12; o.v += ((meta - o.y) * 16 - o.v * 5) * dt; o.g += dt * (.6 + fuerza * 3); hechos.sube = 1; } else o.v -= 11 * dt;
+      o.y += o.v * dt; if (o.y < 0) { if (o.v < -1.5) M.tono(90 + i * 20, .12, { tipo: 'triangle', vol: Math.min(.3, -o.v * .05) }); o.y = 0; o.v = o.v < -1.2 ? -o.v * .28 : 0; }
+      o.flota += ((mio ? 1 : 0) - o.flota) * Math.min(1, dt * 5); o.m.position.y = o.y; o.m.rotation.set(Math.sin(tiempo * 1.3 + i) * .22 * o.flota, o.g + (i - 1) * .3, Math.cos(tiempo * 1.7 + i) * .2 * o.flota); if (o.m.userData.luce) o.m.userData.luce.forEach(m => { m.emissiveIntensity = o.flota * 2.2; });
+    });
+    if (boca && !bocaAntes && objetos[sel] && objetos[sel].y > .3) { explota(objetos[sel]); hechos.rompe = 1; } bocaAntes = boca;
+    trozos.forEach(t => { t.v.y -= 9.8 * dt; t.m.position.addScaledVector(t.v, dt); t.m.rotation.x += t.r * dt; t.m.rotation.y += t.r * .7 * dt; if (t.m.position.y < .05 && Math.abs(t.m.position.z) < 1.6) { t.m.position.y = .05; t.v.y *= -.35; t.v.x *= .6; t.v.z *= .6; } t.t -= dt; t.m.scale.setScalar(Math.min(1, t.t)); if (t.t <= 0) { escena.remove(t.m); t.m.geometry.dispose(); t.m.material.dispose(); } }); trozos = trozos.filter(t => t.t > 0);
+    di(!M.hayCara ? 'No te veo la cara' : !neutro ? 'Cara relajada y mira al frente…' : !hechos.sube ? 'Gira un poco la cara hacia un objeto y levanta las cejas' : !hechos.rompe ? 'Ahora, con el objeto en el aire, abre mucho la boca' : 'Objetos rotos: ' + rotos);
+  }
+  const o = objetos[sel]; aura.visible = !!o && !!neutro; if (o) { aura.position.set(o.m.position.x, o.y + o.m.userData.alto / 2, 0); aura.children.forEach((k, i) => { k.material.opacity = .28 + o.flota * .6; k.rotation.set(1.57 + Math.sin(tiempo * (1 + i * .4)) * .35 * o.flota, Math.cos(tiempo * (1.2 + i * .3)) * .35 * o.flota, 0); k.scale.setScalar(1 + Math.sin(tiempo * 3 + i) * .05 * o.flota); }); }
+  sacude = Math.max(0, sacude - dt); lienzo.style.transform = sacude ? 'translate(' + (Math.random() - .5) * sacude * 40 + 'px,' + (Math.random() - .5) * sacude * 40 + 'px)' : ''; R.render(escena, cam);
+}
+M.arrancar({
+  titulo: 'Telequinesis', lema: 'Mueve objetos con la mente. O eso va a parecer.',
+  pasos: ['Gira un poco la cara hacia el objeto que quieras.', 'Levanta las cejas y flotará. Cuanto más las levantes, más sube.', 'Abre mucho la boca y estallará.'],
+  truco: 'La cámara mide tres cosas: hacia dónde apunta tu nariz, cuánto levantas las cejas y cuánto abres la boca. Al empezar guarda tu cara relajada para comparar. El resto lo ponen las leyes de la física, con una fuerza que tira hacia arriba mientras tienes las cejas levantadas.',
+  ajustes: c => c.append(M.el('button', { type: 'button', onclick: e => { neutro = null; muestras = []; e.target.textContent = 'Lo haré al seguir'; } }, 'Volver a medir mi cara relajada')),
+  pide: {}, cuadro: true, soloCamara: true, sinCalibrar: true,
+  alEmpezar: () => { try { monta(); } catch (e) { M.cartel('No puedo dibujar en 3D', ['Este navegador no tiene gráficos 3D. Prueba con otro navegador o con otro equipo.'], [['Volver', () => location.reload()]]); return; } requestAnimationFrame(paso); }
+});
+window.TELE = () => ({ sel, x, fuerza, boca, rotos, y: objetos.map(o => o && +o.y.toFixed(2)), neutro });
+</script></body></html>
