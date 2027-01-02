@@ -1,19 +1,20 @@
 <!DOCTYPE html>
-<html lang="es" data-v="1.3.0.5"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Juegos que se controlan con la mirada</title><link rel="stylesheet" href="mirada.css?v=1.3.0.5">
+<html lang="es" data-v="1.4.0.6"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Juegos que se controlan con la mirada</title><link rel="stylesheet" href="mirada.css?v=1.4.0.6">
 <style>
 html, body { height: auto; } body { overflow: auto; }
 main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 56px; } h1 { font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.05; margin: 0 0 12px; } h2 { font-size: 1.5rem; margin: 40px 0 10px; } p, li { max-width: 65ch; }
 .juegos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; } @media (max-width: 680px) { .juegos { grid-template-columns: minmax(0, 1fr); } }
 .j { border-radius: 14px; padding: 22px; display: flex; flex-direction: column; } .j h3 { font-size: 1.7rem; line-height: 1.1; margin: 0 0 8px; } .j p { margin: 0 0 18px; } .j .mir-fila { margin: auto 0 0; } .j .boton, .j button { border-color: currentColor; color: inherit; }
 .j1 { background: #1b5a45; color: #f6efdc; } .j2 { background: #f7c948; color: #26123f; } .j3 { background: #e8eef2; color: #10222e; } .j4 { background: #0b0a0c; color: #ece4d6; } .j1 h3, .j4 h3 { font-family: Georgia, serif; } .j .boton { background: rgba(255, 255, 255, .16); } .j2 .boton, .j3 .boton { background: #fff; }
-.j5 { background: #5b2a6e; color: #fff3e8; } .j6 { background: #c9371f; color: #fff; } .j7 { background: #123f52; color: #e9f6f4; } @media (min-width: 681px) { .j5 { grid-column: 1 / -1; } }
+.j5 { background: #5b2a6e; color: #fff3e8; } .j6 { background: #c9371f; color: #fff; } .j8 { background: #e9ff5c; color: #14230c; } .j8 .boton { background: #fff; } .j7 { background: #123f52; color: #e9f6f4; } 
 .j :focus-visible { outline-color: currentColor; }
 </style></head><body><main>
 <h1>Juegos que se controlan con la mirada</h1>
 <p class="mir-suave" data-version></p>
-<p>Siete prototipos con la cámara del móvil o del portátil. No hay que instalar nada. El vídeo se analiza en el propio dispositivo: no se graba ni se envía.</p>
+<p>Ocho prototipos con la cámara del móvil o del portátil. No hay que instalar nada. El vídeo se analiza en el propio dispositivo: no se graba ni se envía.</p>
 <div class="juegos">
+<section class="j j8"><h3>Año 2050</h3><p>Un móvil sin pantalla: seis aplicaciones flotan delante de ti y las manejas con las manos y la mirada.</p><div class="mir-fila"><a class="boton" href="futuro.html">Jugar</a><button type="button" data-u="futuro.html">Copiar enlace</button></div></section>
 <section class="j j5"><h3>Espejo mágico</h3><p>Pruébate peinados, colores de pelo, sombreros, caras de fantasía y deformaciones. Eliges mirando a las esquinas o con el dedo.</p><div class="mir-fila"><a class="boton" href="espejo.html">Jugar</a><button type="button" data-u="espejo.html">Copiar enlace</button></div></section>
 <section class="j j6"><h3>Duelo sin parpadear</h3><p>Dos personas ante la misma cámara. Pierde quien parpadea antes, y lo ves repetido a cámara lenta.</p><div class="mir-fila"><a class="boton" href="parpadeo.html">Jugar</a><button type="button" data-u="parpadeo.html">Copiar enlace</button></div></section>
 <section class="j j7"><h3>Telequinesis</h3><p>Levanta las cejas y el objeto flota. Abre la boca y estalla.</p><div class="mir-fila"><a class="boton" href="telequinesis.html">Jugar</a><button type="button" data-u="telequinesis.html">Copiar enlace</button></div></section>
@@ -28,7 +29,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 56px; } h1 { font-s
 <ol><li>Copia el enlace del juego con el botón de arriba.</li><li>En tu Site, abre el panel «Insertar», elige «Botón», escribe el nombre del juego y pega el enlace.</li><li>Publica el Site y pruébalo desde el móvil.</li></ol>
 <p>También puedes insertar el enlace como página incrustada. Se verá la portada con el botón «Abrir el juego», que lo abre en otra pestaña: dentro de un Google Site el navegador no deja usar la cámara.</p>
 <p id="aviso" role="status"></p>
-</main><script src="version.js?v=1.3.0.5"></script><script>
+</main><script src="version.js?v=1.4.0.6"></script><script>
 'use strict';
 document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', async () => {
   const u = new URL(b.dataset.u, location.href).href, t = b.textContent;
