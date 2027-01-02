@@ -4,7 +4,7 @@
   'use strict';
   const enTrabajador = typeof document === 'undefined';
   let pide = {}, tinte = null, lt = null, ltc = null;
-  let vision = null, ficheros = null, detector = null, motor = '';
+  let vision = null, ficheros = null, detector = null, motor = '', manos = null, conCara = true, msCara = 0, msManos = 0, par = 0;
 
   const punto = (p, w, h) => [p.x * w, p.y * h];
   const medio = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -55,19 +55,32 @@
     runningMode: 'VIDEO', numFaces: pide.caras || 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: !!pide.malla
   });
 
+  const crearManos = d => vision.HandLandmarker.createFromOptions(ficheros, {
+    baseOptions: { modelAssetPath: new URL('lib/hand_landmarker.task', g.CARA_BASE || g.location.href).href, delegate: d },
+    runningMode: 'VIDEO', numHands: pide.manos, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+  });
+  /* Cada mano: 21 puntos en la imagen (x, y de 0 a 1) y los mismos en metros, con el origen en la palma */
+  const leerManos = res => (res.landmarks || []).map((l, k) => ({ p: l.map(q => [q.x, q.y, q.z]), m: res.worldLandmarks[k].map(q => [q.x, q.y, q.z]), lado: ((res.handednesses || res.handedness || [])[k] || [{}])[0].categoryName }));
+
   async function preparar(cual, opciones) {
     pide = opciones || {};
     vision = g.exports;
     ficheros = await vision.FilesetResolver.forVisionTasks(new URL('lib', g.CARA_BASE || g.location.href).href);
-    detector = await crear(cual); motor = cual;
+    conCara = !pide.sinCara; if (conCara) detector = await crear(cual); if (pide.manos) manos = await crearManos(cual); motor = cual;
     return motor;
   }
 
   let ultimo = 0, msPelo = 0, turno = 0;
   function detectar(img, t, w, h) {
     t = Math.max(ultimo + 1, t); ultimo = t;
-    const a = performance.now(), res = detector.detectForVideo(img, t);
-    const cara = leer(res, w, h);
+    const a = performance.now();
+    if (manos) {
+      /* manos y cara a la vez: si no da tiempo, la cara se mira en fotogramas alternos */
+      const r = { motor, manos: leerManos(manos.detectForVideo(img, t)) }, b = performance.now(); msManos += (b - a - msManos) * .2;
+      if (conCara && detector && !(msCara + msManos > 40 && ++par % 2)) { const f = detector.detectForVideo(img, t); r.cara = leer(f, w, h); if (r.cara) r.cara.trozo = trozo(img, f.faceLandmarks[0], w, h); msCara += (performance.now() - b - msCara) * .2; }
+      r.ms = performance.now() - a; return r;
+    }
+    const res = detector.detectForVideo(img, t), cara = leer(res, w, h);
     if (cara) cara.trozo = trozo(img, res.faceLandmarks[0], w, h);
     const r = { motor, cara };
     if (pide.caras > 1) r.caras = (res.faceLandmarks || []).map((_, i) => leer(res, w, h, i)).filter(Boolean);
@@ -95,6 +108,15 @@
 
   /* En un equipo lento se prueba la tarjeta gráfica y se queda el motor más rápido que siga viendo la cara */
   async function probarGrafica(img, w, h, msActual) {
+    if (manos) {
+      let otra = null;
+      try {
+        otra = await crearManos('GPU'); const l = []; for (let i = 0; i < 8; i++) { const a = performance.now(); otra.detectForVideo(img, ++ultimo); l.push(performance.now() - a); }
+        if (l.slice(3).sort((a, b) => a - b)[2] < msManos * 0.75) { manos.close(); manos = otra; otra = null; motor = 'GPU'; }
+      } catch (e) { /* se queda como estaba */ }
+      if (otra) try { otra.close(); } catch (e) { /* ya estaba cerrado */ }
+      return motor;
+    }
     let otro = null;
     try {
       otro = await crear('GPU');
@@ -110,7 +132,7 @@
     return motor;
   }
 
-  g.Cara = { preparar, detectar, probarGrafica, cargarPelo };
+  g.Cara = { preparar, detectar, probarGrafica, cargarPelo, usaCara: si => { conCara = si; } };
   if (!enTrabajador) return;
 
   g.exports = {};
@@ -119,6 +141,7 @@
     const d = e.data;
     try {
       if (d.que === 'preparar') g.postMessage({ que: 'listo', motor: await preparar(d.motor, d.pide) });
+      if (d.que === 'usaCara') conCara = d.si;
       if (d.que === 'pelo') { await cargarPelo(d.si); g.postMessage({ que: 'pelo', si: d.si }); }
       if (d.que === 'foto') { const r = detectar(d.img, d.t, d.w, d.h); d.img.close(); r.que = 'cara'; g.postMessage(r); }
       if (d.que === 'grafica') { const m = await probarGrafica(d.img, d.w, d.h, d.ms); d.img.close(); g.postMessage({ que: 'grafica', motor: m }); }

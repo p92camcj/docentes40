@@ -3321,3 +3321,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 **Decisiones**: «convertirse en otra persona» → solo caras de fantasía, no de personas reales (Claude).
 
 **Pendiente**: que Julio lo pruebe en el móvil y en un HP; resultados de «Copiar resultados» de una calibración real.
+
+## 2027-01-02 13:20 · Juego nuevo: Año 2050, control con manos y mirada
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Versión 1.4.0.6 de `recursos/prototipos/mirada/`. `futuro.html` y `futuro-apps.js`: planeta con ciudades y su hora, dron que se desmonta, música, dibujo en 3D, núcleo de cubos y casa domótica. `manos.js` saca de los 21 puntos de cada mano la pinza, el puño y la palma; el motor (`cara.js`) alterna cara y manos si el equipo va lento. Una web no puede manejar el móvil de verdad: es un móvil simulado.
+>
+> Comprobado en Chromium: señalar, puño y mano abierta se reconocen en fotos reales de manos; los pellizcos y los arrastres se han forzado por programa; las seis aplicaciones abren y cierran en 1280×720 y varias en 390×844 y 844×390, también eligiendo con la mirada simulada; «Duelo de miradas», «Duelo sin parpadear» y «Espejo mágico» siguen funcionando. Sin errores ni peticiones a otras webs.
+
+**Pendiente**: prueba de Julio en móvil y en un HP. Siguen, por encargo suyo y de uno en uno: varita mágica y «¿Dónde has mirado?».

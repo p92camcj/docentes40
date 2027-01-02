@@ -14,6 +14,8 @@
   M.guardar = (k, v) => { try { localStorage.setItem('mirada.' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
   M.recordar = (k, d) => { try { const v = JSON.parse(localStorage.getItem('mirada.' + k)); return v == null ? d : v; } catch (e) { return d; } };
 
+  M.HUESOS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
+
   /* ---------- Avisos a los juegos ---------- */
   const oyentes = {};
   M.al = (que, f) => { (oyentes[que] = oyentes[que] || []).push(f); };
@@ -108,6 +110,8 @@
   let cuadroA = document.createElement('canvas'), cuadroB = document.createElement('canvas');
   const copiaCuadro = (w, h) => { if (!cfg.cuadro) return; if (cuadroB.width !== w || cuadroB.height !== h) { cuadroB.width = w; cuadroB.height = h; } cuadroB.getContext('2d').drawImage(video, 0, 0, w, h); };
   M.tinte = si => { if (trab) trab.postMessage({ que: 'pelo', si }); else if (window.Cara) window.Cara.cargarPelo(si).then(() => avisa('pelo', si)); };
+  /* En los juegos de manos, la cara solo se mira si hace falta: así van el doble de rápido */
+  M.usaCara = si => { if (trab) trab.postMessage({ que: 'usaCara', si }); else if (window.Cara) window.Cara.usaCara(si); };
   async function foto() {
     const w = video.videoWidth, h = video.videoHeight, t = performance.now();
     if (!w) return;
@@ -144,9 +148,9 @@
     const ahora = performance.now();
     tiempos.push(r.ms); if (tiempos.length > 25) tiempos.shift();
     marcas.push(ahora); if (marcas.length > 25) marcas.shift();
-    cara = M.cara = r.cara; M.hayCara = !!cara;
+    const sinMirar = r.cara === undefined; if (!sinMirar) { cara = M.cara = r.cara; M.hayCara = !!cara; }
     if (cfg.cuadro) { const c = cuadroA; cuadroA = cuadroB; cuadroB = c; M.cuadro = cuadroA; }
-    M.ultimo = r; avisa('cara', cara); avisa('analisis', r);
+    M.ultimo = r; if (!sinMirar) avisa('cara', cara); avisa('analisis', r); if (sinMirar) return;
     if (!cara) { if (M.cerrado) { M.cerrado = false; avisa('abre', 0); } M.fuera = ahora - ultimaCara > 300; return; }
     ultimaCara = ahora;
     if (!cal) return;
@@ -196,7 +200,7 @@
       $('div', { className: 'mir-fila' },
         tapado ? $('a', { className: 'boton prim', href: location.href, target: '_blank', rel: 'noopener' }, 'Abrir el juego') : $('button', { type: 'button', className: 'prim', clic: () => { abreAudio(); conCamara(); } }, 'Empezar con la cámara'),
         cfg.soloCamara ? null : $('button', { type: 'button', clic: () => { abreAudio(); sinCamara(); } }, movil ? 'Probar con el dedo' : 'Probar con el ratón')),
-      $('p', { className: 'mir-suave' }, tapado ? 'Se abre en otra pestaña porque dentro de esta página el navegador no deja usar la cámara.' : 'El vídeo se analiza en tu dispositivo: no se graba ni se envía. La primera vez se descargan unos 7 MB.'), $('p', { className: 'mir-suave' }, 'Versión ' + window.VERSION_MIRADA));
+      $('p', { className: 'mir-suave' }, tapado ? 'Se abre en otra pestaña porque dentro de esta página el navegador no deja usar la cámara.' : 'El vídeo se analiza en tu dispositivo: no se graba ni se envía. La primera vez se descargan unos ' + (cfg.pide && cfg.pide.manos ? 10 : 7) + ' MB.'), $('p', { className: 'mir-suave' }, 'Versión ' + window.VERSION_MIRADA));
   }
 
   const estado = t => { ponCapa(false, $('h2', {}, t), $('p', { className: 'mir-suave', role: 'status' }, 'La primera vez puede tardar un poco.')); };
@@ -205,13 +209,14 @@
   async function conCamara() {
     estado('Abriendo la cámara…');
     try { await abreCamara(); } catch (e) { falla(errorCamara(e)); return; }
-    M.conCamara = true; estado('Preparando el detector de caras…');
+    M.conCamara = true; estado(cfg.pide && cfg.pide.manos ? 'Preparando el detector de manos…' : 'Preparando el detector de caras…');
     try { await preparaMotor(); } catch (e) { falla('El detector de caras no funciona en este navegador. Actualízalo o prueba con otro. Detalle: ' + (e && e.message || e)); return; }
     corriendo = true; bucle(); comprueba();
   }
 
   function consejo(ctx) {
     if (falloMotor) return ['mal', 'El detector ha fallado: ' + falloMotor];
+    if (cfg.pide && cfg.pide.sinCara) return M.ultimo && M.ultimo.manos.length ? ['', cfg.manoBien || 'Veo tu mano. Todo listo.'] : ['mal', cfg.manoMal || 'Levanta una mano abierta delante de la cámara.'];
     ctx.drawImage(video, 0, 0, 32, 24);
     const d = ctx.getImageData(0, 0, 32, 24).data; let dentro = 0, nd = 0, todo = 0;
     for (let i = 0; i < 768; i++) {
@@ -230,7 +235,7 @@
 
   function comprueba() {
     const marco = $('canvas', {}), mini = $('canvas', { width: 32, height: 24 }), ctx = mini.getContext('2d', { willReadFrequently: true });
-    const texto = $('p', { role: 'status' }, 'Buscando tu cara…'), datos = $('p', { className: 'mir-suave' });
+    const texto = $('p', { role: 'status' }, cfg.pide && cfg.pide.sinCara ? 'Buscando tu mano…' : 'Buscando tu cara…'), datos = $('p', { className: 'mir-suave' });
     const sigue = $('button', { type: 'button', className: 'prim', disabled: true, clic: () => { clearInterval(reloj); if (cfg.sinCalibrar) { quitaCapa(); empiezaJuego(); } else calibra(); } }, cfg.sinCalibrar ? 'Empezar' : 'Calibrar');
     const salta = cfg.saltable ? $('button', { type: 'button', clic: () => { clearInterval(reloj); cal = null; M.conMirada = false; quitaCapa(); empiezaJuego(); } }, cfg.saltable) : null;
     const ayuda = $('p', { className: 'mir-suave' });
@@ -242,13 +247,15 @@
       if (!capa || !capa.contains(marco)) return;
       requestAnimationFrame(dibuja); const W = video.videoWidth, H = video.videoHeight; if (!W) return;
       if (marco.width !== W || marco.height !== H) { marco.width = W; marco.height = H; }
-      const g = marco.getContext('2d'); g.drawImage(video, 0, 0); if (!cara) return;
-      g.strokeStyle = g.fillStyle = '#7dffb0'; g.lineWidth = 2;
+      const g = marco.getContext('2d'); g.drawImage(video, 0, 0);
+      g.strokeStyle = g.fillStyle = '#7dffb0'; g.lineWidth = W / 200;
+      ((M.ultimo && M.ultimo.manos) || []).forEach(m => { M.HUESOS.forEach(h => { g.beginPath(); h.forEach((i, k) => g[k ? 'lineTo' : 'moveTo'](m.p[i][0] * W, m.p[i][1] * H)); g.stroke(); }); });
+      g.lineWidth = 2; if (!cara) return;
       [[0, 1, 4], [2, 3, 5]].forEach(t => { const a = cara.ojos[t[0]], b = cara.ojos[t[1]], i = cara.ojos[t[2]]; g.beginPath(); g.moveTo(a[0] * W, a[1] * H); g.lineTo(b[0] * W, b[1] * H); g.stroke(); g.beginPath(); g.arc(i[0] * W, i[1] * H, 4, 0, 7); g.fill(); });
     })();
     const reloj = setInterval(() => {
       if (!capa || !capa.contains(marco)) { clearInterval(reloj); return; }
-      const c = consejo(ctx); texto.textContent = c[1]; texto.className = c[0] && 'mir-mal'; sigue.disabled = !cara;
+      const c = consejo(ctx); texto.textContent = c[1]; texto.className = c[0] && 'mir-mal'; sigue.disabled = cfg.pide && cfg.pide.sinCara ? !M.ultimo || !M.ultimo.manos.length : !cara;
       datos.textContent = M.datos();
     }, 200);
   }

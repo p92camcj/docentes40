@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es" data-v="1.4.0.6"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Año 2050</title><link rel="stylesheet" href="mirada.css?v=1.4.0.6">
+<style>
+:root { --fondo: #0f2b2a; --papel: #18403e; --tinta: #f6fbf7; --suave: #bcd6cf; --acento: #e9ff5c; --sobre: #14230c; --linea: #4c7a73; }
+#video, #tres, #mano { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; } #video { object-fit: cover; transform: scaleX(-1); }
+.hora { position: absolute; left: 14px; top: 10px; font-weight: 300; font-size: clamp(1.5rem, 4.6vmin, 2.4rem); line-height: 1; margin: 0; } .hora small { display: block; font-size: .9rem; font-weight: 500; margin-top: 5px; }
+.donde { position: absolute; right: 14px; top: 12px; margin: 0; font-weight: 650; }
+.pista { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: 92vw; margin: 0; padding: 7px 16px; border-radius: 99px; background: rgba(15, 43, 42, .8); text-align: center; transition: opacity .6s; } .donde small { display: block; font-weight: 500; text-align: right; } @media (orientation: portrait) { .pista { bottom: auto; top: 76px; border-radius: 16px; width: 94vw; } }
+</style></head><body><main id="juego"><canvas id="video" aria-hidden="true"></canvas><canvas id="tres" role="img" aria-label="Pantalla holográfica con seis aplicaciones que se manejan con las manos"></canvas><canvas id="mano" aria-hidden="true"></canvas><p class="hora" id="hora"></p><p class="donde" id="donde"></p><p class="pista" id="pista" role="status"></p></main><script src="version.js?v=1.4.0.6"></script><script src="aprende.js?v=1.4.0.6"></script><script src="mirada.js?v=1.4.0.6"></script><script type="module">
+import { THREE, entorno } from './escena3d.js';
+import { Manos } from './manos.js';
+import { APPS, COL } from './futuro-apps.js';
+const M = Mirada, $ = i => document.getElementById(i), vid = $('video'), vg = vid.getContext('2d'), ml = $('mano'), mg = ml.getContext('2d');
+let R = null, escena, cam, inicio, fichas = [], app = null, actual = null, abriendo = 0, naceEn = null, antes = 0, W = 0, H = 0, u = 0, dpr = 1, rotulos = {}, ondas = [], ac = null, foco = -1, apretada = -1, hechos = {}, destello = 0, focos;
+const manos = new Manos(M, () => pintaVideo());
+let tPista = 0; const di = t => { const p = $('pista'); if (p.textContent !== t) { p.textContent = t; tPista = performance.now(); } p.style.opacity = app && performance.now() - tPista > 7000 ? 0 : 1; };
+function pintaVideo() { const q = M.cuadro; if (!q) return; const e = Math.min(1, 720 / Math.max(q.width, q.height)), w = Math.round(q.width * e), h = Math.round(q.height * e); if (vid.width !== w || vid.height !== h) { vid.width = w; vid.height = h; } vg.globalCompositeOperation = 'source-over'; vg.drawImage(q, 0, 0, w, h); /* verdoso y a media luz, para que destaque el holograma */ vg.globalCompositeOperation = 'multiply'; vg.fillStyle = 'rgb(118, 150, 146)'; vg.fillRect(0, 0, w, h); }
+
+/* marco de cristal con borde encendido: una sola cara con un sombreado redondeado */
+const marco = (w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { f: { value: 0 }, lleno: { value: 0 }, tam: { value: new THREE.Vector2(w, h) }, c: { value: new THREE.Color(COL.luz) } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform float f, lleno; uniform vec2 tam; uniform vec3 c; varying vec2 u; void main() { vec2 p = (u - .5) * tam; float r = min(tam.x, tam.y) * .16; vec2 q = abs(p) - tam * .5 + r; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; if (d > 0.) discard; float g = min(tam.x, tam.y); float borde = smoothstep(-g * .016, -g * .004, d); float luz = smoothstep(.1, 1., u.y + u.x * .25) * .2; float halo = exp(d / (g * .1)) * f;
+    vec3 k = mix(vec3(.75, .95, .9), c, f); float a = .13 + luz * .7 + borde * (.4 + .6 * f) + halo * .35 + lleno * .35; gl_FragColor = vec4(mix(k * .75, k, borde + halo), a); }` })); m.renderOrder = -2; return m; };
+function letrero(t, c, alto) { const l = document.createElement('canvas'), g = l.getContext('2d'), F = '600 44px system-ui, sans-serif'; g.font = F; l.width = Math.ceil(g.measureText(t).width) + 16; l.height = 60; g.font = F; g.fillStyle = c; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(t, l.width / 2, 32); const x = new THREE.CanvasTexture(l); x.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(alto * l.width / 60, alto), new THREE.MeshBasicMaterial({ map: x, transparent: true, depthWrite: false })); m.renderOrder = 5; return m; }
+
+/* ---------- Lo que pueden usar las aplicaciones ---------- */
+const mira = () => M.conMirada && M.conCamara;
+const E = {
+  get W() { return W; }, get H() { return H; }, get u() { return u; }, marco, tono: (...a) => M.tono(...a), suena: () => M.sonidoSi, audio: () => ac,
+  golpe() { destello = 1; M.ruido(.5, { f: 180, vol: .4 }); }, onda: (x, y, k) => ondas.push({ x, y, t: 0, k: k || 0 }),
+  rotulo(id, x, y, texto, rx, ry, centro) { rotulos[id] = { x, y, texto, rx, ry, centro, vivo: 1 }; },
+  /* A qué caja apunta la persona: con la mirada, la más cercana a los ojos; sin ella, la que toca el dedo. «mano» es la que acaba de pellizcar */
+  elige(cajas, hs) {
+    const coge = hs.find(h => h.coge) || null;
+    if (mira()) { if (M.cerrado && foco >= 0) return { i: foco, mano: coge }; const p = M.px(), x = p[0] - W / 2, y = H / 2 - p[1]; let i = -1, d = 1e9; cajas.forEach((c, k) => { const e = Math.hypot(Math.max(0, Math.abs(x - c.x) - c.w), Math.max(0, Math.abs(y - c.y) - c.h)) - (k === foco ? u * .05 : 0); if (e < d) { d = e; i = k; } }); foco = i; return { i, mano: coge }; }
+    for (const h of coge ? [coge, ...hs] : hs) { const i = cajas.findIndex(c => Math.abs(h.x - c.x) < c.w && Math.abs(h.y - c.y) < c.h); if (i >= 0) return { i, mano: h.coge ? h : null }; } return { i: -1, mano: null };
+  }
+};
+
+/* ---------- Escena ---------- */
+function monta() {
+  R = new THREE.WebGLRenderer({ canvas: $('tres'), antialias: true, alpha: true }); R.toneMapping = THREE.ACESFilmicToneMapping; escena = new THREE.Scene(); escena.environment = entorno(R); R.toneMappingExposure = .85; cam = new THREE.PerspectiveCamera(40, 1, 10, 9000); focos = new THREE.DirectionalLight('#fff', 1.6); focos.position.set(.4, 1, 1); escena.add(focos, new THREE.AmbientLight('#cfeee6', .7)); mide(); addEventListener('resize', () => { mide(); const a = actual; if (app) cierraApp(true); ponInicio(); if (a) abre(a); });
+}
+function mide() { W = innerWidth; H = innerHeight; u = Math.min(W, H); dpr = Math.min(1.5, devicePixelRatio || 1); R.setPixelRatio(dpr); R.setSize(W, H, false); ml.width = W * dpr; ml.height = H * dpr; cam.aspect = W / H; cam.position.z = H / 2 / Math.tan(20 * Math.PI / 180); cam.far = cam.position.z * 3; cam.updateProjectionMatrix(); }
+function ponInicio() {
+  if (inicio) escena.remove(inicio); inicio = new THREE.Group(); escena.add(inicio); fichas = []; const cols = W > H ? 3 : 2, filas = 6 / cols, px = W * .86 / cols, py = Math.min(H * .74 / filas, px * 1.05), s = Math.min(px, py) * .82;
+  APPS.forEach((a, i) => { const g = new THREE.Group(), x = (i % cols - (cols - 1) / 2) * Math.min(px, s * 1.5), y = ((filas - 1) / 2 - Math.floor(i / cols)) * py, m = marco(s, s), ic = new THREE.Group(), t = letrero(a.n, COL.blanco, s * .15); ic.add(a.icono(s * .56)); ic.position.set(0, s * .07, s * .12); t.position.set(0, -s * .37, 4); g.add(m, ic, t); g.position.set(x, y, 0); inicio.add(g); fichas.push({ g, m, ic, x, y, w: s / 2, h: s / 2, a: 0, hasta: 0, s }); });
+}
+function abre(a) { actual = a; app = a.crea(E); escena.add(app.g); abriendo = 0; foco = -1; $('donde').textContent = a.n; $('donde').append(M.el('small', {}, 'Puño: salir')); M.tono(300, .3, { hasta: 1200, tipo: 'triangle' }); hechos.abre = 1; }
+function cierraApp(callado) { if (app.sale) app.sale(); escena.remove(app.g); app.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); app = null; actual = null; foco = -1; rotulos = {}; $('donde').textContent = ''; fichas.forEach(f => { f.a = 0; }); if (!callado) M.tono(900, .3, { hasta: 260, tipo: 'triangle' }); }
+
+/* ---------- Manos: esqueleto de luz, anillo de pinza y cuenta atrás del puño ---------- */
+function pintaManos(ahora) {
+  const g = mg; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round';
+  manos.lista.forEach(m => {
+    const k = Math.max(.5, m.tam / 120); g.globalAlpha = .9; M.HUESOS.forEach(h => { [[9 * k, 'rgba(191, 233, 224, .2)'], [2 * k, '#f6fbf7']].forEach(([a, c]) => { g.lineWidth = a; g.strokeStyle = c; g.beginPath(); h.forEach((i, j) => g[j ? 'lineTo' : 'moveTo'](m.p[i][0], m.p[i][1])); g.stroke(); }); });
+    m.p.forEach((q, i) => { g.fillStyle = i % 4 || !i ? '#bfe9e0' : COL.luz; g.beginPath(); g.arc(q[0], q[1], (i % 4 || !i ? 2.6 : 4.5) * k, 0, 7); g.fill(); });
+    /* anillo entre pulgar e índice: se cierra al pellizcar */
+    const c = m.pinza ? 1 : Math.max(0, Math.min(1, 1 - (m.hueco - .32) / .6)); if (!m.puno) { g.lineWidth = (m.pinza ? 5 : 2) * k; g.strokeStyle = m.pinza ? COL.luz : 'rgba(233, 255, 92, .8)'; g.beginPath(); g.arc(m.pin[0], m.pin[1], (30 - 16 * c) * k, -1.57, -1.57 + 6.2832 * Math.max(.05, c)); g.stroke(); }
+    /* esfera de reloj alrededor de la muñeca */
+    g.strokeStyle = 'rgba(246, 251, 247, .55)'; g.lineWidth = 1.5; const r = m.tam * .42; for (let i = 0; i < 24; i++) { const a = m.giro + Math.PI + (i - 12) * .11; g.beginPath(); g.moveTo(m.p[0][0] + Math.cos(a) * r, m.p[0][1] + Math.sin(a) * r); g.lineTo(m.p[0][0] + Math.cos(a) * r * (i % 4 ? 1.06 : 1.16), m.p[0][1] + Math.sin(a) * r * (i % 4 ? 1.06 : 1.16)); g.stroke(); }
+    if (app && m.puno) { const t = Math.min(1, (ahora - m.tPuno) / 800); g.lineWidth = 7 * k; g.strokeStyle = COL.calor; g.beginPath(); g.arc(m.cx, m.cy, m.tam * .8, -1.57, -1.57 + 6.2832 * t); g.stroke(); if (t >= 1) { m.tPuno = ahora + 1e6; cierraApp(); hechos.cierra = 1; } }
+  });
+  if (mira() && !M.cerrado && M.hayCara) { const p = M.px(); g.globalAlpha = .55; g.strokeStyle = COL.calor; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], u * .03, 0, 7); g.stroke(); }
+  ondas = ondas.filter(o => o.t < 1); ondas.forEach(o => { g.globalAlpha = 1 - o.t; g.strokeStyle = COL.luz; g.lineWidth = (o.k ? 14 : 4) * (1 - o.t) + 1; g.beginPath(); g.arc(W / 2 + o.x, H / 2 - o.y, u * (.08 + o.t * (o.k ? 1 : .22)), 0, 7); g.stroke(); });
+  /* rótulos con su línea */
+  const cuerpo = Math.max(14, u * .026); Object.keys(rotulos).forEach(id => { const r = rotulos[id]; if (!r.vivo) { delete rotulos[id]; return; } r.vivo = 0; const l = r.texto.split('\n'), rx = W / 2 + r.rx, ry = H / 2 - r.ry; g.globalAlpha = 1; g.font = '650 ' + cuerpo + 'px system-ui, sans-serif'; const an = Math.max(...l.map(s => g.measureText(s).width)), x0 = Math.max(8, Math.min(W - an - 8, r.centro ? rx - an / 2 : r.rx < (r.x || 0) ? rx - an : rx)); if (r.x !== null) { g.strokeStyle = COL.luz; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2 + r.x, H / 2 - r.y); g.lineTo(r.rx < r.x ? x0 + an : x0, ry + 5); g.lineTo(r.rx < r.x ? x0 : x0 + an, ry + 5); g.stroke(); } g.lineWidth = 4; g.strokeStyle = 'rgba(15, 43, 42, .75)'; g.fillStyle = '#f6fbf7'; l.forEach((s, i) => { const y = ry - (l.length - 1 - i) * cuerpo * 1.25; g.strokeText(s, x0, y); g.fillText(s, x0, y); }); });
+  if (destello > 0) { g.globalAlpha = destello * .6; g.fillStyle = COL.luz; g.fillRect(0, 0, W, H); } g.globalAlpha = 1;
+}
+
+/* ---------- Bucle ---------- */
+function cuadro(t) {
+  requestAnimationFrame(cuadro); const dt = Math.min(.06, (t - antes) / 1000 || .016); antes = t; if (!M.activo) { manos.lista.forEach(m => { m.coge = false; }); return; } const ahora = performance.now();
+  /* las aplicaciones trabajan con el cero en el centro y la y hacia arriba */
+  const hs = manos.lista.map(m => ({ id: m.id, x: m.x - W / 2, y: H / 2 - m.y, cx: m.cx - W / 2, cy: H / 2 - m.cy, pinza: m.pinza, coge: m.coge, palma: m.palma, puno: m.puno, tam: m.tam })); manos.lista.forEach(m => { m.coge = false; });
+  destello = Math.max(0, destello - dt * 2.5); ondas.forEach(o => { o.t += dt * 1.6; });
+  if (!naceEn && hs.length) { naceEn = { x: hs[0].cx, y: hs[0].cy }; M.tono(200, .7, { hasta: 900, tipo: 'triangle' }); }
+  inicio.visible = !app;
+  if (!app && naceEn) {
+    const r = E.elige(fichas, hs); if (r.i !== apretada) { if (r.i >= 0) M.tono(1100, .04, { vol: .05 }); apretada = r.i; }
+    fichas.forEach((f, i) => { f.a = Math.min(1, f.a + dt * (2.4 - i * .18)); const k = 1 - Math.pow(1 - f.a, 3), s = i === r.i; f.hasta += ((s ? 1 : 0) - f.hasta) * Math.min(1, dt * 12); f.g.position.set(naceEn.x + (f.x - naceEn.x) * k, naceEn.y + (f.y - naceEn.y) * k, f.hasta * f.s * .14); f.g.scale.setScalar(Math.max(.01, k)); f.m.material.uniforms.f.value = f.hasta; const c = hs[0] || { cx: 0, cy: 0 }; f.g.rotation.y = Math.max(-.4, Math.min(.4, (c.cx - f.x) / W * .6)); f.g.rotation.x = Math.max(-.3, Math.min(.3, -(c.cy - f.y) / H * .5)); f.ic.rotation.y += dt * (.35 + f.hasta * 2.2); });
+    if (r.mano && r.i >= 0 && fichas[r.i].a > .4) { E.onda(fichas[r.i].x, fichas[r.i].y); abre(APPS[r.i]); }
+  } else if (app) { abriendo = Math.min(1, abriendo + dt * 2.2); app.g.scale.setScalar(.2 + .8 * (1 - Math.pow(1 - abriendo, 3))); app.cuadro(dt, hs); }
+  const d = new Date(), h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '|' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + ' de 2050'; if ($('hora').dataset.h !== h) { $('hora').dataset.h = h; $('hora').textContent = h.split('|')[0]; $('hora').append(M.el('small', {}, h.split('|')[1])); }
+  di(!hs.length && !naceEn ? 'Levanta una mano, a la altura del hombro' : !hs.length ? 'No veo tus manos. Levántalas delante de la cámara' : app ? mira() && actual.mirada || actual.pista : mira() ? 'Mira una aplicación y pellizca con el pulgar y el índice' : 'Señala una aplicación y pellizca con el pulgar y el índice');
+  R.render(escena, cam); pintaManos(ahora);
+}
+M.arrancar({
+  titulo: 'Año 2050', lema: 'Un móvil sin pantalla: las aplicaciones flotan delante de ti y se manejan con las manos y la mirada.',
+  pasos: ['Apoya el móvil o el portátil y levanta una mano.', 'Señala (o mira) una aplicación y junta el pulgar con el índice para abrirla.', 'Cierra el puño un segundo para volver al inicio.'],
+  truco: 'Un modelo busca las manos y coloca 21 puntos en cada una, en cada fotograma. Si las puntas del pulgar y el índice están a menos de un tercio del tamaño de la palma, cuenta como pellizco. Con la mirada calibrada, los ojos eligen y la mano confirma: así funcionan las gafas de realidad mixta de hoy.',
+  pide: { manos: 2 }, cuadro: true, soloCamara: true, saltable: 'Solo con las manos', unEje: 'Con los ojos te leo regular. Puedes seguir, o volver atrás y usar solo las manos.',
+  alEmpezar: () => { if (!M.conMirada) M.usaCara(false); try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } try { monta(); } catch (e) { console.error(e); M.cartel('No puedo dibujar en 3D', ['Este navegador no tiene gráficos 3D. Prueba con otro navegador o con otro equipo.'], [['Volver', () => location.reload()]]); return; } ponInicio(); requestAnimationFrame(cuadro); },
+  alPausar: () => { if (ac) ac.suspend(); }, alSeguir: () => { M.usaCara(!!M.conMirada); if (ac) ac.resume(); }
+});
+window.FUTURO = () => ({ app: actual && actual.n, a: app, manos: manos.lista.map(m => ({ pinza: m.pinza, puno: m.puno, palma: m.palma, senala: m.senala, hueco: +m.hueco.toFixed(2), x: Math.round(m.x), y: Math.round(m.y) })), fichas: fichas.map(f => [Math.round(W / 2 + f.x), Math.round(H / 2 - f.y)]) });
+</script></body></html>

@@ -6,3 +6,4 @@ MediaPipe Tasks Vision 0.10.21 (`@mediapipe/tasks-vision`, Google, licencia Apac
 - `vision_bundle.js` es el `vision_bundle.cjs` del paquete, sin la línea del mapa.
 - `hair_segmenter.tflite`: detector de pelo de Google (Apache 2.0). Solo lo carga «Espejo mágico».
 - `three.module.min.js`: three.js 0.160.1 (MIT, `LICENSE-three.txt`), para «Telequinesis» y «Espejo mágico».
+- `hand_landmarker.task`: detector de manos de Google, float16/1 (Apache 2.0). Lo usan los juegos de manos.
