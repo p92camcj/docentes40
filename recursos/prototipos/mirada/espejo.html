@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" data-v="1.3.0.5"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Espejo mágico</title><link rel="stylesheet" href="mirada.css?v=1.3.0.5">
+<style>
+:root { --fondo: #241a2e; --papel: #33263f; --tinta: #f8f2ea; --suave: #c9b9cf; --acento: #ff8f5e; --sobre: #2a1008; --linea: #6a5578; --titulos: Georgia, serif; }
+#espejo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.q { position: absolute; width: min(37vw, 230px); height: min(21vh, 150px); min-height: 64px; padding: 8px; border-radius: 16px; border: 3px solid rgba(255, 255, 255, .55); background: rgba(36, 26, 46, .32); color: #fff; overflow: hidden; text-shadow: 0 1px 3px #000; flex-direction: column; font-size: clamp(.95rem, 2.6vmin, 1.25rem); line-height: 1.2; }
+.dedo .q { height: 66px; width: min(33vw, 190px); background: rgba(36, 26, 46, .5); } .dedo .q small { display: none; } .q i { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: rgba(255, 143, 94, .85); transform: scaleY(0); transform-origin: bottom; } .q span, .q small { position: relative; } .q small { font-weight: 500; opacity: .9; } .q b { position: relative; font-size: 1.9em; line-height: 1; }
+.q.m { border-color: var(--acento); } .si { left: 10px; top: 10px; } .sd { right: 10px; top: 10px; } .ii { left: 10px; bottom: 10px; } .id { right: 10px; bottom: 10px; }
+.rot { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(38vw, 460px); text-align: center; display: grid; gap: 8px; justify-items: center; } .rot p { margin: 0; padding: 6px 14px; border-radius: 10px; background: rgba(36, 26, 46, .78); font-weight: 650; }
+.rot button { background: rgba(36, 26, 46, .78); } .cuenta { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 800 30vmin system-ui, sans-serif; text-shadow: 0 4px 24px #000; pointer-events: none; }
+@media (max-width: 700px) and (orientation: portrait) { .ii, .id { bottom: 128px; } .rot { width: 94vw; } } @media (max-height: 480px) { .rot .mir-fila { margin: 0; } .q { height: 30vh; } }
+</style></head><body><main id="juego"><canvas id="espejo" role="img" aria-label="Tu imagen en el espejo con lo que has elegido"></canvas>
+<button type="button" class="q si" data-q="tipo"><i></i><small>Estás cambiando</small><span id="tipo"></span></button><button type="button" class="q sd" data-q="azar"><i></i><span>Sorpresa</span><small>de todo un poco</small></button>
+<button type="button" class="q ii" data-q="menos"><i></i><b>‹</b><span>Anterior</span></button><button type="button" class="q id" data-q="mas"><i></i><b>›</b><span>Siguiente</span></button>
+<div class="rot"><p id="que" role="status"></p><div class="mir-fila" style="margin:0;justify-content:center"><button type="button" id="foto">Foto</button><button type="button" id="nada">Quitar todo</button></div></div><div class="cuenta" id="cuenta"></div></main><script src="version.js?v=1.3.0.5"></script><script src="aprende.js?v=1.3.0.5"></script><script src="mirada.js?v=1.3.0.5"></script><script type="module">
+import { THREE, entorno } from './escena3d.js';
+import { VERTICES, UV, TRIANGULOS } from './malla-cara.js';
+import { PEINADOS, peinado, materialPelo, CENTRO, RADIO } from './espejo-pelo.js';
+import { SOMBREROS, EXTRAS } from './espejo-prendas.js';
+import { FANTASIA, OVALO, OJO_D, OJO_I } from './espejo-caras.js';
+const M = Mirada, $ = i => document.getElementById(i), lienzo = $('espejo');
+const TINTES = [{ n: 'Rubio platino', a: '#b9a383', b: '#efdfc0', s: 1.1 }, { n: 'Pelirrojo', a: '#7a2408', b: '#d9601f', s: .7 }, { n: 'Negro azulado', a: '#07080f', b: '#1b2340', s: -.3 }, { n: 'Castaño miel', a: '#6a3d1e', b: '#c98d52', s: .8 }, { n: 'Azul eléctrico', a: '#0b1c7a', b: '#2f8dff', s: .75 }, { n: 'Rosa chicle', a: '#a3216b', b: '#ff8fc4', s: .9 }, { n: 'Verde sirena', a: '#06504a', b: '#45e0a8', s: .8 }, { n: 'Canas', a: '#6f7176', b: '#dcdee2', s: .9 }];
+/* Cada deformación devuelve focos: [x, y, radio, tipo, fuerza, dx, dy] en píxeles del fotograma; tipo 0 aumenta, 1 gira, 2 estira */
+const DEFORMA = [
+  { n: 'Ojos gigantes', f: c => [[...c.p(468), c.a * .3, 0, .62], [...c.p(473), c.a * .3, 0, .62]] },
+  { n: 'Boca enorme', f: c => [[...c.boca, c.a * .46, 0, .66]] },
+  { n: 'Cabezón', f: c => [[...c.v(0, .55), c.a * 1.15, 0, .55], [...c.v(0, -.55), c.a * .6, 0, -.45]] },
+  { n: 'Barbilla infinita', f: c => [[...c.v(0, -.62), c.a * .75, 2, 1, ...c.d(0, -.42)], [...c.v(0, -.85), c.a * .6, 2, 1, ...c.d(0, -.3)]] },
+  { n: 'Nariz de patata', f: c => [[...c.p(4), c.a * .3, 0, .72]] },
+  { n: 'Remolino', f: c => [[...c.p(4), c.a * .85, 1, 2.6]] },
+  { n: 'Cara de ratón', f: c => [[...c.p(50), c.a * .42, 0, .5], [...c.p(280), c.a * .42, 0, .5], [...c.boca, c.a * .36, 0, -.6]] },
+  { n: 'Espejo de feria', onda: 1, f: () => [] }
+];
+const TIPOS = [{ k: 'pelo', n: 'Peinados', l: PEINADOS }, { k: 'tinte', n: 'Color del pelo', l: TINTES }, { k: 'gorro', n: 'Sombreros y gafas', l: SOMBREROS }, { k: 'cara', n: 'Caras de fantasía', l: FANTASIA }, { k: 'forma', n: 'Deformar', l: DEFORMA }];
+const pon = { pelo: -1, tinte: -1, gorro: -1, cara: -1, forma: -1 }; let tipo = 0, R = null, antes = 0, tPinta = 0;
+
+/* La malla acaba a media frente: se alarga hacia arriba hasta la raíz del pelo */
+const ARCO = [[162, 0], [21, .3], [54, .62], [103, .85], [67, .96], [109, 1], [10, 1], [338, 1], [297, .96], [332, .85], [284, .62], [251, .3], [389, 0]], NA = ARCO.length, NV = 468 + NA;
+
+/* ---------- Escena: 1) vídeo con tinte y piel, 2) deformación, 3) objetos 3D encima ---------- */
+let rtA, vt, pt, plano, gPx, cPlana, eBase, eForma, e3d, cam3d, cabeza, mBase, mPiel, mForma, mOjo, gPiel, gOjo, mPelo, soles, ambiente, cosas = {}, texCara = {}, vaiven = { p: new THREE.Vector3(), v: new THREE.Vector3(), a: null }, piel = new THREE.Color('#c99'), luz = { m: 130, i: 1, d: 1 };
+const PLENO = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+function monta() {
+  R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, preserveDrawingBuffer: true }); R.autoClear = false; R.toneMapping = THREE.NoToneMapping;
+  vt = new THREE.Texture(); vt.minFilter = vt.magFilter = THREE.LinearFilter; vt.generateMipmaps = false; pt = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat); pt.minFilter = pt.magFilter = THREE.LinearFilter;
+  plano = new THREE.PlaneGeometry(2, 2); cPlana = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+  mBase = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { v: { value: vt }, pelo: { value: pt }, a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, si: { value: 0 }, sube: { value: 0 }, y0: { value: .8 }, y1: { value: .3 } }, vertexShader: PLENO,
+    fragmentShader: `uniform sampler2D v, pelo; uniform vec3 a, b; uniform float si, sube, y0, y1; varying vec2 u;
+      void main() { vec3 c = texture2D(v, u).rgb; if (si > .5) { float m = smoothstep(.35, .85, texture2D(pelo, vec2(u.x, 1. - u.y)).r); float l = dot(c, vec3(.3, .59, .11)); float k = sube > 0. ? pow(l, 1. - .55 * sube) * (1. + .25 * sube) : l * (1. + sube); vec3 t = mix(a, b, smoothstep(y0, y1, u.y) * .75 + .25);
+        vec3 d = mix(t * k * 1.55, vec3(1.), smoothstep(.72, 1.1, k) * .45); c = mix(c, d, m * .92); } gl_FragColor = vec4(c, 1.); }` });
+  eBase = new THREE.Scene(); const f = new THREE.Mesh(plano, mBase); f.frustumCulled = false; f.renderOrder = -1; eBase.add(f);
+  gPiel = new THREE.BufferGeometry(); gPiel.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); gPiel.setAttribute('uv', new THREE.Float32BufferAttribute([...UV, ...ARCO.flatMap(([i, k]) => [UV[i * 2], UV[i * 2 + 1] + .105 * k])], 2)); const borde = new Float32Array(NV * 2); for (let i = 0; i < 468; i++) borde[i * 2] = 1; OVALO.forEach(i => { borde[i * 2] = 0; }); ARCO.forEach(([i, k], j) => { borde[i * 2] = Math.min(1, k * 1.6); borde[(468 + j) * 2 + 1] = 1; });
+  gPiel.setAttribute('borde', new THREE.BufferAttribute(borde, 2)); const tri = [...TRIANGULOS]; for (let j = 0; j < NA - 1; j++) { const a = ARCO[j][0], b = ARCO[j + 1][0]; tri.push(a, b, 468 + j, b, 469 + j, 468 + j); } gPiel.setIndex(tri);
+  gPx = new THREE.BufferGeometry(); gPx.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); gPx.setIndex(tri); gPx.computeVertexNormals(); gPiel.setAttribute('normal', gPx.attributes.normal);
+  const VP = 'attribute vec2 borde; varying vec2 t; varying vec2 s; varying vec2 e; varying vec3 n; void main() { n = normal; t = uv; e = borde; gl_Position = vec4(position, 1.); s = position.xy * .5 + .5; }';
+  /* la pintura conserva la luz, las sombras y las arrugas reales: se multiplica por el brillo de la piel del vídeo */
+  mPiel = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { v: { value: vt }, cara: { value: null }, media: { value: .5 }, sombra: { value: 1 }, metal: { value: 0 }, ldir: { value: 0 }, px: { value: new THREE.Vector2() } }, vertexShader: VP,
+    fragmentShader: `uniform sampler2D v, cara; uniform float media, sombra, metal, ldir; uniform vec2 px; varying vec2 t; varying vec2 s; varying vec2 e; varying vec3 n; float L(vec2 p) { return dot(texture2D(v, p).rgb, vec3(.3, .59, .11)); }
+      void main() { vec4 c = texture2D(cara, t); float l0 = L(s), lb = (l0 + L(s + px * vec2(3., 0.)) + L(s - px * vec2(3., 0.)) + L(s + px * vec2(0., 3.)) + L(s - px * vec2(0., 3.))) / 5.; float k = pow(clamp(lb / media, .12, 1.9), sombra); float nivel = clamp(media * 1.45, .35, 1.);
+        vec3 N = normalize(n); if (N.z < 0.) N = -N; float dif = dot(N, normalize(vec3(ldir * .8, .55, .75))); k *= mix(1., .55 + .62 * clamp(dif, 0., 1.), .75);
+        vec3 o = c.rgb * k * nivel + (l0 - lb) * .8; o += vec3(1., .96, .88) * pow(clamp(k - 1.12, 0., 1.), 1.4) * .55 * sombra; float br = .5 + .5 * sin(N.y * 7.5 + N.x * 2.5 + .6); vec3 me = c.rgb * (.28 + 1.05 * smoothstep(.1, .95, br)) * nivel + vec3(1., .93, .75) * (pow(max(dif, 0.), 26.) * .75 + pow(1. - N.z, 3.) * .45); o = mix(o, me * (.55 + .5 * k), metal);
+        float pelo = e.y > 0. ? smoothstep(0., .25, e.y) * (1. - smoothstep(.42, .62, l0 / media)) : 0.; gl_FragColor = vec4(o, c.a * smoothstep(0., .55, e.x) * (1. - pelo)); }` });
+  const piel3 = new THREE.Mesh(gPiel, mPiel); piel3.frustumCulled = false; eBase.add(piel3); cosas.piel = piel3;
+  gOjo = new THREE.BufferGeometry(); gOjo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(34 * 3), 3)); gOjo.setAttribute('iris', new THREE.BufferAttribute(new Float32Array(34 * 3), 3)); const io = []; for (let o = 0; o < 2; o++) for (let i = 0; i < 16; i++) io.push(o * 17, o * 17 + 1 + i, o * 17 + 1 + (i + 1) % 16); gOjo.setIndex(io);
+  mOjo = new THREE.ShaderMaterial({ transparent: true, depthTest: false, side: THREE.DoubleSide, uniforms: { v: { value: vt }, fuera: { value: new THREE.Color() }, dentro: { value: new THREE.Color() }, modo: { value: 0 }, asp: { value: 1 } }, vertexShader: 'attribute vec3 iris; varying vec3 q; varying vec2 s; void main() { q = iris; s = position.xy * .5 + .5; gl_Position = vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D v; uniform vec3 fuera, dentro; uniform float modo, asp; varying vec3 q; varying vec2 s;
+      void main() { vec3 c = texture2D(v, s).rgb; vec2 d = (s - q.xy) * vec2(asp, 1.) / q.z; float r = length(d); if (modo > 2.5) { float y = (s.y - q.y) / q.z; gl_FragColor = vec4(vec3(.9, .89, .87) * clamp(.74 - .3 * y * y + .1 * y - .28 * smoothstep(.34, .28, r) * step(.16, r) , .2, 1.), 1.); return; } if (modo > 1.5) { float b = smoothstep(.75, .1, length(d - vec2(-.5, .7))) * .75 + smoothstep(.5, 0., length(d - vec2(.7, -.5))) * .2; gl_FragColor = vec4(vec3(.015, .02, .025) + b * vec3(.8, .9, 1.), 1.); return; }
+        float l = dot(c, vec3(.333)); vec3 i = mix(dentro, fuera, smoothstep(.3, 1., r)) * (.8 + .35 * sin(atan(d.y, d.x) * 22.) * smoothstep(.2, .6, r)); float pu = modo > .5 ? length(d * vec2(3.6, .95)) : r * 1.9; i *= smoothstep(.72, .95, pu); i += smoothstep(.2, .1, length(d - vec2(-.28, .32))) * .9; vec3 blanco = modo > .5 ? mix(c, dentro * (.35 + l), .5) : c; gl_FragColor = vec4(mix(blanco, i, smoothstep(1.06, .94, r)), 1.); }` });
+  const ojos = new THREE.Mesh(gOjo, mOjo); ojos.frustumCulled = false; ojos.renderOrder = 2; eBase.add(ojos); cosas.ojos = ojos;
+  mForma = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { v: { value: null }, tam: { value: new THREE.Vector2(1, 1) }, n: { value: 0 }, onda: { value: 0 }, t: { value: 0 }, A: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, B: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) } }, vertexShader: PLENO,
+    fragmentShader: `uniform sampler2D v; uniform vec2 tam; uniform int n; uniform float onda, t; uniform vec4 A[6]; uniform vec4 B[6]; varying vec2 u;
+      void main() { vec2 p = vec2(u.x, 1. - u.y) * tam; for (int i = 0; i < 6; i++) { if (i >= n) break; vec2 d = p - A[i].xy; float r = length(d) / A[i].z; if (r < 1.) { float k = (1. - r * r); k *= k; if (A[i].w < .5) p = A[i].xy + d * (1. - B[i].x * k); else if (A[i].w < 1.5) { float a = B[i].x * k; p = A[i].xy + mat2(cos(a), -sin(a), sin(a), cos(a)) * d; } else p -= B[i].yz * k; } }
+        if (onda > .5) { vec2 q = p / tam - .5; p.x += tam.x * .11 * sin(q.y * 9. + t * .5) * (1. - abs(q.x)); p.y += tam.y * .05 * sin(q.y * 7. - 1.); } vec2 w = clamp(p / tam, .001, .999); gl_FragColor = vec4(texture2D(v, vec2(w.x, 1. - w.y)).rgb, 1.); }` });
+  eForma = new THREE.Scene(); const q = new THREE.Mesh(plano, mForma); q.frustumCulled = false; eForma.add(q);
+  rtA = new THREE.WebGLRenderTarget(4, 4, { samples: 4 });
+  e3d = new THREE.Scene(); e3d.environment = entorno(R); cam3d = new THREE.PerspectiveCamera(63, 4 / 3, 1, 400); cabeza = new THREE.Group(); cabeza.matrixAutoUpdate = false; e3d.add(cabeza); ambiente = new THREE.HemisphereLight('#fff', '#8a7f78', .6); soles = new THREE.DirectionalLight('#fff6ea', 1.5); e3d.add(ambiente, soles, soles.target); soles.target.position.set(0, 0, -50);
+  /* la cabeza y el cuello tapan, sin verse, lo que queda detrás */
+  const tapa = new THREE.MeshBasicMaterial({ colorWrite: false }), gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(VERTICES, 3)); gc.setIndex(TRIANGULOS); tapa.side = THREE.DoubleSide; const ca = new THREE.Mesh(gc, tapa), cr = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 30), tapa), cu = new THREE.Mesh(new THREE.CylinderGeometry(5, 6.2, 18, 24), tapa); cr.scale.set(RADIO[0] * .965, RADIO[1] * .965, RADIO[2] * .965); cr.position.set(...CENTRO); cu.position.set(0, -13, -4.5); [ca, cr, cu].forEach(m => { m.renderOrder = -5; m.frustumCulled = false; cabeza.add(m); }); ca.position.z = -.25;
+  mPelo = materialPelo();
+}
+const rgb = h => { const c = parseInt(h.slice(1), 16); return new THREE.Vector3((c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); };
+function aplica() {
+  ['tPelo', 'tGorro', 'tExtra'].forEach(k => { if (cosas[k]) { cabeza.remove(cosas[k]); cosas[k] = null; } });
+  const g = pon.gorro >= 0 && SOMBREROS[pon.gorro], t = pon.tinte >= 0 && TINTES[pon.tinte]; let ta = t;
+  if (pon.pelo >= 0) { const p = peinado(pon.pelo, mPelo); cosas.tPelo = p; cabeza.add(p); const b = t ? t.b : p.userData.tono || '#7a4c2c', a = t ? t.a : p.userData.tono ? '#4a0c2c' : '#2c190e'; ta = { a, b, s: .45 }; mPelo.uniforms.raiz.value.copy(new THREE.Color().setRGB(...rgb(a).toArray())); mPelo.uniforms.punta.value.copy(new THREE.Color().setRGB(...rgb(b).toArray())); mPelo.uniforms.gorro.value = g && !g.gafas ? 1 : 0; }
+  if (g) { cosas['g' + pon.gorro] = cosas['g' + pon.gorro] || g.f(); cosas.tGorro = cosas['g' + pon.gorro]; cabeza.add(cosas.tGorro); }
+  const f = pon.cara >= 0 && FANTASIA[pon.cara]; cosas.piel.visible = cosas.ojos.visible = false;
+  if (f) {
+    if (!texCara[pon.cara]) { const x = new THREE.CanvasTexture(f.pinta()); x.anisotropy = 4; texCara[pon.cara] = x; } cosas.piel.visible = true; mPiel.uniforms.cara.value = texCara[pon.cara]; mPiel.uniforms.sombra.value = f.sombra; mPiel.uniforms.metal.value = f.metal || 0;
+    if (f.ojo || f.negro || f.tapaOjos) { cosas.ojos.visible = true; mOjo.uniforms.modo.value = f.negro ? 2 : f.tapaOjos ? 3 : f.ojo[2]; if (f.ojo) { mOjo.uniforms.fuera.value.setRGB(...rgb(f.ojo[0]).toArray()); mOjo.uniforms.dentro.value.setRGB(...rgb(f.ojo[1]).toArray()); } }
+    if (f.extra && !(g && !g.gafas && f.extra === 'tigre')) { cosas['e' + f.extra] = cosas['e' + f.extra] || EXTRAS[f.extra](piel); cosas.tExtra = cosas['e' + f.extra]; cabeza.add(cosas.tExtra); }
+  }
+  /* el detector de pelo tiñe el de verdad; con peinado puesto, lo iguala para que no asome de otro color */
+  const quiere = !!ta; if (quiere !== !!cosas.pide) { cosas.pide = quiere; M.tinte(quiere); } if (ta) { mBase.uniforms.a.value.copy(rgb(ta.a)); mBase.uniforms.b.value.copy(rgb(ta.b)); mBase.uniforms.sube.value = ta.s; }
+  const T = TIPOS[tipo], i = pon[T.k]; $('tipo').textContent = T.n; $('que').textContent = i < 0 ? 'Sin cambios' : T.l[i].n + (T.k === 'tinte' && quiere && !cosas.hayPelo ? ' (cargando…)' : '');
+}
+M.al('pelo', si => { cosas.hayPelo = si; if (R) aplica(); });
+
+/* ---------- Cada fotograma analizado ---------- */
+const mini = document.createElement('canvas'), mg = mini.getContext('2d', { willReadFrequently: true }); mini.width = 32; mini.height = 24;
+M.al('analisis', r => {
+  const q = M.cuadro; if (!R || !q || !q.width) return; const W = q.width, H = q.height;
+  if (lienzo.width !== W || lienzo.height !== H) { R.setPixelRatio(1); R.setSize(W, H, false); rtA.setSize(W, H); cam3d.aspect = W / H; cam3d.updateProjectionMatrix(); mForma.uniforms.tam.value.set(W, H); mOjo.uniforms.asp.value = W / H; mPiel.uniforms.px.value.set(1 / W, 1 / H); vt.dispose(); }
+  vt.image = q; vt.needsUpdate = true; const ahora = performance.now(), dt = Math.min(.1, (ahora - tPinta) / 1000); tPinta = ahora;
+  if (!cosas.pide) cosas.hayMascara = false; if (r.pelo) { cosas.hayMascara = true; const d = r.pelo.d; if (pt.image.width !== r.pelo.w || pt.image.height !== r.pelo.h) { pt.dispose(); pt = new THREE.DataTexture(new Uint8Array(d), r.pelo.w, r.pelo.h, THREE.RedFormat); pt.minFilter = pt.magFilter = THREE.LinearFilter; pt.unpackAlignment = 1; mBase.uniforms.pelo.value = pt; } else { const o = pt.image.data; for (let i = 0; i < d.length; i++) o[i] = (o[i] + d[i] * 2) / 3; } pt.needsUpdate = true; }
+  mBase.uniforms.si.value = cosas.hayMascara ? 1 : 0; const m = r.malla, cara = r.cara; cabeza.visible = !!m; const verPiel = cosas.piel.visible, verOjos = cosas.ojos.visible; if (!m) cosas.piel.visible = cosas.ojos.visible = false;
+  let focos = [], onda = 0;
+  if (m) {
+    const X = i => m[i * 3], Y = i => m[i * 3 + 1];
+    /* luz de la escena: la de tu cara */
+    mg.drawImage(q, 0, 0, 32, 24); const d = mg.getImageData(0, 0, 32, 24).data; let s = 0, n = 0, iz = 1, de = 1, rr = 0, gg = 0, bb = 0; for (let i = 0; i < 768; i++) { const x = (i % 32 + .5) / 32, y = (Math.floor(i / 32) + .5) / 24; if (Math.abs(x - cara.cx) < cara.ancho * .38 && Math.abs(y - cara.cy) < cara.ancho * .42 * W / H) { const l = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; s += l; n++; rr += d[i * 4]; gg += d[i * 4 + 1]; bb += d[i * 4 + 2]; if (x < cara.cx) iz += l; else de += l; } }
+    if (n) { luz.m += (s / n - luz.m) * .15; luz.d += (iz / de - luz.d) * .1; piel.lerp(new THREE.Color().setRGB(rr / n / 255, gg / n / 255, bb / n / 255, THREE.SRGBColorSpace), .1); }
+    const f = Math.max(.35, Math.min(1.25, luz.m / 140)), lx = Math.max(-1, Math.min(1, (1 - luz.d) * 2.2)); mPiel.uniforms.media.value = luz.m / 255; ambiente.intensity = .75 * f; soles.intensity = 1.9 * f; soles.position.set(lx * 30, 24, -22); e3d.environment && e3d.traverse(o => { if (o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity = f; }); mPelo.uniforms.luz.value.set(lx, .75, .65); mPelo.uniforms.fuerza.value = f;
+    const p = gPiel.attributes.position, off = (X(454) - X(234)) * W; for (let i = 0; i < 468; i++) p.setXYZ(i, X(i) * 2 - 1, 1 - Y(i) * 2, Math.max(-.9, Math.min(.9, m[i * 3 + 2] * 1.5))); const ux = (X(10) - X(151)) * 1.5, uy = (Y(10) - Y(151)) * 1.5; ARCO.forEach(([i, k], j) => p.setXYZ(468 + j, (X(i) + ux * k) * 2 - 1, 1 - (Y(i) + uy * k) * 2, Math.min(.95, (m[i * 3 + 2] + .03 * k) * 1.5))); p.needsUpdate = true;
+    const g3 = gPx.attributes.position; for (let i = 0; i < NV; i++) g3.setXYZ(i, p.getX(i) * W / 2, p.getY(i) * H / 2, -p.getZ(i) / 1.5 * W); gPx.computeVertexNormals(); gPiel.attributes.normal.needsUpdate = true; mPiel.uniforms.ldir.value = lx;
+    const po = gOjo.attributes.position, ir = gOjo.attributes.iris; [[OJO_D, 468], [OJO_I, 473]].forEach(([l, c], k) => { const radio = (Math.hypot((X(c + 1) - X(c + 3)) * W, (Y(c + 1) - Y(c + 3)) * H) / 2) / H, cx = l.reduce((a, i) => a + X(i), 0) / 16, cy = l.reduce((a, i) => a + Y(i), 0) / 16, modo = mOjo.uniforms.modo.value, N2 = modo === 2, inc = Math.atan2((Y(454) - Y(234)) * H, (X(454) - X(234)) * W) + (k ? -.3 : .3), an = radio * 2.7, al = radio * 1.75, abre = Math.max(.25, Math.min(1, cara.abre === undefined ? 1 : cara.abre / .25)); [[cx, cy], ...l.map((i, j) => { if (!N2) return [cx + (X(i) - cx) * 1.02, cy + (Y(i) - cy) * 1.02]; const w = j / 16 * 6.2832, ex = Math.cos(w) * an, ey = Math.sin(w) * al * abre * (1 - .25 * Math.cos(w) * (k ? 1 : -1)); return [cx + (ex * Math.cos(inc) - ey * Math.sin(inc)) * H / W, cy + ex * Math.sin(inc) + ey * Math.cos(inc)]; })].forEach((v, i) => { po.setXYZ(k * 17 + i, v[0] * 2 - 1, 1 - v[1] * 2, 0); ir.setXYZ(k * 17 + i, N2 ? cx : X(c), 1 - (N2 ? cy : Y(c)), radio * (N2 ? 2 : 1.05)); }); }); po.needsUpdate = ir.needsUpdate = true;
+    mBase.uniforms.y0.value = 1 - Y(10) + cara.ancho * .5; mBase.uniforms.y1.value = 1 - Y(152) - cara.ancho * .3;
+    cabeza.matrix.fromArray(r.matriz); cabeza.matrixWorldNeedsUpdate = true;
+    /* el pelo suelto va con retraso respecto a la cabeza */
+    const pos = new THREE.Vector3().setFromMatrixPosition(cabeza.matrix), z = new THREE.Vector3(0, -14, 0).applyMatrix4(cabeza.matrix); if (vaiven.a) { const mov = z.clone().sub(vaiven.a).multiplyScalar(-1); vaiven.v.addScaledVector(mov, 5).addScaledVector(vaiven.p, -60 * dt).multiplyScalar(Math.exp(-5 * dt)); vaiven.p.addScaledVector(vaiven.v, dt).clampLength(0, 7); } vaiven.a = z; mPelo.uniforms.vaiven.value.copy(vaiven.p).applyMatrix4(new THREE.Matrix4().extractRotation(cabeza.matrix).invert());
+    const ang = Math.atan2((Y(454) - Y(234)) * H, (X(454) - X(234)) * W), a = Math.hypot((X(454) - X(234)) * W, (Y(454) - Y(234)) * H), cx = (X(234) + X(454) + X(10) + X(152)) / 4 * W, cy = (Y(234) + Y(454) + Y(10) + Y(152)) / 4 * H, D = (x, y) => [(x * Math.cos(ang) + y * Math.sin(ang)) * a, (x * Math.sin(ang) - y * Math.cos(ang)) * a];
+    const c = { a, p: i => [X(i) * W, Y(i) * H], boca: [(X(13) + X(14)) / 2 * W, (Y(13) + Y(14)) / 2 * H], d: D, v: (x, y) => { const q2 = D(x, y); return [cx + q2[0], cy + q2[1]]; } };
+    const F = pon.cara >= 0 && FANTASIA[pon.cara].deforma; if (F) focos.push([...c.p(468), a * .27, 0, F[0]], [...c.p(473), a * .27, 0, F[0]], [...c.v(0, -.5), a * .55, 0, F[1]], [...c.v(0, .6), a * .75, 0, F[2] * .7]); if (pon.forma >= 0) { focos.push(...DEFORMA[pon.forma].f(c)); onda = DEFORMA[pon.forma].onda || 0; }
+  }
+  focos = focos.slice(-6); focos.forEach((v, i) => { mForma.uniforms.A.value[i].set(v[0], v[1], v[2], v[3]); mForma.uniforms.B.value[i].set(v[4], v[5] || 0, v[6] || 0, 0); }); mForma.uniforms.n.value = focos.length; mForma.uniforms.onda.value = onda; mForma.uniforms.t.value = ahora / 1000;
+  dibuja(); cosas.piel.visible = verPiel; cosas.ojos.visible = verOjos;
+});
+function dibuja() { R.setRenderTarget(rtA); R.clear(); R.render(eBase, cPlana); R.setRenderTarget(null); mForma.uniforms.v.value = rtA.texture; R.clear(); R.render(eForma, cPlana); R.clearDepth(); R.render(e3d, cam3d); if (cosas.cb) { const f = cosas.cb; cosas.cb = null; f(); } }
+
+/* ---------- Menú: cuatro esquinas, con la mirada o con el dedo ---------- */
+const cambia = d => { const T = TIPOS[tipo], n = T.l.length + 1; pon[T.k] = (pon[T.k] + 1 + d + n) % n - 1; aplica(); };
+const HAZ = {
+  mas: () => cambia(1), menos: () => cambia(-1), tipo: () => { tipo = (tipo + 1) % TIPOS.length; if (pon[TIPOS[tipo].k] < 0) pon[TIPOS[tipo].k] = 0; aplica(); },
+  azar: () => { const e = (l, p) => Math.random() < p ? Math.floor(Math.random() * l.length) : -1; pon.pelo = e(PEINADOS, .6); pon.tinte = e(TINTES, .6); pon.gorro = e(SOMBREROS, .5); pon.cara = e(FANTASIA, .55); pon.forma = e(DEFORMA, .25); if (Object.values(pon).every(v => v < 0)) pon.cara = 0; aplica(); }
+};
+const Q = [...document.querySelectorAll('.q')]; let sobre = null, carga = 0, bloqueo = 0;
+const elige = q => { M.tono(620, .1); HAZ[q.dataset.q](); }; Q.forEach(q => q.addEventListener('click', () => { if (M.activo && R) elige(q); }));
+function mirada(a) {
+  requestAnimationFrame(mirada); const dt = Math.min(.1, (a - antes) / 1000); antes = a; if (!M.activo || !M.conMirada) { if (sobre) { sobre.classList.remove('m'); sobre.firstChild.style.transform = ''; sobre = null; } return; } bloqueo -= dt; if (M.cerrado) return;
+  const e = M.ejes || { x: true, y: true }, fx = Math.abs(M.x) > .45, fy = Math.abs(M.y) > .4; let k = null;
+  if (M.hayCara && !M.fuera && !M.movido) { if (e.x && e.y) k = fx && fy ? (M.y < 0 ? (M.x < 0 ? 'tipo' : 'azar') : (M.x < 0 ? 'menos' : 'mas')) : null; else if (e.x) k = fx ? (M.x < 0 ? 'menos' : 'mas') : null; else k = fy ? (M.y < 0 ? 'tipo' : 'mas') : null; }
+  const q = k && Q.find(b => b.dataset.q === k); if (q !== sobre) { if (sobre) { sobre.classList.remove('m'); sobre.firstChild.style.transform = ''; } sobre = q; carga = 0; if (q) q.classList.add('m'); } if (!q || bloqueo > 0) return;
+  carga += dt / 1.3; q.firstChild.style.transform = 'scaleY(' + Math.min(1, carga) + ')'; if (carga >= 1) { carga = 0; bloqueo = .9; q.firstChild.style.transform = ''; elige(q); }
+}
+M.al('largo', () => { if (M.activo && M.conMirada && M.ejes && !M.ejes.y) HAZ.tipo(); });
+$('nada').addEventListener('click', () => { Object.keys(pon).forEach(k => { pon[k] = -1; }); aplica(); });
+$('foto').addEventListener('click', async () => {
+  for (let s = 3; s > 0; s--) { $('cuenta').textContent = s; M.tono(440, .1); await new Promise(r => setTimeout(r, 800)); } $('cuenta').textContent = ''; M.ruido(.12, { f: 3000, vol: .2 });
+  cosas.cb = () => { const c = document.createElement('canvas'); c.width = lienzo.width; c.height = lienzo.height; const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(lienzo, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.font = '600 ' + Math.round(c.height / 32) + 'px system-ui, sans-serif'; g.textAlign = 'right'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText('Espejo mágico', c.width - 12, c.height - 14);
+    c.toBlob(b => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = 'espejo-magico.jpg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); $('que').textContent = 'Foto guardada en este dispositivo'; }, 'image/jpeg', .92); };
+});
+M.arrancar({
+  titulo: 'Espejo mágico', lema: 'Cambia de peinado, de color de pelo, de sombrero o de especie sin tocar nada.',
+  pasos: ['Mira una esquina hasta que se llene: a un lado, lo anterior; al otro, lo siguiente.', 'Arriba a la izquierda cambias de tipo: peinados, color, sombreros, caras o deformaciones.', 'Se pueden combinar. También puedes tocar los botones.'],
+  truco: 'Un modelo coloca 478 puntos en tu cara en cada fotograma. Con ellos se calcula cómo está girada la cabeza, y los sombreros y el pelo se dibujan en 3D con ese giro y con la luz que hay en tu cara. La piel de tigre o de dragón se pinta encima conservando tus sombras y arrugas. Para el tinte, otro modelo separa el pelo del resto.',
+  pide: { malla: true }, cuadro: true, soloCamara: true, saltable: 'Elegir con el dedo', unEje: 'Usaré solo la dirección que mejor te leo; para lo demás, toca los botones.',
+  alEmpezar: () => { try { monta(); } catch (e) { console.error(e); M.cartel('No puedo dibujar en 3D', ['Este navegador no tiene gráficos 3D. Prueba con otro navegador o con otro equipo.'], [['Volver', () => location.reload()]]); return; } pon.pelo = 0; aplica(); $('juego').classList.toggle('dedo', !M.conMirada); requestAnimationFrame(mirada); }
+});
+window.ESPEJO = { pon, aplica: () => aplica(), TIPOS, ver: () => ({ tipo: TIPOS[tipo].n, ...pon }) };
+</script></body></html>

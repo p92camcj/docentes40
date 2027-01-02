@@ -3309,3 +3309,15 @@ aula-interactiva/LEEME.md                       |  19 +-
 - Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
 
 > Versión X.Y.Z.C en la página de entrada, en la portada de cada juego, en su menú y en «Copiar resultados» (1.2.2.4). `node version.mjs [mayor|menor]` la sube en todas partes. La prueba de la recarga automática que cita la entrada anterior se ha hecho ahora, no entonces: recarga una sola vez.
+
+## 2027-01-02 12:45 · Tres juegos nuevos: Espejo mágico, Duelo sin parpadear y Telequinesis
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Versión 1.3.0.5 de `recursos/prototipos/mirada/`. «Espejo mágico» (`espejo.html` y `espejo-*.js`): 7 peinados en 3D, 8 colores sobre el pelo real (detector de pelo de Google), 7 sombreros y gafas, 7 caras de fantasía y 8 deformaciones, combinables; se elige mirando a las esquinas o con el dedo, y la foto se guarda solo en el dispositivo. «Duelo sin parpadear»: dos caras a la vez, o una, con repetición a cámara lenta. «Telequinesis»: girar la cara elige, las cejas elevan y la boca hace estallar. El motor admite ahora varias caras, la malla completa y saltarse la calibración.
+>
+> Comprobado en Chromium con cámara simulada a partir de una foto: cada peinado, color, sombrero, cara y deformación visto en captura; menú con la mirada tras calibrar; duelo de dos y de uno; Telequinesis, con la boca abierta forzada por programa porque la foto no la abre; los cuatro juegos anteriores siguen respondiendo; sin errores ni peticiones a otras webs. No se ha probado con personas ni se ha medido la velocidad en un HP 250 G7.
+
+**Decisiones**: «convertirse en otra persona» → solo caras de fantasía, no de personas reales (Claude).
+
+**Pendiente**: que Julio lo pruebe en el móvil y en un HP; resultados de «Copiar resultados» de una calibración real.
