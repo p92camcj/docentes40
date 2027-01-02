@@ -3235,3 +3235,16 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Cómo se eligen los labs? → Entre dos opciones por tema (decidió Julio)
 
 **Pendiente**: que Julio elija. Después, al aula: CATALOGO, validadores de los tipos nuevos en `RetosPropios.gs` (hoy solo Python y Linux), gemelos de defensa, y quitar las dobles barras de los textos de `pixel-python.html` y las URL. Sin probar: un STL salido de Tinkercad, la impresora del centro y los retos redactados por una IA de verdad. Siguientes: SQL y redes.
+
+## 2027-01-02 02:10 · Prototipo con ideas de Coddy para el aula
+
+- Hecho por: hilo de Claude «Mejorar el aula con ideas de Coddy»
+
+> `recursos/prototipos/ideas-aula/`, sin integrar en el aula. Julio pidió analizar coddy.tech y, después, un prototipo separado con todas las ideas. Solo se reutilizan ideas: el código, los textos y el diseño son propios. Lleva 18 ideas que se pueden votar y copiar en «Mi selección»: portada del alumno (continuar, camino, racha por semanas, meta de clase, repaso espaciado), lección corta con actividades, «Demuestra que lo entiendes» (preguntas sacadas de la ejecución del código del alumno), Python paso a paso con modo «Adivina», SQL paso a paso con 7 retos y un caso, Linux con árbol, redes (viaje de un mensaje y averías), fórmulas paso a paso y panel «Te necesitan ahora» con una clase simulada.
+>
+> Comprobado en Chromium a 390 y 1280 px, claro y oscuro, sin desbordes ni errores: las 7 soluciones de SQL pasan con dos juegos de datos y los pasos acaban en el mismo resultado que la consulta; la lección entera, el repaso, las misiones de Linux, las averías, las fórmulas de ejemplo y el panel. Pyodide y sql.js se han servido desde npm, no desde jsdelivr.
+
+**Decisiones**
+- ¿Ligas, clasificación o puntos? → No: racha por semanas y meta común (propuesta de Claude)
+
+**Pendiente**: que Julio vote las ideas. Después, aplicar las elegidas a los labs. «Te necesitan ahora» tendría que leer INTENTOS y TELEMETRIA cumpliendo la regla de lecturas, y los textos de error por alumno hay que sacarlos de lo que ya guarda cada intento. Los labs de SQL y redes necesitan 10 retos por sesión, teoría y defensa.
