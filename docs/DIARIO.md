@@ -3287,3 +3287,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 > Comprobado en Chromium a 390 y 1280 px con las bibliotecas servidas desde npm: 80 de 80 retos con el formato válido, su solución supera y el punto de partida no; unas 90 respuestas alternativas, erróneas o peligrosas bien clasificadas; una tarjeta de defensa por reto; nota, pistas, otro dispositivo, defensa y tarea entregada con el servidor del aula simulado; y los 10 retos del banco siguen saliendo. Salen de la lista, para dejar sitio, los más repetidos: ficha, escalera, copo de Koch, diagonal, degradado, demasiados círculos, día o noche, hexadecimal a decimal, vale o no vale, mayúsculas y palabra del día.
 
 **Pendiente**: que Julio elija entre las dos opciones de cada tema. Sin probar: STL salido de Tinkercad, impresora, móvil real y un reto redactado por una IA de verdad. Al integrar hay que llevar los campos nuevos a `RetosPropios.gs`.
+
+## 2027-01-02 12:02 · Juegos de mirada: calibración más fina para el móvil
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Julio los probó en el móvil y pidió afinar los ojos con la cámara delantera. La calibración pasa de cinco a nueve puntos, más unos segundos mirando al centro mientras se mueve la cabeza (enseña a descontar la postura) y un examen en cuatro puntos no vistos, del que salen los resultados en pantalla y un informe para copiar. `aprende.js` prueba tres maneras de leer los ojos (una con una miniatura gris de 10×5 puntos que no sale del dispositivo) y se queda con la que menos falla con cada persona. Antes de cada partida nueva hay un ajuste de tres luces; si la persona se mueve, avisa. «Te leo la mente» usa solo la dirección que mejor lee, con más pasos, y aprende de cada acierto confirmado. En el móvil los ojos pasan a ser lo que sale por defecto.
+>
+> Comprobado con la cara simulada a 1366×768, 390×844 y 844×390, también con la cara desplazada después de calibrar, y con 25 calibraciones sintéticas en Node: con la cabeza movida, el fallo medio baja de 0,56 a 0,19 (media pantalla = 1).
+
+**Pendiente**: comprobar con personas si mejora de verdad en el móvil; Julio puede pegar lo que copia «Copiar resultados».

@@ -12,7 +12,7 @@
 .celda { position: relative; overflow: hidden; background: var(--papel); border: 3px solid var(--linea); border-radius: 14px; display: grid; place-items: center; text-align: center; font-weight: 750; font-size: clamp(1.5rem, 5.6vmin, 3.2rem); line-height: 1.15; letter-spacing: .06em; padding: 4px; }
 .celda.una { font-size: clamp(2.4rem, 13vmin, 7rem); letter-spacing: 0; } .celda.pal { font-size: clamp(1.1rem, 4.6vmin, 2.4rem); letter-spacing: 0; } .celda span { position: relative; } .celda i { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: #ffd65c; transform: scaleY(0); transform-origin: bottom; }
 .celda.mirada { border-color: var(--acento); } .celda.hecha { background: #ffd65c; } .mir-menu { left: 10px; transform: none; }
-</style></head><body><main id="juego"><div class="hoja" id="hoja"><div class="texto" id="texto" role="status"></div><div class="nota" id="nota"></div></div><div class="rejilla" id="rejilla"></div></main><script src="mirada.js"></script><script>
+</style></head><body><main id="juego"><div class="hoja" id="hoja"><div class="texto" id="texto" role="status"></div><div class="nota" id="nota"></div></div><div class="rejilla" id="rejilla"></div></main><script src="aprende.js"></script><script src="mirada.js"></script><script>
 'use strict';
 (() => {
   const M = Mirada, $ = M.el, caja = document.getElementById('juego'), rej = document.getElementById('rejilla'), texto = document.getElementById('texto'), nota = document.getElementById('nota');

@@ -32,6 +32,23 @@
     };
   }
 
+  /* Miniatura gris de los dos ojos, enderezada y promediada en 10×5 puntos: recoge lo que el iris solo no dice */
+  let lz = null, lc = null;
+  function trozo(img, lm, w, h) {
+    try {
+      if (!lz) { lz = enTrabajador ? new OffscreenCanvas(80, 20) : Object.assign(document.createElement('canvas'), { width: 80, height: 20 }); lc = lz.getContext('2d', { willReadFrequently: true }); }
+      [[33, 133], [362, 263]].forEach((o, k) => {
+        const a = punto(lm[o[0]], w, h), b = punto(lm[o[1]], w, h), m = medio(a, b), e = 40 / (1.3 * Math.hypot(b[0] - a[0], b[1] - a[1]));
+        lc.setTransform(1, 0, 0, 1, 0, 0); lc.save(); lc.beginPath(); lc.rect(k * 40, 0, 40, 20); lc.clip();
+        lc.translate(k * 40 + 20, 10); lc.rotate(-Math.atan2(b[1] - a[1], b[0] - a[0])); lc.scale(e, e); lc.translate(-m[0], -m[1]); lc.drawImage(img, 0, 0, w, h); lc.restore();
+      });
+      const d = lc.getImageData(0, 0, 80, 20).data, v = Array(50).fill(0);
+      for (let y = 0; y < 20; y++) for (let x = 0; x < 80; x++) { const i = (y * 80 + x) * 4; v[(y >> 2) * 10 + ((x % 40) >> 2)] += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; }
+      const med = v.reduce((p, q) => p + q, 0) / 50, des = Math.sqrt(v.reduce((p, q) => p + (q - med) * (q - med), 0) / 50) || 1;
+      return v.map(q => (q - med) / des);
+    } catch (e) { return null; }
+  }
+
   const crear = d => vision.FaceLandmarker.createFromOptions(ficheros, {
     baseOptions: { modelAssetPath: new URL('lib/face_landmarker.task', g.CARA_BASE || g.location.href).href, delegate: d },
     runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true
@@ -48,7 +65,9 @@
   function detectar(img, t, w, h) {
     t = Math.max(ultimo + 1, t); ultimo = t;
     const a = performance.now(), res = detector.detectForVideo(img, t);
-    return { ms: performance.now() - a, motor, cara: leer(res, w, h) };
+    const cara = leer(res, w, h);
+    if (cara) cara.trozo = trozo(img, res.faceLandmarks[0], w, h);
+    return { ms: performance.now() - a, motor, cara };
   }
 
   /* En un equipo lento se prueba la tarjeta gráfica y se queda el motor más rápido que siga viendo la cara */
