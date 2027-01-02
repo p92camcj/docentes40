@@ -3369,3 +3369,20 @@ aula-interactiva/LEEME.md                       |  19 +-
 > Añadidas crema-v, crema-h, movil-v, movil-h y zumboB-v; brisa-h se cambia por otra con la zapatilla a la izquierda y la mitad derecha libre. Revisadas una a una a ojo; menos de 250 KB y sin metadatos personales.
 
 **Pendiente**: usarlas en el juego y que este dibuje el sello «IA».
+## 2027-01-02 15:05 · «¿Dónde has mirado?» con fotos de IA y anuncio falso de la tienda
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> `anuncios.js` admite fotos (`img/<id>-v.jpg` y `-h.jpg`) bajo el texto en SVG, con sus zonas en fracciones de la foto; si falta la foto, usa el dibujo. Generadas con Z-Image Turbo en el PC de Julio (`C:\Users\p92ca\generador-imagenes`, cola que solo trabaja con el PC libre). Nuevo anuncio «Escuela de Magia» con la pregunta «¿existe?». Comprobado con ratón en ordenador y móvil vertical.
+
+**Decisiones**: dejar los estilos como los genere el modelo y poner una marca «IA» translúcida arriba en el centro (Julio). La marca va en todas las fotos, no solo en las que recuerdan a marcas, y el informe lo destapa; sin anuncios a nombre de empresas reales, porque la página es pública (Claude).
+
+**Pendiente**: fotos crema-v, crema-h, movil-v, movil-h y zumboB-v (llegarán a la rama `claude/imagenes-ia`).
+
+## 2027-01-02 15:36 · ¿Dónde has mirado?: todas las historias con foto
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Las siete historias llevan foto de IA en vertical y apaisado (nuevas: crema, móvil y zumo B en vertical; zapatilla apaisada cambiada). Zonas revisadas sobre las fotos. Arreglado que el informe enseñaba la misma foto para los dos zumos en vertical (clave de la caché). Comprobado con ratón simulado en vertical y en ordenador; el móvil tumbado, solo el encuadre.
+
+**Pendiente**: probar con personas y en un HP 250.
