@@ -3331,3 +3331,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 > Comprobado en Chromium: señalar, puño y mano abierta se reconocen en fotos reales de manos; los pellizcos y los arrastres se han forzado por programa; las seis aplicaciones abren y cierran en 1280×720 y varias en 390×844 y 844×390, también eligiendo con la mirada simulada; «Duelo de miradas», «Duelo sin parpadear» y «Espejo mágico» siguen funcionando. Sin errores ni peticiones a otras webs.
 
 **Pendiente**: prueba de Julio en móvil y en un HP. Siguen, por encargo suyo y de uno en uno: varita mágica y «¿Dónde has mirado?».
+
+## 2027-01-02 13:43 · Juego «Varita mágica»
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Nuevo `recursos/prototipos/mirada/varita.html` (con `varita-punta.js`, `varita-trazos.js` y `varita-mundo.js`): un bolígrafo cogido por un extremo se convierte en varita; cuatro hechizos que se aprenden siguiendo puntos y se prueban en una sala de práctica. `cara.js` admite `M.tinte('persona')` (segmentador de persona, `lib/selfie_segmenter.tflite`), que solo se carga para la invisibilidad. Comprobado con cámara simulada (foto de una mano con un lápiz dibujado) en ordenador, móvil vertical y tumbado: los cuatro trazos se reconocen y sus efectos salen.
+
+**Decisiones**: nombres de hechizos inventados, no los de Harry Potter (Claude).
+
+**Pendiente**: probar con un bolígrafo de verdad; un bolígrafo del color del fondo o muy oscuro sobre pelo oscuro se ve peor. Sigue «¿Dónde has mirado?» (mapa de calor sobre publicidad).

@@ -78,6 +78,7 @@
       /* manos y cara a la vez: si no da tiempo, la cara se mira en fotogramas alternos */
       const r = { motor, manos: leerManos(manos.detectForVideo(img, t)) }, b = performance.now(); msManos += (b - a - msManos) * .2;
       if (conCara && detector && !(msCara + msManos > 40 && ++par % 2)) { const f = detector.detectForVideo(img, t); r.cara = leer(f, w, h); if (r.cara) r.cara.trozo = trozo(img, f.faceLandmarks[0], w, h); msCara += (performance.now() - b - msCara) * .2; }
+      if (tinte && (msPelo < 25 || ++turno % 2 === 0)) { const b = performance.now(); r.pelo = mascaraPelo(img, w, h, t); msPelo += (performance.now() - b - msPelo) * .3; }
       r.ms = performance.now() - a; return r;
     }
     const res = detector.detectForVideo(img, t), cara = leer(res, w, h);
@@ -93,10 +94,10 @@
     r.ms = performance.now() - a; return r;
   }
 
-  /* Dónde está el pelo: otro modelo de Google, que solo se carga si alguien prueba un tinte */
+  /* Dónde está el pelo: otro modelo de Google, que solo se carga si alguien prueba un tinte. Con «persona», el que separa a la persona del fondo */
   async function cargarPelo(si) {
     if (!si) { if (tinte) tinte.close(); tinte = null; return; }
-    if (!tinte) tinte = await vision.ImageSegmenter.createFromOptions(ficheros, { baseOptions: { modelAssetPath: new URL('lib/hair_segmenter.tflite', g.CARA_BASE || g.location.href).href, delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+    if (!tinte) tinte = await vision.ImageSegmenter.createFromOptions(ficheros, { baseOptions: { modelAssetPath: new URL(si === 'persona' ? 'lib/selfie_segmenter.tflite' : 'lib/hair_segmenter.tflite', g.CARA_BASE || g.location.href).href, delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
   }
   function mascaraPelo(img, w, h, t) {
     const e = 256 / Math.max(w, h), W = Math.round(w * e), H = Math.round(h * e);
