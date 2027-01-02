@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es" data-v="1.6.0.8"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>¿Dónde has mirado?</title><link rel="stylesheet" href="mirada.css?v=1.6.0.8">
+<style>
+:root { --fondo: #e9eef5; --papel: #fff; --tinta: #14181f; --suave: #4d5866; --acento: #1f3fff; --sobre: #fff; --linea: #a9b5c5; --mal: #b3261e; }
+.his { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; } .his img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: fill; user-select: none; }
+.his::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 120px; background: linear-gradient(rgba(0, 0, 0, .5), transparent); }
+.barras { position: absolute; z-index: 2; left: 10px; right: 10px; top: 8px; display: flex; gap: 4px; } .barras i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .4); overflow: hidden; } .barras b { display: block; height: 100%; width: 0; background: #fff; }
+.quien { position: absolute; z-index: 2; left: 12px; top: 20px; display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 650; font-size: .95rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); } .quien i { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #1f3fff; } .quien small { display: block; font-weight: 500; line-height: 1; }
+.viendo .mir-menu { left: auto; right: 10px; transform: none; top: 18px; background: rgba(0, 0, 0, .35); color: #fff; border-color: rgba(255, 255, 255, .5); }
+.cuenta { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: grid; place-content: center; text-align: center; padding: 24px; } .cuenta h2 { font-size: clamp(1.8rem, 7vw, 3rem); line-height: 1.1; margin: 0 0 12px; } .cuenta p { margin: 0 auto 20px; max-width: 42ch; } .cuenta .mir-fila { justify-content: center; } .cuenta b { font-size: 4rem; line-height: 1; }
+.inf { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow-y: auto; padding: 62px 16px 28px; } .inf > div { max-width: 1040px; margin: 0 auto; } .inf h2 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 4px; } .inf h3 { font-size: 1.1rem; margin: 20px 0 6px; } .inf p { margin: 0 0 12px; max-width: 62ch; }
+.minis { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 10px; margin: 0 -4px; } .minis button { flex: none; padding: 0; min-height: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; background: none; } .minis img { display: block; height: 84px; } .minis [aria-pressed="true"] { border-color: var(--acento); background: none; }
+.dos { display: flex; gap: 24px; align-items: flex-start; } .dos > * { flex: 1 1 0; } .lamina canvas { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; border-radius: 12px; background: #000; } .lamina { position: sticky; top: 0; } .modos { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; } .modos button { min-height: 44px; padding: 6px 14px; }
+.fila { margin: 0 0 12px; } .fila > div:first-child { display: flex; justify-content: space-between; gap: 12px; font-weight: 650; } .fila > div:first-child span { font-weight: 500; white-space: nowrap; } .pista { height: 12px; border-radius: 6px; background: #cfd8e5; overflow: hidden; } .pista b { display: block; height: 100%; border-radius: 6px; background: var(--acento); } .fila.nada .pista { background: repeating-linear-gradient(45deg, #cfd8e5 0 6px, #e9eef5 6px 12px); } .fila p { font-size: .92rem; color: var(--suave); margin: 2px 0 0; }
+.ver { background: #fff; border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; } .ver p:last-child { margin: 0; }
+@media (max-width: 760px) and (orientation: portrait) { .dos { display: block; } .lamina { position: static; margin-bottom: 16px; } .lamina canvas { max-height: 62vh; } }
+</style></head><body><main id="juego"></main><script src="version.js?v=1.6.0.8"></script><script src="aprende.js?v=1.6.0.8"></script><script src="mirada.js?v=1.6.0.8"></script><script src="anuncios.js?v=1.5.0.7"></script><script>
+'use strict';
+(() => {
+  const M = Mirada, $ = M.el, raiz = document.getElementById('juego'), DURA = 6, boton = (t, f, p) => $('button', { type: 'button', className: p ? 'prim' : '', clic: f }, t);
+  let orden = [], tomas = [], toma = null, turno = 0, sel = 0, modo = 'calor', quien = 'yo', apuesta = null;
+  /* Las miradas de un grupo se suman sin nombres y solo mientras la pestaña está abierta */
+  const grupo = { lee() { try { return JSON.parse(sessionStorage.getItem('mirada-grupo')) || []; } catch (e) { return []; } }, guarda(l) { try { sessionStorage.setItem('mirada-grupo', JSON.stringify(l)); } catch (e) { /* sin sitio: se queda solo la tuya */ } } };
+  const limpia = c => { raiz.textContent = ''; document.body.classList.toggle('viendo', c === 'his'); };
+  M.al('mirada', p => { if (!toma || !M.activo) return; const t = toma.t; if (M.fuera || M.cerrado) return; const x = M.ejes.x ? (p.x + 1) / 2 : .5, y = M.ejes.y ? (p.y + 1) / 2 : .5; toma.p.push([+t.toFixed(2), +Math.max(0, Math.min(1, x)).toFixed(3), +Math.max(0, Math.min(1, y)).toFixed(3)]); });
+
+  /* ---------- Las historias ---------- */
+  const espera = (seg, t, cada) => new Promise((ok, mal) => { let q = 0, a = performance.now(); (function f() { if (turno !== t) return mal(new Error('otra')); const n = performance.now(); if (M.activo) q += Math.min(.1, (n - a) / 1000); a = n; if (cada) cada(q); if (q >= seg) ok(); else requestAnimationFrame(f); })(); });
+  async function empieza() {
+    const t = ++turno; toma = null; tomas = []; apuesta = null; modo = 'calor'; quien = 'yo'; sel = 1;
+    const A = id => ANUNCIOS.find(a => a.id === id), par = Math.random() < .5 ? ['zumboA', 'zumboB'] : ['zumboB', 'zumboA']; orden = [A('faro'), A(par[0]), A('brisa'), A('crema'), A(par[1]), A('movil')];
+    limpia(); const n = $('b', {}, '3'); raiz.append($('div', { className: 'cuenta' }, $('h2', {}, 'Mira las historias como siempre'), $('p', {}, 'Son seis y pasan solas. No hay nada que acertar.'), n));
+    try {
+      for (let i = 3; i; i--) { n.textContent = i; await espera(1, t); }
+      const barras = orden.map(() => $('b', {})), im = $('img', { alt: '' }), nom = $('span', {}), ini = $('i', {}); limpia('his'); raiz.append($('div', { className: 'his' }, im, $('div', { className: 'barras' }, ...barras.map(b => $('i', {}, b))), $('div', { className: 'quien' }, ini, nom)));
+      for (let i = 0; i < orden.length; i++) { const a = orden[i], d = a.hace(innerWidth, innerHeight); im.src = d.url; im.alt = a.n; if (im.decode) await im.decode().catch(() => 0); ini.textContent = a.quien[0].toUpperCase(); nom.textContent = a.quien; if (a.anuncio && a.id !== 'crema') nom.append($('small', {}, 'Publicidad')); const s = { id: a.id, w: d.w, h: d.h, url: d.url, zonas: d.zonas, p: [], t: 0 }; toma = s; await espera(DURA, t, q => { s.t = q; barras[i].style.width = Math.min(100, q / DURA * 100) + '%'; }); toma = null; tomas.push(s); }
+      pregunta();
+    } catch (e) { toma = null; if (e.message !== 'otra') throw e; }
+  }
+  function pregunta() {
+    const k = tomas.findIndex(s => s.id === 'movil'), z = tomas[k].zonas; limpia(); const l = grupo.lee().filter(g => g.v === (innerHeight >= innerWidth)); l.push({ v: innerHeight >= innerWidth, t: tomas.map(s => ({ id: s.id, p: s.p })) }); grupo.guarda(l);
+    raiz.append($('div', { className: 'cuenta' }, $('h2', {}, 'En el anuncio del móvil, ¿qué crees que has mirado más?'), $('p', {}, 'Contesta antes de ver el resultado.'), $('div', { className: 'mir-fila' }, ...z.map((q, i) => boton(q.n, () => { apuesta = i; sel = k; informe(); })))));
+  }
+
+  /* ---------- Cuentas ---------- */
+  const puntos = s => quien === 'yo' ? [s.p] : grupo.lee().filter(g => g.v === s.h >= s.w).map(g => (g.t.find(x => x.id === s.id) || { p: [] }).p);
+  /* Cada instante cuenta para la zona más cercana; lejos de todas no cuenta para ninguna */
+  function cuentas(s, listas) {
+    const r = s.zonas.map(z => ({ n: z.n, t: 0, primera: null })), u = Math.min(s.w, s.h); let otro = 0, total = 0;
+    listas.forEach(p => { const vez = s.zonas.map(() => 0); p.forEach((q, i) => { const dt = Math.min(.2, i + 1 < p.length ? p[i + 1][0] - q[0] : .05); let m = -1, d = .1; s.zonas.forEach((z, k) => { const [x, y, w, h] = z.r, a = Math.max(x - q[1], 0, q[1] - x - w) * s.w / u, b = Math.max(y - q[2], 0, q[2] - y - h) * s.h / u, e = (M.ejes.x ? a : 0) + (M.ejes.y ? b : 0) + w * h * .02; if (e < d) { d = e; m = k; } }); total += dt; if (m < 0) { otro += dt; return; } r[m].t += dt; vez[m] += dt; if (vez[m] > .15 && r[m].primera === null) r[m].primera = q[0]; }); });
+    const n = Math.max(1, listas.length); r.forEach(z => { z.t /= n; }); return { zonas: r, otro: otro / n, total: total / n };
+  }
+  /* Fijaciones: la mirada se queda en un sitio pequeño al menos dos décimas */
+  function fijaciones(s, p) { const u = Math.min(s.w, s.h), r = []; let g = []; const cierra = () => { if (g.length && g[g.length - 1][0] - g[0][0] >= .2) { const m = k => g.reduce((a, b) => a + b[k], 0) / g.length; r.push({ x: m(1), y: m(2), t: g[g.length - 1][0] - g[0][0], en: g[0][0] }); } g = []; }; p.forEach(q => { const c = g.concat([q]), x = c.map(v => v[1] * s.w / u), y = c.map(v => v[2] * s.h / u); if (Math.max(...x) - Math.min(...x) + Math.max(...y) - Math.min(...y) > .22) cierra(); g.push(q); }); cierra(); return r; }
+
+  /* ---------- Dibujo ---------- */
+  const imagenes = {}; const imagen = s => imagenes[s.url] || (imagenes[s.url] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = s.url; }));
+  function mapa(s, listas) { const N = 72, H = Math.max(8, Math.round(N * s.h / s.w)), c = $('canvas', { width: N, height: H }), v = new Float32Array(N * H), sg = .075 * Math.min(N, H), R = Math.ceil(sg * 3), ex = M.ejes.x, ey = M.ejes.y; listas.forEach(p => p.forEach(q => { const X = q[1] * N, Y = q[2] * H; for (let y = ey ? Math.max(0, Math.floor(Y - R)) : 0; y < (ey ? Math.min(H, Y + R) : H); y++) for (let x = ex ? Math.max(0, Math.floor(X - R)) : 0; x < (ex ? Math.min(N, X + R) : N); x++) v[y * N + x] += Math.exp(-((ex ? (x - X) * (x - X) : 0) + (ey ? (y - Y) * (y - Y) : 0)) / (2 * sg * sg)); })); const mx = Math.max(...v) || 1, g = c.getContext('2d'), I = g.createImageData(N, H); return { c, g, I, v, mx }; }
+  const RAMPA = [[0, 40, 90, 255], [.3, 0, 200, 230], [.55, 70, 220, 60], [.75, 255, 220, 0], [1, 240, 20, 20]];
+  const color = k => { let i = 1; while (i < RAMPA.length - 1 && RAMPA[i][0] < k) i++; const a = RAMPA[i - 1], b = RAMPA[i], t = (k - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * t); };
+  async function pinta(l, s) {
+    const im = await imagen(s), W = Math.round(s.w * .9), H = Math.round(s.h * .9); if (tomas[sel] !== s) return; l.width = W; l.height = H; const g = l.getContext('2d'), P = puntos(s); g.drawImage(im, 0, 0, W, H); const u = Math.min(W, H);
+    if (modo === 'recorrido') { g.fillStyle = 'rgba(10, 14, 24, .45)'; g.fillRect(0, 0, W, H); const f = fijaciones(s, s.p); g.strokeStyle = '#fff'; g.lineWidth = u * .006; g.beginPath(); f.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q.x * W, q.y * H)); g.stroke(); f.forEach((q, i) => { const r = u * (.028 + .035 * Math.sqrt(q.t)); g.fillStyle = i ? '#1f3fff' : '#e0245e'; g.beginPath(); g.arc(q.x * W, q.y * H, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '700 ' + u * .042 + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, q.x * W, q.y * H); }); return; }
+    const m = mapa(s, P), d = m.I.data; for (let i = 0; i < m.v.length; i++) { const k = m.v[i] / m.mx; if (modo === 'calor') { const c = color(k); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = Math.min(1, k * 4) * 175; } else d[i * 4 + 3] = 255 * (.96 - .96 * Math.min(1, k * 2.6)); } m.g.putImageData(m.I, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(m.c, 0, 0, W, H);
+  }
+
+  /* ---------- Informe ---------- */
+  const seg = v => v.toFixed(1).replace('.', ',') + ' s', baja = t => t[0].toLowerCase() + t.slice(1);
+  function frases(s, c) {
+    const r = [], z = n => c.zonas.find(q => q.n.startsWith(n)), mas = c.zonas.slice().sort((a, b) => b.t - a.t)[0]; if (c.total < 1.5) return ['Casi no te he visto los ojos en esta historia, así que no me fío del resultado.'];
+    if (s.id === 'movil' && apuesta !== null && quien === 'yo') r.push(s.zonas[apuesta].n === mas.n ? 'Has acertado: lo que más has mirado es ' + baja(mas.n) + '.' : 'Creías que era ' + baja(s.zonas[apuesta].n) + ', pero lo que más has mirado es ' + baja(mas.n) + '.');
+    const peq = z('La letra pequeña'); if (peq) r.push((peq.t < .4 ? 'La letra pequeña se te ha escapado. ' : 'Has pasado por la letra pequeña. ') + (s.id === 'movil' ? 'Ahí pone que el móvil sale a 912 €, cuando sin oferta cuesta 640 €.' : 'Ahí pone que el envío cuesta 9,90 € y que no se admiten devoluciones.'));
+    const av = z('«Cola'); if (av) r.push((av.t < .4 ? 'No te has parado en «colaboración pagada»: ' : 'Has mirado hacia «colaboración pagada»: ') + 'era un anuncio, aunque pareciera un consejo.');
+    if (s.id === 'faro') r.push('Esta era la única que no vendía nada. Te sirve para comparar.'); return r;
+  }
+  function compara() {
+    const a = tomas.find(s => s.id === 'zumboA'), b = tomas.find(s => s.id === 'zumboB'), t = [a, b].map(s => cuentas(s, puntos(s)).zonas.find(z => z.n === 'El producto').t), mx = Math.max(...t, .1), d = t[1] - t[0];
+    return [$('h3', {}, 'El truco de la mirada'), $('p', {}, 'El anuncio de zumo ha salido dos veces. Solo cambia una cosa: los ojos de la chica. Este es el tiempo que ha pasado en el bote.'), ...['Te mira a ti', 'Mira el bote'].map((n, i) => barra(n, t[i], mx)), $('p', {}, Math.abs(d) < .4 ? 'Esta vez, casi igual. Con una sola persona es fácil que no se note: sumad varias.' : d > 0 ? 'Cuando ella mira el bote, tú también. Por eso en muchos anuncios la persona no mira a la cámara.' : 'Esta vez ha salido al revés de lo que busca la publicidad. Con una sola persona puede ser casualidad: sumad varias.')];
+  }
+  const barra = (n, v, mx, nota) => $('div', { className: 'fila' + (v < .15 ? ' nada' : '') }, $('div', {}, n, $('span', {}, v < .15 ? 'casi nada' : seg(v))), $('div', { className: 'pista' }, $('b', { style: 'width:' + Math.min(100, v / mx * 100) + '%' })), nota ? $('p', {}, nota) : null);
+  function informe() {
+    const arriba = raiz.querySelector('.inf') ? raiz.querySelector('.inf').scrollTop : 0, s = tomas[sel], c = cuentas(s, puntos(s)), n = grupo.lee().filter(g => g.v === s.h >= s.w).length, l = $('canvas', { role: 'img', ariaLabel: 'Resultado sobre la imagen de la historia' }), a = orden[sel], mx = Math.max(...c.zonas.map(z => z.t), .1);
+    limpia(); const pon = (f) => () => { f(); informe(); }, marca = (t, si, f) => { const b = boton(t, pon(f)); b.setAttribute('aria-pressed', si); return b; };
+    const minis = $('div', { className: 'minis' }, ...tomas.map((q, i) => { const b = marca('', i === sel, () => { sel = i; }); b.ariaLabel = orden[i].n; b.append($('img', { src: q.url, alt: '' })); return b; }));
+    raiz.append($('div', { className: 'inf' }, $('div', {}, $('h2', {}, 'Esto has mirado'), $('p', {}, 'Elige una historia.'), minis,
+      n > 1 ? $('div', { className: 'modos' }, marca('Solo yo', quien === 'yo', () => { quien = 'yo'; }), marca('Todas juntas (' + n + ')', quien === 'todos', () => { quien = 'todos'; if (modo === 'recorrido') modo = 'calor'; })) : null,
+      $('div', { className: 'dos' }, $('div', { className: 'lamina' }, $('div', { className: 'modos' }, marca('Calor', modo === 'calor', () => { modo = 'calor'; }), quien === 'yo' ? marca('Recorrido', modo === 'recorrido', () => { modo = 'recorrido'; }) : null, marca('Solo lo visto', modo === 'foco', () => { modo = 'foco'; })), l),
+        $('div', {}, $('h2', {}, a.n), $('p', {}, { calor: 'En rojo, donde más tiempo has estado.', recorrido: 'Cada círculo es una parada, en orden. Cuanto más grande, más larga.', foco: 'Lo oscuro es lo que no has llegado a mirar.' }[modo]), $('div', { className: 'ver' }, ...frases(s, c).map(f => $('p', {}, f))), ...c.zonas.slice().sort((p, q) => q.t - p.t).map(z => barra(z.n, z.t, mx, z.primera === null || quien !== 'yo' ? null : 'Llegaste a los ' + seg(z.primera))),
+          M.ejes.x && M.ejes.y ? null : $('p', { className: 'mir-mal' }, M.ejes.x ? 'Hoy solo distingo bien izquierda y derecha. Lo que esté arriba o abajo no es fiable.' : 'Hoy solo distingo bien arriba y abajo. Lo que esté a los lados no es fiable.'), ...compara(),
+          $('h3', {}, 'Y ahora'), $('div', { className: 'mir-fila' }, boton('Pasar a otra persona', () => location.reload(), true), boton('Repetir', () => M.otra(empieza)), boton('Guardar la imagen', () => l.toBlob(b => { const e = $('a', { href: URL.createObjectURL(b), download: 'donde-he-mirado-' + s.id + '.png' }); e.click(); setTimeout(() => URL.revokeObjectURL(e.href), 4000); })), n > 1 ? boton('Borrar las miradas guardadas', () => { grupo.guarda([]); quien = 'yo'; informe(); }) : null),
+          $('p', { className: 'mir-suave' }, 'La mirada se calcula con margen de error: fíate más de las zonas grandes que de las pequeñas. Nada de esto sale de tu dispositivo y las miradas del grupo se borran al cerrar la pestaña. Las marcas y las personas son inventadas.')))))); raiz.querySelector('.inf').scrollTop = arriba; pinta(l, s);
+  }
+  M.arrancar({
+    titulo: '¿Dónde has mirado?', lema: 'Mira unas historias como las de cualquier red social. Después verás dónde se han ido tus ojos y qué se te ha escapado.',
+    pasos: ['Calibra siguiendo la luz con los ojos.', 'Mira las seis historias. Pasan solas, en medio minuto.', 'Descubre tu mapa de calor y pásaselo a otra persona para comparar.'],
+    truco: 'Las agencias de publicidad estudian los anuncios así: ponen delante a un grupo de personas, graban hacia dónde miran y colocan el precio, la cara o la letra pequeña según el resultado. Aquí lo hace la cámara normal de tu dispositivo, con menos precisión. Por eso conviene mirar qué páginas tienen permiso para usar tu cámara.',
+    unEje: 'El informe usará solo la dirección que mejor te leo.', alEmpezar: empieza
+  });
+  window.ANUNCIO = { ver: () => ({ tomas: tomas.map(s => [s.id, s.p.length, cuentas(s, [s.p]).zonas.map(z => z.n + ' ' + z.t.toFixed(1) + '@' + (z.primera === null ? '-' : z.primera.toFixed(1)))]), ahora: toma && toma.id, t: toma && toma.t, n: grupo.lee().length }), zonas: () => toma && toma.zonas };
+})();
+</script></body></html>
