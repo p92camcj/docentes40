@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="es" data-v="1.7.0.9"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<html lang="es" data-v="1.8.1.11"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
 <!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Escribir sin manos</title><link rel="stylesheet" href="mirada.css?v=1.7.0.9">
+<title>Escribir sin manos</title><link rel="stylesheet" href="mirada.css?v=1.8.1.11">
 <style>
 :root { --fondo: #e8eef2; --papel: #ffffff; --tinta: #10222e; --suave: #465b69; --acento: #0b5f7d; --sobre: #ffffff; --linea: #7f97a6; --mal: #a32020; }
 #juego { display: grid; grid-template-rows: 24% 1fr; } .hoja { padding: 8px 96px; display: flex; flex-direction: column; justify-content: center; text-align: center; overflow: hidden; }
@@ -12,7 +12,7 @@
 .celda { position: relative; overflow: hidden; background: var(--papel); border: 3px solid var(--linea); border-radius: 14px; display: grid; place-items: center; text-align: center; font-weight: 750; font-size: clamp(1.5rem, 5.6vmin, 3.2rem); line-height: 1.15; letter-spacing: .06em; padding: 4px; }
 .celda.una { font-size: clamp(2.4rem, 13vmin, 7rem); letter-spacing: 0; } .celda.pal { font-size: clamp(1.1rem, 4.6vmin, 2.4rem); letter-spacing: 0; } .celda span { position: relative; } .celda i { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: #ffd65c; transform: scaleY(0); transform-origin: bottom; }
 .celda.mirada { border-color: var(--acento); } .celda.hecha { background: #ffd65c; } .mir-menu { left: 10px; transform: none; }
-</style></head><body><main id="juego"><div class="hoja" id="hoja"><div class="texto" id="texto" role="status"></div><div class="nota" id="nota"></div></div><div class="rejilla" id="rejilla"></div></main><script src="version.js?v=1.7.0.9"></script><script src="aprende.js?v=1.7.0.9"></script><script src="mirada.js?v=1.7.0.9"></script><script>
+</style></head><body><main id="juego"><div class="hoja" id="hoja"><div class="texto" id="texto" role="status"></div><div class="nota" id="nota"></div></div><div class="rejilla" id="rejilla"></div></main><script src="version.js?v=1.8.1.11"></script><script src="aprende.js?v=1.8.1.11"></script><script src="mirada.js?v=1.8.1.11"></script><script>
 'use strict';
 (() => {
   const M = Mirada, $ = M.el, caja = document.getElementById('juego'), rej = document.getElementById('rejilla'), texto = document.getElementById('texto'), nota = document.getElementById('nota');
