@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es" data-v="1.5.0.7"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Varita mágica</title><link rel="stylesheet" href="mirada.css?v=1.5.0.7">
+<style>
+:root { --fondo: #2a1a12; --papel: #3b261a; --tinta: #f8ecd2; --suave: #d3bb97; --acento: #ffb84a; --sobre: #2a1505; --linea: #7d5a3c; --titulos: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+#tres, #luz { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; } #luz { pointer-events: none; z-index: 3; }
+.cab { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: min(94vw, 640px); text-align: center; z-index: 2; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 12px #000; } .cab h2 { font: 700 clamp(1.5rem, 5vmin, 2.5rem)/1.1 var(--titulos); margin: 0; } .cab p { margin: 5px 0 0; font-weight: 600; }
+.libro { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(96vw, 1060px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; z-index: 2; }
+.hoja { position: relative; overflow: hidden; border: 0; border-radius: 6px; background: #f1dfba; color: #3a2112; flex-direction: column; padding: 8px 8px 12px; gap: 0; line-height: 1.25; box-shadow: 0 3px 14px rgba(0, 0, 0, .5); } .hoja svg { width: 100%; height: min(17vh, 120px); } .hoja b { font: 700 1.25rem/1.15 var(--titulos); } .hoja span { font-weight: 550; font-size: .95rem; } .hoja em { font-style: normal; font-size: .85rem; font-weight: 600; color: #7c4a12; min-height: 1.3em; }
+.sala { grid-column: 1 / -1; position: relative; overflow: hidden; background: rgba(42, 26, 18, .85); border-color: var(--acento); } button[data-v] i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(255, 160, 50, .5); transform: scaleX(0); transform-origin: left; } button[data-v] > :not(i) { position: relative; }
+.pie { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; z-index: 2; } .pie button { position: relative; overflow: hidden; background: rgba(42, 26, 18, .8); } .chu { display: flex; align-items: center; gap: 4px; padding: 2px 10px 2px 2px; border-radius: 8px; background: rgba(42, 26, 18, .72); font-size: .9rem; font-weight: 600; } .chu svg { width: 40px; height: 40px; }
+@media (max-width: 700px) { .libro { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hoja svg { height: 9vh; } } @media (max-height: 480px) { .hoja svg { height: 17vh; } .cab { top: 46px; } .hoja { padding: 4px 6px 6px; } }
+</style></head><body><main id="juego"><canvas id="tres" role="img" aria-label="Tu imagen con una varita mágica en la mano"></canvas><canvas id="luz" aria-hidden="true"></canvas><div class="cab"><h2 id="tit"></h2><p id="sub" role="status"></p></div><div class="libro" id="libro"></div><div class="pie" id="pie" hidden></div></main><script src="version.js?v=1.5.0.7"></script><script src="aprende.js?v=1.5.0.7"></script><script src="mirada.js?v=1.5.0.7"></script><script type="module">
+import { THREE, entorno, azar } from './escena3d.js';
+import { Manos, filtro } from './manos.js';
+import { Punta } from './varita-punta.js';
+import { HECHIZOS, reconoce, reparte, largo } from './varita-trazos.js';
+import { monta as montaMundo } from './varita-mundo.js';
+const M = Mirada, $ = i => document.getElementById(i), lz = $('luz'), g = lz.getContext('2d'), L = (a, b, t) => a + (b - a) * t;
+let ultimoTrazo = null, resto = null, ultimaVista = 0, W = 0, H = 0, u = 0, dpr = 1, R = null, escena, cam, mundo, antes = 0, fase = 'libro', lec = null, punta = null, sombra = null, estela = [], trazo = [], moviendo = false, tQuieto = 0, chispas = [], rayos = [], orbe = null, escudo = 0, invisible = 0, levita = null, golpes = 0, paradas = 0, prox = 0, aviso = ['', 0], mano = -1, sobre = null, tSobre = 0, flash = 0, estrellas = M.recordar('varita', {}), usaDedo = false, espera = 0, hayFondo = false;
+const T = new Punta(), fx = filtro(2.2, .035), fy = filtro(2.2, .035);
+const pon = (t, s) => { if ($('tit').textContent !== t) $('tit').textContent = t; if ($('sub').textContent !== s) $('sub').textContent = s; };
+const svg = (h, c) => '<svg viewBox="-1.3 -1.3 2.6 2.6" aria-hidden="true"><path d="M' + h.t.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + '" fill="none" stroke="' + c + '" stroke-width=".11" stroke-linecap="round" stroke-dasharray=".01 .2"/><circle cx="' + h.t[0][0] + '" cy="' + h.t[0][1] + '" r=".14" fill="' + c + '"/></svg>';
+/* dibujos propios, sin datos de nadie: aquí sí puede ir como plantilla */
+const pinta = (e, t) => { e.insertAdjacentHTML('afterbegin', t); return e; };
+
+/* ---------- La punta, en pantalla ---------- */
+const manos = new Manos(M, l => {
+  subeVideo(); if (!l.length) { punta = null; return; } const m = l.find(x => x.id === mano) || l[0]; mano = m.id; if (m.visto === ultimaVista) return; ultimaVista = m.visto; const q = M.cuadro, r = T.lee(q, m.crudo.p); let x = r.x, y = r.y; if (usaDedo) { x = m.crudo.p[8][0] * q.width; y = m.crudo.p[8][1] * q.height; }
+  const s = manos.aPantalla(x / q.width, y / q.height), a = manos.aPantalla(r.ax / q.width, r.ay / q.height), t = performance.now(); const X = fx(s[0], t), Y = fy(s[1], t); punta = { x: X, y: Y, ax: a[0] + X - s[0], ay: a[1] + Y - s[1], tam: m.tam, t, hay: T.tiene && !usaDedo };
+  sigueTrazo(t);
+});
+/* El trazo empieza cuando la punta se mueve y acaba cuando se para */
+function sigueTrazo(t) {
+  const p = [punta.x, punta.y, t], a = estela[estela.length - 1]; estela.push(p); while (estela.length && t - estela[0][2] > 900) estela.shift(); if (!a) return; /* camino recorrido, no distancia: en una esquina la punta vuelve sobre sí misma y no está parada */ let c = estela.filter(e => t - e[2] < 170); if (c.length < 2) c = estela.slice(-2); const v = largo(c) / u / Math.max(.03, (t - c[0][2]) / 1000);
+  if (!moviendo) { if (v > .26) { moviendo = true; trazo = estela.filter(e => t - e[2] < 260); tQuieto = 0; } return; }
+  trazo.push(p); if (v < .13) { if (!tQuieto) tQuieto = t; } else tQuieto = 0; if (tQuieto && t - tQuieto > 260 || t - trazo[0][2] > 5000) { moviendo = false; const l = trazo; trazo = []; if (largo(l) > u * .25) suelta(l); }
+}
+function suelta(l) {
+  if (espera > 0 || (fase !== 'sala' && !(fase === 'leccion' && lec.paso === 2))) return; let r = reconoce(l); /* una duda en mitad del trazo lo parte en dos: se prueba también junto al trozo anterior */ if ((!r || !r.si) && resto && l[0][2] - resto[resto.length - 1][2] < 800) { const j = resto.concat(l), z = reconoce(j); if (z && z.si) r = z; else l = j; } resto = r && r.si ? null : l; if (!r) return; ultimoTrazo = r; const fin = l[l.length - 1];
+  if (!r.si) { humo(fin[0], fin[1], '#a99a88', 8); aviso = [fase === 'sala' ? '' : 'Casi. Hazlo de un solo trazo y para la varita al final.', 2.5]; return; }
+  if (fase === 'leccion') { if (r.k !== lec.k) { aviso = ['Eso se parece más a ' + HECHIZOS[r.k].n + '. Prueba otra vez.', 2.5]; humo(fin[0], fin[1], '#a99a88', 8); return; } logra(); } else lanza(r.k, fin);
+}
+
+/* ---------- Partículas y rayos ---------- */
+const brillos = {}; function brillo(c) { if (!brillos[c]) { const l = document.createElement('canvas'); l.width = l.height = 64; const k = l.getContext('2d'), d = k.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(.18, c); d.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = d; k.fillRect(0, 0, 64, 64); brillos[c] = l; } return brillos[c]; }
+const chispa = (x, y, c, o) => { if (chispas.length < 420) chispas.push(Object.assign({ x, y, vx: 0, vy: 0, t: 0, d: .8, r: u * .012, g: 0, c }, o)); };
+const humo = (x, y, c, n, f) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = u * (.1 + Math.random() * .5) * (f || 1); chispa(x, y, c, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: u * .5, d: .5 + Math.random() * .7, r: u * (.005 + Math.random() * .013) }); } };
+function rayo(x0, y0, x1, y1, c) { rayos.push({ t: 0, d: .5, c, hace() { const l = [[x0, y0]], n = 14, a = Math.atan2(y1 - y0, x1 - x0) + 1.57; for (let i = 1; i < n; i++) { const k = i / n, z = (Math.random() - .5) * u * .11 * Math.sin(k * 3.14 + .3); l.push([L(x0, x1, k) + Math.cos(a) * z, L(y0, y1, k) + Math.sin(a) * z]); } l.push([x1, y1]); return l; } }); }
+
+/* ---------- Hechizos ---------- */
+const canto = [[520, 1040], [392, 784], [880, 110], [330, 660]];
+function lanza(k, p) {
+  const h = HECHIZOS[k], x = p[0], y = p[1]; M.tono(canto[k][0], .7, { hasta: canto[k][1], tipo: 'triangle', vol: .12 }); humo(x, y, h.color, 34); aviso = [h.n + '!', 1.6]; aviso[0] = '¡' + aviso[0]; espera = .5;
+  if (k === 0) { invisible = 9; M.tinte('persona'); }
+  if (k === 1) levita = { o: mundo.cercano((x - W / 2), H / 2 - y), t: 8 };
+  if (k === 2) { const d = mundo.diana(), X = W / 2 + d.x, Y = H / 2 - d.y; for (let i = 0; i < 3; i++) rayo(x, y, X, Y, h.color); humo(X, Y, h.color, 46, 1.5); humo(X, Y, '#fff3c0', 20, 2); flash = .7; M.ruido(.5, { f: 1400, vol: .35 }); if (mundo.golpea()) { aviso = ['¡Muñeco derribado!', 2]; humo(X, Y, '#e2c27a', 60, 2); } golpes++; }
+  if (k === 3) escudo = 6;
+}
+
+/* ---------- Libro, lección y sala ---------- */
+function ponLibro() {
+  fase = 'libro'; lec = null; mundo.escena('libro'); $('pie').hidden = true; const l = $('libro'); l.hidden = false; l.textContent = '';
+  HECHIZOS.forEach((h, k) => { const n = estrellas[h.id] || 0; l.append(pinta(M.el('button', { type: 'button', className: 'hoja', 'data-v': '1', clic: () => aprende(k) }, M.el('i', {}), M.el('b', {}, h.n), M.el('span', {}, h.para), M.el('em', {}, n ? 'Aprendido, ' + n + ' de 3' : 'Sin aprender')), svg(h, '#8a3d12'))); });
+  l.append(M.el('button', { type: 'button', className: 'sala', 'data-v': '1', clic: ponSala }, M.el('i', {}), M.el('span', {}, 'Sala de práctica: prueba todo lo aprendido')));
+}
+const boton = (t, f) => M.el('button', { type: 'button', 'data-v': '1', clic: f }, M.el('i', {}), M.el('span', {}, t));
+function aprende(k) { fase = 'leccion'; $('libro').hidden = true; const p = $('pie'); p.hidden = false; p.textContent = ''; p.append(boton('Volver al libro', ponLibro)); lec = { k, paso: 0, prog: 0, desv: [], t0: performance.now(), notas: [], pts: [], tFuera: 0 }; mundo.escena(HECHIZOS[k].id); if (k === 0) M.tinte('persona'); espera = .4; }
+function ponSala() { fase = 'sala'; lec = null; $('libro').hidden = true; mundo.escena('sala'); prox = 9; golpes = paradas = 0; const p = $('pie'); p.hidden = false; p.textContent = ''; HECHIZOS.forEach(h => p.append(pinta(M.el('div', { className: 'chu' }, h.n), svg(h, h.color)))); p.append(boton('Volver al libro', ponLibro)); aviso = ['Traza un hechizo y para la varita al terminar', 4]; }
+/* camino de la lección, en píxeles */
+const camino = k => { const e = Math.min(u * .29, H * .25), cy = H * (W > H ? .5 : .45); return reparte(HECHIZOS[k].t, 70).map(p => [W / 2 + p[0] * e, cy + p[1] * e]); };
+function logra() {
+  const k = lec.k, d = lec.desv, f = d.length ? d.reduce((a, b) => a + b, 0) / d.length : .3; lec.notas.push(Math.max(0, 1 - f)); lanza(k, [punta ? punta.x : W / 2, punta ? punta.y : H / 2]); if (k === 3) orbe = { t: -.5, de: [W * .9, H * .2] }; lec.paso++; lec.prog = 0; lec.desv = []; lec.perdido = false; lec.hecho = true; espera = k === 2 ? 2 : 3.6;
+  if (lec.paso > 2) { const n = lec.notas.slice(0, 2).reduce((a, b) => a + b, 0) / 2, s = n > .62 ? 3 : n > .4 ? 2 : 1; estrellas[HECHIZOS[k].id] = Math.max(estrellas[HECHIZOS[k].id] || 0, s); M.guardar('varita', estrellas); lec.fin = s; espera = 4.2; }
+}
+function sigueLeccion(dt) {
+  const h = HECHIZOS[lec.k]; if (lec.fin && espera <= 0) { const n = lec.fin; ponLibro(); espera = 2; aviso = [h.n + ' aprendido, precisión ' + ['', 'baja', 'buena', 'excelente'][n], 5]; return; }
+  if (lec.hecho && espera <= 0) lec.hecho = false; if (lec.hecho) { pon('¡' + h.n + '!', lec.fin ? 'Hechizo aprendido' : 'Muy bien. Ahora, ' + (lec.paso === 1 ? 'con menos puntos' : 'de memoria')); return; }
+  const C = lec.pts = camino(lec.k), tol = u * .085, N = C.length; pon(h.n + ', ' + (lec.paso + 1) + ' de 3', aviso[1] > 0 && aviso[0] ? aviso[0] : lec.paso === 2 ? 'De memoria: ' + h.como.toLowerCase() + ', y para la varita.' : lec.prog < 2 ? 'Lleva la punta al círculo y sigue la línea.' : h.como); if (lec.paso === 2) return;
+  if (punta && espera <= 0) {
+    if (lec.prog < 2) { if (Math.hypot(punta.x - C[0][0], punta.y - C[0][1]) < tol) { lec.prog = 2; lec.desv = []; M.tono(660, .1); } }
+    else { let mejor = -1, d = 1e9; for (let i = lec.prog; i < Math.min(N, lec.prog + 14); i++) { const e = Math.hypot(punta.x - C[i][0], punta.y - C[i][1]); if (e < tol && e < d + 1) { d = e; mejor = i; } }
+      if (mejor >= 0) { if (mejor > lec.prog) { if (Math.floor(mejor / 7) !== Math.floor(lec.prog / 7)) M.tono(500 + mejor * 9, .06, { vol: .06 }); lec.prog = mejor; lec.desv.push(d / tol); } lec.tFuera = 0; lec.perdido = false; }
+      else { const lejos = Math.min(...C.slice(Math.max(0, lec.prog - 8), lec.prog + 14).map(c => Math.hypot(punta.x - c[0], punta.y - c[1]))); lec.tFuera += lejos > tol * 1.9 ? dt : dt * .12; if (lec.tFuera > .9) { lec.tFuera = 0; lec.desv.push(1, 1); lec.perdido = true; aviso = ['Te has salido. Vuelve al círculo y sigue desde ahí.', 2]; M.tono(200, .2, { hasta: 140 }); } }
+      if (lec.prog >= N - 3) logra(); }
+  }
+}
+function pintaLeccion(t) {
+  if (!lec || lec.hecho || lec.paso === 2 || !lec.pts.length) return; const C = lec.pts, c = HECHIZOS[lec.k].color, r = u * .0085; g.globalAlpha = 1;
+  C.forEach((p, i) => { if (i % 2 || (lec.paso === 1 && i % 10)) return; g.fillStyle = i <= lec.prog && lec.prog ? c : '#fff6df'; g.strokeStyle = 'rgba(42, 20, 8, .75)'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], i <= lec.prog && lec.prog ? r * 1.5 : r, 0, 7); g.fill(); g.stroke(); });
+  if (lec.prog >= 2) { g.strokeStyle = c; g.lineWidth = r * 1.6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); C.slice(0, lec.prog + 1).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); if (lec.perdido) { g.lineWidth = 4; g.beginPath(); g.arc(C[lec.prog][0], C[lec.prog][1], u * .045 * (1 + .18 * Math.sin(t / 180)), 0, 7); g.stroke(); } }
+  else { const k = 1 + .18 * Math.sin(t / 180); g.strokeStyle = c; g.lineWidth = 4; g.beginPath(); g.arc(C[0][0], C[0][1], u * .045 * k, 0, 7); g.stroke(); /* una luz enseña el recorrido */ const i = Math.floor((t / 2200 % 1.25) * C.length); if (i < C.length) { g.globalCompositeOperation = 'lighter'; g.drawImage(brillo(c), C[i][0] - u * .05, C[i][1] - u * .05, u * .1, u * .1); g.globalCompositeOperation = 'source-over'; } }
+  const f = C[C.length - 1]; g.strokeStyle = '#fff6df'; g.lineWidth = 3; g.strokeRect(f[0] - r * 1.8, f[1] - r * 1.8, r * 3.6, r * 3.6);
+}
+function sigueSala(dt) {
+  const caza = mundo.vivo(); if (caza && invisible <= 0 && !orbe) { prox -= dt; if (prox <= 0) { const d = mundo.diana(); orbe = { t: -1.7, de: [W / 2 + d.x, H / 2 - d.y] }; prox = 8 + Math.random() * 5; M.tono(120, 1.6, { hasta: 420, tipo: 'sawtooth', vol: .05 }); } }
+  pon(aviso[1] > 0 && aviso[0] ? aviso[0] : orbe && !escudo ? '¡Defiéndete con Égida!' : 'Sala de práctica', orbe && orbe.t < 0 ? 'El muñeco prepara un ataque' : 'Aciertos: ' + golpes + ' · Ataques parados: ' + paradas);
+}
+function sigueOrbe(dt) {
+  if (!orbe) return; orbe.t += dt / (orbe.t < 0 ? 1 : 1.9); const t = orbe.t, c = '#b06bff', fin = [W / 2, H * .46]; g.globalCompositeOperation = 'lighter';
+  if (t < 0) { const r = u * (.04 + (1.7 + t) * .05); g.drawImage(brillo(c), orbe.de[0] - r, orbe.de[1] - r, r * 2, r * 2); }
+  else { const k = Math.min(1, t), va = orbe.fuera ? orbe.fuera : fin, x = L(orbe.de[0], va[0], k), y = L(orbe.de[1], va[1], k) - Math.sin(k * 3.14) * H * .1, r = u * (.1 + k * .16); g.drawImage(brillo(c), x - r, y - r, r * 2, r * 2); chispa(x, y, c, { vx: (Math.random() - .5) * u * .2, vy: (Math.random() - .5) * u * .2, d: .5 });
+    if (invisible > 0 && !orbe.fuera) orbe.fuera = [W * 1.1, H * .1];
+    if (escudo > 0 && k > .82 && !orbe.fuera) { humo(x, y, '#6fe3ff', 50, 1.6); humo(x, y, c, 30, 1.5); M.ruido(.35, { f: 2400, vol: .3 }); M.tono(900, .5, { hasta: 300 }); mundo.pulso(); paradas++; aviso = ['¡Parado!', 1.5]; orbe = null; }
+    else if (k >= 1) { if (!orbe.fuera) { flash = -1; M.ruido(.4, { f: 220, vol: .4 }); aviso = ['Te ha dado. Traza el círculo antes de que llegue', 3]; } else aviso = ['No te ve: ha fallado', 2]; orbe = null; } }
+  g.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- Vídeo, fondo aprendido e invisibilidad ---------- */
+let vt, mt, ft, mFondo, fon = document.createElement('canvas'), tmp = document.createElement('canvas'), mas = document.createElement('canvas'), tFondo = 0;
+function subeVideo() {
+  const q = M.cuadro, p = M.ultimo && M.ultimo.pelo; if (!q || !mFondo) return; if (vt.image !== q && vt.image && (vt.image.width !== q.width || vt.image.height !== q.height)) vt.dispose(); vt.image = q; vt.needsUpdate = true; R.initTexture(vt); /* ahora, antes de que el cuadro cambie */ const e = Math.max(W / q.width, H / q.height); mFondo.uniforms.esc.value.set(W / (q.width * e), H / (q.height * e)); if (!p) return;
+  if (mt.image.width !== p.w || mt.image.height !== p.h) { mt.dispose(); mt = new THREE.DataTexture(new Uint8Array(p.d), p.w, p.h, THREE.RedFormat); mt.minFilter = mt.magFilter = THREE.LinearFilter; mt.unpackAlignment = 1; mFondo.uniforms.m.value = mt; } else { const o = mt.image.data; for (let i = 0; i < o.length; i++) o[i] = (o[i] + p.d[i] * 2) / 3; } mt.needsUpdate = true;
+  /* lo que no es persona se va guardando: con eso se rellena el hueco al hacerse invisible */
+  const ahora = performance.now(); if (ahora - tFondo < (hayFondo ? 180 : 0)) return; tFondo = ahora; const w = 480, h = Math.round(480 * q.height / q.width); if (fon.width !== w || fon.height !== h) { fon.width = tmp.width = w; fon.height = tmp.height = h; hayFondo = false; } if (mas.width !== p.w || mas.height !== p.h) { mas.width = p.w; mas.height = p.h; }
+  const k = mas.getContext('2d'), I = k.createImageData(p.w, p.h); const sep = Math.max(2, Math.round(p.w / 64)), D = p.d, fuera = [0, sep, -sep, sep * p.w, -sep * p.w, 2 * sep, -2 * sep, 2 * sep * p.w, -2 * sep * p.w]; for (let i = 0; i < D.length; i++) I.data[i * 4 + 3] = fuera.every(z => !(D[i + z] > 24)) ? 255 : 0; k.putImageData(I, 0, 0); const a = tmp.getContext('2d'); a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h); a.drawImage(mas, 0, 0, w, h); a.globalCompositeOperation = 'source-in'; a.drawImage(q, 0, 0, w, h); const b = fon.getContext('2d');
+  if (!hayFondo) { b.clearRect(0, 0, w, h); b.drawImage(tmp, 0, 0); b.globalCompositeOperation = 'destination-over'; /* el hueco se rellena con copias cada vez más borrosas de lo que lo rodea */ let an = tmp, z = w; while (z > 6) { z = Math.ceil(z / 2); const c = document.createElement('canvas'); c.width = z; c.height = Math.max(1, Math.round(z * h / w)); c.getContext('2d').drawImage(an, 0, 0, c.width, c.height); an = c; for (let i = 0; i < (z > 6 ? 4 : 40); i++) b.drawImage(c, 0, 0, w, h); } b.globalCompositeOperation = 'source-over'; hayFondo = true; } else { b.globalAlpha = .35; b.drawImage(tmp, 0, 0); b.globalAlpha = 1; } ft.image = fon; ft.needsUpdate = true;
+}
+function montaFondo() {
+  const nueva = () => { const t = new THREE.Texture(); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; }; vt = nueva(); ft = nueva(); mt = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat); mt.needsUpdate = true;
+  mFondo = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { v: { value: vt }, f: { value: ft }, m: { value: mt }, esc: { value: new THREE.Vector2(1, 1) }, inv: { value: 0 }, t: { value: 0 }, luz: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D v, f, m; uniform vec2 esc; uniform float inv, t, luz; varying vec2 u;
+      float R(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float ru(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); return mix(mix(R(i), R(i + vec2(1., 0.)), q.x), mix(R(i + vec2(0., 1.)), R(i + 1.), q.x), q.y); } float K(vec2 p) { return texture2D(m, vec2(p.x, 1. - p.y)).r; }
+      void main() { vec2 p = (vec2(1. - u.x, u.y) - .5) * esc + .5; vec3 c = texture2D(v, p).rgb; if (inv > 0.) { float k = smoothstep(.25, .7, K(p)); float e = .022; vec2 d = vec2(K(p + vec2(e, 0.)) - K(p - vec2(e, 0.)), K(p + vec2(0., e)) - K(p - vec2(0., e))); float n = ru(u * 7. + vec2(0., -t * .6)) * .65 + ru(u * 19. + t * .3) * .35;
+          float s = smoothstep(n - .12, n + .12, inv * 1.25 - .12); vec3 b = texture2D(f, p - d * .05 + (vec2(ru(u * 5. + t), ru(u * 5. - t)) - .5) * .012 * k).rgb; float borde = clamp(length(d) * .9, 0., 1.); b = b * (1. + .05 * k) + vec3(.45, .7, 1.) * smoothstep(.1, 1., borde) * k * (.04 + .08 * n); float frente = s * (1. - s) * 4.; c = mix(c, b, k * s) + vec3(.6, .8, 1.) * frente * k * step(.02, inv) * step(inv, .97) * .7; }
+        vec2 q = u - .5; c *= mix(vec3(1.), vec3(.92, .84, .74), .75) * (1. - dot(q, q) * .75); c += luz > 0. ? vec3(1., .75, .45) * luz * .5 : vec3(.35, .1, .6) * -luz * dot(q, q) * 2.4; gl_FragColor = vec4(c, 1.); }` });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFondo); p.frustumCulled = false; p.renderOrder = -10; escena.add(p);
+}
+function mide() { W = innerWidth; H = innerHeight; u = Math.min(W, H); dpr = Math.min(1.5, devicePixelRatio || 1); R.setPixelRatio(dpr); R.setSize(W, H, false); lz.width = W * dpr; lz.height = H * dpr; cam.aspect = W / H; cam.position.z = H / 2 / Math.tan(.34907); cam.far = cam.position.z * 3; cam.updateProjectionMatrix(); }
+const nuevoMundo = () => { if (mundo) escena.remove(mundo.g); mundo = montaMundo(W, H, u); escena.add(mundo.g); mundo.escena(fase === 'leccion' ? HECHIZOS[lec.k].id : fase); };
+
+/* ---------- Elegir con la punta: se queda quieta un segundo encima del botón ---------- */
+function botones(dt) { let b = null; if (punta && espera <= 0) document.querySelectorAll('button[data-v]').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && punta.x > r.left && punta.x < r.right && punta.y > r.top && punta.y < r.bottom) b = e; }); if (b !== sobre) { if (sobre) sobre.querySelector('i').style.transform = ''; sobre = b; tSobre = 0; } if (!b) return; tSobre += dt; b.querySelector('i').style.transform = 'scaleX(' + Math.min(1, tSobre / 1.3) + ')'; if (tSobre > 1.3) { tSobre = 0; M.tono(700, .1); espera = .6; b.click(); } }
+
+function cuadro(t) {
+  requestAnimationFrame(cuadro); const dt = Math.min(.06, (t - antes) / 1000 || .016); antes = t; if (!M.activo) return; if (punta && performance.now() - punta.t > 400) { punta = null; estela = []; moviendo = false; trazo = []; }
+  espera -= dt; aviso[1] -= dt; escudo = Math.max(0, escudo - dt); const eraInv = invisible; invisible = Math.max(0, invisible - dt); if (eraInv && !invisible && !(fase === 'leccion' && lec.k === 0)) M.tinte(false); flash *= Math.exp(-4 * dt); if (Math.abs(flash) < .02) flash = 0;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const fu = mFondo.uniforms; fu.t.value += dt; fu.luz.value = flash; fu.inv.value += ((invisible > 0 && hayFondo ? 1 : 0) - fu.inv.value) * Math.min(1, dt * 1.9); if (fu.inv.value < .01) fu.inv.value = 0;
+  if (fase === 'libro') pon(aviso[1] > 0 && aviso[0] ? aviso[0] : 'Libro de hechizos', !punta ? 'Levanta la mano con un bolígrafo cogido por un extremo' : punta.hay ? 'Varita lista. Señala un hechizo y mantén la punta encima, o tócalo' : usaDedo ? 'Señala con el dedo índice o toca un hechizo' : 'Aún no distingo el bolígrafo: cógelo por un extremo. Mientras, vale el dedo índice');
+  if (fase === 'leccion') sigueLeccion(dt); if (fase === 'sala') sigueSala(dt); pintaLeccion(t); sigueOrbe(dt);
+  if (levita) { levita.t -= dt; if (levita.t <= 0 || !levita.o) levita = null; else if (Math.random() < .5) { const p = levita.o.position; chispa(W / 2 + p.x + (Math.random() - .5) * u * .15, H / 2 - p.y + u * .06, '#ffd45e', { vy: u * .12, d: .9, r: u * .009 }); } }
+  mundo.cuadro(dt, { levita: levita && levita.o, x: punta ? punta.x - W / 2 : 0, y: punta ? H / 2 - punta.y : 0, hay: !!punta, escudo, punta, W, H });
+  /* estela de la punta y trazo en curso */
+  g.globalCompositeOperation = 'lighter'; const col = fase === 'leccion' ? HECHIZOS[lec.k].color : '#ffcf7a'; const l = trazo.length > 2 ? trazo : estela; if (l.length > 2) { g.lineCap = g.lineJoin = 'round'; [[u * .022, .16], [u * .008, .75]].forEach(([a, o]) => { g.strokeStyle = col; g.globalAlpha = o; g.lineWidth = a; g.beginPath(); l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); }); g.globalAlpha = 1; }
+  if (punta) { const r = u * (.05 + .008 * Math.sin(t / 90)); g.drawImage(brillo(col), punta.x - r, punta.y - r, r * 2, r * 2); if (Math.random() < .6) chispa(punta.x, punta.y, col, { vx: (Math.random() - .5) * u * .12, vy: (Math.random() - .3) * u * .12, g: u * .25, d: .6, r: u * .007 }); }
+  chispas = chispas.filter(c => (c.t += dt) < c.d); chispas.forEach(c => { c.vy += c.g * dt; c.x += c.vx * dt; c.y += c.vy * dt; const k = 1 - c.t / c.d, r = c.r * (1 + k); g.globalAlpha = k; g.drawImage(brillo(c.c), c.x - r, c.y - r, r * 2, r * 2); });
+  rayos = rayos.filter(r => (r.t += dt) < r.d); rayos.forEach(r => { const p = r.hace(); [[u * .03, .22, r.c], [u * .011, .8, r.c], [u * .004, 1, '#fff']].forEach(([a, o, c]) => { g.globalAlpha = o * (1 - r.t / r.d); g.strokeStyle = c; g.lineWidth = a; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); }); });
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; botones(dt); R.render(escena, cam);
+}
+M.arrancar({
+  titulo: 'Varita mágica', lema: 'Tu bolígrafo se convierte en varita. Aprende cuatro hechizos trazándolos en el aire y pruébalos en la sala de práctica.',
+  pasos: ['Coge un bolígrafo o un lápiz por un extremo, con la otra punta hacia arriba.', 'Sigue la línea de puntos con la punta: primero con ayuda, luego de memoria.', 'En la sala de práctica, traza el hechizo y para la varita al terminar.'],
+  truco: 'Un modelo coloca 21 puntos en tu mano. Con ellos se sabe de dónde sale el bolígrafo, y el programa busca en la imagen una raya fina que arranque de ahí: su final es la punta. El trazo se compara con cuatro dibujos guardados y gana el más parecido. Para la invisibilidad, otro modelo separa a la persona del fondo y se pinta encima el trozo de pared que se fue viendo antes.',
+  manoBien: 'Veo tu mano. Coge el bolígrafo por un extremo.', manoMal: 'Levanta la mano delante de la cámara, a un metro o menos.', pide: { manos: 1, sinCara: true }, cuadro: true, soloCamara: true, sinCalibrar: true,
+  ajustes: c => { const b = M.el('button', { type: 'button', clic: () => { usaDedo = !usaDedo; b.textContent = 'Trazar con: ' + (usaDedo ? 'el dedo índice' : 'el bolígrafo'); } }, 'Trazar con: ' + (usaDedo ? 'el dedo índice' : 'el bolígrafo')); c.append(b); },
+  alEmpezar: () => { try { R = new THREE.WebGLRenderer({ canvas: $('tres'), antialias: true }); R.toneMapping = THREE.ACESFilmicToneMapping; escena = new THREE.Scene(); escena.environment = entorno(R); const s = new THREE.DirectionalLight('#ffe2b8', 2.2); s.position.set(-.5, 1, .9); escena.add(s, new THREE.AmbientLight('#e8d2b8', .5)); cam = new THREE.PerspectiveCamera(40, 1, 10, 9000); } catch (e) { console.error(e); M.cartel('No puedo dibujar en 3D', ['Este navegador no tiene gráficos 3D. Prueba con otro navegador o con otro equipo.'], [['Volver', () => location.reload()]]); return; } montaFondo(); mide(); nuevoMundo(); ponLibro(); addEventListener('resize', () => { mide(); nuevoMundo(); }); requestAnimationFrame(cuadro); },
+  alPausar: () => { estela = []; trazo = []; moviendo = false; }
+});
+window.VARITA = { ver: () => ({ fase, paso: lec && lec.paso, prog: lec && lec.prog, punta, tiene: T.tiene, invisible, escudo, levita: !!levita, golpes, paradas, aviso: aviso[0], orbe: orbe && orbe.t, estrellas, hayFondo, trazo: ultimoTrazo }), camino: k => camino(k), aprende, ponSala, ponLibro, lanza: (k, p) => lanza(k, p), orbe: () => { prox = 0; } };
+</script></body></html>

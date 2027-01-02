@@ -1,6 +1,6 @@
 /* De los 21 puntos de cada mano a cosas útiles para un juego: posición en pantalla sin temblor, pinza, puño y palma */
 /* Filtro «un euro»: quieto, quita el temblor; en movimientos rápidos, casi no retrasa */
-function filtro(minimo, beta) { let x = null, d = 0, t0 = 0; const k = (f, dt) => 1 / (1 + 1 / (6.2832 * f * dt)); return (v, t) => { if (x === null || t - t0 > 400) { x = v; d = 0; t0 = t; return v; } const dt = Math.max(.001, (t - t0) / 1000); t0 = t; d += ((v - x) / dt - d) * k(1, dt); x += (v - x) * k(minimo + beta * Math.abs(d), dt); return x; }; }
+export function filtro(minimo, beta) { let x = null, d = 0, t0 = 0; const k = (f, dt) => 1 / (1 + 1 / (6.2832 * f * dt)); return (v, t) => { if (x === null || t - t0 > 400) { x = v; d = 0; t0 = t; return v; } const dt = Math.max(.001, (t - t0) / 1000); t0 = t; d += ((v - x) / dt - d) * k(1, dt); x += (v - x) * k(minimo + beta * Math.abs(d), dt); return x; }; }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 let serie = 0;
 export class Manos {
