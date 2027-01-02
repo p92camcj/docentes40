@@ -6,7 +6,7 @@
 <style>
 :root { --fondo: #f7c948; --papel: #fff3cf; --tinta: #26123f; --suave: #5b4672; --acento: #26123f; --sobre: #fff3cf; --linea: #26123f; --mal: #9c1c2e; --titulos: 'Arial Black', 'Archivo Black', Impact, system-ui, sans-serif; }
 canvas { display: block; width: 100%; height: 100%; } .mir-capa.velo { background: rgba(38, 18, 63, .55); }
-</style></head><body><main id="juego"><canvas id="c" role="img" aria-label="Juego: mueve al vigilante con la mirada y dispara parpadeando"></canvas></main><script src="mirada.js"></script><script>
+</style></head><body><main id="juego"><canvas id="c" role="img" aria-label="Juego: mueve al vigilante con la mirada y dispara parpadeando"></canvas></main><script src="aprende.js"></script><script src="mirada.js"></script><script>
 'use strict';
 (() => {
   const M = Mirada, $ = M.el, lienzo = document.getElementById('c'), g = lienzo.getContext('2d');
@@ -30,10 +30,10 @@ canvas { display: block; width: 100%; height: 100%; } .mir-capa.velo { backgroun
     if (o.v <= 0) { o.fuera = true; puntos += o.t === 'dura' ? 3 : 1; if (o.t === 'oro') { vidas = Math.min(3, vidas + 1); M.tono(880, .3); M.tono(1320, .4, { en: .1 }); } else M.tono(180, .2, { hasta: 60, tipo: 'triangle', vol: .18 }); for (let i = 0; i < 9; i++) restos.push({ x: cx(o.c), y: o.y * H, a: Math.random() * 6.3, s: 90 + Math.random() * 190, v: .5, f: TIPOS[o.t][0] }); }
   }
   M.al('parpadeo', () => { cierre = performance.now(); dispara(); }); M.al('abre', () => { cierre = 0; });
-  M.al('largo', () => { if (fin && M.activo && performance.now() - sustoT > 1200) { M.tono(660, .2); nuevo(); } });
+  M.al('largo', () => { if (fin && M.activo && performance.now() - sustoT > 1200) { M.tono(660, .2); M.otra(nuevo); } });
   function acaba() {
     fin = true; sustoT = performance.now(); const mejor = puntos > record; if (mejor) { record = puntos; M.guardar('duelo', record); } [400, 320, 240].forEach((f, i) => M.tono(f, .3, { en: i * .16, tipo: 'triangle' }));
-    M.cartel(puntos + (puntos === 1 ? ' punto' : ' puntos'), [mejor ? 'Es tu mejor partida.' : 'Tu récord es ' + record + '.', 'Para volver a jugar sin manos, cierra los ojos un segundo.'], [['Otra partida', nuevo]]);
+    M.cartel(puntos + (puntos === 1 ? ' punto' : ' puntos'), [mejor ? 'Es tu mejor partida.' : 'Tu récord es ' + record + '.', 'Para volver a jugar sin manos, cierra los ojos un segundo.'], [['Otra partida', () => M.otra(nuevo)]]);
   }
   const ovalo = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
   function careta(m) {
@@ -80,7 +80,7 @@ canvas { display: block; width: 100%; height: 100%; } .mir-capa.velo { backgroun
     pasos: ['Mira a la izquierda, al centro o a la derecha para cambiar de carril.', 'Parpadea fuerte para disparar hacia arriba.', 'Que no llegue abajo ninguna careta: tienes tres vidas.'],
     truco: 'La cámara sitúa el iris dentro del ojo y lo compara con lo que aprendió en la calibración. Solo distingue tres carriles porque eso sale bien con cualquier cámara. El disparo es el momento en que el párpado tapa el ojo.',
     ajustes: c => { const b = $('button', { type: 'button', onclick: () => { ritmo = ritmo === 1 ? .7 : ritmo === .7 ? 1.3 : 1; M.guardar('dueloRitmo', ritmo); p(); } }), p = () => { b.textContent = 'Ritmo: ' + ({ .7: 'tranquilo', 1: 'normal', 1.3: 'rápido' })[ritmo]; }; p(); c.append(b); },
-    alEmpezar: nuevo
+    tumbado: true, alEmpezar: nuevo
   });
   window.DUELO = () => ({ puntos, vidas, carril, fin, malos });
 })();

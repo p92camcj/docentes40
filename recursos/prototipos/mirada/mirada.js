@@ -67,7 +67,7 @@
 
   async function abreCamara() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('este navegador no da acceso a la cámara. Abre el juego en Chrome, Firefox o Safari con una dirección https.');
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: movil ? 1280 : 640 }, height: { ideal: movil ? 720 : 480 }, frameRate: { ideal: 30 } } });
     pista = s.getVideoTracks()[0];
     pista.addEventListener('ended', () => { if (M.activo) pausa(); M.hayCara = false; M.cartel('Se ha perdido la cámara', ['Puede que se haya desconectado o que otra aplicación la haya cogido.'], [['Volver a empezar', () => location.reload()]]); });
     video = $('video', { muted: true, autoplay: true, playsInline: true }); video.setAttribute('playsinline', ''); video.srcObject = s;
@@ -127,43 +127,19 @@
   }
 
   /* ---------- De la cara a la mirada ---------- */
-  const ESCALA = { ojoH: 0.1, ojoV: 0.05, mirH: 0.35, mirV: 0.35, giro: 0.08, cabeceo: 0.08 };
-  const USA = { ojos: ['ojoH', 'ojoV', 'mirH', 'mirV', 'giro', 'cabeceo'], cabeza: ['giro', 'cabeceo'] };
-  const rasgos = (c, modo) => USA[modo].map(k => c[k] / ESCALA[k]);
-  let cal = null, umbral = 0.5, desvio = [0, 0], previas = [], tCierre = 0, tAbre = 0, avisadoLargo = false, tPred = 0;
+  const A = window.Aprende;
+  let cal = null, umbral = 0.5, corr = [{ a: 0, b: 1 }, { a: 0, b: 1 }], todas = [], cabeceos = [], recientes = null, eleccion = null, sitio = null, tMovido = 0, previas = [], tCierre = 0, tAbre = 0, avisadoLargo = false, tPred = 0;
 
-  function resuelve(A, b) {
-    const n = b.length, m = A.map((f, i) => f.concat(b[i]));
-    for (let i = 0; i < n; i++) {
-      let p = i; for (let j = i + 1; j < n; j++) if (Math.abs(m[j][i]) > Math.abs(m[p][i])) p = j;
-      const aux = m[i]; m[i] = m[p]; m[p] = aux;
-      for (let j = 0; j < n; j++) if (j !== i) { const k = m[j][i] / m[i][i]; for (let c = i; c <= n; c++) m[j][c] -= k * m[i][c]; }
-    }
-    return m.map((f, i) => f[n] / f[i]);
-  }
-  /* Regresión lineal con freno (ridge): pocas muestras, seis rasgos muy parecidos entre sí */
-  function ajusta(ms, modo) {
-    const n = ms.length, d = USA[modo].length, med = Array(d).fill(0), F = ms.map(m => rasgos(m.c, modo));
-    F.forEach(f => f.forEach((v, i) => { med[i] += v / n; }));
-    const A = Array.from({ length: d }, () => Array(d).fill(0));
-    F.forEach(f => { for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) A[i][j] += (f[i] - med[i]) * (f[j] - med[j]) / n; });
-    for (let i = 0; i < d; i++) A[i][i] += 0.004;
-    return ['x', 'y'].map(eje => {
-      const m0 = ms.reduce((s, m) => s + m[eje], 0) / n, b = Array(d).fill(0);
-      F.forEach((f, k) => f.forEach((v, i) => { b[i] += (v - med[i]) * (ms[k][eje] - m0) / n; }));
-      const w = resuelve(A, b); let sp = 0, st = 0;
-      F.forEach((f, k) => { const p = f.reduce((s, v, i) => s + (v - med[i]) * w[i], 0), t = ms[k][eje] - m0; sp += p * t; st += t * t; });
-      /* el freno encoge el resultado: se devuelve a su tamaño, sin pasarse */
-      return { w, med, m0, g: sp > 0 ? Math.min(2, st / sp) : 1 };
-    });
-  }
-  const predice = (c, m, modo) => { const f = rasgos(c, modo); return m.map(e => e.m0 + e.g * f.reduce((s, v, i) => s + (v - e.med[i]) * e.w[i], 0)); };
+  const predice = c => { const q = A.predice(c, cal); return [corr[0].a + corr[0].b * q[0], corr[1].a + corr[1].b * q[1]]; };
+  /* Medidas de la postura, para notar si la persona se ha movido desde el último ajuste */
+  const postura = l => ({ cx: mediana(l.map(m => m.c.cx)), cy: mediana(l.map(m => m.c.cy)), ancho: mediana(l.map(m => m.c.ancho)) });
+  const seHaMovido = c => sitio && (Math.abs(c.cx - sitio.cx) > 0.14 || Math.abs(c.cy - sitio.cy) > 0.14 || c.ancho / sitio.ancho > 1.3 || sitio.ancho / c.ancho > 1.3);
 
   function recibe(r) {
     const ahora = performance.now();
     tiempos.push(r.ms); if (tiempos.length > 25) tiempos.shift();
     marcas.push(ahora); if (marcas.length > 25) marcas.shift();
-    cara = r.cara; M.hayCara = !!cara;
+    cara = M.cara = r.cara; M.hayCara = !!cara;
     avisa('cara', cara);
     if (!cara) { if (M.cerrado) { M.cerrado = false; avisa('abre', 0); } M.fuera = ahora - ultimaCara > 300; return; }
     ultimaCara = ahora;
@@ -172,11 +148,14 @@
     else if (M.cerrado && cara.parpado < umbral - 0.08) { M.cerrado = false; tAbre = ahora; avisa('abre', ahora - tCierre); }
     if (M.cerrado) { if (!avisadoLargo && ahora - tCierre > 900) { avisadoLargo = true; avisa('largo'); } return; }
     if (ahora - tAbre < 120) return;
-    const p = predice(cara, cal, M.modo);
+    if (!seHaMovido(cara)) tMovido = 0; else if (!tMovido) tMovido = ahora;
+    M.movido = tMovido > 0 && ahora - tMovido > 1500;
+    const p = predice(cara);
     previas.push(p); if (previas.length > 3) previas.shift();
-    M.crudo = [mediana(previas.map(q => q[0])) + desvio[0], mediana(previas.map(q => q[1])) + desvio[1]];
+    M.crudo = [mediana(previas.map(q => q[0])), mediana(previas.map(q => q[1]))];
     M.fuera = Math.abs(M.crudo[0]) > 2 || Math.abs(M.crudo[1]) > 2.6;
-    const k = 1 - Math.exp(-Math.min(300, ahora - tPred) / 110); tPred = ahora;
+    /* quieto, filtra mucho el temblor; en un salto de mirada, casi nada */
+    const salto = Math.hypot(M.crudo[0] - M.x, M.crudo[1] - M.y), k = 1 - Math.exp(-Math.min(300, ahora - tPred) / (salto > 0.45 ? 60 : 190)); tPred = ahora;
     M.x += (limita(M.crudo[0], -1.15, 1.15) - M.x) * k; M.y += (limita(M.crudo[1], -1.15, 1.15) - M.y) * k;
     avisa('mirada', { x: M.crudo[0], y: M.crudo[1] });
   }
@@ -186,7 +165,7 @@
 
   /* ---------- Sin cámara: el ratón o el dedo hacen de mirada ---------- */
   function sinCamara() {
-    M.conCamara = false; M.hayCara = true; cal = null; let baja = 0, avisado = null;
+    M.conCamara = false; M.hayCara = true; M.ejes = { x: true, y: true }; cal = null; let baja = 0, avisado = null;
     const mueve = e => { M.x = e.clientX / innerWidth * 2 - 1; M.y = e.clientY / innerHeight * 2 - 1; M.crudo = [M.x, M.y]; };
     addEventListener('pointermove', mueve);
     const cierra = () => { if (M.cerrado || !M.activo) return; M.cerrado = true; baja = performance.now(); avisa('parpadeo'); avisado = setTimeout(() => avisa('largo'), 900); };
@@ -201,7 +180,7 @@
 
   /* ---------- Pantallas ---------- */
   let cfg = null, empezado = false;
-  M.arrancar = c => { cfg = c; M.modo = url.get('modo') || (movil ? 'cabeza' : 'ojos'); portada(); };
+  M.arrancar = c => { cfg = c; M.modo = url.get('modo') || 'ojos'; portada(); };
 
   function portada() {
     const politica = document.permissionsPolicy || document.featurePolicy;
@@ -236,7 +215,7 @@
     if (todo < 12) return ['mal', 'La imagen está negra. ¿Está cerrada la tapa de la cámara?'];
     if (!cara) return ['mal', 'No te veo la cara. Ponte de frente, a la altura de la cámara.'];
     const luz = nd ? dentro / nd : todo;
-    if (cara.ancho < (video.videoWidth < video.videoHeight ? 0.3 : 0.2)) return ['mal', 'Acércate un poco: a unos 50 cm de la pantalla.'];
+    if (cara.ancho < (video.videoWidth < video.videoHeight ? 0.3 : 0.2)) return ['mal', 'Acércate un poco: a unos ' + (movil ? 30 : 50) + ' cm de la pantalla.'];
     if (cara.ancho > 0.72) return ['mal', 'Aléjate un poco.'];
     if (luz < 55) return ['mal', 'Hay poca luz en tu cara. Enciende una luz o ponte frente a una ventana.'];
     if (luz < todo * 0.6) return ['mal', 'Tienes la luz detrás. Gírate para que te dé de frente.'];
@@ -249,7 +228,7 @@
     const sigue = $('button', { type: 'button', className: 'prim', disabled: true, clic: () => { clearInterval(reloj); calibra(); } }, 'Calibrar');
     const ayuda = $('p', { className: 'mir-suave' });
     const bs = ['ojos', 'cabeza'].map(m => $('button', { type: 'button', clic: () => pon(m) }, m === 'ojos' ? 'Con los ojos' : 'Con la cabeza'));
-    const pon = m => { M.modo = m; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(m === ['ojos', 'cabeza'][i]))); ayuda.textContent = m === 'ojos' ? (movil ? 'En el móvil los ojos se mueven muy poco: ponlo tumbado y apoyado. Si falla, usa la cabeza.' : 'Mantén la cabeza quieta y mueve solo los ojos. Las gafas con reflejos lo dificultan.') : 'Apunta con la nariz a donde quieras ir. Es lo más fiable, sobre todo en el móvil.'; };
+    const pon = m => { M.modo = m; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(m === ['ojos', 'cabeza'][i]))); ayuda.textContent = m === 'ojos' ? (movil ? 'Apoya el móvil en algo, a la altura de los ojos y a unos 30 cm. ' + (cfg.tumbado ? 'Este juego va mejor con el móvil tumbado.' : 'No lo sostengas con la mano.') : 'Mantén la cabeza quieta y mueve solo los ojos. Las gafas con reflejos lo dificultan.') : 'Apunta con la nariz a donde quieras ir. Es lo más fiable si los ojos fallan.'; };
     ponCapa(false, $('h2', {}, 'Colócate'), $('div', { className: 'mir-video' }, marco), texto, $('p', { style: 'margin-bottom:6px' }, '¿Cómo quieres jugar?'), $('div', { className: 'mir-fila', style: 'margin-bottom:8px' }, ...bs), ayuda, $('div', { className: 'mir-fila' }, sigue), datos);
     pon(M.modo);
     (function dibuja() {
@@ -267,33 +246,49 @@
     }, 200);
   }
 
-  /* Centro y cuatro esquinas: lo justo para una recta, y no cansa */
-  const PUNTOS = [[0, 0], [-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]];
-  let vuelta = 0;
-  async function calibra() {
-    const mia = ++vuelta, sigo = () => mia === vuelta; cal = null; desvio = [0, 0]; previas = [];
-    const relleno = $('i', {}), luz = $('div', { className: 'mir-luz' }, relleno, $('b', {})), frase = $('p', { className: 'mir-frase', role: 'status' });
-    quitaCapa(); capa = $('div', { className: 'mir-capa' }, luz, frase); document.body.append(capa);
-    const coloca = p => { luz.style.left = (p[0] + 1) * 50 + '%'; luz.style.top = (p[1] + 1) * 50 + '%'; };
-    const textos = cfg.calibrar || {};
-    frase.textContent = (textos.inicio || 'Sigue la luz') + (M.modo === 'ojos' ? ' con los ojos, sin mover la cabeza.' : ' apuntándole con la nariz.');
-    coloca(PUNTOS[0]); await espera(1400);
-    const todas = [], abiertos = [];
-    for (const p of PUNTOS) {
-      coloca(p); relleno.style.transform = 'scale(1)'; await espera(950);
-      const pide = 14, suyas = []; const t0 = performance.now();
-      while (sigo() && (suyas.length < pide || performance.now() - t0 < 800)) {
-        if (performance.now() - t0 > 9000) { M.cartel('No te veo bien', ['No he podido leer tu cara durante la calibración. Mira la luz y la distancia.'], [['Volver a colocarme', comprueba]]); return; }
-        if (await unaCara() && cara) { suyas.push({ c: cara, x: p[0], y: p[1], p }); relleno.style.transform = 'scale(' + Math.max(0.2, 1 - suyas.length / pide) + ')'; }
-      }
-      if (!sigo()) return;
-      /* fuera los parpadeos: lo que se aleje de los ojos abiertos en ese punto */
-      const med = mediana(suyas.map(s => s.c.parpado)), buenas = suyas.filter(s => s.c.parpado < med + 0.15);
-      todas.push(...buenas); abiertos.push(...buenas.map(s => s.c.parpado)); M.tono(520 + todas.length * 3, 0.12);
+  const E = 0.85, PUNTOS = [[0, 0], [-E, -E], [0, -E], [E, -E], [E, 0], [E, E], [0, E], [-E, E], [-E, 0]], ESQUINAS = [[0, 0], [-E, -E], [E, -E], [E, E], [-E, E]], EXAMEN = [[-0.5, -0.5], [0.5, 0.5], [0.5, -0.5], [-0.5, 0.5]];
+  let vuelta = 0, luzRelleno = null, luzFrase = null, luzCaja = null;
+  function ponLuz() {
+    luzRelleno = $('i', {}); luzFrase = $('p', { className: 'mir-frase', role: 'status' }); luzCaja = $('div', { className: 'mir-luz' }, luzRelleno, $('b', {}));
+    quitaCapa(); capa = $('div', { className: 'mir-capa' }, luzCaja, luzFrase); document.body.append(capa); llevaLuz([0, 0]);
+  }
+  const llevaLuz = p => { luzCaja.style.left = (p[0] + 1) * 50 + '%'; luzCaja.style.top = (p[1] + 1) * 50 + '%'; luzRelleno.style.transform = 'scale(1)'; };
+  /* Muestras mirando un punto; null si no se ve la cara en unos segundos */
+  async function recoge(p, n, o) {
+    llevaLuz(p); await espera(o.antes); const l = [], t0 = performance.now();
+    while (l.length < n || performance.now() - t0 < o.minimo) {
+      if (o.sigo && !o.sigo()) return null;
+      if (performance.now() - t0 > o.plazo) return null;
+      if (await unaCara() && cara) { l.push({ c: cara, x: p[0], y: p[1], p: o.num, w: 1 }); luzRelleno.style.transform = 'scale(' + Math.max(0.2, 1 - l.length / n) + ')'; }
     }
+    /* fuera los parpadeos y las miradas que se escaparon */
+    const pa = mediana(l.map(m => m.c.parpado)), h = mediana(l.map(m => m.c.mirH)), v = mediana(l.map(m => m.c.mirV));
+    return l.filter(m => m.c.parpado < pa + 0.15 && Math.abs(m.c.mirH - h) < 0.25 && Math.abs(m.c.mirV - v) < 0.25);
+  }
+
+  async function calibra() {
+    const mia = ++vuelta, sigo = () => mia === vuelta, ojos = M.modo === 'ojos', textos = cfg.calibrar || {};
+    cal = null; corr = [{ a: 0, b: 1 }, { a: 0, b: 1 }]; previas = []; recientes = null; sitio = null; M.movido = false; M.calidad = null;
+    formato = innerWidth > innerHeight ? 'h' : 'v';
+    const noTeVeo = () => { if (sigo()) M.cartel('No te veo bien', ['No he podido leer tu cara durante la calibración. Mira la luz y la distancia.'], [['Volver a colocarme', comprueba]]); };
+    ponLuz(); luzFrase.textContent = (textos.inicio || 'Sigue la luz') + (ojos ? ' con los ojos, sin mover la cabeza.' : ' apuntándole con la nariz.'); await espera(1500);
+    const ms = [], lista = ojos ? PUNTOS : ESQUINAS, abiertos = [];
+    for (let i = 0; i < lista.length; i++) {
+      const l = await recoge(lista[i], ojos ? 10 : 14, { antes: ojos ? 650 : 950, minimo: 500, plazo: 9000, num: i, sigo });
+      if (!l || !l.length) { noTeVeo(); return; }
+      ms.push(...l); abiertos.push(...l.map(m => m.c.parpado)); M.tono(480 + i * 35, 0.1);
+    }
+    /* Mirar al centro moviendo la cabeza: así aprende a descontar la postura */
+    cabeceos = [];
+    if (ojos) {
+      luzFrase.textContent = 'Sigue mirando la luz y mueve despacio la cabeza, como diciendo que no y luego que sí.'; llevaLuz([0, 0]); await espera(2200); const t0 = performance.now(), pa = mediana(abiertos);
+      while (sigo() && performance.now() - t0 < 5000) { if (await unaCara() && cara && cara.parpado < pa + 0.25) cabeceos.push({ c: cara, x: 0, y: 0, p: 'cabeza', w: 0.5 }); luzRelleno.style.transform = 'scale(' + Math.max(0.2, 1 - (performance.now() - t0) / 5000) + ')'; }
+      M.tono(820, 0.1);
+    }
+    if (!sigo()) return;
     /* Parpadeo: el umbral queda entre «abierto» y «cerrado» de esta persona */
     abiertos.sort((a, b) => a - b); const alto = abiertos[Math.floor(abiertos.length * 0.92)];
-    coloca([0, 0]); relleno.style.transform = 'scale(1)'; frase.textContent = 'Ahora cierra fuerte los ojos dos veces.';
+    llevaLuz([0, 0]); luzFrase.textContent = 'Ahora cierra fuerte los ojos dos veces.';
     let pico = 0, veces = 0, dentro = false; const t1 = performance.now();
     while (sigo() && veces < 2 && performance.now() - t1 < 7000) {
       if (!(await unaCara()) || !cara) continue;
@@ -303,39 +298,76 @@
     if (!sigo()) return;
     umbral = veces ? alto + (pico - alto) * 0.5 : limita(alto + 0.2, 0.45, 0.7);
 
-    /* Nota honrada: se ajusta con la mitad de las muestras y se examina con la otra mitad */
-    const mitad = ajusta(todas.filter((_, i) => i % 2 === 0), M.modo), examen = todas.filter((_, i) => i % 2);
-    const aciertos = examen.filter(s => { const q = predice(s.c, mitad, M.modo); return PUNTOS.slice().sort((a, b) => Math.hypot(a[0] - q[0], a[1] - q[1]) - Math.hypot(b[0] - q[0], b[1] - q[1]))[0] === s.p; }).length;
-    M.calidad = aciertos / examen.length; cal = ajusta(todas, M.modo); M.x = M.y = 0;
-    const seguir = () => { quitaCapa(); empiezaJuego(); };
-    if (M.calidad >= 0.85 && veces) { seguir(); return; }
-    const notas = [];
-    if (M.calidad < 0.85) notas.push('He acertado adónde mirabas el ' + Math.round(M.calidad * 100) + ' % de las veces. Con más luz de frente y sin moverte sale mejor.' + (M.modo === 'ojos' ? ' Con la cabeza suele ir más fino.' : ''));
-    if (!veces) notas.push('No he notado los parpadeos. Ciérralos del todo y un poco más despacio.');
-    M.cartel('Calibración regular', notas, [['Repetir', calibra]].concat(M.modo === 'ojos' ? [['Usar la cabeza', () => { M.modo = 'cabeza'; calibra(); }]] : [], [['Seguir así', seguir]]));
+    eleccion = ojos ? A.elige(ms, cabeceos) : { tipo: 'cabeza', usaCabeza: false };
+    if (!eleccion.usaCabeza) cabeceos = [];
+    cal = A.ajusta(ms.concat(cabeceos), eleccion.tipo);
+    /* Examen en cuatro puntos que no ha visto nunca: de aquí sale la nota */
+    luzFrase.textContent = 'Última vuelta: compruebo si te leo bien.'; await espera(500); const pruebas = [], ex = [];
+    for (let i = 0; i < EXAMEN.length; i++) {
+      const l = await recoge(EXAMEN[i], 8, { antes: 750, minimo: 400, plazo: 6000, num: 'e' + i, sigo });
+      if (!l || !l.length) { noTeVeo(); return; }
+      const q = l.map(m => predice(m.c)); pruebas.push({ t: EXAMEN[i], p: [mediana(q.map(a => a[0])), mediana(q.map(a => a[1]))], q }); ex.push(...l); M.tono(700 + i * 60, 0.1);
+    }
+    todas = ms.concat(ex); reaprende(); sitio = postura(ex); M.x = M.y = 0;
+    resultados(pruebas, veces);
   }
+  const reaprende = () => { cal = A.ajusta(todas.concat(cabeceos), eleccion.tipo); previas = []; corr = [{ a: 0, b: 1 }, { a: 0, b: 1 }]; if (recientes) corr = A.corrige(recientes.map(l => { const q = l.map(m => A.predice(m.c, cal)); return { p: [mediana(q.map(a => a[0])), mediana(q.map(a => a[1]))], t: [l[0].x, l[0].y] }; })); };
+
+  function resultados(pruebas, veces) {
+    const fallo = e => { const l = [].concat(...pruebas.map(t => t.q.map(q => Math.abs(q[e] - t.t[e])))).sort((a, b) => a - b); return l[Math.floor(l.length * 0.8)]; };
+    const fx = fallo(0), fy = fallo(1), nivel = f => f < 0.3 ? 'bien' : f < 0.5 ? 'regular' : 'mal';
+    /* con un fallo mayor de medio lado de pantalla, esa dirección no sirve para elegir */
+    M.ejes = { x: fx < 0.55 || fx <= fy, y: fy < 0.55 || fy < fx }; M.fallo = [fx, fy]; M.calidad = 1 - Math.min(1, (fx + fy) / 2);
+    const mapa = $('canvas', { className: 'mir-mapa', width: innerWidth, height: innerHeight, role: 'img', ariaLabel: 'Mapa con los puntos que mirabas y dónde te he leído' }), g = mapa.getContext('2d'), P = p => [(limita(p[0], -1, 1) + 1) / 2 * mapa.width, (limita(p[1], -1, 1) + 1) / 2 * mapa.height], u = Math.max(mapa.width, mapa.height) / 100, est = getComputedStyle(document.documentElement);
+    const acento = est.getPropertyValue('--acento'), tinta = est.getPropertyValue('--tinta');
+    pruebas.forEach(t => {
+      const a = P(t.t), b = P(t.p); g.lineWidth = u * 0.7; g.strokeStyle = tinta; g.globalAlpha = 1; g.beginPath(); g.arc(a[0], a[1], u * 3.4, 0, 7); g.stroke(); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+      g.fillStyle = acento; g.globalAlpha = 0.35; t.q.forEach(q => { const c = P(q); g.beginPath(); g.arc(c[0], c[1], u * 1.1, 0, 7); g.fill(); }); g.globalAlpha = 1; g.beginPath(); g.arc(b[0], b[1], u * 2.2, 0, 7); g.fill();
+    });
+    const fila = (n, f) => $('li', {}, n + ': ', $('b', {}, nivel(f)), ' (fallo del ' + Math.round(f * 50) + ' % de la pantalla)');
+    const consejo = [], alto = innerHeight > innerWidth;
+    if (movil && alto && fx >= 0.3) consejo.push('Con el móvil tumbado distinguiría mejor izquierda y derecha.');
+    if (Math.max(fx, fy) >= 0.5) consejo.push('Prueba con más luz de frente, el móvil o la pantalla a la altura de los ojos y sin gafas si puedes.');
+    if (!M.ejes.x || !M.ejes.y) consejo.push(cfg.unEje || 'Aun así puedes jugar, aunque fallará a ratos.');
+    if (!veces) consejo.push('No he notado los parpadeos. Ciérralos del todo y un poco más despacio.');
+    const informe = cfg.titulo + ' · ' + (M.modo === 'ojos' ? 'ojos' : 'cabeza') + ' · ' + (movil ? 'móvil' : 'ordenador') + ' ' + innerWidth + '×' + innerHeight + ' · fallo lados ' + Math.round(fx * 50) + ' %, arriba-abajo ' + Math.round(fy * 50) + ' % · parpadeos ' + veces + '/2 · método ' + eleccion.tipo + (eleccion.usaCabeza ? ' con cabeza' : '') + (eleccion.notas ? ' ' + Object.keys(eleccion.notas).map(k => k + ' ' + eleccion.notas[k].toFixed(2)).join(', ') : '') + ' · cara ' + Math.round(sitio.ancho * 100) + ' % · ' + M.datos();
+    M.informe = informe; M.guardar('informe', informe);
+    const copia = $('button', { type: 'button', clic: async () => { try { await navigator.clipboard.writeText(informe); copia.textContent = 'Copiado'; } catch (e) { copia.replaceWith($('p', { className: 'mir-suave' }, informe)); } } }, 'Copiar resultados');
+    const mal = Math.max(fx, fy) >= 0.5 || !veces, b = (t, f, p) => $('button', { type: 'button', className: p ? 'prim' : '', clic: f }, t);
+    const jugar = b('Jugar', () => { if (formato !== (innerWidth > innerHeight ? 'h' : 'v')) { calibra(); return; } quitaCapa(); empiezaJuego(); }, !mal), repite = b('Repetir', calibra, mal);
+    ponCapa(false, $('h2', {}, mal ? 'Te leo a medias' : Math.max(fx, fy) < 0.3 ? 'Te leo muy bien' : 'Te leo bien'), $('div', { className: 'mir-dos' }, mapa, $('div', {},
+      $('p', { className: 'mir-suave' }, 'Círculo: adónde mirabas. Punto: adónde creo que mirabas.'),
+      $('ul', {}, fila('Izquierda y derecha', fx), fila('Arriba y abajo', fy), $('li', {}, 'Parpadeos: ', $('b', {}, veces === 2 ? 'bien' : veces ? 'regular' : 'mal'))),
+      ...consejo.map(t => $('p', {}, t)))), $('div', { className: 'mir-fila' }, ...(mal ? [repite, jugar] : [jugar, repite]), M.modo === 'ojos' && mal ? b('Usar la cabeza', () => { M.modo = 'cabeza'; calibra(); }) : null, copia));
+  }
+
   /* Espera a la siguiente cara analizada (o medio segundo, si no llega) */
   let pendientes = []; M.al('cara', () => { const l = pendientes; pendientes = []; l.forEach(f => f(true)); });
   const unaCara = () => new Promise(r => { const t = setTimeout(() => r(false), 500); pendientes.push(v => { clearTimeout(t); r(v); }); });
 
-  async function centra() {
-    if (!M.conCamara) { sigueJuego(); return; }
-    quitaCapa(); const luz = $('div', { className: 'mir-luz', style: 'left:50%;top:50%' }, $('i', {}), $('b', {}));
-    capa = $('div', { className: 'mir-capa' }, luz, $('p', { className: 'mir-frase' }, 'Mira al centro.')); document.body.append(capa);
-    await espera(900); const l = []; const t0 = performance.now();
-    while (l.length < 10 && performance.now() - t0 < 4000) if (await unaCara() && cara && cara.parpado < umbral) l.push(predice(cara, cal, M.modo));
-    if (l.length > 4) { desvio = [-mediana(l.map(p => p[0])), -mediana(l.map(p => p[1]))]; previas = []; }
-    quitaCapa(); sigueJuego();
+  /* Tres luces antes de cada partida: corrige la postura de ese momento y, de paso, enseña un poco más al modelo */
+  let ajustando = false;
+  async function ajusteRapido() {
+    if (!M.conCamara || !cal) return; const mia = ++vuelta, sigo = () => mia === vuelta;
+    ponLuz(); luzFrase.textContent = M.modo === 'ojos' ? 'Ajuste rápido: sigue la luz con los ojos.' : 'Ajuste rápido: sigue la luz con la nariz.'; await espera(500);
+    const nuevas = []; for (const p of [[0, 0], [-0.75, -0.75], [0.75, 0.75]]) { const l = await recoge(p, 7, { antes: 650, minimo: 300, plazo: 3500, num: 'r', sigo }); if (!l || l.length < 3) { if (sigo()) quitaCapa(); return; } nuevas.push(l); M.tono(600 + nuevas.length * 80, 0.08); }
+    recientes = nuevas; nuevas.forEach(l => l.forEach(m => { m.w = 2; })); todas = todas.concat(...nuevas).slice(-500);
+    reaprende(); sitio = postura([].concat(...nuevas)); tMovido = 0; M.movido = false; quitaCapa();
   }
+  /* Un juego llama a esto para empezar otra partida */
+  M.otra = async f => { if (ajustando) return; ajustando = true; M.activo = false; try { if (ajustaSiempre) await ajusteRapido(); } finally { ajustando = false; M.activo = true; quitaCapa(); f(); } };
+  /* Un juego llama a esto cuando se confirma adónde miraba la persona: más muestras buenas, gratis */
+  M.aprende = l => { if (!M.conCamara || !cal || l.length < 5) return; todas = todas.concat(l.slice(-12).map(m => ({ c: m.c, x: m.x, y: m.y, p: 'j', w: 1 }))).slice(-500); reaprende(); };
+  async function centra() { await ajusteRapido(); quitaCapa(); sigueJuego(); }
 
   /* ---------- Menú y pausa ---------- */
-  let menu = null, tira = null, verDatos = M.recordar('datos', false), formato = '';
+  let ajustaSiempre = M.recordar('ajuste', true), menu = null, tira = null, aviso = null, verDatos = M.recordar('datos', false), formato = '';
   function empiezaJuego() {
     formato = innerWidth > innerHeight ? 'h' : 'v';
     if (!menu) {
-      menu = $('button', { type: 'button', className: 'mir-menu', clic: abreMenu }, 'Menú'); tira = $('div', { className: 'mir-datos' }); document.body.append(menu, tira);
-      setInterval(() => { tira.hidden = !verDatos || !!capa; if (verDatos) tira.textContent = M.datos(); }, 500); tira.hidden = true;
-      addEventListener('resize', () => { const f = innerWidth > innerHeight ? 'h' : 'v'; if (M.conCamara && M.activo && f !== formato) { pausa(); M.cartel('Has girado la pantalla', ['Hay que volver a calibrar para que la mirada coincida.'], [['Calibrar', calibra]]); } });
+      menu = $('button', { type: 'button', className: 'mir-menu', clic: abreMenu }, 'Menú'); tira = $('div', { className: 'mir-datos' }); aviso = $('div', { className: 'mir-datos mir-movido', role: 'status' }, 'Te has movido. Vuelve a tu sitio o pulsa «Menú» y «Ajustar a mi postura».'); aviso.hidden = true; document.body.append(menu, tira, aviso);
+      setInterval(() => { aviso.hidden = !M.movido || !M.activo; tira.hidden = !verDatos || !!capa; if (verDatos) tira.textContent = M.datos(); }, 500); tira.hidden = true;
+      addEventListener('resize', () => { const f = innerWidth > innerHeight ? 'h' : 'v'; if (M.conCamara && (M.activo || ajustando) && f !== formato) { vuelta++; pausa(); M.cartel('Has girado la pantalla', ['Hay que volver a calibrar para que la mirada coincida.'], [['Calibrar', calibra]]); } });
       document.addEventListener('visibilitychange', () => { if (document.hidden && M.activo) abreMenu(); });
     }
     if (empezado) { sigueJuego(); return; }
@@ -349,11 +381,12 @@
     pausa();
     const b = (t, f) => $('button', { type: 'button', clic: f }, t);
     const son = b('', () => { M.sonidoSi = !M.sonidoSi; M.guardar('sonido', M.sonidoSi); pinta(); }), dat = b('', () => { verDatos = !verDatos; M.guardar('datos', verDatos); pinta(); });
-    const pinta = () => { son.textContent = 'Sonido: ' + (M.sonidoSi ? 'sí' : 'no'); dat.textContent = 'Datos de la cámara: ' + (verDatos ? 'sí' : 'no'); }; pinta();
-    const ajustes = $('div', { className: 'mir-col' }); if (cfg.ajustes) cfg.ajustes(ajustes);
+    const pinta = () => { aj.textContent = 'Ajuste rápido antes de cada partida: ' + (ajustaSiempre ? 'sí' : 'no'); son.textContent = 'Sonido: ' + (M.sonidoSi ? 'sí' : 'no'); dat.textContent = 'Datos de la cámara: ' + (verDatos ? 'sí' : 'no'); };
+    const aj = b('', () => { ajustaSiempre = !ajustaSiempre; M.guardar('ajuste', ajustaSiempre); pinta(); });
+    const ajustes = $('div', { className: 'mir-col' }); if (cfg.ajustes) cfg.ajustes(ajustes); pinta();
     const c = ponCapa(true, $('h2', {}, 'En pausa'), $('div', { className: 'mir-col' },
       $('button', { type: 'button', className: 'prim', clic: () => { quitaCapa(); sigueJuego(); } }, 'Seguir'),
-      M.conCamara ? b('Centrar la mirada', centra) : null, M.conCamara ? b('Volver a colocarme y calibrar', comprueba) : null, ajustes, son, dat, b('Salir y apagar la cámara', () => { cierraCamara(); location.reload(); })),
+      M.conCamara ? b('Ajustar a mi postura', centra) : null, M.conCamara ? b('Volver a colocarme y calibrar', comprueba) : null, ajustes, M.conCamara ? aj : null, son, dat, b('Salir y apagar la cámara', () => { cierraCamara(); location.reload(); })),
       cfg.truco ? $('details', { style: 'margin-top:14px' }, $('summary', {}, '¿Cómo funciona?'), $('p', { style: 'margin-top:8px' }, cfg.truco)) : null);
     return c;
   }

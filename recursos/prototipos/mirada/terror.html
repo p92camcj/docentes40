@@ -6,7 +6,7 @@
 <style>
 :root { --fondo: #0b0a0c; --papel: #1b171b; --tinta: #ece4d6; --suave: #a89c93; --acento: #e0762b; --sobre: #140a04; --linea: #544a4b; --titulos: Georgia, 'Times New Roman', serif; }
 canvas { display: block; width: 100%; height: 100%; } .mir-menu { opacity: .75; }
-</style></head><body><main id="juego"><canvas id="c" role="img" aria-label="Un pasillo oscuro con una figura al fondo y una vela a cada lado"></canvas></main><script src="mirada.js"></script><script>
+</style></head><body><main id="juego"><canvas id="c" role="img" aria-label="Un pasillo oscuro con una figura al fondo y una vela a cada lado"></canvas></main><script src="aprende.js"></script><script src="mirada.js"></script><script>
 'use strict';
 (() => {
   const M = Mirada, $ = M.el, lienzo = document.getElementById('c'), g = lienzo.getContext('2d'), DURA = 60;
@@ -17,9 +17,9 @@ canvas { display: block; width: 100%; height: 100%; } .mir-menu { opacity: .75; 
   function nuevo() { lejos = 1; velas = [1, 1]; tiempo = 0; fase = 'juego'; latido = 0; otraPose(); M.quitaCartel(); M.tono(55, 3, { vol: .1, tipo: 'triangle' }); }
   const avanza = d => { if (fase !== 'juego') return; lejos -= d * (suave ? .6 : 1); if (lejos <= 0) pilla(); };
   M.al('parpadeo', () => { if (fase === 'juego' && M.activo) { avanza(.024); otraPose(); M.tono(70 + Math.random() * 20, .18, { tipo: 'triangle', vol: .2 }); } });
-  M.al('largo', () => { if ((fase === 'perdido' || fase === 'ganado') && M.activo && performance.now() - tFin > 2500) nuevo(); });
+  M.al('largo', () => { if ((fase === 'perdido' || fase === 'ganado') && M.activo && performance.now() - tFin > 2500) M.otra(nuevo); });
   function pilla() { fase = 'susto'; tFin = performance.now(); if (suave) M.tono(200, 1, { hasta: 60, tipo: 'triangle', vol: .2 }); else { M.ruido(1.1, { f: 1400, vol: .55 }); M.tono(820, 1, { hasta: 130, tipo: 'sawtooth', vol: .16 }); } }
-  const fin = (f, t, ...p) => { fase = f; tFin = performance.now(); M.cartel(t, p.concat('Para volver a empezar sin manos, cierra los ojos un segundo.'), [['Otra noche', nuevo]]); };
+  const fin = (f, t, ...p) => { fase = f; tFin = performance.now(); M.cartel(t, p.concat('Para volver a empezar sin manos, cierra los ojos un segundo.'), [['Otra noche', () => M.otra(nuevo)]]); };
 
   function pasillo(l) {
     /* seis marcos en perspectiva hacia el fondo */
@@ -85,7 +85,7 @@ canvas { display: block; width: 100%; height: 100%; } .mir-menu { opacity: .75; 
     aviso: 'Termina con un susto y un ruido fuerte si te alcanza. En «Menú» puedes poner el modo suave.',
     truco: 'La cámara mide cuánto tapa el párpado el ojo y hacia qué lado miras. La figura no lleva animación: cambia de postura justo mientras tienes los ojos cerrados, y tu cabeza imagina el movimiento.',
     ajustes: c => { const b = $('button', { type: 'button', onclick: () => { suave = !suave; M.guardar('terrorSuave', suave); p(); } }), p = () => { b.textContent = 'Modo suave (más fácil y sin grito): ' + (suave ? 'sí' : 'no'); }; p(); c.append(b); },
-    alEmpezar: nuevo
+    tumbado: true, alEmpezar: nuevo
   });
   window.TERROR = () => ({ lejos, velas, tiempo, fase, zona });
 })();
