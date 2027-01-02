@@ -16,6 +16,23 @@
   /* móvil de 300 × 600 */
   const movil = '<g transform="translate(-150 -300)">' + R(0, 0, 300, 600, 42, '#0c0d12') + R(12, 12, 276, 576, 32, 'url(#pm)') + '<circle cx="150" cy="36" r="9" fill="#0c0d12"/><clipPath id="pc"><rect x="12" y="12" width="276" height="576" rx="32"/></clipPath><g clip-path="url(#pc)"><circle cx="88" cy="360" r="120" fill="#ff5fa2" opacity=".75"/><circle cx="224" cy="470" r="136" fill="#ffb13d" opacity=".75"/></g>' + T(150, 170, 84, '9:41', { a: 'middle', p: 300 }) + '<path d="M40 14L120 14L14 300V60Q14 20 40 14Z" fill="#fff" opacity=".12"/></g>';
 
+  /* Fotos hechas con IA en un PC normal (Z-Image Turbo). Nada de lo que enseñan existe. z: zonas en fracciones de la foto; foco: qué parte se conserva al recortar */
+  const sombra = (w, h, a, b) => '<defs><linearGradient id="so" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="' + a + '"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + b + '"/></linearGradient></defs>' + R(0, 0, w, h, 0, 'url(#so)');
+  const FOTOS = {
+    faro: { v: { foco: [.55, .5], z: { 'El sol': [.06, .61, .3, .14], 'El faro': [.64, .3, .33, .53] } }, h: { foco: [.5, .6], z: { 'El sol': [.1, .6, .24, .24], 'El faro': [.64, .07, .22, .78] } },
+      t: (w, h, v) => ({ svg: sombra(w, h, 0, .55) + T(w / 2, h - (v ? 190 : 90), v ? 62 : 54, 'Qué tarde más buena', { a: 'middle', s: 1, p: 700 }), z: [['El texto', w / 2 - 340, h - (v ? 290 : 160), 680, 150]] }) },
+    brisa: { v: { foco: [.5, .6], z: { 'La zapatilla': [.07, .42, .87, .3] } }, h: { foco: [.3, .5], z: { 'La zapatilla': [.02, .2, .6, .65] } },
+      t: (w, h, v) => { const x = v ? 70 : w * .65; return { svg: sombra(w, h, .1, .3) + T(x, v ? 330 : 270, v ? 128 : 96, ['Corre sobre', 'una nube'], { p: 900, e: -3 }) + T(x, v ? h * .86 : 610, v ? 130 : 130, '59 €', { p: 900 }) + T(x + 300, v ? h * .86 : 610, 46, 'antes 89 €', { p: 600 }) + T(x, v ? h - 130 : 880, 25, ['Oferta en dos tallas. Gastos de envío: 9,90 €.', 'No se admiten devoluciones.'], { p: 500 }), z: [['El eslogan', x - 20, v ? 210 : 170, v ? 800 : w * .34, v ? 280 : 250], ['El precio', x - 20, (v ? h * .86 : 610) - 125, v ? 760 : w * .34, 165], ['La letra pequeña', x - 20, v ? h - 170 : 830, v ? 800 : w * .34, 120]] }; } },
+    /* en vertical, las dos del zumo van con dibujo hasta que estén las dos fotos: si no, no se pueden comparar */
+    zumboA: { h: { foco: [.5, .4], z: { 'La cara': [.35, .1, .22, .46], 'El producto': [.63, .3, .17, .57] } }, t: (w, h, v) => zumo(w, h, v, 60) },
+    zumboB: { h: { foco: [.5, .4], z: { 'La cara': [.2, .08, .24, .54], 'El producto': [.62, .35, .2, .5] } }, t: (w, h, v) => zumo(w, h, v, w * .55) },
+    magia: { v: { foco: [.5, .6], z: { 'La estantería': [.27, .36, .6, .3], 'El búho': [.15, .51, .18, .18], 'El baúl y la manta': [.08, .68, .85, .23] } }, h: { foco: [.45, .6], z: { 'La estantería': [.18, .05, .33, .46], 'El búho': [.25, .52, .12, .3], 'La manta': [.37, .74, .54, .26] } },
+      t: (w, h, v) => { const x = v ? w / 2 : w * .54, a = v ? 'middle' : 'start', y = v ? 320 : 200, c = v ? '#fff' : '#2a1608'; return { svg: sombra(w, h, v ? .6 : .2, v ? .5 : .1) + T(x, y, v ? 52 : 46, 'Nueva colección', { a, c, p: 600 }) + T(x, y + (v ? 110 : 95), v ? 104 : 84, v ? 'Escuela de Magia' : ['Escuela', 'de Magia'], { a, c, s: 1, p: 700 }) + T(x, v ? h - 150 : 450, v ? 52 : 40, 'Solo esta semana, en tienda', { a, c, p: 700 }), z: [['El título', v ? 80 : x - 20, y - 70, v ? 840 : w * .36, v ? 210 : 280], ['«Solo esta semana»', v ? 130 : x - 20, v ? h - 220 : 400, v ? 740 : w * .36, 100]] }; } }
+  };
+  const zumo = (w, h, v, x) => v ? { svg: sombra(w, h, .15, .6) + T(w / 2, h - 210, 104, ['Despierta', 'con Zumbo'], { p: 900, e: -2, a: 'middle' }), z: [['El eslogan', 200, h - 310, 600, 250]] } : { svg: sombra(w, h, .15, .2) + T(x, 190, 84, ['Despierta', 'con Zumbo'], { p: 900, e: -2 }), z: [['El eslogan', x - 15, 110, 480, 190]] };
+  /* Marca de IA, como el ®: translúcida mientras se mira (se ve si te fijas) y clara en el informe y en la imagen que se guarda */
+  const sello = (w, v, o, c) => { const y = v ? 92 : 62; return '<g opacity="' + o + '"><circle cx="' + w / 2 + '" cy="' + y + '" r="25" fill="' + (c ? '#000' : 'none') + '" fill-opacity=".55" stroke="#fff" stroke-width="3"/>' + T(w / 2, y + 9, 26, 'IA', { a: 'middle', p: 700 }) + '</g>'; };
+
   const A = [
     { id: 'faro', quien: 'lucia.paseos', anuncio: false, n: 'La foto de una amiga', pinta(w, h, v) {
       const hz = h * (v ? .62 : .66), sx = v ? 300 : w * .24, sy = hz - (v ? 250 : 190), fx = v ? 730 : w * .76, e = v ? 1.5 : 1.15;
@@ -40,5 +57,13 @@
       return { svg: '<defs>' + deg('c', '#1b0f3d', '#4b1a8c', 1) + deg('pm', '#4326c9', '#14143c') + '</defs>' + R(0, 0, w, h, 0, 'url(#c)') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => '<path d="M0 0L-90 -1500H90Z" fill="#fff" opacity=".05" transform="translate(' + m[0] + ' ' + m[1] + ') rotate(' + i * 30 + ')"/>').join('') + en(m[0], m[1], m[2], movil, 6) + T(x, v ? 400 : 370, v ? 230 : 230, '−50 %', { ...a, p: 900, c: '#e9ff5c', e: -8 }) + R(x - 330, v ? h * .775 : 470, 660, 120, 60, '#ff2e63') + T(x, (v ? h * .775 : 470) + 80, 58, '¡Solo quedan 03:12!', a) + T(x, v ? h * .775 + 220 : 700, 64, 'El tuyo por 19 € al mes', { ...a, p: 700 }) + T(x, v ? h - 130 : 880, 26, ['Durante 48 meses. Total: 912 €. Precio sin oferta en tienda: 640 €.', 'Intereses incluidos. Permanencia de 4 años.'], { ...a, p: 500, c: '#c9b8ef' }),
         z: [['El descuento', x - 400, v ? 220 : 190, 800, 220], ['El móvil', m[0] - 220, v ? 470 : m[1] - 400, 440, v ? h * .775 - 490 : 800], ['La cuenta atrás y la cuota', x - 400, v ? h * .775 - 10 : 460, 800, 280], ['La letra pequeña', x - 420, v ? h - 175 : 830, 840, 130]] }; } }
   ];
-  window.ANUNCIOS = A.map(a => ({ ...a, hace(W, H) { const k = 1000 / Math.min(W, H), w = Math.round(W * k), h = Math.round(H * k), r = a.pinta(w, h, H >= W); return { w, h, url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + r.svg + '</svg>'), zonas: r.z.map(z => ({ n: z[0], r: [z[1] / w, z[2] / h, z[3] / w, z[4] / h] })) }; } }));
+  A.push({ id: 'magia', quien: 'hogar.kasten', anuncio: true, n: 'Colección de magia en una tienda', pinta: null });
+  const deSvg = (w, h, c) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + c + '</svg>');
+  /* foto: tamaño de la imagen, para saber qué trozo queda a la vista al llenar la pantalla */
+  const TAM = { 'faro-v': [768, 1664], 'brisa-v': [768, 1664] };
+  window.ANUNCIOS = A.map(a => ({ ...a, hace(W, H) {
+    const k = 1000 / Math.min(W, H), w = Math.round(W * k), h = Math.round(H * k), v = H >= W, d = v ? 'v' : 'h', F = FOTOS[a.id], q = F && F[d]; let r, foto = null;
+    if (q) { const [fw, fh] = TAM[a.id + '-' + d] || (v ? [768, 1344] : [1344, 768]), e = Math.max(w / fw, h / fh), x = (w - fw * e) * q.foco[0], y = (h - fh * e) * q.foco[1], t = F.t(w, h, v); foto = { src: 'img/' + a.id + '-' + d + '.jpg', r: [x / w, y / h, fw * e / w, fh * e / h] }; r = { svg: t.svg, z: Object.entries(q.z).map(([n, z]) => [n, x + z[0] * fw * e, y + z[1] * fh * e, z[2] * fw * e, z[3] * fh * e]).concat(t.z) }; }
+    else r = a.pinta(w, h, v);
+    return { w, h, foto, url: deSvg(w, h, r.svg + (foto ? sello(w, v, .3) : '')), claro: deSvg(w, h, r.svg + (foto ? sello(w, v, 1, 1) : '')), zonas: r.z.map(z => ({ n: z[0], r: [z[1] / w, z[2] / h, z[3] / w, z[4] / h] })) }; } }));
 })();
