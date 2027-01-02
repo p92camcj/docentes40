@@ -3248,3 +3248,16 @@ aula-interactiva/LEEME.md                       |  19 +-
 - ¿Ligas, clasificación o puntos? → No: racha por semanas y meta común (propuesta de Claude)
 
 **Pendiente**: que Julio vote las ideas. Después, aplicar las elegidas a los labs. «Te necesitan ahora» tendría que leer INTENTOS y TELEMETRIA cumpliendo la regla de lecturas, y los textos de error por alumno hay que sacarlos de lo que ya guarda cada intento. Los labs de SQL y redes necesitan 10 retos por sesión, teoría y defensa.
+
+## 2027-01-02 02:50 · Prototipo del banco de peces (simulación con Python)
+
+- Hecho por: hilo de Claude «Crear simulación de un banco de peces»
+
+> `recursos/prototipos/banco-peces.html`, sin integrar en el aula. El alumnado escribe en Python lo que hace un pez (guardar distancias, ir en la misma dirección, seguir al grupo, huir) y el banco se ve en directo. 10 retos: predecir, completar, arreglar, medir y crear una regla propia, con ayuda de la IA y explicación obligatoria. Además, teoría, acuario libre con mandos unidos a las variables del código, ensayo de la defensa y «Crear un reto con IA». La simulación es Python de verdad (Pyodide) con la misma revisión de código que los otros prototipos, y se corrige probando cada función en casos concretos, no comparando el código.
+>
+> Encaja con CDPC.1.2.2, «Utilizar una variedad de datos para simular fenómenos naturales y sociales» (saber CDPC.1.B.2): agentes, modelo, un fenómeno natural, uno social (el rumor) y un experimento con medidas. Comprobado en Chromium a 390 y 1280 px: los 10 retos se superan, 23 respuestas alternativas, erróneas o peligrosas salen bien clasificadas, y lo que afirman los retos se ha medido en la simulación. Pyodide se ha servido desde npm, no desde jsdelivr.
+
+**Decisiones**
+- ¿Ya hecho por la IA o programado por el alumnado? → Programado, con la IA como ayuda (propuesta de Claude a partir de lo que pidió Julio)
+
+**Pendiente**: que Julio lo pruebe. Sin probar en un móvil real ni con una respuesta de una IA de verdad. Para integrarlo: CATALOGO, validador en `RetosPropios.gs` y gemelos de defensa.
