@@ -3386,3 +3386,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 > Las siete historias llevan foto de IA en vertical y apaisado (nuevas: crema, móvil y zumo B en vertical; zapatilla apaisada cambiada). Zonas revisadas sobre las fotos. Arreglado que el informe enseñaba la misma foto para los dos zumos en vertical (clave de la caché). Comprobado con ratón simulado en vertical y en ordenador; el móvil tumbado, solo el encuadre.
 
 **Pendiente**: probar con personas y en un HP 250.
+
+## 2027-01-02 16:18 · Fotos de las parejas para el juego de los gustos
+
+- Hecho por: hilo de Claude en Minis-Julio (generador de imágenes local)
+
+> Diez JPG de 768x768 en `recursos/prototipos/mirada/img/gustos`: lugar, momento, ambiente, epoca y animal, con `-a` y `-b`. Hechas con Z-Image Turbo, sin metadatos y por debajo de 110 KB. Revisadas a ojo; repetidas la del perro y la de la fiesta.
+
+**Decisiones**: cinco parejas y 32 imágenes finales hechas de antemano, en vez de generarlas mientras se juega (Claude).
+
+**Pendiente**: las 32 finales (`final-XXXXX.jpg`), que llegarán a esta misma rama.
