@@ -58,9 +58,68 @@ function md(t) {
     for (const x of l) { if (x.slice(0, 2) === '- ') { if (!ul) s.push(ul = el('ul')); ul.append(el('li', '', ...mdLinea(x.slice(2)))); } else { ul = null; s.push(el('p', '', ...mdLinea(x))); } } return s; });
 }
 
+/* ---------- Predecir, responder y explicar ----------
+   Cualquier tipo de reto puede llevar cuatro campos más: «prediccion» (se pregunta antes de verlo), «pregunta» (se contesta después),
+   «explicar» (hay que contar con palabras lo que se ha hecho) y «predecir» (el trabajo ya está hecho: solo se predice, se mira y se contesta).
+   conPreguntas envuelve el tipo del lab. El banco de peces trae los suyos y no pasa por aquí */
+const sinMd = t => t.replace(/[`*]/g, ''), PREGUNTAS = ['prediccion', 'pregunta', 'explicar', 'predecir'];
+let serieOps = 0;
+function opciones(texto, ops, puesta, f) { const n = 'opc' + ++serieOps, c = el('fieldset', 'opciones', el('legend', '', ...mdLinea(texto))); ops.forEach((o, i) => { const q = el('input'); q.type = 'radio'; q.name = n; q.checked = puesta === i; q.onchange = () => f(i); c.append(el('label', '', q, el('span', '', ...mdLinea(o)))); }); return c; }
+async function copiaTexto(t, aviso, bien) { try { await navigator.clipboard.writeText(t); aviso.textContent = bien; } catch (e) { const m = el('textarea', 'corto'); m.value = t; m.readOnly = true; aviso.replaceChildren('Cópialo a mano:', m); m.select(); } }
+function conPreguntas(B) {
+  const tiene = r => PREGUNTAS.some(k => r[k]), dentro = v => esObjeto(v) && 'dentro' in v ? v.dentro : v, hecho = r => B.mira ? B.inicial(r) : B.resuelto ? B.resuelto(r) : r.sol || r.solucion;
+  const vacio = r => ({ dentro: r.predecir ? hecho(r) : B.inicial(r), p: -1, w: '', ok: false, q: -1, t: '' }), entera = (r, v) => esObjeto(v) && 'dentro' in v ? Object.assign(vacio(r), v, r.predecir && !v.ok ? { dentro: hecho(r) } : {}) : Object.assign(vacio(r), v === undefined || r.predecir ? {} : { dentro: v });
+  return Object.assign({}, B, {
+    base: B, dentro, prueba: r => B.prueba(r), campos: [...B.campos, ...PREGUNTAS], inicial: r => tiene(r) ? vacio(r) : B.inicial(r), resuelto: r => tiene(r) ? { dentro: hecho(r), p: 0, w: 'porque sí, de prueba', ok: true, q: r.pregunta ? r.pregunta.correcta : -1, t: 'x'.repeat(60) } : hecho(r),
+    resumen: v => esObjeto(v) && 'dentro' in v ? [v.w ? 'Predicción ' + (v.p + 1) + ': ' + v.w : '', v.t ? 'Explicación: ' + v.t : '', v.q >= 0 ? 'Respuesta: ' + (v.q + 1) : '', B.resumen(v.dentro)].filter(Boolean).join('\n') : B.resumen(v),
+    valida(o, mal) {
+      const r = B.valida(o, mal), ops = (q, k, si) => { if (!esObjeto(q)) { mal(k, 'un objeto'); return null; } campos(q, si, k, mal); return { texto: textoV(q.texto, k + '.texto', { max: 300, min: 5, md: true }, mal), opciones: listaV(q.opciones, k + '.opciones', 2, 4, mal).map((t, i) => textoV(t, k + '.opciones[' + i + ']', { max: 200, min: 1, md: true }, mal)) }; };
+      for (const k of ['explicar', 'predecir']) { if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(k, 'true o false'); if (o[k] === true) r[k] = true; }
+      if (o.prediccion !== undefined) r.prediccion = ops(o.prediccion, 'prediccion', ['texto', 'opciones']);
+      if (o.pregunta !== undefined) { const q = r.pregunta = ops(o.pregunta, 'pregunta', ['texto', 'opciones', 'correcta', 'explica']); if (q) { q.correcta = numeroV(o.pregunta.correcta, 'pregunta.correcta', 0, Math.max(0, q.opciones.length - 1), mal); if (!Number.isInteger(q.correcta)) mal('pregunta.correcta', 'un número entero, contando desde 0'); q.explica = textoV(o.pregunta.explica, 'pregunta.explica', { max: 400, min: 5, md: true }, mal); } }
+      if (r.predecir && !(r.prediccion && r.pregunta)) mal('predecir', 'hacen falta también prediccion y pregunta'); return r;
+    },
+    async corrige(r, v0, puesto) {
+      const suyo = puesto && puesto.dentro ? puesto.dentro() : puesto; if (!tiene(r)) return B.corrige(r, dentro(v0), suyo); const v = entera(r, v0);
+      if (r.prediccion && !(v.ok && r.prediccion.opciones[v.p])) return { ok: false, msg: 'Primero haz tu predicción.' };
+      const x = r.predecir ? { ok: true, msg: '¡Bien!' } : await B.corrige(r, v.dentro, suyo); if (!x.ok) return x; const falta = m => Object.assign({}, x, { ok: false, msg: (r.predecir ? '' : 'Lo que has hecho está bien. ') + m });
+      if (r.explicar && String(v.t).trim().length < 60) return falta('Falta explicarlo, con al menos 60 letras.'); if (r.pregunta && !r.pregunta.opciones[v.q]) return falta('Falta contestar a la pregunta.'); if (r.pregunta && v.q !== r.pregunta.correcta) return falta('La respuesta a la pregunta no es esa. Vuelve a mirarlo y piénsalo otra vez.');
+      return Object.assign({}, x, { msg: [x.msg + (r.pregunta ? ' ' + sinMd(r.pregunta.explica) : ''), r.explicar ? 'Prepárate para explicarlo y cambiarlo en la defensa.' : '', r.prediccion ? 'Habías predicho: «' + sinMd(r.prediccion.opciones[v.p]) + '». Acertar no cuenta para la nota; entender la diferencia, sí.' : ''].filter(Boolean).join('\n') });
+    },
+    monta(caja, r, v0, cambio) {
+      if (!tiene(r)) return B.monta(caja, r, dentro(v0), cambio); const v = entera(r, v0), pre = el('div'), zona = el('div'), fin = el('div'); let p = null, viva = true;
+      const prueba = async () => { if (!p) return; const x = await B.corrige(r, p.valor(), p); if (viva && p.muestra) p.muestra(x); };
+      const pon = () => { zona.replaceChildren(); if (r.predecir && B.mira) { B.mira(zona, r); return; } try { p = B.monta(zona, r, v.dentro, cambio); } catch (e) { zona.replaceChildren(); p = B.monta(zona, r, r.predecir ? hecho(r) : B.inicial(r), cambio); } if (r.predecir) { zona.append(el('div', 'fila', boton('Probar cambios', prueba))); prueba(); } };
+      const pinta = () => {
+        const abierto = !r.prediccion || v.ok; fin.hidden = !abierto; if (abierto) pon(); else if (r.predecir) zona.replaceChildren(B.fijo(r)); if (!r.prediccion) return;
+        if (v.ok) { pre.replaceChildren(el('div', 'hecha', el('b', '', 'Tu predicción: '), ...mdLinea(r.prediccion.opciones[v.p] || ''), el('p', 'peq suave', v.w))); return; }
+        const w = el('textarea', 'corto'), av = el('p', 'mal'); w.value = v.w; w.maxLength = 400; w.oninput = () => { v.w = w.value; cambio(); }; av.setAttribute('role', 'status');
+        pre.replaceChildren(el('div', 'hecha', opciones(r.prediccion.texto, r.prediccion.opciones, v.p, i => { v.p = i; cambio(); }), el('label', 'rotulo', '¿Por qué lo crees?', w), el('div', 'fila', boton(r.predecir ? 'Guardar mi predicción y verlo' : 'Guardar mi predicción y empezar', () => { if (v.p < 0 || v.w.trim().length < 10) { av.textContent = v.p < 0 ? 'Elige una opción.' : 'Escribe por qué, aunque no estés seguro.'; return; } v.ok = true; pinta(); cambio(); }, 'prim')), av));
+      };
+      if (r.explicar) { const x = el('textarea', 'corto'), d = el('div', 'peq'); x.value = v.t; x.maxLength = 800; x.oninput = () => { v.t = x.value; cambio(); }; d.setAttribute('role', 'status'); fin.append(el('label', 'rotulo', 'Explica con tus palabras qué has hecho y por qué, y qué le pediste a la IA si la usaste', x), el('div', 'fila', boton('Copiar un encargo para la IA', () => copiaTexto(['Soy alumno de bachillerato y estoy con este reto: ' + sinMd(r.enunciado), '', '[ESCRIBE AQUÍ QUÉ QUIERES HACER TÚ]', '', ...B.paraIA(r, p ? p.valor() : v.dentro), '', 'Después, explícamelo paso a paso con palabras sencillas y hazme dos preguntas para comprobar que lo he entendido. No me des las respuestas hasta que conteste.'].join('\n'), d, 'Copiado. Cambia la línea entre corchetes por tu idea.'))), d); }
+      if (r.pregunta) fin.append(el('div', 'hecha', opciones(r.pregunta.texto, r.pregunta.opciones, v.q, i => { v.q = i; cambio(); })));
+      caja.append(...(r.predecir ? [zona, pre, fin] : [pre, zona, fin])); pinta();
+      return { valor: () => ({ dentro: p ? p.valor() : v.dentro, p: v.p, w: v.w, ok: v.ok, q: v.q, t: v.t }), quita: () => { viva = false; if (p && p.quita) p.quita(); }, muestra: x => { if (p && p.muestra && !r.predecir) p.muestra(x); }, dentro: () => p };
+    },
+    encargo: [...B.encargo, '- Opcionales, en cualquier reto. "prediccion" {"texto", "opciones"}: se pregunta antes de empezar. "pregunta" {"texto", "opciones", "correcta", "explica"}: se contesta al final; "correcta" cuenta desde 0. De 2 a 4 opciones, sin repetir la misma posición de la correcta. "explicar": true si tiene que contar con sus palabras lo que ha hecho.', '- "predecir": true para un reto solo de predecir: se enseña la "solucion" ya hecha, se pregunta qué pasará, se ve y se contesta. Lleva "prediccion" y "pregunta". El enunciado no dice qué va a pasar.']
+  });
+}
+
+/* ---------- Ensayo de la defensa: un reto superado, un cambio en directo, una pregunta y en qué fijarse ---------- */
+function ensayoDefensa(L, T, RET, leeResp, superado) {
+  const B = T.base || T, nodo = el('section', 'tarjeta ensayo'), sel = el('select'), hoja = el('div'), ids = Object.keys(L.defensa), i = {}; let p = null; sel.setAttribute('aria-label', 'Reto que se defiende');
+  async function pon(k, c) {
+    if (p && p.quita) p.quita(); p = null; const n = RET.findIndex(r => r.id === k), r = Object.assign({}, RET[n], { libre: true }), g = leeResp(n), zona = el('div'), sal = el('p', 'suave'), b = boton('Probar el cambio', async () => { const x = await B.corrige(r, p.valor(), p); if (p.muestra) p.muestra(x); sal.className = x.ok || B.medida ? 'suave' : 'mal'; sal.textContent = x.msg.replace(/^¡Bien! /, ''); }, 'prim'); sal.setAttribute('role', 'status'); sal.style.whiteSpace = 'pre-wrap';
+    const v = g === undefined ? B.inicial(r) : T.dentro ? T.dentro(g) : g; hoja.replaceChildren(el('div', 'hecha', el('p', '', el('b', '', 'Cambia: '), ...mdLinea(c.cambia)), el('p', '', el('b', '', 'Contesta: '), ...mdLinea(c.pregunta)), el('details', '', el('summary', '', 'Para el docente: en qué fijarse'), el('p', '', ...mdLinea(c.fijate)))), zona, el('div', 'fila', b), sal);
+    b.disabled = true; try { await B.listo(r); } catch (e) { sal.textContent = 'No se ha podido cargar. Revisa la conexión.'; return; } try { p = B.monta(zona, r, v, () => {}); } catch (e) { zona.replaceChildren(); p = B.monta(zona, r, B.inicial(r), () => {}); } b.disabled = false;
+  }
+  nodo.append(el('h2', '', 'Ensayar la defensa'), el('p', '', 'Elige un reto que hayas superado. Te sale un cambio para hacerlo en directo y una pregunta. Explícalo en voz alta mientras lo haces. Lo que cambies aquí no toca tu reto ni tu nota.'), el('div', 'fila', sel, boton('Sacar una tarjeta', () => { const k = sel.value; if (!k) return; i[k] = ((i[k] ?? -1) + 1) % L.defensa[k].length; pon(k, L.defensa[k][i[k]]); }, 'prim')), hoja);
+  return { id: 'defensa', titulo: 'Ensayar la defensa', nodo, abre: () => { const a = sel.value, h = ids.filter(k => superado(RET.findIndex(r => r.id === k))); sel.replaceChildren(...(h.length ? h : ['']).map(k => { const o = el('option', '', k ? RET.find(r => r.id === k).titulo : 'Aún no has superado ninguno'); o.value = k; return o; })); if (h.includes(a)) sel.value = a; } };
+}
+
 /* ---------- El lab ---------- */
 function Lab(L) {
-  const T = L.tipo, W = window, DEF = !!W.__aulaDefensa || /^#defensa/.test(location.hash), GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
+  const T = L.tipo.campos.includes('pregunta') ? L.tipo : conPreguntas(L.tipo), W = window, DEF = !!W.__aulaDefensa || /^#defensa/.test(location.hash), GAS = typeof google !== 'undefined' && google.script && google.script.run ? google.script.run : null;
   const leer = (k, d) => { if (DEF) return d; try { const v = JSON.parse(localStorage.getItem(L.prefijo + k)); return v === null ? d : v; } catch (e) { return d; } };
   /* El aula guarda hasta 45 000 caracteres por lab y alumno (MAX_LOCAL) */
   const ocupa = () => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const c = localStorage.key(i); if (c.startsWith(L.prefijo)) n += c.length + localStorage.getItem(c).length * 1.1; } return n; };
@@ -81,7 +140,7 @@ function Lab(L) {
   const raiz = document.getElementById('lab'), cab = el('header', ''), nav = el('nav', 'fila pestanas'), zona = el('div'), avisoP = el('p', 'mal');
   avisoP.setAttribute('role', 'status'); const avisa = t => { avisoP.textContent = t; };
   const marcador = el('p', 'peq suave'); cab.append(el('h1', '', L.titulo), el('p', 'suave', DEF ? 'Defensa: solo tus retos. No hay teoría ni pistas.' : L.sub), marcador);
-  const V = { retos: { t: 'Retos', n: el('div') } }; if (!DEF) { V.teoria = { t: 'Teoría', n: el('div', 'tarjeta teoria') }; (L.extras || []).forEach(x => V[x.id] = { t: x.titulo, n: x.nodo, abre: x.abre }); V.ia = { t: 'Crear un reto con IA', n: el('div') }; }
+  const V = { retos: { t: 'Retos', n: el('div') } }; if (!DEF) { V.teoria = { t: 'Teoría', n: el('div', 'tarjeta teoria') }; (L.extras || []).concat(L.defensa ? [ensayoDefensa(L, T, RET, n => resp[n], n => pr.hechos.includes(n))] : []).forEach(x => V[x.id] = { t: x.titulo, n: x.nodo, abre: x.abre }); V.ia = { t: 'Crear un reto con IA', n: el('div') }; }
   nav.setAttribute('aria-label', 'Partes'); for (const k in V) { V[k].b = boton(V[k].t, () => ir(k)); nav.append(V[k].b); zona.append(V[k].n); } if (DEF) nav.hidden = true; raiz.append(cab, nav, avisoP, zona);
   function ir(k) { vista = k; for (const q in V) { V[q].n.hidden = q !== k; V[q].b.setAttribute('aria-pressed', q === k); } if (V[k].abre) V[k].abre(); const t = tel(); if (t) { if (k === 'retos') { t.teoria(false); t.reto(esP(act) ? null : act); } else if (k === 'teoria') t.teoria(true); else { t.teoria(false); t.reto(null); } } }
 
