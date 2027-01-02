@@ -1,0 +1,30 @@
+/* Pantallas comunes de los juegos de mirada. Cada juego pone sus colores en :root */
+:root { --fondo: #14203a; --papel: #1e2d4d; --tinta: #f3f1ea; --suave: #b9c3d8; --acento: #ffcf4a; --sobre: #14203a; --linea: #40527a; --mal: #ffab9b; --titulos: system-ui, 'Segoe UI', Roboto, sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#juego { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+[hidden] { display: none !important; }
+button, .boton { font: inherit; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; min-height: 48px; padding: 10px 20px; border-radius: 10px; border: 2px solid var(--linea); background: transparent; color: var(--tinta); cursor: pointer; }
+button.prim, .boton.prim, button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--sobre); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.mir-capa { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow-y: auto; z-index: 20; background: var(--fondo); display: flex; }
+.mir-capa.velo { background: rgba(0, 0, 0, .72); }
+.mir-hoja { margin: auto; width: 100%; max-width: 600px; padding: 24px 20px; }
+.velo .mir-hoja { background: var(--papel); border-radius: 16px; max-width: 460px; width: calc(100% - 24px); }
+.mir-hoja h1 { font-family: var(--titulos); font-size: clamp(2.2rem, 9vw, 3.6rem); line-height: 1.02; margin: 0 0 10px; }
+.mir-hoja h2 { font-family: var(--titulos); font-size: 1.6rem; line-height: 1.15; margin: 0 0 10px; }
+.mir-hoja p { margin: 0 0 14px; max-width: 60ch; } .mir-hoja ol { margin: 0 0 18px; padding-left: 24px; } .mir-hoja li { margin-bottom: 6px; }
+.mir-lema { font-size: 1.15rem; } .mir-suave { color: var(--suave); font-size: .95rem; } .mir-mal { color: var(--mal); }
+.mir-fila { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; } .mir-col { display: grid; gap: 10px; }
+.mir-video { position: relative; width: 100%; max-width: 360px; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: #000; }
+.mir-video canvas { display: block; width: 100%; transform: scaleX(-1); } .mir-oculto { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+.mir-luz { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 3px solid var(--acento); transition: left .45s ease, top .45s ease; display: grid; place-items: center; }
+.mir-luz i { width: 100%; height: 100%; border-radius: 50%; background: var(--acento); } .mir-luz b { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--sobre); }
+.mir-frase { position: absolute; left: 50%; top: 66%; transform: translate(-50%, -50%); width: min(520px, 62%); text-align: center; font-size: 1.15rem; }
+.mir-menu { position: fixed; z-index: 15; top: 8px; left: 50%; transform: translateX(-50%); min-height: 40px; padding: 4px 14px; font-size: .9rem; background: var(--papel); }
+.mir-datos { position: fixed; z-index: 15; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: .78rem; background: rgba(0, 0, 0, .7); color: #fff; padding: 2px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+.mir-punto { position: fixed; z-index: 14; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 3px solid var(--acento); border-radius: 50%; pointer-events: none; }
+@media (max-height: 480px) { .mir-hoja { max-width: 860px; } .mir-hoja h1 { font-size: 2.2rem; } .mir-luz { width: 56px; height: 56px; margin: -28px 0 0 -28px; } }
+@media (prefers-reduced-motion: reduce) { .mir-luz { transition: none; } }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Juegos que se controlan con la mirada</title><link rel="stylesheet" href="mirada.css">
+<style>
+html, body { height: auto; } body { overflow: auto; }
+main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 56px; } h1 { font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.05; margin: 0 0 12px; } h2 { font-size: 1.5rem; margin: 40px 0 10px; } p, li { max-width: 65ch; }
+.juegos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; } @media (max-width: 680px) { .juegos { grid-template-columns: minmax(0, 1fr); } }
+.j { border-radius: 14px; padding: 22px; display: flex; flex-direction: column; } .j h3 { font-size: 1.7rem; line-height: 1.1; margin: 0 0 8px; } .j p { margin: 0 0 18px; } .j .mir-fila { margin: auto 0 0; } .j .boton, .j button { border-color: currentColor; color: inherit; }
+.j1 { background: #1b5a45; color: #f6efdc; } .j2 { background: #f7c948; color: #26123f; } .j3 { background: #e8eef2; color: #10222e; } .j4 { background: #0b0a0c; color: #ece4d6; } .j1 h3, .j4 h3 { font-family: Georgia, serif; } .j .boton { background: rgba(255, 255, 255, .16); } .j2 .boton, .j3 .boton { background: #fff; }
+.j :focus-visible { outline-color: currentColor; }
+</style></head><body><main>
+<h1>Juegos que se controlan con la mirada</h1>
+<p>Cuatro prototipos con la cámara del móvil o del portátil. No hay que instalar nada. El vídeo se analiza en el propio dispositivo: no se graba ni se envía.</p>
+<div class="juegos">
+<section class="j j1"><h3>Te leo la mente</h3><p>Piensas en una carta, la miras y el ordenador la adivina. Con 4 o con 16 cartas.</p><div class="mir-fila"><a class="boton" href="mente.html">Jugar</a><button type="button" data-u="mente.html">Copiar enlace</button></div></section>
+<section class="j j2"><h3>Duelo de miradas</h3><p>El vigilante va hacia donde miras y dispara cuando parpadeas.</p><div class="mir-fila"><a class="boton" href="duelo.html">Jugar</a><button type="button" data-u="duelo.html">Copiar enlace</button></div></section>
+<section class="j j3"><h3>Escribir sin manos</h3><p>Eliges letras grandes con los ojos, como quien no puede mover las manos.</p><div class="mir-fila"><a class="boton" href="escribir.html">Jugar</a><button type="button" data-u="escribir.html">Copiar enlace</button></div></section>
+<section class="j j4"><h3>No parpadees</h3><p>Terror: la figura del pasillo solo avanza cuando no la miras. Acaba con un susto.</p><div class="mir-fila"><a class="boton" href="terror.html">Jugar</a><button type="button" data-u="terror.html">Copiar enlace</button></div></section>
+</div>
+<h2>Para que salga bien</h2>
+<ul><li>Luz de frente, nunca detrás, y la cara a unos 50 cm de la cámara.</li><li>En el portátil, mueve solo los ojos. En el móvil, apoyado y con la cabeza: la pantalla es pequeña y los ojos apenas se mueven.</li><li>Si te cambias de postura, pulsa «Menú» y «Centrar la mirada».</li></ul>
+<h2>Cómo ponerlo en tu Google Site</h2>
+<ol><li>Copia el enlace del juego con el botón de arriba.</li><li>En tu Site, abre el panel «Insertar», elige «Botón», escribe el nombre del juego y pega el enlace.</li><li>Publica el Site y pruébalo desde el móvil.</li></ol>
+<p>También puedes insertar el enlace como página incrustada. Se verá la portada con el botón «Abrir el juego», que lo abre en otra pestaña: dentro de un Google Site el navegador no deja usar la cámara.</p>
+<p id="aviso" role="status"></p>
+</main><script>
+'use strict';
+document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', async () => {
+  const u = new URL(b.dataset.u, location.href).href, t = b.textContent;
+  try { await navigator.clipboard.writeText(u); b.textContent = 'Copiado'; setTimeout(() => { b.textContent = t; }, 1600); } catch (e) { document.getElementById('aviso').textContent = 'Copia este enlace: ' + u; }
+}));
+</script></body></html>
