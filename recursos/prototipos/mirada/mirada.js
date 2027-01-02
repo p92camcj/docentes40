@@ -387,7 +387,7 @@
     const c = ponCapa(true, $('h2', {}, 'En pausa'), $('div', { className: 'mir-col' },
       $('button', { type: 'button', className: 'prim', clic: () => { quitaCapa(); sigueJuego(); } }, 'Seguir'),
       M.conCamara ? b('Ajustar a mi postura', centra) : null, M.conCamara ? b('Volver a colocarme y calibrar', comprueba) : null, ajustes, M.conCamara ? aj : null, son, dat, b('Salir y apagar la cámara', () => { cierraCamara(); location.reload(); })),
-      cfg.truco ? $('details', { style: 'margin-top:14px' }, $('summary', {}, '¿Cómo funciona?'), $('p', { style: 'margin-top:8px' }, cfg.truco)) : null);
+      cfg.truco ? $('details', { style: 'margin-top:14px' }, $('summary', {}, '¿Cómo funciona?'), $('p', { style: 'margin-top:8px' }, cfg.truco)) : null, $('p', { className: 'mir-suave', style: 'margin:14px 0 0' }, 'Versión ' + window.VERSION_MIRADA));
     return c;
   }
   addEventListener('pagehide', cierraCamara);
