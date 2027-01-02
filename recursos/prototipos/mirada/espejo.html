@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="es" data-v="1.5.0.7"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<html lang="es" data-v="1.6.0.8"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
 <!-- La página solo puede hablar con su propia web: el vídeo no puede salir de aquí -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Espejo mágico</title><link rel="stylesheet" href="mirada.css?v=1.5.0.7">
+<title>Espejo mágico</title><link rel="stylesheet" href="mirada.css?v=1.6.0.8">
 <style>
 :root { --fondo: #241a2e; --papel: #33263f; --tinta: #f8f2ea; --suave: #c9b9cf; --acento: #ff8f5e; --sobre: #2a1008; --linea: #6a5578; --titulos: Georgia, serif; }
 #espejo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
@@ -15,7 +15,7 @@
 </style></head><body><main id="juego"><canvas id="espejo" role="img" aria-label="Tu imagen en el espejo con lo que has elegido"></canvas>
 <button type="button" class="q si" data-q="tipo"><i></i><small>Estás cambiando</small><span id="tipo"></span></button><button type="button" class="q sd" data-q="azar"><i></i><span>Sorpresa</span><small>de todo un poco</small></button>
 <button type="button" class="q ii" data-q="menos"><i></i><b>‹</b><span>Anterior</span></button><button type="button" class="q id" data-q="mas"><i></i><b>›</b><span>Siguiente</span></button>
-<div class="rot"><p id="que" role="status"></p><div class="mir-fila" style="margin:0;justify-content:center"><button type="button" id="foto">Foto</button><button type="button" id="nada">Quitar todo</button></div></div><div class="cuenta" id="cuenta"></div></main><script src="version.js?v=1.5.0.7"></script><script src="aprende.js?v=1.5.0.7"></script><script src="mirada.js?v=1.5.0.7"></script><script type="module">
+<div class="rot"><p id="que" role="status"></p><div class="mir-fila" style="margin:0;justify-content:center"><button type="button" id="foto">Foto</button><button type="button" id="nada">Quitar todo</button></div></div><div class="cuenta" id="cuenta"></div></main><script src="version.js?v=1.6.0.8"></script><script src="aprende.js?v=1.6.0.8"></script><script src="mirada.js?v=1.6.0.8"></script><script type="module">
 import { THREE, entorno } from './escena3d.js';
 import { VERTICES, UV, TRIANGULOS } from './malla-cara.js';
 import { PEINADOS, peinado, materialPelo, CENTRO, RADIO } from './espejo-pelo.js';

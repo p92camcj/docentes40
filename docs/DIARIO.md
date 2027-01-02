@@ -3341,3 +3341,13 @@ aula-interactiva/LEEME.md                       |  19 +-
 **Decisiones**: nombres de hechizos inventados, no los de Harry Potter (Claude).
 
 **Pendiente**: probar con un bolígrafo de verdad; un bolígrafo del color del fondo o muy oscuro sobre pelo oscuro se ve peor. Sigue «¿Dónde has mirado?» (mapa de calor sobre publicidad).
+
+## 2027-01-02 13:49 · Juego «¿Dónde has mirado?» (mapa de calor sobre publicidad)
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Nuevo `recursos/prototipos/mirada/anuncio.html` con `anuncios.js` (seis historias dibujadas en SVG, en vertical y apaisado, con sus zonas). Informe con mapa de calor, recorrido, zonas no vistas, comparación del mismo anuncio con dos miradas y suma de varias personas (sin nombres, en sessionStorage). Comprobado con ratón en tres tamaños y con cámara simulada en dos: 3 s en cada zona mirada salen como 2,8 a 3,2 s.
+
+**Decisiones**: marcas y personas inventadas, sin imitar ninguna red social ni marca real (Claude).
+
+**Pendiente**: probar con personas los tres juegos nuevos (Año 2050, varita, ¿Dónde has mirado?) en un móvil y en un HP 250 G7.
