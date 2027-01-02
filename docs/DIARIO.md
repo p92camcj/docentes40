@@ -3297,3 +3297,9 @@ aula-interactiva/LEEME.md                       |  19 +-
 > Comprobado con la cara simulada a 1366×768, 390×844 y 844×390, también con la cara desplazada después de calibrar, y con 25 calibraciones sintéticas en Node: con la cabeza movida, el fallo medio baja de 0,56 a 0,19 (media pantalla = 1).
 
 **Pendiente**: comprobar con personas si mejora de verdad en el móvil; Julio puede pegar lo que copia «Copiar resultados».
+
+## 2027-01-02 12:13 · Juegos de mirada: aviso de versión nueva
+
+- Hecho por: hilo de Claude «Crear juegos que se controlan con la mirada»
+
+> Julio seguía viendo la versión anterior: GitHub Pages deja guardar cada fichero diez minutos. Ahora cada página pregunta por `version.json` sin usar lo guardado y, si hay otra versión, se recarga sola. El número se ve en la portada. Al cambiar algo en `recursos/prototipos/mirada/` hay que ejecutar `node version.mjs`. Comprobado en Chromium con una versión más nueva simulada: recarga una vez y no entra en bucle.

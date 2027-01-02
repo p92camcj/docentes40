@@ -80,7 +80,7 @@
   const cargaGuion = s => new Promise((ok, mal) => { document.head.append($('script', { src: s, onload: ok, onerror: () => mal(new Error('no se ha podido descargar ' + s)) })); });
   function conTrabajador(cual) {
     return new Promise((ok, mal) => {
-      const t = new Worker('cara.js'), plazo = setTimeout(() => { t.terminate(); mal(new Error('tarda demasiado')); }, 90000);
+      const t = new Worker('cara.js?v=' + window.VERSION_MIRADA), plazo = setTimeout(() => { t.terminate(); mal(new Error('tarda demasiado')); }, 90000);
       t.onerror = () => { clearTimeout(plazo); t.terminate(); mal(new Error('sin trabajador')); };
       t.onmessage = e => {
         const d = e.data;
@@ -99,7 +99,7 @@
       try { await conTrabajador(cual); return; } catch (e) { /* se intenta en la propia página */ }
     }
     /* dentro de una función, para que los cientos de nombres de la librería no pisen los de la página */
-    window.exports = {}; new Function('exports', await (await fetch('lib/vision_bundle.js')).text())(window.exports); await cargaGuion('cara.js');
+    window.exports = {}; new Function('exports', await (await fetch('lib/vision_bundle.js')).text())(window.exports); await cargaGuion('cara.js?v=' + window.VERSION_MIRADA);
     motor = await window.Cara.preparar(cual);
   }
 
@@ -190,7 +190,7 @@
       $('div', { className: 'mir-fila' },
         tapado ? $('a', { className: 'boton prim', href: location.href, target: '_blank', rel: 'noopener' }, 'Abrir el juego') : $('button', { type: 'button', className: 'prim', clic: () => { abreAudio(); conCamara(); } }, 'Empezar con la cámara'),
         $('button', { type: 'button', clic: () => { abreAudio(); sinCamara(); } }, movil ? 'Probar con el dedo' : 'Probar con el ratón')),
-      $('p', { className: 'mir-suave' }, tapado ? 'Se abre en otra pestaña porque dentro de esta página el navegador no deja usar la cámara.' : 'El vídeo se analiza en tu dispositivo: no se graba ni se envía. La primera vez se descargan unos 7 MB.'));
+      $('p', { className: 'mir-suave' }, tapado ? 'Se abre en otra pestaña porque dentro de esta página el navegador no deja usar la cámara.' : 'El vídeo se analiza en tu dispositivo: no se graba ni se envía. La primera vez se descargan unos 7 MB.'), $('p', { className: 'mir-suave' }, 'Versión ' + window.VERSION_MIRADA));
   }
 
   const estado = t => { ponCapa(false, $('h2', {}, t), $('p', { className: 'mir-suave', role: 'status' }, 'La primera vez puede tardar un poco.')); };
@@ -330,7 +330,7 @@
     if (Math.max(fx, fy) >= 0.5) consejo.push('Prueba con más luz de frente, el móvil o la pantalla a la altura de los ojos y sin gafas si puedes.');
     if (!M.ejes.x || !M.ejes.y) consejo.push(cfg.unEje || 'Aun así puedes jugar, aunque fallará a ratos.');
     if (!veces) consejo.push('No he notado los parpadeos. Ciérralos del todo y un poco más despacio.');
-    const informe = cfg.titulo + ' · ' + (M.modo === 'ojos' ? 'ojos' : 'cabeza') + ' · ' + (movil ? 'móvil' : 'ordenador') + ' ' + innerWidth + '×' + innerHeight + ' · fallo lados ' + Math.round(fx * 50) + ' %, arriba-abajo ' + Math.round(fy * 50) + ' % · parpadeos ' + veces + '/2 · método ' + eleccion.tipo + (eleccion.usaCabeza ? ' con cabeza' : '') + (eleccion.notas ? ' ' + Object.keys(eleccion.notas).map(k => k + ' ' + eleccion.notas[k].toFixed(2)).join(', ') : '') + ' · cara ' + Math.round(sitio.ancho * 100) + ' % · ' + M.datos();
+    const informe = 'v' + window.VERSION_MIRADA + ' · ' + cfg.titulo + ' · ' + (M.modo === 'ojos' ? 'ojos' : 'cabeza') + ' · ' + (movil ? 'móvil' : 'ordenador') + ' ' + innerWidth + '×' + innerHeight + ' · fallo lados ' + Math.round(fx * 50) + ' %, arriba-abajo ' + Math.round(fy * 50) + ' % · parpadeos ' + veces + '/2 · método ' + eleccion.tipo + (eleccion.usaCabeza ? ' con cabeza' : '') + (eleccion.notas ? ' ' + Object.keys(eleccion.notas).map(k => k + ' ' + eleccion.notas[k].toFixed(2)).join(', ') : '') + ' · cara ' + Math.round(sitio.ancho * 100) + ' % · ' + M.datos();
     M.informe = informe; M.guardar('informe', informe);
     const copia = $('button', { type: 'button', clic: async () => { try { await navigator.clipboard.writeText(informe); copia.textContent = 'Copiado'; } catch (e) { copia.replaceWith($('p', { className: 'mir-suave' }, informe)); } } }, 'Copiar resultados');
     const mal = Math.max(fx, fy) >= 0.5 || !veces, b = (t, f, p) => $('button', { type: 'button', className: p ? 'prim' : '', clic: f }, t);
